@@ -345,7 +345,7 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
   some that run every turn, some that run whenever a location is described,
   some that answer specific typed commands nothing local handles
 - **So that** I can build global mechanics — ambient events, hazards, a
-  win/lose check — and adventure-wide overrides of built-in verbs, without
+  win/lose check — and adventure-wide answers to verbs such as help or quit, without
   repeating a command on every location
 - **Acceptance:**
   - All three editors are built from one shared component,
