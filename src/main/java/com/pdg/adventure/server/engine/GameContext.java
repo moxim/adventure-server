@@ -59,6 +59,8 @@ public class GameContext {
     private Integer clickedColumn;
     private Integer clickedRow;
     private boolean clickHandled;
+    // Set while GameLoop runs the Processes because the player did nothing in time.
+    private boolean timeout;
 
     /** Who is playing which adventure, and the builder version the adventure carried; set when a run starts. */
     public record RunIdentity(String playerId, String adventureId, String adventureTitle, String builderVersion) {
@@ -223,13 +225,7 @@ public class GameContext {
         clickedColumn = aColumn;
         clickedRow = aRow;
         clickHandled = false;
-        setCurrentVerb(null);
-        setCurrentAdjective(null);
-        setCurrentNoun(null);
-        setCurrentPreposition(null);
-        setCurrentAdverb(null);
-        setCurrentNoun2(null);
-        setCurrentAdjective2(null);
+        clearTypedWords();
     }
 
     public void endClick() {
@@ -250,6 +246,34 @@ public class GameContext {
 
     public boolean isClickHandled() {
         return clickHandled;
+    }
+
+    /**
+     * Starts a timeout: the player did nothing in time. Empties the typed fields, as for a click, so that what the
+     * player typed last cannot satisfy a condition during the run. Ended by {@link #endTimeout()}.
+     */
+    public void beginTimeout() {
+        timeout = true;
+        clearTypedWords();
+    }
+
+    public void endTimeout() {
+        timeout = false;
+    }
+
+    /** Whether the Processes are being run because of a timeout. */
+    public boolean isTimeout() {
+        return timeout;
+    }
+
+    private void clearTypedWords() {
+        setCurrentVerb(null);
+        setCurrentAdjective(null);
+        setCurrentNoun(null);
+        setCurrentPreposition(null);
+        setCurrentAdverb(null);
+        setCurrentNoun2(null);
+        setCurrentAdjective2(null);
     }
 
     /** Whether a location's picture is shown on arrival; DEFAULT until a PictureMode action says otherwise. */

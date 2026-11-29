@@ -117,6 +117,31 @@ public class GameLoop {
     }
 
     /**
+     * Runs the turn the game takes by itself when the player did nothing in time: SM35 ("Time passes...") is told and
+     * only the workflow Processes run, with the timeout recorded in the game context for a TIMEOUT condition to read;
+     * nothing is dispatched. The timeout is over when the run ends, whatever happens.
+     * <p>
+     * TODO: Review needed — a timeout does not count as a turn (TURNS stays), following PAW's flowchart, which counts
+     *  only phrases it found.
+     */
+    public CommandOutcome processTimeout() {
+        gameContext.beginTimeout();
+        try {
+            gameContext.tell(SystemMessageKey.SM35.defaultText());
+            gameContext.tell(gameContext.runProcesses().getResultMessage());
+            return CommandOutcome.CONTINUE;
+        } catch (QuitException anException) {
+            gameContext.tell(anException.getMessage());
+            return CommandOutcome.QUIT;
+        } catch (UnresolvedReferenceException anException) {
+            gameContext.tell(anException.getMessage());
+            return CommandOutcome.CONTINUE;
+        } finally {
+            gameContext.endTimeout();
+        }
+    }
+
+    /**
      * Runs one already-parsed sub-command of a (possibly conjunction-joined) turn: tries the
      * current location/pocket commands first (CommandExecutor) and, only if nothing local
      * matched the verb at all (FAILURE carrying the SM8 sentinel), falls back to the workflow
