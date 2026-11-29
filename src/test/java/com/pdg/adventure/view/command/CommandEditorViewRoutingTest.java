@@ -1,16 +1,19 @@
 package com.pdg.adventure.view.command;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.Location;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -21,8 +24,10 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,6 +38,7 @@ import com.pdg.adventure.model.CommandProviderData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 
@@ -42,10 +48,12 @@ import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.storage.service.ItemService;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
 import com.pdg.adventure.view.item.ItemsMenuView;
 import com.pdg.adventure.view.location.LocationsMenuView;
 import com.pdg.adventure.view.support.FlashNotifier;
+import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
 
 class CommandEditorViewRoutingTest extends BrowserlessTest {
@@ -312,5 +320,28 @@ class CommandEditorViewRoutingTest extends BrowserlessTest {
         FlashNotifier.showPending();
         Notification notification = find(Notification.class).single();
         assertThat(test(notification).getText()).isEqualTo("Item not found or access denied: missing");
+    }
+
+    @Test
+    void escape_leavesTheEditorOnce() {
+        VocabularyData vocabulary = new VocabularyData();
+        LocationData location = TestSupporter.createLocation("loc-1");
+        location.setCommandProviderData(
+                TestSupporter.createCommandProvider("chain-1", TestSupporter.createCommand("go", vocabulary)));
+        AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary, location);
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+                .thenReturn(Optional.of(adventure));
+        view.beforeEnter(eventWithParams(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
+                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1"),
+                new RouteParam(RouteIds.COMMAND_ID.getValue(), "chain-1")));
+
+        try (MockedStatic<HistoryNavigation> navigation = mockStatic(HistoryNavigation.class)) {
+            fireShortcut(Key.ESCAPE);
+
+            // verify() expects exactly one call: a second one steps back past the commands list
+            navigation.verify(() -> HistoryNavigation.navigateUp(eq(CommandsMenuView.class),
+                    any(RouteParameters.class), any(QueryParameters.class), anyBoolean()));
+        }
     }
 }
