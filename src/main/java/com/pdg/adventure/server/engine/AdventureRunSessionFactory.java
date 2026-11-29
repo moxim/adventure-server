@@ -98,6 +98,10 @@ public class AdventureRunSessionFactory {
             adventureConfig.allVariables().set(VariableProvider.TURNS_VARIABLE_NAME, 0);
             // ... and leaves the question that asks for input to chance, until the adventure steers it.
             adventureConfig.allVariables().set(VariableProvider.PROMPT_VARIABLE_NAME, 0);
+            // ... and does not move on by itself, until a Time action says so.
+            // TODO: Review needed — like TURNS, an authored variable of one of these names is overwritten here.
+            adventureConfig.allVariables().set(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 0);
+            adventureConfig.allVariables().set(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME, 0);
             gameContext.setRunIdentity(new GameContext.RunIdentity(anOwner.getPlayerId(), anAdventureData.getId(),
                                                                    anAdventureData.getTitle(),
                                                                    anAdventureData.getBuilderVersion()));

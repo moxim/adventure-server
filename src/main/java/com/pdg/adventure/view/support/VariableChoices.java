@@ -23,6 +23,8 @@ public final class VariableChoices {
         names.add(VariableProvider.VISITED_VARIABLE_NAME);
         names.add(VariableProvider.TURNS_VARIABLE_NAME);
         names.add(VariableProvider.PROMPT_VARIABLE_NAME);
+        names.add(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME);
+        names.add(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME);
         if (anAdventure != null) {
             names.addAll(anAdventure.variableNames());
         }
