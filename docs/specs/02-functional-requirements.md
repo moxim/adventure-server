@@ -249,6 +249,8 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
   - The item editor at `…/items/:itemId/edit` (or `…/items/new`) lets the author
     set noun & adjective, short and long description, `isContainable`,
     `isWearable`, parent container.
+  - Leaving the item editor (**Back**, **Cancel**, **Save**) returns to the list it was opened from: all items or the
+    location's items, also after a visit to the item's commands.
   - Items can be moved between containers via `MoveItemAction` at runtime; in
     the editor, the parent container is set directly.
 

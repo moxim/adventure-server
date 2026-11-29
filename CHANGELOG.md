@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The command chain in the command editor now lists all preconditions and all actions of each command, one per line like the command lists do, under the headers "Preconditions" and "Actions" (before: only the "First Precondition" and "First Action").
 
 ### Fixed
+- Leaving the item editor (Back, Cancel, Save) now returns to the list you opened it from. Opened from the list of all items, it used to take you to the items of the item's location instead; it still does that when you come from a location. A visit to Manage Commands in between does not change where you return.
+- Deleting an item in the list of all items now refreshes that list. Before, it was replaced by the items of the deleted item's location, and opening one of those from there ended in "Location not found".
 - The hint above the Responses list no longer says that a Response overrides a built-in verb: the game has no built-in verbs, so help, inventory, quit, look, save and load work only if the author adds a Response for them.
 - In the command lists a Move Item action now names its destination: "pocket" for the player's pocket, the location for a location's item container; before, it showed the container's id.
 - A wear, remove, take or drop command authored on a location (not on the item), like the west dunes' "wear neoprene suit" in The Demo, works again for a carried item; before, the game answered "I don't have the neoprene suit." The item resolution now only applies to commands the item itself holds.

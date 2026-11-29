@@ -5,6 +5,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
@@ -67,6 +68,7 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
     private static BeforeEnterEvent eventWithParams(RouteParam... params) {
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(new RouteParameters(params));
+        when(event.getLocation()).thenReturn(new Location(""));
         return event;
     }
 

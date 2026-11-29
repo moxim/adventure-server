@@ -185,6 +185,14 @@ Authors move between views a lot, so views must not add a browser-history entry 
 - Drill-down (menu → editor, double-click or button) stays a normal `ui.navigate`, which pushes an entry.
 - `LocationMapView`'s **Back** button (below the picture, no Escape shortcut because Escape closes the
   map's dialogs) uses `navigateUp(LocationsMenuView.class, …)`.
+- **The item editor returns to the list it was opened from.** `AllItemsMenuView` opens `ItemEditorView` (double-click,
+  **Edit**, **Create Item**) with the query parameter `from=all-items`; **Back**, **Cancel**, Escape and **Save** then
+  go to `AllItemsMenuView`. Without the parameter (opened from `ItemsMenuView`, or an editor URL without it) they go
+  to that location's `ItemsMenuView`. The editor hands its query parameters to **Manage Commands**; `CommandsMenuView`
+  and `CommandEditorView` do not read them but pass them on and back
+  (`navigateUp(parent, params, query, unsavedChanges)`), so the origin survives the round trip, a refresh, and a way
+  back that is a new navigation. A history step restores them by itself, as only the path is compared. Leaving through
+  the drawer drops them.
 
 ## Editor template: `BaseEditorView<T>`
 

@@ -78,6 +78,8 @@ public class CommandEditorView extends VerticalLayout
     private transient PreconditionActionFormatter chainFormatter; // Renders chain rows as friendly text
     private transient CommandChainData currentCommandChain; // The command chain being edited
     private int selectedCommandIndex = 0; // Which command in the chain we're currently editing
+    // Not used here: handed back to the commands list, see CommandsMenuView
+    private transient QueryParameters queryParameters = QueryParameters.empty();
 
     public CommandEditorView(AdventureService anAdventureService, ItemService anItemService,
                              AdventureAccessService anAccessService) {
@@ -215,12 +217,12 @@ public class CommandEditorView extends VerticalLayout
                       new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
                       new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
                       new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())),
-                      binder.hasChanges() || editorHasChanges);
+                      queryParameters, binder.hasChanges() || editorHasChanges);
         } else {
             HistoryNavigation.navigateUp(CommandsMenuView.class, new RouteParameters(
                       new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
                       new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())),
-                      binder.hasChanges() || editorHasChanges);
+                      queryParameters, binder.hasChanges() || editorHasChanges);
         }
     }
 
@@ -381,6 +383,7 @@ public class CommandEditorView extends VerticalLayout
                 return;
             }
         }
+        queryParameters = event.getLocation().getQueryParameters();
         final Optional<String> optionalCommandId = event.getRouteParameters().get(RouteIds.COMMAND_ID.getValue());
         // Cold-load (bookmark/refresh) navigation can deliver this route parameter percent-
         // encoded; in-app navigate() preserves the raw value. AdventureRouteResolver

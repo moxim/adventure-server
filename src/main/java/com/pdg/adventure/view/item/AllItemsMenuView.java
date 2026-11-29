@@ -49,6 +49,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
     private final Button createButton;
     private final ComboBox<LocationData> locationSelector;
     private final Span numberOfItems;
+    private final TextField searchField;
     private transient ItemViewSupporter itemViewSupporter;
     private transient AdventureData adventureData;
     private ListDataProvider<ItemLocationPairAdapter> dataProvider;
@@ -93,7 +94,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         gridContainer = new Div();
         gridContainer.setSizeFull();
 
-        TextField searchField = new TextField();
+        searchField = new TextField();
         searchField.setWidth("50%");
         searchField.setPlaceholder("Find item");
         searchField.setTooltipText("Find items by ID, noun, adjective, or description");
@@ -139,7 +140,8 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         UI.getCurrent().navigate(ItemEditorView.class,
                                  new RouteParameters(new RouteParam(RouteIds.LOCATION_ID.getValue(), locationId),
                                                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
-                                                                    adventureData.getId())));
+                                                                    adventureData.getId())),
+                                 ItemEditorView.openedFromAllItems());
     }
 
     @Override
@@ -170,6 +172,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         numberOfItems.setText("Total Items: " + itemPairs.size());
         gridContainer.removeAll();
         gridContainer.add(getItemLocationPairGrid(itemPairs));
+        filterItems(searchField.getValue());
     }
 
     private Grid<ItemLocationPairAdapter> getItemLocationPairGrid(List<ItemLocationPair> itemPairs) {
@@ -207,7 +210,8 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
                                  new RouteParameters(new RouteParam(RouteIds.ITEM_ID.getValue(), itemId),
                                                      new RouteParam(RouteIds.LOCATION_ID.getValue(), locationId),
                                                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
-                                                                    adventureData.getId())));
+                                                                    adventureData.getId())),
+                                 ItemEditorView.openedFromAllItems());
     }
 
     private void createContextMenu(Grid<ItemLocationPairAdapter> grid) {
@@ -231,7 +235,8 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         ViewSupporter.showUsages("Item Usage", "item", item.getId(), usages);
     }
 
-    private void confirmDeleteItem(ItemLocationPairAdapter adapter) {
-        itemViewSupporter.confirmDeleteItem(adapter.getPair().location(), adapter.getPair().item());
+    // package-private for tests: a GridContextMenu click cannot be driven reliably
+    void confirmDeleteItem(ItemLocationPairAdapter adapter) {
+        itemViewSupporter.confirmDeleteItem(adapter.getPair().location(), adapter.getPair().item(), this::fillGUI);
     }
 }

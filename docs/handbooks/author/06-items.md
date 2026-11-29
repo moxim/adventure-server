@@ -39,6 +39,10 @@ on a brand-new, unsaved one.
 > **Move Item** action (see the
 > [Action reference](appendix-a-action-and-condition-reference.md)).
 
+**Back**, **Cancel** and **Save** take you to the list you came from: all
+items if you opened or created the item there, otherwise the items of its
+location. That still holds after a visit to **Manage Commands**.
+
 ## Checking "Can be picked up"
 
 Checking **Can be picked up / Is containable** only flags the item as

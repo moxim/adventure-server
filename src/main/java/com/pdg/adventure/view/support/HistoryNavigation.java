@@ -2,6 +2,7 @@ package com.pdg.adventure.view.support;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
 import com.vaadin.flow.router.RouteParameters;
 
@@ -113,12 +114,23 @@ public final class HistoryNavigation {
      */
     public static void navigateUp(Class<? extends Component> aParent, RouteParameters aParameters,
                                   boolean aUnsavedChanges) {
+        navigateUp(aParent, aParameters, QueryParameters.empty(), aUnsavedChanges);
+    }
+
+    /**
+     * {@link #navigateUp(Class, RouteParameters, boolean)} for a parent view that was opened with query parameters.
+     * A history step restores them by itself (only the path is compared); the plain navigation sends them along.
+     *
+     * @param aQuery the parent view's query parameters
+     */
+    public static void navigateUp(Class<? extends Component> aParent, RouteParameters aParameters,
+                                  QueryParameters aQuery, boolean aUnsavedChanges) {
         final UI ui = UI.getCurrent();
         if (ui == null) {
             return;
         }
         if (aUnsavedChanges) {
-            ui.navigate(aParent, aParameters);
+            ui.navigate(aParent, aParameters, aQuery);
             return;
         }
         final String parentPath;
@@ -126,13 +138,13 @@ public final class HistoryNavigation {
             parentPath = RouteConfiguration.forRegistry(ui.getInternals().getRouter().getRegistry())
                                            .getUrl(aParent, aParameters);
         } catch (RuntimeException _) {
-            ui.navigate(aParent, aParameters);
+            ui.navigate(aParent, aParameters, aQuery);
             return;
         }
         ui.getPage().executeJs(STEP_BACK_SCRIPT, parentPath).then(Boolean.class, steppedBack -> {
             if (!Boolean.TRUE.equals(steppedBack)) {
-                ui.navigate(aParent, aParameters);
+                ui.navigate(aParent, aParameters, aQuery);
             }
-        }, _ -> ui.navigate(aParent, aParameters));
+        }, _ -> ui.navigate(aParent, aParameters, aQuery));
     }
 }

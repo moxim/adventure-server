@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.item;
 
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
@@ -109,6 +110,7 @@ class ItemEditorViewTest {
     private BeforeEnterEvent eventWithParams(RouteParam... params) {
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(new RouteParameters(params));
+        when(event.getLocation()).thenReturn(new Location(""));
         when(accessService.findAdventureById(eq(adventureData.getId()), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         return event;

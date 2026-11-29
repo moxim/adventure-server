@@ -2,6 +2,7 @@ package com.pdg.adventure.view.command;
 
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
@@ -131,6 +132,7 @@ class CommandEditorViewTest {
                         new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
                         new RouteParam(RouteIds.COMMAND_ID.getValue(), aCommandId)};
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
+        when(event.getLocation()).thenReturn(new Location(""));
         when(event.getRouteParameters()).thenReturn(new RouteParameters(params));
         when(accessService.findAdventureById(eq(adventureData.getId()), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));

@@ -6,11 +6,21 @@ import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.api.PreCondition;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.PictureContentData;
 import com.pdg.adventure.model.AdventureFont;
+import com.pdg.adventure.model.CommandChainData;
 import com.pdg.adventure.model.CommandData;
+import com.pdg.adventure.model.CommandProviderData;
 import com.pdg.adventure.model.DirectionData;
+import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.MessageData;
@@ -18,6 +28,8 @@ import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
+import com.pdg.adventure.model.basic.DescriptionData;
+import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
 
 public class TestSupporter {
@@ -117,6 +129,61 @@ public class TestSupporter {
 
         adventure.getVariableData().addVariable("score", 3);
         return adventure;
+    }
+
+    /** An item called "a {noun}" whose noun is added to the vocabulary. It is in no container yet. */
+    public static ItemData createItem(String anId, String aNoun, VocabularyData aVocabularyData) {
+        Word noun = new Word(aNoun, Word.Type.NOUN);
+        aVocabularyData.addWord(noun);
+        DescriptionData description = new DescriptionData();
+        description.setNoun(noun);
+        description.setShortDescription("a " + aNoun);
+        ItemData item = new ItemData();
+        item.setId(anId);
+        item.setDescriptionData(description);
+        return item;
+    }
+
+    /** A location, described by its id, that holds the given items. */
+    public static LocationData createLocation(String anId, ItemData... someItems) {
+        LocationData location = new LocationData();
+        location.setId(anId);
+        location.setDescriptionData(new DescriptionData(anId, anId));
+        ItemContainerData container = new ItemContainerData(anId);
+        container.setItems(new ArrayList<>(Arrays.asList(someItems)));
+        location.setItemContainerData(container);
+        return location;
+    }
+
+    /** An adventure with the given vocabulary and locations; the locations keep their order. */
+    public static AdventureData createAdventure(String anId, VocabularyData aVocabularyData,
+                                                LocationData... someLocations) {
+        AdventureData adventure = new AdventureData();
+        adventure.setId(anId);
+        adventure.setVocabularyData(aVocabularyData);
+        Map<String, LocationData> locations = new LinkedHashMap<>();
+        for (LocationData location : someLocations) {
+            locations.put(location.getId(), location);
+        }
+        adventure.setLocationData(locations);
+        return adventure;
+    }
+
+    /** A command provider with one chain, stored under the given id, that holds the command. */
+    public static CommandProviderData createCommandProvider(String aChainId, CommandData aCommand) {
+        CommandChainData chain = new CommandChainData();
+        chain.getCommands().add(aCommand);
+        CommandProviderData provider = new CommandProviderData();
+        provider.setAvailableCommands(new HashMap<>(Map.of(aChainId, chain)));
+        return provider;
+    }
+
+    /** A user without roles, to put into the security context. */
+    public static UserData createUser(String aUsername) {
+        UserData user = new UserData();
+        user.setUsername(aUsername);
+        user.setRoles(Set.of());
+        return user;
     }
 
     /** The image bytes of a picture, as the content document the picture refers to. */
