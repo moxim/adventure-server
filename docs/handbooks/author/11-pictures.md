@@ -24,7 +24,8 @@ Double-click a row to edit it, or right-click for **Edit**, **Find Usage**, and
 **Delete** is refused while the picture is still in use: instead of the
 confirmation dialog you're shown the list of places that use it, so you can
 clear them first. A picture counts as used when it is a location's default
-picture, or when a **Picture** action shows it anywhere — in a location's
+picture or the adventure's [world map](05-locations-and-exits.md#the-world-map),
+or when a **Picture** or **Overlay** action uses it anywhere — in a location's
 commands or exits, in an item's commands (whether the item lies in a location
 or is carried in the player's pocket), or in any of the three
 [workflow](09-workflow.md) lists. An unused picture asks for confirmation and
@@ -121,13 +122,41 @@ action shows its own, and a location too dark to see never shows its picture.
 The mode is part of a saved game; a game saved before the action existed loads
 in DEFAULT.
 
+## Laying a picture over another (the Overlay action)
+
+An **Overlay** action lays one of your pictures over a part of the picture
+on show, for example an open door over the closed one the player just
+[clicked](09-workflow.md#clicking-the-picture). Add it to any command's list
+of actions like any other action. It takes:
+
+| Field | Notes |
+|-------|-------|
+| **X** | The column where the area starts, 0 at the left to 19 at the right, on the same 20 × 20 grid as the [picture editor](#the-picture-editor) |
+| **Y** | The row where the area starts, 0 at the top to 19 at the bottom |
+| **Width** | How many cells the area spans to the right; at most 20 − X, so from column 16 at most 4. A new action starts with 1 |
+| **Height** | How many cells the area spans downwards; at most 20 − Y. A new action starts with 1 |
+| **Overlay picture** | The picture to lay over the area |
+
+In the command's action list it appears as `OVERLAY <x> <y> <width> <height> <name>`.
+For example, `OVERLAY 3 4 2 5 open door` covers columns 3 and 4 in rows 4 to 8.
+
+- The overlay is stretched to fill its area, whatever its own proportions.
+- A width or height of 0 is accepted, but such an overlay shows nothing.
+- A later overlay on exactly the same area replaces the earlier one. Any other overlay is drawn on
+  top of the earlier ones, even where they overlap.
+- A click on an overlay counts as a click on the cell under the mouse, so a **Clicked** condition still fires.
+- The action shows no text. It does nothing if no picture is on show.
+- The overlays go when another picture is shown (a move, or a **Picture** action with a different
+  picture) and stay after a `look`. Coming back to a location does not bring them back.
+- They are not saved with a saved game: a loaded game shows none.
+
 ## What players see
 
 The picture panel sits above the transcript on the
 [play screen](12-testing-and-running.md#the-play-screen). It scales the image
 to fit — at most 640 × 480 pixels — and updates after every command. Moving,
-looking and Picture actions are the only things that change it; a command that
-just answers a question leaves the current picture alone.
+looking, Picture actions and Overlay actions are the only things that change
+it; a command that just answers a question leaves the current picture alone.
 
 ## What's next
 

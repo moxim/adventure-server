@@ -51,8 +51,8 @@ public class GameContext {
     private String currentAdjective = VocabularyData.EMPTY_STRING;
     private String currentPictureId;
     private PictureMode pictureMode = PictureMode.DEFAULT;
-    // Pictures laid over cells of the picture on show, keyed by cell (row * grid size + column), oldest first.
-    private final Map<Integer, PictureOverlayData> overlays = new LinkedHashMap<>();
+    // Pictures laid over areas of the picture on show, keyed by their area, oldest first.
+    private final Map<OverlayArea, PictureOverlayData> overlays = new LinkedHashMap<>();
     // What PLAY actions asked of the browser since it was last told, oldest first (see drainSoundInstructions).
     private final List<SoundInstruction> soundInstructions = new ArrayList<>();
     // The grid cell of the click GameLoop is running the Processes for; null outside such a run.
@@ -65,6 +65,10 @@ public class GameContext {
     }
 
     private RunIdentity runIdentity;
+
+    /** The cells an overlay covers: it starts at (column, row) and spans width by height cells. */
+    private record OverlayArea(int column, int row, int width, int height) {
+    }
 
     public void show(Describable aThing) {
         tell(aThing.getLongDescription());
@@ -271,20 +275,28 @@ public class GameContext {
     }
 
     /**
-     * Lays a picture over a cell of the picture on show (column, row, each 0 to 19), replacing the overlay already on
-     * that cell. Does nothing when no picture is on show or the cell or the picture is missing or out of range.
+     * Lays a picture over an area of the picture on show: it starts at the column and row (each 0 to 19) and spans the
+     * width and height in cells. An overlay already on exactly that area is replaced. Does nothing when no picture is
+     * on show, the picture or a number is missing, the area has no width or height, or it reaches off the grid.
+     * TODO: Review needed — a width or height of 0 is accepted from authors, but shows nothing and leaves the overlays
+     *  as they are.
+     * TODO: Review needed — only an overlay on exactly the same area is replaced; one that merely overlaps or covers an
+     *  earlier overlay is drawn on top of it.
      */
-    public void showOverlay(Integer aColumn, Integer aRow, String aPictureId) {
-        if (currentPictureId == null || aPictureId == null || !isCell(aColumn) || !isCell(aRow)) {
+    public void showOverlay(Integer aColumn, Integer aRow, Integer aWidth, Integer aHeight, String aPictureId) {
+        if (currentPictureId == null || aPictureId == null || !isOnTheGrid(aColumn, aWidth)
+            || !isOnTheGrid(aRow, aHeight)) {
             return;
         }
-        int key = aRow * GRID_SIZE + aColumn;
-        overlays.remove(key); // a replacement goes on top of the overlays stacked since
-        overlays.put(key, new PictureOverlayData(aColumn, aRow, aPictureId));
+        OverlayArea area = new OverlayArea(aColumn, aRow, aWidth, aHeight);
+        overlays.remove(area); // a replacement goes on top of the overlays stacked since
+        overlays.put(area, new PictureOverlayData(aColumn, aRow, aWidth, aHeight, aPictureId));
     }
 
-    private static boolean isCell(Integer aCoordinate) {
-        return aCoordinate != null && aCoordinate >= 0 && aCoordinate < GRID_SIZE;
+    /** Whether the cells from {@code aStart} on, {@code aLength} of them and at least one, are all on the grid. */
+    private static boolean isOnTheGrid(Integer aStart, Integer aLength) {
+        return aStart != null && aStart >= 0 && aStart < GRID_SIZE
+               && aLength != null && aLength >= 1 && aLength <= GRID_SIZE - aStart;
     }
 
     /** The overlays on the picture on show, oldest first (the last is drawn on top). */

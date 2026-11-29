@@ -92,7 +92,7 @@ public class ActionSelector extends HorizontalLayout {
         new ActionTypeDescriptor("Load Game", "List the player's saved games, or restore the one in the typed slot", LoadGameActionData::new),
         new ActionTypeDescriptor("Break", "Stop processing this command chain; other chains are unaffected", BreakActionData::new),
         new ActionTypeDescriptor("Picture", "Show a picture to the player", PictureActionData::new),
-        new ActionTypeDescriptor("Overlay", "Lay a picture over one cell of the picture on show", OverlayActionData::new),
+        new ActionTypeDescriptor("Overlay", "Lay a picture over an area of the picture on show", OverlayActionData::new),
         new ActionTypeDescriptor("Play", "Play a sound, or stop it with 0", PlayActionData::new),
         new ActionTypeDescriptor("Turns", "Tell the player how many turns they have taken (the TURNS variable)", TurnsActionData::new),
         new ActionTypeDescriptor("Random", "Set a variable to a random number from 0 to 99; a new name creates the variable", RandomActionData::new),

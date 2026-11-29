@@ -55,6 +55,15 @@ of `AdventureData` in MongoDB and also stored as a string column in
 Add additional indexes as queries demand; today the codebase relies on `@Id`
 lookups and this one compound index.
 
+### Startup migrations
+
+Both run at every start, change only what is still in the old form, and work on the raw documents.
+
+| Class (`server/storage/service/`) | What it changes |
+|-----------------------------------|-----------------|
+| `PictureContentMigration` | Moves image bytes stored inline in a `pictures` document to `picturecontent`. |
+| `OverlayActionSizeMigration` | Gives every stored `OverlayActionData` without a `width` or `height` the value 1, at any depth of the `adventures`, `locations`, `items` and `containers` documents. An action imported later without them (an older export file) reads as 1 × 1 through the field defaults. |
+
 ### Auditing
 
 `com.pdg.adventure.server.storage.mongo.MongoDbConfig` enables

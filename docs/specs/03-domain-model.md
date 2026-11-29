@@ -382,8 +382,9 @@ owned by one adventure and referenced from `AdventureData.pictureData`.
 | `contentType` | `String` | `image/png`, `image/jpeg` or `image/webp` — sniffed from the bytes' magic numbers at upload, never taken from the file name. |
 
 Uploads are capped at 2 MB. A picture is referenced by its `id` from
-`LocationData.pictureId` (the location's *default picture*) and from
-`PictureActionData.pictureId`; nothing else holds one. At runtime the current
+`LocationData.pictureId` (the location's *default picture*), from
+`AdventureData.worldMapPictureId`, and from `PictureActionData.pictureId` and
+`OverlayActionData.pictureId`; nothing else holds one. At runtime the current
 picture is `GameContext.currentPictureId` — see
 [`04-runtime-engine.md` § Pictures](04-runtime-engine.md#pictures).
 
@@ -476,6 +477,7 @@ this chapter only documents the storage shape.
 | `CreateActionData`, `DestroyActionData` | `CreateAction` (add to a container), `DestroyAction` (remove from its parent container) — both authorable via the Action editor ("Create Item" / "Destroy") |
 | `DescribeActionData` | `DescribeAction` |
 | `PictureActionData` | `PictureAction` (`pictureId` — a key of `AdventureData.pictureData`) |
+| `OverlayActionData` | `OverlayAction`; fields `x` (column) and `y` (row), each 0 to 19 on the picture's 20 × 20 grid, `width` and `height` in cells (0 or more, never past the grid; default 1), and `pictureId` — a key of `AdventureData.pictureData`; shown to authors as "Overlay" |
 | `DropActionData`, `TakeActionData`, `WearActionData`, `RemoveActionData` | inventory-handling actions |
 | `AutoTakeActionData`, `AutoDropActionData`, `AutoWearActionData`, `AutoRemoveActionData` | AutoTake / AutoDrop / AutoWear / AutoRemove — parameterless; the item is resolved at runtime from the typed noun (see [`04-runtime-engine.md` § Auto item actions](04-runtime-engine.md#auto-item-actions-autotake-autodrop-autowear-autoremove)) |
 | `MovePlayerActionData`, `MoveItemActionData` | spatial actions |

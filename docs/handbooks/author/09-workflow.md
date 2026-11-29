@@ -67,7 +67,8 @@ column (0 at the left to 19 at the right) and **Y** the row (0 at the top to 19 
 
 For example, the picture shows a door in the cell at column 3, row 4: add a Process with the
 precondition `Clicked 3, 4` and a Move Player action to the room behind the door. Clicking the
-door moves the player, clicking elsewhere does not.
+door moves the player, clicking elsewhere does not. To show the door open instead, lay a picture
+over the door with an [Overlay action](11-pictures.md#laying-a-picture-over-another-the-overlay-action).
 
 - Every click on the picture is a turn (the `TURNS` variable goes up by one, before your Processes
   run, like a typed command), whether or not a Process answers it.

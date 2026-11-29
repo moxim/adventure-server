@@ -266,7 +266,7 @@ adventure and surfaces them via `ViewSupporter.showUsages(...)`.
 | `WordUsageTracker` (`view/vocabulary/`) | Commands, item descriptions, location descriptions, direction descriptions referencing a word. |
 | `LocationUsageTracker` (`view/location/`) | Directions targeting a location; commands using `MovePlayerAction` to it. |
 | `ItemUsageTracker` (`view/item/`) | Commands referencing an item by id. |
-| `PictureUsageTracker` (`view/picture/`) | A location's default picture, and `PictureAction`s anywhere a command can hold actions (see below). |
+| `PictureUsageTracker` (`view/picture/`) | A location's default picture, the adventure's world map, and `PictureAction`s and `OverlayAction`s anywhere a command can hold actions (see below). |
 | `MessageUsageTracker` (`view/message/`) | `MessageAction`s referencing a message by its id, anywhere a command can hold actions (see below). |
 
 `MessageUsageTracker` and `PictureUsageTracker` share one traversal,
@@ -562,8 +562,9 @@ tests can drive them without a context-menu click.
 - **Where pictures are chosen** — `LocationEditorView` has an optional
   **Default Picture** `ComboBox<PictureData>` (labelled by name) bound to
   `LocationViewModel.pictureId`; `PictureActionEditor` (below) has a required
-  **Picture** combo box. `PreconditionActionFormatter` renders a Picture action
-  as `PICTURE <name>` (`?` for an unknown id).
+  **Picture** combo box, as has `OverlayActionEditor`. `PreconditionActionFormatter`
+  renders a Picture action as `PICTURE <name>` and an Overlay action as
+  `OVERLAY <x> <y> <width> <height> <name>` (`?` for a missing value or an unknown id).
 - **Where they are shown** — `AdventureRunView` has a picture panel above the
   transcript (an `Image`, at most 1280×720 and at most half the window height so the transcript keeps its room, hidden when empty) refreshed by
   `refreshPictureDisplay()` after each submit. The picture is **clickable**: a DOM `click`
@@ -573,7 +574,9 @@ tests can drive them without a context-menu click.
   (scaled to fit and centred), ignores clicks in the empty margin, and numbers the cell on
   the same 20 × 20 grid as `LocationMapView` (`PictureGrid.SIZE`; column from the left, row
   from the top, from 0). A cell goes to `AdventureRunSession.submitClick` and its result is
-  rendered like a typed turn (the click itself is not echoed). Clicks are ignored while the message input is disabled (game over, or a run conflict), so a finished game cannot be clicked on. The rules for what is shown when
+  rendered like a typed turn (the click itself is not echoed). Clicks are ignored while the message input is disabled (game over, or a run conflict), so a finished game cannot be clicked on. The overlays of
+  `GameContext.getOverlays()` are images in a layer kept exactly over the drawn picture, each placed and
+  sized in percent of it; the layer has `pointer-events: none`, so a click reaches the picture. The rules for what is shown when
   are in [`04-runtime-engine.md` § Pictures](04-runtime-engine.md#pictures).
 
 ### System-messages editor: `SystemMessagesView`
@@ -596,10 +599,11 @@ grid/dialog read-model record.
 |-------|------|
 | `ActionEditorComponent` | Abstract base for all per-action sub-editors. Validation (`validate()`, which marks the empty required fields invalid) is not run while the author edits: the command editor's Save button is enabled by the changes and the command's own fields alone, and pressing Save validates all conditions and all actions at once (`PreconditionActionEditor.validate()`), marking every invalid field and not saving. `focusFirstSelectBox()` puts the cursor into the editor's first select box (`ComboBox` or `Select`, found in display order) and scrolls it into view; an editor without a select box ignores it. `ActionListEditor` calls it for a freshly added action (not for actions loaded into folded rows), so the author can start choosing right away. |
 | `AbstractSingleItemActionEditor<T extends ActionData>` | Generic abstract mid-layer for the 8 editors that need one `ItemData` selector (title, description, label, placeholder, error text customised per subclass). |
-| `ActionSelector` | A combo-box of the 38 authorable `Action` kinds, sorted alphabetically by display name. Picking one and clicking **Add** doesn't build an editor itself — it calls `ActionEditorSelectedListener.onEditorSelected(ActionData)` with a freshly-constructed, empty `ActionData`; the listener (`ActionListEditor`) turns that into the matching editor via `ActionEditorFactory`. This mirrors `ConditionSelector` / `ConditionListEditor` exactly. |
-| `ActionEditorFactory` | `createEditor(ActionData, AdventureData)` — the stable entry point every call site uses. Delegates lookup to `ActionEditorRegistry` (package-private); covers all 38 authorable action types. |
+| `ActionSelector` | A combo-box of the 41 authorable `Action` kinds, sorted alphabetically by display name. Picking one and clicking **Add** doesn't build an editor itself — it calls `ActionEditorSelectedListener.onEditorSelected(ActionData)` with a freshly-constructed, empty `ActionData`; the listener (`ActionListEditor`) turns that into the matching editor via `ActionEditorFactory`. This mirrors `ConditionSelector` / `ConditionListEditor` exactly. |
+| `ActionEditorFactory` | `createEditor(ActionData, AdventureData)` — the stable entry point every call site uses. Delegates lookup to `ActionEditorRegistry` (package-private); covers all 41 authorable action types. |
 | `ActionEditorRegistry` | One-time classpath scan (`ClassPathScanningCandidateComponentProvider`) for `@AutoRegisterActionEditor`-annotated `ActionEditorComponent`s, keyed by the `ActionData` subtype resolved from each editor's generic type argument. Replaced a hand-maintained `switch` statement — adding a new action editor means writing the class and annotating it, not touching the factory. Reflectively picks a `(ActionData)` or `(ActionData, AdventureData)` constructor to instantiate. |
 | `PictureActionEditor` | Required **Picture** combo box over the adventure's pictures (sorted by name, labelled by name); stores the picture's id. |
+| `OverlayActionEditor` | Required integer fields "X (column, 0–19)", "Y (row, 0–19)", "Width (cells)" and "Height (cells)" (both 1 in a new action), and a required **Overlay picture** combo box (like `PictureActionEditor`'s). The largest width is `PictureGrid.SIZE - x` and the largest height `PictureGrid.SIZE - y`, shown as helper text ("At most 4 from column 16"); a width or height that does not fit, also after x or y moved, is marked invalid and blocks saving, never cut. 0 is accepted. Summary: `x, y, width x height name`. Shown in the selector as "Overlay". |
 | `MessageActionEditor` | Combo box over the adventure's messages — stores the chosen message's id, shows its summary — with a live preview of the text. A typed custom value is kept as literal text. |
 | `MesActionEditor` | Same as `MessageActionEditor` (both extend `AbstractMessageActionEditor`), titled "Msg Action"; `getActionTypeName()` returns `MsgActionData`, so authors see "Msg" in the action list and selector although the data class is `MesActionData`. |
 | `ListAtActionEditor` | Combo box of the player's pocket ("your pocket") and every location (by its short description). Shown in the selector as "ListAt". |

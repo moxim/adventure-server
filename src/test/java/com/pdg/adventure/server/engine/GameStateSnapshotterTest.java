@@ -192,7 +192,7 @@ class GameStateSnapshotterTest {
     void restore_showsNoOverlays_whateverWasOnTheSamePictureBefore() {
         gameContext.setCurrentPictureId("room");
         GameSnapshotData snapshot = snapshotter.capture();
-        gameContext.showOverlay(1, 1, "x");
+        gameContext.showOverlay(1, 1, 1, 1, "x");
 
         snapshotter.restore(snapshot);
 

@@ -93,18 +93,21 @@ class PreconditionActionFormatterActionsTest {
         OverlayActionData a = new OverlayActionData();
         a.setX(3);
         a.setY(4);
+        a.setWidth(2);
+        a.setHeight(5);
         a.setPictureId("pic-1");
         PictureData picture = new PictureData();
         picture.setId("pic-1");
         picture.setName("Open door");
         adventureData.setPictureData(new java.util.HashMap<>(java.util.Map.of("pic-1", picture)));
 
-        assertThat(new PreconditionActionFormatter(adventureData).formatAction(a)).isEqualTo("OVERLAY 3 4 Open door");
+        assertThat(new PreconditionActionFormatter(adventureData).formatAction(a))
+                .isEqualTo("OVERLAY 3 4 2 5 Open door");
     }
 
     @Test
-    void overlay_withoutData_showsQuestionMarks() {
-        assertThat(formatter.formatAction(new OverlayActionData())).isEqualTo("OVERLAY ? ? ?");
+    void overlay_withoutData_showsQuestionMarksAndTheDefaultSize() {
+        assertThat(formatter.formatAction(new OverlayActionData())).isEqualTo("OVERLAY ? ? 1 1 ?");
     }
 
     @Test

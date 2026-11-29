@@ -377,6 +377,16 @@ Four things write it:
 | `PictureAction` | An author-placed action | Its own `pictureId`, kept until the next move, look or Picture action |
 | `PictureModeAction` | An author-placed action | Nothing now: it sets the picture mode, which only `MovePlayerAction` reads |
 
+**Overlays.** `GameContext` also holds the pictures laid over areas of the picture on show.
+`showOverlay(column, row, width, height, pictureId)` (called by `OverlayAction`) records one for the cells of the
+20 × 20 grid (`PictureGrid.SIZE`) that start at (column, row) and span width × height; it does nothing if no
+picture is on show, a value is missing, the width or height is below 1, or the area reaches off the grid.
+A later overlay on exactly the same area replaces the earlier one and goes on top; any other, overlapping or not,
+is added on top. `getOverlays()` returns them oldest first. `setCurrentPictureId` clears them when the id changes (setting the same id, as a look does, keeps them),
+and `GameStateSnapshotter.restore` calls `clearOverlays()`: overlays are not part of a saved game.
+`AdventureRunView` draws them in a layer over the picture, each stretched to its area; the layer lets clicks
+through to the picture.
+
 **Picture mode.** `GameContext.pictureMode` (`PictureMode`: `ON`, `OFF`, `DEFAULT`; never `null`, a `null`
 set means `DEFAULT`) decides what an arrival shows. It starts as `DEFAULT` for every run (reset with the other context
 state in `AdventureRunSessionFactory`) and is part of a saved game (`GameSnapshotData.pictureMode`; a save without one
@@ -512,6 +522,7 @@ author-placeable:
 | `LightAction(item, lumen)` | Set the item's light level absolutely; emits `SM66`. |
 | `PictureModeAction(mode, gameContext)` | Set `gameContext.pictureMode`; always SUCCESS with no text (informational-only). |
 | `PictureAction(pictureId, gameContext)` | Set `gameContext.currentPictureId` so the play screen shows that picture; always SUCCESS with no text (informational-only). |
+| `OverlayAction(x, y, width, height, pictureId, gameContext)` | Call `gameContext.showOverlay` to lay the picture over that area of the picture on show; always SUCCESS with no text (informational-only) — see [§ Pictures](#pictures). |
 | `MoveItemAction(item, dest, msgs)` | The primitive: remove the item from its parent if any, add it to `dest` if not full. Emits `SM54` (moved) / `SM55` (full) / `SM56` (can't). |
 | `WearAction(wearable, msgs)` | If `isWearable && !isWorn`, set `isWorn=true`, `SUCCESS` + `SM37`; else `FAILURE` + `SM40`. Interpolates `thing.getStrippedBasicDescription()` (article-less — the `SMnn` texts already carry *"the %s"*). |
 | `RemoveAction(wearable, msgs)` | Inverse of `WearAction`; clears `isWorn`; `SUCCESS` + `SM38` / `FAILURE` + `SM41`. Also interpolates the *stripped* (article-less) description. |

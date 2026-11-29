@@ -165,8 +165,8 @@ public class PreconditionActionFormatter {
             case DescribeActionData de -> "DESCRIBE " + resolveName(de.getTargetId());
             case PictureActionData p -> "PICTURE " + resolvePictureName(p.getPictureId());
             case PlayActionData p -> "PLAY " + resolveSoundName(p.getSoundId()) + " " + num(p.getTimes());
-            case OverlayActionData o -> "OVERLAY " + num(o.getX()) + " " + num(o.getY()) + " "
-                                        + resolvePictureName(o.getPictureId());
+            case OverlayActionData o -> "OVERLAY " + num(o.getX()) + " " + num(o.getY()) + " " + num(o.getWidth())
+                                        + " " + num(o.getHeight()) + " " + resolvePictureName(o.getPictureId());
             case LookActionData _ -> "LOOK";
             case ExamineActionData _ -> "EXAMINE";
             case AutoTakeActionData _ -> "AUTOTAKE";
