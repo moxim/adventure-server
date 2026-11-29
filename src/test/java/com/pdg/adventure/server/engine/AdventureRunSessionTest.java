@@ -159,6 +159,92 @@ class AdventureRunSessionTest {
         assertThat(afterSessionOutput.toString()).isEqualTo("hello");
     }
 
+    /** A session reading the given variables, on the same context and workflow as {@code session}. */
+    private AdventureRunSession sessionWith(VariableProvider someVariables, java.util.Map<String, String> overrides) {
+        return new AdventureRunSession(new GameLoop(new Parser(new Vocabulary()), gameContext, someVariables),
+                                       gameContext, overrides, someVariables);
+    }
+
+    private static VariableProvider timeout(int seconds, int startOnly) {
+        VariableProvider variables = new VariableProvider();
+        variables.set(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, seconds);
+        variables.set(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME, startOnly);
+        return variables;
+    }
+
+    private void everyTurnProcess(Action anAction) {
+        GenericCommandDescription description = new GenericCommandDescription(VocabularyData.EMPTY_STRING);
+        gameContext.getWorkflow().addProcess(description, new GenericCommand(description, anAction));
+    }
+
+    @Test
+    void inputTimeout_isEmptyByDefault() {
+        assertThat(sessionWith(new VariableProvider(), java.util.Map.of()).inputTimeout()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"5,0,5,false", "5,1,5,true", "5,7,5,true", "5000,0,999,false"})
+    void inputTimeout_readsTheVariables(int seconds, int startOnly, int expectedSeconds, boolean expectedStartOnly) {
+        AdventureRunSession timed = sessionWith(timeout(seconds, startOnly), java.util.Map.of());
+
+        assertThat(timed.inputTimeout()).contains(new InputTimeout(expectedSeconds, expectedStartOnly));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -3})
+    void inputTimeout_isEmptyForZeroOrLess(int seconds) {
+        assertThat(sessionWith(timeout(seconds, 1), java.util.Map.of()).inputTimeout()).isEmpty();
+    }
+
+    @Test
+    void inputTimeout_isEmptyOnceTheGameIsOver() {
+        AdventureRunSession timed = sessionWith(timeout(5, 0), java.util.Map.of());
+
+        timed.supersede();
+
+        assertThat(timed.inputTimeout()).isEmpty();
+    }
+
+    @Test
+    void submitTimeout_returnsSm35AndTheProcessText_withAPrompt() {
+        everyTurnProcess(new MessageAction("The candle flickers."));
+
+        RunResult result = session.submitTimeout();
+
+        assertThat(result.lines()).containsExactly(SystemMessageKey.SM35.defaultText(), "The candle flickers.");
+        assertThat(result.gameOver()).isFalse();
+        assertThat(result.prompt()).isNotBlank();
+    }
+
+    @Test
+    void submitTimeout_usesTheAdventuresWordingForSm35() {
+        AdventureRunSession reworded = sessionWith(new VariableProvider(),
+                                                   java.util.Map.of(SystemMessageKey.SM35.id(), "The clock ticks."));
+
+        assertThat(reworded.submitTimeout().lines()).containsExactly("The clock ticks.");
+    }
+
+    @Test
+    void submitTimeout_afterSupersede_reportsEndedElsewhere() {
+        session.supersede();
+
+        RunResult result = session.submitTimeout();
+
+        assertThat(result.lines()).containsExactly(AdventureRunSession.ENDED_ELSEWHERE_TEXT);
+        assertThat(result.gameOver()).isTrue();
+    }
+
+    @Test
+    void submitTimeout_afterGameOver_runsNoProcess() {
+        session.submit("quit");
+        everyTurnProcess(new MessageAction("The candle flickers."));
+
+        RunResult result = session.submitTimeout();
+
+        assertThat(result.lines()).isEmpty();
+        assertThat(result.gameOver()).isTrue();
+    }
+
     private void clickProcess(Action anAction) {
         GenericCommandDescription description = new GenericCommandDescription(VocabularyData.EMPTY_STRING);
         GenericCommand command = new GenericCommand(description, anAction);

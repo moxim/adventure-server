@@ -131,6 +131,31 @@ class GameStateSnapshotterTest {
     }
 
     @Test
+    void restore_bringsBackTheSavedTimeout() {
+        variables.set(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 5);
+        variables.set(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME, 1);
+        GameSnapshotData snapshot = snapshotter.capture();
+        variables.set(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 0);
+        variables.set(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME, 0);
+
+        assertThat(snapshotter.restore(snapshot)).isTrue();
+
+        assertThat(variables.getAllAsMap()).containsEntry(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 5)
+                                           .containsEntry(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME, 1);
+    }
+
+    @Test
+    void restore_ofASaveWithoutTimeoutVariables_leavesThemAlone() {
+        GameSnapshotData snapshot = snapshotter.capture();
+        snapshot.getVariables().remove(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME);
+        variables.set(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 9);
+
+        assertThat(snapshotter.restore(snapshot)).isTrue();
+
+        assertThat(variables.getAllAsMap()).containsEntry(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 9);
+    }
+
+    @Test
     void restore_ofASaveFromBeforeTheAbilityExisted_leavesTheLimitsAlone() {
         GameSnapshotData snapshot = snapshotter.capture();
         snapshot.setPocketMaxSize(null);
