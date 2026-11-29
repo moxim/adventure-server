@@ -185,6 +185,18 @@ class PreconditionActionFormatterConditionsTest {
     }
 
     @Test
+    void timeout() {
+        assertThat(formatter.formatCondition(new TimeoutConditionData())).isEqualTo("TIMEOUT");
+    }
+
+    @Test
+    void timeout_negated() {
+        NotConditionData not = new NotConditionData();
+        not.setPreCondition(new TimeoutConditionData());
+        assertThat(formatter.formatCondition(not)).isEqualTo("NOT_TIMEOUT");
+    }
+
+    @Test
     void clicked_withoutCoordinates_showsPlaceholders() {
         assertThat(formatter.formatCondition(new ClickedConditionData())).isEqualTo("CLICKED ?, ?");
     }

@@ -54,6 +54,7 @@ import com.pdg.adventure.model.action.SetVariableActionData;
 import com.pdg.adventure.model.action.SubtractVariableActionData;
 import com.pdg.adventure.model.action.TakeActionData;
 import com.pdg.adventure.model.action.WearActionData;
+import com.pdg.adventure.model.action.TimeActionData;
 import com.pdg.adventure.model.condition.CarriedConditionData;
 import com.pdg.adventure.model.condition.ChanceConditionData;
 import com.pdg.adventure.model.condition.ClickedConditionData;
@@ -168,6 +169,8 @@ public class PreconditionActionFormatter {
             case PlayActionData p -> "PLAY " + resolveSoundName(p.getSoundId()) + " " + num(p.getTimes());
             case OverlayActionData o -> "OVERLAY " + num(o.getX()) + " " + num(o.getY()) + " " + num(o.getWidth())
                                         + " " + num(o.getHeight()) + " " + resolvePictureName(o.getPictureId());
+            case TimeActionData t -> "TIME " + num(t.getSeconds())
+                                     + (t.isOnlyWhileNothingTyped() ? " (nothing typed)" : "");
             case LookActionData _ -> "LOOK";
             case ExamineActionData _ -> "EXAMINE";
             case AutoTakeActionData _ -> "AUTOTAKE";

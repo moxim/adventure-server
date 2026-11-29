@@ -22,15 +22,15 @@ public class ConditionListEditor extends VerticalLayout {
         this(adventureData, false);
     }
 
-    /** @param offersClicked whether the CLICKED condition can be added: only for the list of Processes */
-    public ConditionListEditor(AdventureData adventureData, boolean offersClicked) {
+    /** @param forProcesses whether CLICKED and TIMEOUT can be added: only for the list of Processes */
+    public ConditionListEditor(AdventureData adventureData, boolean forProcesses) {
         this.adventureData = adventureData;
 
         rowsLayout = new VerticalLayout();
         rowsLayout.setPadding(false);
         rowsLayout.setSpacing(true);
 
-        ConditionSelector selector = new ConditionSelector(offersClicked);
+        ConditionSelector selector = new ConditionSelector(forProcesses);
         selector.setConditionSelectedListener(data -> { addRow(data, false, true); notifyChange(); });
 
         setPadding(false);

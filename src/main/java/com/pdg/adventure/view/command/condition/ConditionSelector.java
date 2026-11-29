@@ -20,15 +20,15 @@ public class ConditionSelector extends HorizontalLayout {
     private transient ConditionSelectedListener conditionSelectedListener;
 
 
-    /** The selector for a list where a click on the picture cannot happen: CLICKED is not offered. */
+    /** The selector for a list that neither a click nor a timeout runs: CLICKED and TIMEOUT are not offered. */
     public ConditionSelector() {
         this(false);
     }
 
-    /** @param offersClicked whether CLICKED is offered; only the Processes can be run by a click */
-    public ConditionSelector(boolean offersClicked) {
+    /** @param forProcesses whether CLICKED and TIMEOUT are offered; only the Processes are run by a click or a timeout */
+    public ConditionSelector(boolean forProcesses) {
         typeSelector = new ComboBox<>("Add Condition");
-        typeSelector.setItems(availableTypes(offersClicked));
+        typeSelector.setItems(availableTypes(forProcesses));
         typeSelector.setItemLabelGenerator(ConditionTypeDescriptor::displayName);
         typeSelector.setPlaceholder("Choose condition type…");
         typeSelector.setWidthFull();
@@ -55,11 +55,12 @@ public class ConditionSelector extends HorizontalLayout {
         expand(typeSelector);
     }
 
-    private List<ConditionTypeDescriptor> availableTypes(boolean offersClicked) {
-        Stream<ConditionTypeDescriptor> clicked = offersClicked
-            ? Stream.of(new ConditionTypeDescriptor("Clicked (matches a click on the picture)", ClickedConditionData::new))
+    private List<ConditionTypeDescriptor> availableTypes(boolean forProcesses) {
+        Stream<ConditionTypeDescriptor> processOnly = forProcesses
+            ? Stream.of(new ConditionTypeDescriptor("Clicked (matches a click on the picture)", ClickedConditionData::new),
+                        new ConditionTypeDescriptor("Timeout (the player did nothing in time)", TimeoutConditionData::new))
             : Stream.empty();
-        return Stream.concat(clicked, Stream.of(
+        return Stream.concat(processOnly, Stream.of(
             new ConditionTypeDescriptor("Carried (item in inventory)", CarriedConditionData::new),
             new ConditionTypeDescriptor("Here (item at current location)", HereConditionData::new),
             new ConditionTypeDescriptor("Worn (item being worn)", WornConditionData::new),

@@ -233,6 +233,13 @@ class ActionEditorFactoryTest {
     }
 
     @Test
+    void createEditor_withTimeActionData_shouldReturnTimeActionEditor() {
+        ActionEditorComponent editor = ActionEditorFactory.createEditor(
+                new com.pdg.adventure.model.action.TimeActionData(), adventureData);
+        assertThat(editor).isNotNull().isInstanceOf(TimeActionEditor.class);
+    }
+
+    @Test
     void createEditor_withTurnsActionData_shouldReturnTurnsActionEditor() {
         ActionEditorComponent editor = ActionEditorFactory.createEditor(new TurnsActionData(), adventureData);
         assertThat(editor).isNotNull().isInstanceOf(TurnsActionEditor.class);

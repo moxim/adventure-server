@@ -312,6 +312,22 @@ class PreconditionActionFormatterActionsTest {
     }
 
     @Test
+    void time() {
+        com.pdg.adventure.model.action.TimeActionData a = new com.pdg.adventure.model.action.TimeActionData();
+        a.setSeconds(20);
+
+        assertThat(formatter.formatAction(a)).isEqualTo("TIME 20");
+
+        a.setOnlyWhileNothingTyped(true);
+        assertThat(formatter.formatAction(a)).isEqualTo("TIME 20 (nothing typed)");
+    }
+
+    @Test
+    void time_withoutSeconds_showsAQuestionMark() {
+        assertThat(formatter.formatAction(new com.pdg.adventure.model.action.TimeActionData())).isEqualTo("TIME ?");
+    }
+
+    @Test
     void turns() {
         assertThat(formatter.formatAction(new TurnsActionData())).isEqualTo("TURNS");
     }

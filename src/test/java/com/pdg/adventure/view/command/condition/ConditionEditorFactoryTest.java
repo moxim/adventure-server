@@ -124,6 +124,12 @@ class ConditionEditorFactoryTest {
     }
 
     @Test
+    void createEditor_withTimeoutConditionData_returnsTimeoutEditor() {
+        assertThat(ConditionEditorFactory.createEditor(new TimeoutConditionData(), adventureData))
+                .isInstanceOf(TimeoutConditionEditor.class);
+    }
+
+    @Test
     void createEditor_withClickedConditionData_returnsClickedEditor() {
         assertThat(ConditionEditorFactory.createEditor(new com.pdg.adventure.model.condition.ClickedConditionData(), adventureData))
                 .isInstanceOf(ClickedConditionEditor.class);

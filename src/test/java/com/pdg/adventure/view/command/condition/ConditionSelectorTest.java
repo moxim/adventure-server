@@ -13,6 +13,7 @@ import com.pdg.adventure.model.condition.PreConditionData;
 class ConditionSelectorTest {
 
     private static final String CLICKED_LABEL = ConditionSelectorProbe.CLICKED_LABEL;
+    private static final String TIMEOUT_LABEL = "Timeout (the player did nothing in time)";
 
     private static ComboBox<Object> comboOf(ConditionSelector selector) {
         return ConditionSelectorProbe.comboOf(selector);
@@ -34,8 +35,15 @@ class ConditionSelectorTest {
     }
 
     @Test
-    void offeringClicked_addsExactlyThatOneEntry() {
-        assertThat(labels(new ConditionSelector(true))).hasSize(labels(new ConditionSelector(false)).size() + 1);
+    void timeout_isOfferedForProcessesOnly() {
+        assertThat(labels(new ConditionSelector(true))).contains(TIMEOUT_LABEL);
+        assertThat(labels(new ConditionSelector(false))).doesNotContain(TIMEOUT_LABEL);
+        assertThat(labels(new ConditionSelector())).doesNotContain(TIMEOUT_LABEL);
+    }
+
+    @Test
+    void offeringTheProcessConditions_addsExactlyTwoEntries() {
+        assertThat(labels(new ConditionSelector(true))).hasSize(labels(new ConditionSelector(false)).size() + 2);
     }
 
     @Test
