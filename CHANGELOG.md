@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The command chain in the command editor now lists all preconditions and all actions of each command, one per line like the command lists do, under the headers "Preconditions" and "Actions" (before: only the "First Precondition" and "First Action").
 
 ### Fixed
+- After deleting the selected item in a location's item list, Edit Item is disabled again. Before, it still opened the deleted item as an empty editor, and saving that created a new item.
+- An item reference that no longer resolves no longer makes the item editor, the command lists or the editor of the Describe action fail to open.
 - Leaving the item editor (Back, Cancel, Save) now returns to the list you opened it from. Opened from the list of all items, it used to take you to the items of the item's location instead; it still does that when you come from a location. A visit to Manage Commands in between does not change where you return.
 - Deleting an item in the list of all items now refreshes that list. Before, it was replaced by the items of the deleted item's location, and opening one of those from there ended in "Location not found".
 - The hint above the Responses list no longer says that a Response overrides a built-in verb: the game has no built-in verbs, so help, inventory, quit, look, save and load work only if the author adds a Response for them.

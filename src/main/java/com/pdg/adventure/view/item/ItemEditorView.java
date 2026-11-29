@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static com.pdg.adventure.model.Word.Type.ADJECTIVE;
@@ -354,6 +355,7 @@ public class ItemEditorView extends VerticalLayout
         // not by whether the id is non-empty.
         Optional<ItemData> existingItem = (itemId != null && !itemId.isEmpty())
                 ? locationData.getItemContainerData().getItems().stream()
+                              .filter(Objects::nonNull) // a @DBRef that fails to resolve
                               .filter(item -> item.getId().equals(itemId)).findFirst()
                 : Optional.empty();
         itemData = existingItem.orElseGet(ItemData::new);

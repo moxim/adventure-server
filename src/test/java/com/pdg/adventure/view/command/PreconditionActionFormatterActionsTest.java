@@ -4,8 +4,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pdg.adventure.server.testhelper.TestSupporter;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.MessageData;
@@ -349,5 +352,15 @@ class PreconditionActionFormatterActionsTest {
     @Test
     void formatActionsHandlesNullList() {
         assertThat(formatter.formatActions(null)).isEmpty();
+    }
+
+    @Test
+    void aMissingItemReference_doesNotStopTheCommandListsFromBeingFormatted() {
+        VocabularyData vocabulary = new VocabularyData();
+        AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary,
+                TestSupporter.createLocation("loc-1", null, TestSupporter.createItem("item-1", "key", vocabulary)));
+        adventure.getPlayerPocket().getItems().add(null);
+
+        assertThatCode(() -> new PreconditionActionFormatter(adventure)).doesNotThrowAnyException();
     }
 }

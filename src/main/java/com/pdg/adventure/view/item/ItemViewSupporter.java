@@ -95,6 +95,9 @@ public class ItemViewSupporter {
         List<ItemData> items = allItems.stream().filter(Objects::nonNull).toList();
 
         gridContainer.removeAll();
+        // a new grid has no selection; without this, "Edit Item" would keep pointing at a deleted item
+        targetItemId = null;
+        edit.setEnabled(false);
         Grid<ItemData> grid = getItemsGrid(items);
         gridContainer.add(grid);
 
@@ -170,8 +173,12 @@ public class ItemViewSupporter {
 
         contextMenu.addItem("Delete", e -> {
             final Optional<ItemData> item = e.getItem();
-            item.ifPresent(aItemData -> confirmDeleteItem(locationData, aItemData,
-                                                          () -> fillGUI(locationData, gridContainer)));
+            item.ifPresent(this::confirmDeleteListedItem);
         });
+    }
+
+    // package-private for tests: a GridContextMenu click cannot be driven reliably
+    void confirmDeleteListedItem(ItemData anItem) {
+        confirmDeleteItem(locationData, anItem, () -> fillGUI(locationData, gridContainer));
     }
 }

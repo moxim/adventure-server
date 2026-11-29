@@ -24,6 +24,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.pdg.adventure.server.testhelper.TestSupporter;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
@@ -139,6 +141,17 @@ class AdventureRouteResolverTest extends BrowserlessTest {
         container.setItems(List.of(item));
         LocationData location = new LocationData();
         location.setItemContainerData(container);
+        BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1"));
+
+        Optional<ItemData> result = AdventureRouteResolver.resolveItem(location, event);
+
+        assertThat(result).contains(item);
+    }
+
+    @Test
+    void resolveItem_skipsMissingItemReferences() {
+        ItemData item = TestSupporter.createItem("item-1", "key", new VocabularyData());
+        LocationData location = TestSupporter.createLocation("loc-1", null, item);
         BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1"));
 
         Optional<ItemData> result = AdventureRouteResolver.resolveItem(location, event);

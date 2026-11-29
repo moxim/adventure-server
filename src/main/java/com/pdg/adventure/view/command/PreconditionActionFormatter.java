@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
@@ -257,12 +258,12 @@ public class PreconditionActionFormatter {
             for (LocationData loc : data.getLocationData().values()) {
                 ItemContainerData container = loc.getItemContainerData();
                 if (container != null && container.getItems() != null) {
-                    container.getItems().forEach(i -> map.put(i.getId(), i));
+                    container.getItems().stream().filter(Objects::nonNull).forEach(i -> map.put(i.getId(), i));
                 }
             }
         }
         if (data.getPlayerPocket() != null && data.getPlayerPocket().getItems() != null) {
-            data.getPlayerPocket().getItems().forEach(i -> map.put(i.getId(), i));
+            data.getPlayerPocket().getItems().stream().filter(Objects::nonNull).forEach(i -> map.put(i.getId(), i));
         }
         return map;
     }

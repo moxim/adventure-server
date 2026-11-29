@@ -6,6 +6,7 @@ import com.vaadin.flow.component.html.Span;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemData;
@@ -124,9 +125,8 @@ public class DescribeActionEditor extends ActionEditorComponent<DescribeActionDa
         if (anAdventureData.getPlayerPocket() != null) {
             List<ItemData> pocketItems = anAdventureData.getPlayerPocket().getItems();
             if (pocketItems != null) {
-                for (ItemData item : pocketItems) {
-                    targets.add(new ItemTarget(item));
-                }
+                // null: a @DBRef that fails to resolve
+                pocketItems.stream().filter(Objects::nonNull).forEach(item -> targets.add(new ItemTarget(item)));
             }
         }
         return targets;
@@ -138,9 +138,8 @@ public class DescribeActionEditor extends ActionEditorComponent<DescribeActionDa
             if (location.getItemContainerData() != null) {
                 List<ItemData> items = location.getItemContainerData().getItems();
                 if (items != null) {
-                    for (ItemData item : items) {
-                        targets.add(new ItemTarget(item));
-                    }
+                    // null: a @DBRef that fails to resolve
+                    items.stream().filter(Objects::nonNull).forEach(item -> targets.add(new ItemTarget(item)));
                 }
             }
         }
