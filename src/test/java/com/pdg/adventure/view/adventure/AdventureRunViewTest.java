@@ -50,6 +50,7 @@ import com.pdg.adventure.view.player.PlayerLibraryView;
 import com.pdg.adventure.view.support.FlashNotifier;
 import com.pdg.adventure.view.support.PictureGrid;
 import com.pdg.adventure.view.support.RouteIds;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 class AdventureRunViewTest extends BrowserlessTest {
 
@@ -80,7 +81,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         com.pdg.adventure.model.PictureData picture = new com.pdg.adventure.model.PictureData();
         picture.setId("pic-1");
         picture.setContentType("image/png");
-        picture.setContent(new byte[] {1, 2, 3});
+        picture.setPictureContent(TestSupporter.pictureContent("content-" + picture.getId(), new byte[] {1, 2, 3}));
         java.util.HashMap<String, com.pdg.adventure.model.PictureData> pictures = new java.util.HashMap<>();
         pictures.put(picture.getId(), picture);
         adventureData.setPictureData(pictures);
@@ -617,7 +618,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         com.pdg.adventure.model.PictureData open = new com.pdg.adventure.model.PictureData();
         open.setId("pic-2");
         open.setContentType("image/png");
-        open.setContent(new byte[] {4, 5, 6});
+        open.setPictureContent(TestSupporter.pictureContent("content-" + open.getId(), new byte[] {4, 5, 6}));
         adventureData.getPictureData().put("pic-2", open);
         when(gameContext.getOverlays())
                 .thenReturn(List.of(new com.pdg.adventure.model.PictureOverlayData(3, 4, "pic-2")));
@@ -640,7 +641,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         com.pdg.adventure.model.PictureData open = new com.pdg.adventure.model.PictureData();
         open.setId("pic-2");
         open.setContentType("image/png");
-        open.setContent(new byte[] {4, 5, 6});
+        open.setPictureContent(TestSupporter.pictureContent("content-" + open.getId(), new byte[] {4, 5, 6}));
         adventureData.getPictureData().put("pic-2", open);
         enterViaAuthorRoute();
         assertThat(find(com.vaadin.flow.component.html.Image.class, view).all()).hasSize(1);

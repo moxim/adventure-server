@@ -26,6 +26,7 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.server.storage.service.PictureService;
 import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 import com.pdg.adventure.view.component.ResetBackSaveView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
@@ -44,6 +45,7 @@ public class PictureEditorView extends VerticalLayout
     private static final int MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024;
 
     private final transient AdventureService adventureService;
+    private final transient PictureService pictureService;
     private final transient AdventureAccessService accessService;
     private final Binder<PictureViewModel> binder;
     private final Image preview = new Image();
@@ -62,10 +64,12 @@ public class PictureEditorView extends VerticalLayout
     private transient PictureViewModel pvm;
     private transient AdventureData adventureData;
 
-    public PictureEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
+    public PictureEditorView(AdventureService anAdventureService, PictureService aPictureService,
+                             AdventureAccessService anAccessService) {
         setSizeFull();
 
         adventureService = anAdventureService;
+        pictureService = aPictureService;
         accessService = anAccessService;
         binder = new Binder<>(PictureViewModel.class);
 
@@ -100,7 +104,7 @@ public class PictureEditorView extends VerticalLayout
 
         binder.addStatusChangeListener(event -> {
             boolean isValid = event.getBinder().isValid()
-                               && (pictureData.getContent() != null || pendingContent != null);
+                               && (pictureData.imageBytes() != null || pendingContent != null);
             boolean hasChanges = event.getBinder().hasChanges() || hasPendingUpload;
             saveButton.setEnabled(hasChanges && isValid);
             resetButton.setEnabled(hasChanges);
@@ -175,7 +179,7 @@ public class PictureEditorView extends VerticalLayout
     }
 
     private void updatePreview() {
-        byte[] content = pendingContent != null ? pendingContent : pictureData.getContent();
+        byte[] content = pendingContent != null ? pendingContent : pictureData.imageBytes();
         if (content == null) {
             previewFrame.setVisible(false);
             return;
@@ -221,15 +225,14 @@ public class PictureEditorView extends VerticalLayout
 
     private void validateSave(PictureViewModel aPictureViewModel) {
         try {
-            if (binder.validate().isOk() && (pictureData.getContent() != null || pendingContent != null)) {
+            if (binder.validate().isOk() && (pictureData.imageBytes() != null || pendingContent != null)) {
                 if (hasPendingUpload) {
-                    pictureData.setContent(pendingContent);
                     pictureData.setContentType(pendingContentType);
                 }
                 binder.writeBean(aPictureViewModel);
                 final PictureData data = aPictureViewModel.getData();
                 adventureData.getPictureData().put(aPictureViewModel.getId(), data);
-                adventureService.savePictureData(data);
+                pictureService.save(data, hasPendingUpload ? pendingContent : null);
                 adventureService.saveAdventureData(adventureData);
                 hasPendingUpload = false;
                 saveButton.setEnabled(false);

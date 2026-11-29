@@ -41,6 +41,7 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.support.PictureGrid;
 import com.pdg.adventure.view.support.RouteIds;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 class LocationMapViewTest extends BrowserlessTest {
 
@@ -77,7 +78,7 @@ class LocationMapViewTest extends BrowserlessTest {
         PictureData map = new PictureData();
         map.setName("the map of the world");
         map.setContentType("image/png");
-        map.setContent(new byte[] {1, 2, 3});
+        map.setPictureContent(TestSupporter.pictureContent("content-" + map.getId(), new byte[] {1, 2, 3}));
         adventure.getPictureData().put(map.getId(), map);
         adventure.setWorldMapPictureId(worldMapPictureId == null ? null
                                        : worldMapPictureId.equals("MAP") ? map.getId() : worldMapPictureId);

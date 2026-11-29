@@ -77,7 +77,7 @@ BasicData            (Ided; has @Id String id assigned to ULID)
 └── DatedData
     └── MessageData       (summary, text)
 └── BasicData
-    └── PictureData       (+adventureId, name, content: byte[], contentType)
+    └── PictureData       (+adventureId, name, contentType, pictureContent → PictureContentData)
 └── DatedData
     └── SystemMessageData (key, text — one editable override of a
                             SystemMessageKey catalog entry; see "System messages" below)
@@ -134,7 +134,7 @@ Fields:
 | `vocabularyData` | `@DBRef(lazy=false, transient) VocabularyData` | The adventure's vocabulary. Cascade save & delete. |
 | `messages` | `Map<String, MessageData>` | Author-authored reusable text, keyed by each message's `id`. Embedded (owned 1:1 by the adventure) — no `@DBRef`, no cascade annotations. See [§ MessageData](#messagedata). |
 | `systemMessages` | `Map<String, SystemMessageData>` | Sparse per-adventure overrides of engine text; keyed by `SystemMessageKey.id()`. Embedded — no `@DBRef`, no cascade annotations. A key with no entry reads as its catalog default. See [§ System messages](#system-messages) below. |
-| `pictureData` | `@DBRef(lazy=false) Map<String, PictureData>` | The adventure's uploaded pictures, keyed by id. `@CascadeDelete` only — **no** `@CascadeSave`: `PictureEditorView` saves each picture explicitly (`AdventureService.savePictureData`) before saving the adventure. See [§ PictureData](#picturedata). |
+| `pictureData` | `@DBRef(lazy=false) Map<String, PictureData>` | The adventure's uploaded pictures, keyed by id. `@CascadeDelete` only — **no** `@CascadeSave`: `PictureEditorView` saves each picture explicitly (`PictureService.save`) before saving the adventure. See [§ PictureData](#picturedata). |
 | `font` | `AdventureFont`, default `DEFAULT` | The font of the run view's game text, stored as the constant's **name** (`DEFAULT`, `INTER`, `LORA`, `IBM_PLEX_MONO`, `MEDIEVAL_SHARP`, `CINZEL`, `OXANIUM`, `SHARE_TECH_MONO`, `SPECIAL_ELITE`, `IM_FELL_ENGLISH`, `COURIER_PRIME`, `ASIMOVIAN`, `AUDIOWIDE`, `UNIFRAKTUR_MAGUNTIA`) — never rename or remove a constant. `AdventureFont.cssFontFamily()` is empty for `DEFAULT` (no override). Documents saved before the field existed have no `font` and load as `DEFAULT`; `getFont()` never returns null. Applied by `AdventureRunView` as Lumo's `--lumo-font-family` on the message list and input only; the web fonts (latin subset, SIL OFL except Special Elite which is Apache 2.0, with licence texts) are bundled under `META-INF/resources/styles/fonts/` and declared in `styles/adventure-fonts.css`, loaded globally by `@StyleSheet` on `AdventureBuilderServer`. Edited with the "Run Font" `Select` in `AdventureEditorView`. |
 | `worldMapPictureId` | `String`, default `null` | The id (a key of `pictureData`) of the picture the author shows as the adventure's world map, or `null` while none is chosen. A plain id like `LocationData.pictureId`, not a DBRef; a missing picture is treated as none. Edited with the "World Map" `ComboBox` in `AdventureEditorView`, shown by `LocationMapView`; `PictureUsageTracker` reports it as a usage so the picture cannot be deleted while it is the map. |
 | `notes` | `String` | Free-text outline; not used at runtime. Surfaced as a quick preview in `AdventuresMenuView`'s right-click context menu. |
@@ -377,7 +377,8 @@ owned by one adventure and referenced from `AdventureData.pictureData`.
 |-------|------|-------|
 | `adventureId` | `String` | The owning adventure (set by `PictureEditorView`). |
 | `name` | `String` | Author-chosen label; required; shown in lists and pickers. Need not be unique. |
-| `content` | `byte[]` | The image bytes (stored inline in the document). |
+| `pictureContent` | `@DBRef(lazy=true) PictureContentData` | The image bytes, in a document of their own (`picturecontent`, `{id, content: byte[]}`), so loading an adventure never loads images. `@CascadeDelete`; resolved only when a picture is shown (`imageBytes()`). |
+| `legacyContent` | `byte[]`, stored as `content` | Only for pictures stored before the split, whose bytes sat inline in the picture document. Read, never written: `PictureContentMigration` moves them at startup and `PictureService.save` does so on a save. `imageBytes()` falls back to it. |
 | `contentType` | `String` | `image/png`, `image/jpeg` or `image/webp` — sniffed from the bytes' magic numbers at upload, never taken from the file name. |
 
 Uploads are capped at 2 MB. A picture is referenced by its `id` from
@@ -564,8 +565,8 @@ Cross-store
    pocket (or one of its sub-containers). Drop-while-worn auto-runs `RemoveAction`.
 7. **Pictures are saved explicitly and deleted by cascade.** `AdventureData.pictureData` carries
    `@CascadeDelete` but not `@CascadeSave`: deleting an adventure removes its `pictures`
-   documents, while creating or changing one goes through `PictureEditorView` →
-   `AdventureService.savePictureData` (then the adventure is saved).
+   documents and their `picturecontent` documents, while creating or changing one goes
+   through `PictureEditorView` → `PictureService.save` (then the adventure is saved).
 
 ## Source pointers
 

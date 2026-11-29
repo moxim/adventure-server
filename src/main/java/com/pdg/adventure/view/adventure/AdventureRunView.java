@@ -552,7 +552,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         return event -> {
             event.inline();
             event.setContentType(aPicture.getContentType());
-            event.getOutputStream().write(aPicture.getContent());
+            event.getOutputStream().write(aPicture.imageBytes());
         };
     }
 

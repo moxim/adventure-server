@@ -16,6 +16,8 @@ import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.MessageData;
+import com.pdg.adventure.model.PictureContentData;
+import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.model.SoundContentData;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.SystemMessageData;
@@ -135,7 +137,7 @@ class AdventureDeleteCascadeTest {
         // when: deleting one location the way LocationsMenuView does — remove it from the
         // adventure's map, delete the location, save the adventure
         AdventureService adventureService = new AdventureService(locationRepository, adventureRepository,
-                                                                 null, null, cascadeDeleteHelper, null,
+                                                                 null, null, cascadeDeleteHelper,
                                                                  BuilderVersion.of(null));
         adventure.getLocationData().remove(doomedLocation.getId());
         adventureService.deleteLocation(doomedLocation.getId());
@@ -183,6 +185,33 @@ class AdventureDeleteCascadeTest {
             softly.assertThat(mongoTemplate.findAll(AdventureData.class)).as("adventures").isEmpty();
             softly.assertThat(mongoTemplate.findAll(SoundData.class)).as("sounds").isEmpty();
             softly.assertThat(mongoTemplate.findAll(SoundContentData.class)).as("sound content").isEmpty();
+        });
+    }
+
+    @Test
+    void deletingAnAdventureRemovesItsPicturesAndTheirContent(@Autowired MongoTemplate mongoTemplate,
+                                                              @Autowired CascadeDeleteHelper cascadeDeleteHelper) {
+        // given: an adventure with one picture; the bytes live in their own document
+        PictureData picture = com.pdg.adventure.server.testhelper.TestSupporter.pictureWith(new byte[] {1, 2, 3});
+        mongoTemplate.save(picture.getPictureContent());
+        mongoTemplate.save(picture);
+        AdventureData adventure = new AdventureData();
+        adventure.setTitle("picture delete test");
+        adventure.getPictureData().put(picture.getId(), picture);
+        mongoTemplate.save(adventure);
+
+        // when: deleting the way AdventureService.deleteAdventure does - reload, cascade, remove
+        AdventureData reloaded = mongoTemplate.findById(adventure.getId(), AdventureData.class);
+        assertThat(reloaded.getPictureData().get(picture.getId()).getPictureContent())
+                .as("the image bytes are not loaded together with the adventure").isInstanceOf(LazyLoadingProxy.class);
+        cascadeDeleteHelper.cascadeDelete(reloaded);
+        mongoTemplate.remove(reloaded);
+
+        // then: neither the picture nor its bytes may survive
+        assertSoftly(softly -> {
+            softly.assertThat(mongoTemplate.findAll(AdventureData.class)).as("adventures").isEmpty();
+            softly.assertThat(mongoTemplate.findAll(PictureData.class)).as("pictures").isEmpty();
+            softly.assertThat(mongoTemplate.findAll(PictureContentData.class)).as("picture content").isEmpty();
         });
     }
 }

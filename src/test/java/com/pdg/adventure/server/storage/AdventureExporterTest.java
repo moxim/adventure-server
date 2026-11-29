@@ -39,7 +39,7 @@ class AdventureExporterTest {
     void saveOriginalAdventure() {
         mongoTemplate.getDb().drop();
         original = TestSupporter.createSampleAdventure("Original");
-        original.getPictureData().values().forEach(mongoTemplate::save);
+        TestSupporter.savePictures(mongoTemplate, original);
         mongoTemplate.save(original);
         exporter = new AdventureExporter(mongoTemplate, BuilderVersion.of("1.2.3"));
     }
@@ -67,12 +67,14 @@ class AdventureExporterTest {
 
         assertSoftly(softly -> {
             softly.assertThat(documents.keySet()).containsExactlyInAnyOrder(
-                    "adventures", "locations", "containers", "items", "pictures", "vocabularies", "words");
+                    "adventures", "locations", "containers", "items", "pictures", "picturecontent", "vocabularies",
+                    "words");
             softly.assertThat(documents.getList("adventures", Document.class)).hasSize(1);
             softly.assertThat(documents.getList("locations", Document.class)).hasSize(2);
             softly.assertThat(documents.getList("containers", Document.class)).hasSize(3);
             softly.assertThat(documents.getList("items", Document.class)).hasSize(2);
             softly.assertThat(documents.getList("pictures", Document.class)).hasSize(1);
+            softly.assertThat(documents.getList("picturecontent", Document.class)).hasSize(1);
             softly.assertThat(documents.getList("vocabularies", Document.class)).hasSize(1);
             softly.assertThat(documents.getList("words", Document.class)).hasSize(2);
             softly.assertThat(documents.getList("adventures", Document.class).getFirst().getString("_id"))
@@ -84,12 +86,12 @@ class AdventureExporterTest {
     void exportKeepsPictureBytesAndReferencesTyped() {
         Document documents = exportedEnvelope().get("documents", Document.class);
 
-        Document picture = documents.getList("pictures", Document.class).getFirst();
+        Document pictureContent = documents.getList("picturecontent", Document.class).getFirst();
         Document adventure = documents.getList("adventures", Document.class).getFirst();
         Document aLocationReference = adventure.get("locationData", Document.class).values().stream()
                                                .map(Document.class::cast).findFirst().orElseThrow();
         assertSoftly(softly -> {
-            softly.assertThat(picture.get("content", Binary.class).getData()).containsExactly(1, 2, 3);
+            softly.assertThat(pictureContent.get("content", Binary.class).getData()).containsExactly(1, 2, 3);
             softly.assertThat(aLocationReference.getString("$ref")).isEqualTo("locations");
             softly.assertThat(adventure.getDate("createdAt")).isNotNull();
         });

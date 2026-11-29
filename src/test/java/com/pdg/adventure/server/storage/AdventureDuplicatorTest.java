@@ -32,6 +32,7 @@ import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.service.AdventureDuplicator;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 /**
  * Duplicating an adventure must produce a fully independent copy: every document that belongs to
@@ -46,8 +47,8 @@ import com.pdg.adventure.server.storage.service.AdventureDuplicator;
 class AdventureDuplicatorTest {
 
     private static final List<String> COLLECTIONS =
-            List.of("adventures", "locations", "containers", "items", "pictures", "sounds", "soundcontent", "vocabularies",
-                    "words");
+            List.of("adventures", "locations", "containers", "items", "pictures", "picturecontent", "sounds",
+                    "soundcontent", "vocabularies", "words");
 
     @Autowired
     private MongoTemplate mongoTemplate;
@@ -91,7 +92,7 @@ class AdventureDuplicatorTest {
         picture = new PictureData();
         picture.setAdventureId(original.getId());
         picture.setName("cellar.png");
-        picture.setContent(new byte[] {1, 2, 3});
+        picture.setPictureContent(TestSupporter.pictureContent("picture-content-1", new byte[] {1, 2, 3}));
         picture.setContentType("image/png");
         cellar.setPictureId(picture.getId());
         original.getPictureData().put(picture.getId(), picture);
@@ -116,6 +117,7 @@ class AdventureDuplicatorTest {
         MessageData message = new MessageData("greeting", "hello");
         original.getMessages().put(message.getId(), message);
 
+        mongoTemplate.save(picture.getPictureContent());
         mongoTemplate.save(picture);
         mongoTemplate.save(soundContent);
         mongoTemplate.save(sound);
@@ -196,7 +198,7 @@ class AdventureDuplicatorTest {
                   .containsKey(copiedCellar.getPictureId());
             softly.assertThat(copy.getPictureData().get(copiedCellar.getPictureId()).getAdventureId())
                   .as("picture adventureId").isEqualTo(copyId);
-            softly.assertThat(copy.getPictureData().get(copiedCellar.getPictureId()).getContent())
+            softly.assertThat(copy.getPictureData().get(copiedCellar.getPictureId()).imageBytes())
                   .as("picture content").containsExactly(1, 2, 3);
 
             ItemData copiedLamp = copiedCellar.getItemContainerData().getItems().getFirst();

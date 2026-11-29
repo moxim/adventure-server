@@ -263,7 +263,7 @@ public class LocationMapView extends VerticalLayout implements BeforeEnterObserv
         image.setSrc(event -> {
             event.inline();
             event.setContentType(aWorldMap.getContentType());
-            event.getOutputStream().write(aWorldMap.getContent());
+            event.getOutputStream().write(aWorldMap.imageBytes());
         });
         image.setAlt(aWorldMap.getName());
         image.setSizeFull();

@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 @DataMongoTest
 @Import(value = {UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
@@ -25,15 +26,16 @@ class PictureDataTest {
         picture.setAdventureId("adv-1");
         picture.setName("treasure-chest");
         picture.setContentType("image/png");
-        picture.setContent(new byte[] {1, 2, 3, 4, 5});
+        picture.setPictureContent(TestSupporter.pictureContent("content-1", new byte[] {1, 2, 3, 4, 5}));
 
+        mongoTemplate.save(picture.getPictureContent());
         mongoTemplate.save(picture);
 
         PictureData found = mongoTemplate.findById(picture.getId(), PictureData.class);
         assertThat(found).isNotNull();
         assertThat(found.getName()).isEqualTo("treasure-chest");
         assertThat(found.getContentType()).isEqualTo("image/png");
-        assertThat(found.getContent()).containsExactly(1, 2, 3, 4, 5);
+        assertThat(found.imageBytes()).containsExactly(1, 2, 3, 4, 5);
     }
 
     @Test

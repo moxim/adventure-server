@@ -31,11 +31,14 @@ import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.server.storage.service.PictureService;
 import com.pdg.adventure.view.support.RouteIds;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 class PictureMenuViewBrowserlessTest extends BrowserlessTest {
 
     private AdventureService adventureService;
+    private PictureService pictureService;
     private AdventureAccessService accessService;
     private AdventureData adventureData;
     private PictureData pictureData;
@@ -44,6 +47,7 @@ class PictureMenuViewBrowserlessTest extends BrowserlessTest {
     @BeforeEach
     void setUp() {
         adventureService = mock(AdventureService.class);
+        pictureService = mock(PictureService.class);
         accessService = mock(AdventureAccessService.class);
         adventureData = buildAdventureData();
         UserData testUser = new UserData();
@@ -53,7 +57,7 @@ class PictureMenuViewBrowserlessTest extends BrowserlessTest {
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
-        view = new PictureMenuView(adventureService, accessService);
+        view = new PictureMenuView(adventureService, pictureService, accessService);
         UI.getCurrent().add(view);
     }
 
@@ -70,7 +74,7 @@ class PictureMenuViewBrowserlessTest extends BrowserlessTest {
         pictureData.setId("pic-1");
         pictureData.setName("Treasure chest");
         pictureData.setContentType("image/png");
-        pictureData.setContent(new byte[] {1, 2, 3});
+        pictureData.setPictureContent(TestSupporter.pictureContent("content-" + pictureData.getId(), new byte[] {1, 2, 3}));
 
         HashMap<String, PictureData> pictures = new HashMap<>();
         pictures.put(pictureData.getId(), pictureData);
@@ -147,6 +151,6 @@ class PictureMenuViewBrowserlessTest extends BrowserlessTest {
 
         assertThat(adventureData.getPictureData()).doesNotContainKey("pic-1");
         verify(adventureService).saveAdventureData(adventureData);
-        verify(adventureService).deletePicture("pic-1");
+        verify(pictureService).delete("pic-1");
     }
 }

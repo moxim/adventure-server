@@ -4,7 +4,10 @@ import com.pdg.adventure.api.Containable;
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.api.PreCondition;
+import org.springframework.data.mongodb.core.MongoTemplate;
+
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.PictureContentData;
 import com.pdg.adventure.model.AdventureFont;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.DirectionData;
@@ -96,7 +99,7 @@ public class TestSupporter {
         PictureData picture = new PictureData();
         picture.setAdventureId(adventure.getId());
         picture.setName("cellar.png");
-        picture.setContent(new byte[] {1, 2, 3});
+        picture.setPictureContent(pictureContent("content-" + picture.getId(), new byte[] {1, 2, 3}));
         picture.setContentType("image/png");
         cellar.setPictureId(picture.getId());
         adventure.getPictureData().put(picture.getId(), picture);
@@ -114,5 +117,30 @@ public class TestSupporter {
 
         adventure.getVariableData().addVariable("score", 3);
         return adventure;
+    }
+
+    /** The image bytes of a picture, as the content document the picture refers to. */
+    public static PictureContentData pictureContent(String anId, byte[] someBytes) {
+        PictureContentData content = new PictureContentData();
+        content.setId(anId);
+        content.setContent(someBytes);
+        return content;
+    }
+
+    /** A picture that holds the given bytes (not saved anywhere). */
+    public static com.pdg.adventure.model.PictureData pictureWith(byte[] someBytes) {
+        com.pdg.adventure.model.PictureData picture = new com.pdg.adventure.model.PictureData();
+        picture.setPictureContent(pictureContent("content-" + picture.getId(), someBytes));
+        return picture;
+    }
+
+    /** Saves the pictures of the adventure the way the application does: the content documents first. */
+    public static void savePictures(MongoTemplate aMongoTemplate, AdventureData anAdventure) {
+        anAdventure.getPictureData().values().forEach(picture -> {
+            if (picture.getPictureContent() != null) {
+                aMongoTemplate.save(picture.getPictureContent());
+            }
+            aMongoTemplate.save(picture);
+        });
     }
 }
