@@ -40,6 +40,7 @@ import com.pdg.adventure.server.engine.AdventureRunSession;
 import com.pdg.adventure.server.engine.AdventureRunSession.RunResult;
 import com.pdg.adventure.server.engine.AdventureRunSessionFactory;
 import com.pdg.adventure.server.engine.GameContext;
+import com.pdg.adventure.server.engine.InputTimeout;
 import com.pdg.adventure.server.engine.RunAlreadyActiveException;
 import com.pdg.adventure.server.engine.RunOwner;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
@@ -767,6 +768,180 @@ class AdventureRunViewTest extends BrowserlessTest {
 
     private final List<List<java.io.Serializable>> soundCalls = new java.util.ArrayList<>();
     private final List<String> soundScripts = new java.util.ArrayList<>();
+
+    // --- Timeouts: the timer on the input is armed after each turn and answers with the token it was armed with ---
+
+    // Each call: seconds (0 = disarmed), only while nothing typed, token
+    private final List<List<java.io.Serializable>> timerCalls = new java.util.ArrayList<>();
+
+    private int lastToken() {
+        return (Integer) timerCalls.getLast().get(2);
+    }
+
+    private void assertArmed() {
+        assertThat(timerCalls.getLast()).startsWith(5, true);
+    }
+
+    private void assertDisarmed() {
+        assertThat(timerCalls.getLast()).startsWith(0, false);
+    }
+
+    private void enterWithATimeout() {
+        stubOpeningRoom("A grand throne room.");
+        when(session.inputTimeout()).thenReturn(Optional.of(new InputTimeout(5, true)));
+        view.setInputTimerBrowser((script, params) -> timerCalls.add(List.of(params)));
+        enterViaAuthorRoute();
+    }
+
+    private void timeoutAnswers(String aLine) {
+        when(session.submitTimeout()).thenReturn(new RunResult(List.of(aLine), false, "What now?"));
+    }
+
+    private static final class TimerTester extends ComponentTester<MessageInput> {
+        TimerTester(MessageInput anInput) {
+            super(anInput);
+        }
+
+        void timeUp(int aToken) {
+            ObjectNode data = JsonMapper.builder().build().createObjectNode();
+            data.put("event.detail", aToken);
+            fireDomEvent("ab-timeout", data);
+        }
+    }
+
+    @Test
+    void theOpeningRoom_armsTheTimer() {
+        enterWithATimeout();
+
+        assertArmed();
+        assertThat(lastToken()).isPositive();
+    }
+
+    @Test
+    void aTimeoutWithTheCurrentToken_isPlayed_andRearms() {
+        enterWithATimeout();
+        int token = lastToken();
+        timeoutAnswers("Time passes...");
+
+        view.handleTimeout(token);
+
+        verify(session).submitTimeout();
+        MessageList messageList = find(MessageList.class, view).single();
+        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+                .containsExactly("A grand throne room.", "Time passes...\nWhat now?");
+        assertArmed();
+        assertThat(lastToken()).isGreaterThan(token);
+    }
+
+    @Test
+    void aTimeoutCrossingASubmittedLine_isIgnored() {
+        enterWithATimeout();
+        int token = lastToken();
+        when(session.submit("wait")).thenReturn(new RunResult(List.of("You wait."), false));
+        test(find(MessageInput.class, view).single()).send("wait");
+
+        view.handleTimeout(token);
+
+        verify(session, never()).submitTimeout();
+    }
+
+    @Test
+    void aTimeout_isIgnored_whileTheInputIsDisabledOrWithoutASession() {
+        view.handleTimeout(0);
+
+        enterWithATimeout();
+        find(MessageInput.class, view).single().setEnabled(false);
+        view.handleTimeout(lastToken());
+
+        verify(session, never()).submitTimeout();
+    }
+
+    @Test
+    void gameOver_disarmsTheTimer() {
+        enterWithATimeout();
+        when(session.submit("quit")).thenReturn(new RunResult(List.of("Bye."), true));
+
+        test(find(MessageInput.class, view).single()).send("quit");
+
+        assertDisarmed();
+    }
+
+    @Test
+    void aTypedTurnThatThrows_rearmsTheTimer() {
+        enterWithATimeout();
+        int token = lastToken();
+        when(session.submit("go")).thenThrow(new IllegalStateException("boom"));
+
+        test(find(MessageInput.class, view).single()).send("go");
+
+        assertArmed();
+        assertThat(lastToken()).isGreaterThan(token);
+    }
+
+    @Test
+    void aClickThatThrows_rearmsTheTimer() {
+        enterWithATimeout();
+        int token = lastToken();
+        when(session.submitClick(MIDDLE, MIDDLE)).thenThrow(new IllegalStateException("boom"));
+
+        view.handlePictureClick(500, 250, 1000, 500, 2000, 1000);
+
+        assertArmed();
+        assertThat(lastToken()).isGreaterThan(token);
+    }
+
+    @Test
+    void aTimeoutThatThrows_disarmsTheTimer_andShowsTheError() {
+        enterWithATimeout();
+        when(session.submitTimeout()).thenThrow(new IllegalStateException("boom"));
+
+        view.handleTimeout(lastToken());
+
+        assertDisarmed();
+        assertThat(test(find(Notification.class).single()).getText()).isEqualTo("Error during game play: boom");
+    }
+
+    @Test
+    void detachingTheView_makesAPendingTimeoutStale() {
+        enterWithATimeout();
+        int token = lastToken();
+
+        UI.getCurrent().remove(view);
+        view.handleTimeout(token);
+
+        verify(session, never()).submitTimeout();
+    }
+
+    @Test
+    void enteringAgain_makesThePreviousRunsTimeoutStale() {
+        enterWithATimeout();
+        int token = lastToken();
+
+        enterViaAuthorRoute();
+        view.handleTimeout(token);
+
+        verify(session, never()).submitTimeout();
+    }
+
+    @Test
+    void aConflictOnEnteringAgain_disarmsTheTimer() {
+        enterWithATimeout();
+        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenThrow(new RunAlreadyActiveException());
+
+        view.beforeEnter(eventFor("author/adventures/adv-1/test"));
+
+        assertDisarmed();
+    }
+
+    @Test
+    void aTimeoutEvent_asTheBrowserReportsIt_reachesTheSession() {
+        enterWithATimeout();
+        timeoutAnswers("Time passes...");
+
+        new TimerTester(find(MessageInput.class, view).single()).timeUp(lastToken());
+
+        verify(session).submitTimeout();
+    }
 
     private void withRecordingSoundBrowser() {
         view.setSoundBrowser((script, params) -> {

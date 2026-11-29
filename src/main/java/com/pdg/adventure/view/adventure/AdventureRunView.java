@@ -82,6 +82,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private static final String BOX_HEIGHT = "element.clientHeight";
     private static final String NATURAL_WIDTH = "element.naturalWidth";
     private static final String NATURAL_HEIGHT = "element.naturalHeight";
+    private static final String EVENT_DETAIL = "event.detail";
 
     private enum Origin { EDITOR, MENU, LIBRARY }
 
@@ -133,6 +134,10 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private final transient Map<String, Element> soundElements = new HashMap<>();
     private transient UI attachedUi;
     private transient SoundPlayer soundPlayer = new SoundPlayer(this::runInBrowser, this::soundElement);
+    private transient InputTimer inputTimer = new InputTimer(
+            (script, params) -> messageInput.getElement().executeJs(script, params));
+    // Goes up whenever the timer is armed, disarmed or left behind, so that only the latest countdown counts.
+    private int timeoutToken;
     private String adventureId;
     private String pageTitle = "Adventure";
     private Origin origin = Origin.EDITOR;
@@ -147,6 +152,11 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         messageInput.setWidthFull();
         messageInput.focus();
         messageInput.addSubmitListener(this::handleSubmit);
+        // The third input stream beside typing and clicking: the player did nothing in time (see InputTimer).
+        messageInput.getElement()
+                    .addEventListener(InputTimer.EVENT,
+                                      event -> handleTimeout(event.getEventData().get(EVENT_DETAIL).asInt()))
+                    .addEventData(EVENT_DETAIL);
         // Fixed row: never let the flex algorithm shrink this to make room for playSection.
         messageInput.getStyle().set("flex-shrink", "0");
 
@@ -265,6 +275,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             overlayLayer.removeAll();
             pictureContainer.setVisible(false);
             stopAndForgetSounds();
+            disarmInputTimer();
         }
         try {
             session = sessionFactory.start(adventureData, runOwner);
@@ -299,6 +310,8 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         } catch (RuntimeException e) {
             FlashNotifier.show(String.format(GAMEPLAY_ERROR_TXT, e.getMessage()));
         }
+        // An Arrival Process of the opening room may already have set a time.
+        armInputTimer();
     }
 
     @Override
@@ -316,6 +329,8 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     protected void onDetach(DetachEvent detachEvent) {
         super.onDetach(detachEvent);
         soundPlayer.stopAll();
+        // The script stops on its own once the input is gone; a timeout already on its way is dropped.
+        timeoutToken++;
         attachedUi = null;
         runOwner.markGone();
         // On logout or session expiry Vaadin closes the session before it detaches its UIs. The session-scoped
@@ -389,6 +404,8 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             handleInput(input);
         } catch (RuntimeException e) {
             FlashNotifier.show(GAMEPLAY_ERROR_TXT + e.getMessage());
+            // The browser stopped the countdown when the line was submitted.
+            armInputTimer();
 //            navigateBack();
         }
     }
@@ -421,8 +438,42 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
                            render(session.submitClick(cell.column(), cell.row()));
                        } catch (RuntimeException e) {
                            FlashNotifier.show(GAMEPLAY_ERROR_TXT + e.getMessage());
+                           armInputTimer();
                        }
                    });
+    }
+
+    /**
+     * The countdown armed with this token ran out. Ignored when it is no longer the current one (a line, a click or
+     * another run came first), when there is no game, or while the input is disabled.
+     */
+    void handleTimeout(int aToken) {
+        if (session == null || !messageInput.isEnabled() || aToken != timeoutToken) {
+            return;
+        }
+        try {
+            render(session.submitTimeout());
+        } catch (RuntimeException e) {
+            // TODO: Review needed — after a timeout that failed the countdown stays off until the next input, so that a
+            //  broken Process does not report its error every few seconds.
+            disarmInputTimer();
+            FlashNotifier.show(String.format(GAMEPLAY_ERROR_TXT, e.getMessage()));
+        }
+    }
+
+    /** Starts the countdown the game asks for now; none if it just waits. */
+    private void armInputTimer() {
+        session.inputTimeout().ifPresentOrElse(timeout -> inputTimer.arm(timeout, ++timeoutToken),
+                                               this::disarmInputTimer);
+    }
+
+    private void disarmInputTimer() {
+        inputTimer.disarm(++timeoutToken);
+    }
+
+    /** For tests: replaces where the timer script runs. */
+    void setInputTimerBrowser(InputTimer.Browser aBrowser) {
+        inputTimer = new InputTimer(aBrowser);
     }
 
     private void render(RunResult result) {
@@ -437,7 +488,10 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         playPendingSounds();
         messageInput.setEnabled(!result.gameOver());
         if (result.gameOver()) {
+            disarmInputTimer();
             sessionFactory.release(runOwner);
+        } else {
+            armInputTimer();
         }
     }
 
