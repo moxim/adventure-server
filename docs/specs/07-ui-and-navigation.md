@@ -606,8 +606,10 @@ The countdown runs in the browser: `view/adventure/InputTimer` runs a script on 
   when it is shown, and does nothing once the input is gone or disabled.
 - When it runs out the input fires the DOM event `ab-timeout` with a **token**.
   `handleTimeout` plays `submitTimeout()` only for the current token, with a session and an
-  enabled input; the token goes up on every arm, disarm and detach, so a timeout that crossed
-  with a submitted line is dropped. The result is rendered like a typed turn.
+  enabled input; the token goes up on every arm, disarm and detach, so a timeout that runs out
+  while a picture click is on its way is dropped. A timeout never reaches the game after a line
+  was sent (the line stops the countdown at once); one that runs out just before is played first,
+  then the line. The result is rendered like a typed turn.
 - `InputTimerTest` and `AdventureRunViewTest` cover the Java side; the script itself is only
   checked in a real browser.
 

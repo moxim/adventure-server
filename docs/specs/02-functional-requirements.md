@@ -506,7 +506,8 @@ below.
   - Checkbox off: every key press in the input starts the countdown again, so it can run out in the middle of a line;
     the typed text stays. Checkbox on: the countdown runs only while the input is empty, and starts anew when it is
     cleared.
-  - A line sent as the countdown runs out wins: the timeout is dropped. The countdown pauses while the tab is hidden
+  - A timeout never reaches the game after a line was sent. One that runs out just before the line is sent is played
+    first, then the line. The countdown pauses while the tab is hidden
     and starts afresh when it is shown. If a timeout run fails with an error, the countdown stays off until the next
     input.
   - The settings are the variables `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`, saved with a saved game; a value set by
