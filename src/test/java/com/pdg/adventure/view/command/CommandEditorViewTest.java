@@ -25,12 +25,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.*;
+import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.action.MovePlayerActionData;
+import com.pdg.adventure.model.action.RandomActionData;
+import com.pdg.adventure.model.action.SetVariableActionData;
 import com.pdg.adventure.model.condition.WornConditionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.model.basic.DescriptionData;
@@ -370,5 +376,91 @@ class CommandEditorViewTest {
                 .anyMatch(c -> c.getCommandDescription().getVerb() != null
                         && "go".equals(c.getCommandDescription().getVerb().getText()));
         assertThat(anyChainHasGoNorth).isFalse();
+    }
+
+    // ---- variables named by Set Variable / Random must be stored in the adventure document ----
+
+    /** The adventure's variables as they were at the moment the adventure document was saved; null if never saved. */
+    private Map<String, Integer> variablesWhenAdventureWasSaved;
+
+    private void rememberVariablesWhenTheAdventureIsSaved() {
+        doAnswer(invocation -> {
+            variablesWhenAdventureWasSaved = new HashMap<>(adventureData.getVariableData().getVariables());
+            return null;
+        }).when(adventureService).saveAdventureData(adventureData);
+    }
+
+    /** Opens an existing command (go north) holding the given action in the editor, as the author does. */
+    private void openCommandWith(ActionData... someActions) {
+        Word go = vocabularyData.getWords().stream().filter(w -> "go".equals(w.getText())).findFirst().orElseThrow();
+        Word north = vocabularyData.getWords().stream().filter(w -> "north".equals(w.getText())).findFirst().orElseThrow();
+        CommandData command = new CommandData(new CommandDescriptionData(go, null, north));
+        command.setActions(new java.util.ArrayList<>(List.of(someActions)));
+        commandProviderData.add(command);
+        view = new CommandEditorView(adventureService, itemService, accessService);
+        enterWithCommandId(commandProviderData.findChainIdContaining(command).orElseThrow());
+    }
+
+    private void pressSave() throws Exception {
+        Method validateSave = CommandEditorView.class.getDeclaredMethod("validateSave", CommandProviderData.class);
+        validateSave.setAccessible(true);
+        validateSave.invoke(view, commandProviderData);
+    }
+
+    @Test
+    void savingACommandWithANewSetVariable_storesTheVariableInTheAdventureDocument() throws Exception {
+        rememberVariablesWhenTheAdventureIsSaved();
+        openCommandWith(new SetVariableActionData("abc", 19));
+
+        pressSave();
+
+        verify(adventureService).saveAdventureData(adventureData);
+        assertThat(variablesWhenAdventureWasSaved).containsEntry("abc", 19);
+    }
+
+    @Test
+    void savingACommandWithANewRandomVariable_storesItInTheAdventureDocumentWithZero() throws Exception {
+        rememberVariablesWhenTheAdventureIsSaved();
+        RandomActionData random = new RandomActionData();
+        random.setName("dice");
+        openCommandWith(random);
+
+        pressSave();
+
+        verify(adventureService).saveAdventureData(adventureData);
+        assertThat(variablesWhenAdventureWasSaved).containsEntry("dice", 0);
+    }
+
+    @Test
+    void savingACommandThatNamesOnlyKnownVariables_doesNotSaveTheAdventure() throws Exception {
+        adventureData.getVariableData().addVariable("machine", 3);
+        openCommandWith(new SetVariableActionData("machine", 3));
+
+        pressSave();
+
+        verify(adventureService, never()).saveAdventureData(any());
+    }
+
+    @Test
+    void savingACommand_doesNotOverwriteTheStoredStartValueOfAnExistingVariable() throws Exception {
+        rememberVariablesWhenTheAdventureIsSaved();
+        adventureData.getVariableData().addVariable("machine", 3);
+        openCommandWith(new SetVariableActionData("machine", 9), new SetVariableActionData("abc", 1));
+
+        pressSave();
+
+        assertThat(variablesWhenAdventureWasSaved).containsEntry("machine", 3).containsEntry("abc", 1);
+    }
+
+    @Test
+    void savingACommand_doesNotStoreNamesTheAuthorTypedButDidNotKeep() throws Exception {
+        rememberVariablesWhenTheAdventureIsSaved();
+        openCommandWith(new SetVariableActionData("abc", 19));
+        // while editing, the action editors define every name the author picks, even one they later replace
+        adventureData.getVariableData().getVariables().put("abx", 0);
+
+        pressSave();
+
+        assertThat(variablesWhenAdventureWasSaved).containsKey("abc").doesNotContainKey("abx");
     }
 }

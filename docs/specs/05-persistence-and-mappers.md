@@ -43,7 +43,8 @@ of `AdventureData` in MongoDB and also stored as a string column in
 | `items` | `ItemData` | Items, scoped per `(adventureId, locationId)` via compound index. |
 | `vocabularies` | `VocabularyData` | One per adventure. References `Word` documents and the special-word slots. |
 | `words` | `Word` | Vocabulary entries. Synonyms link via `@DBRef`. |
-| `pictures` | `PictureData` | Uploaded images (`name`, `contentType`, `content` bytes, `adventureId`), one document per picture, referenced from `AdventureData.pictureData` by `@DBRef`. |
+| `pictures` | `PictureData` | Uploaded images (`name`, `contentType`, `adventureId`), one document per picture, referenced from `AdventureData.pictureData` by `@DBRef`. The bytes are not in it but behind a lazy `@DBRef` in `picturecontent`. |
+| `picturecontent` | `PictureContentData` | The image bytes of one picture (`content`), so loading an adventure never loads images. Pictures stored before the split carried the bytes inline; `PictureContentMigration` moves them at startup. |
 
 ### Index conventions
 
@@ -53,6 +54,15 @@ of `AdventureData` in MongoDB and also stored as a string column in
 
 Add additional indexes as queries demand; today the codebase relies on `@Id`
 lookups and this one compound index.
+
+### Startup migrations
+
+Both run at every start, change only what is still in the old form, and work on the raw documents.
+
+| Class (`server/storage/service/`) | What it changes |
+|-----------------------------------|-----------------|
+| `PictureContentMigration` | Moves image bytes stored inline in a `pictures` document to `picturecontent`. |
+| `OverlayActionSizeMigration` | Gives every stored `OverlayActionData` without a `width` or `height` the value 1, at any depth of the `adventures`, `locations`, `items` and `containers` documents. An action imported later without them (an older export file) reads as 1 × 1 through the field defaults. |
 
 ### Auditing
 
@@ -103,14 +113,14 @@ delete adventures/<id>
   ├── delete containers/<pocketId>          (and nested items)
   ├── delete locations/<each>                (and each location's container & items)
   ├── delete vocabularies/<id>               (and every word in it)
-  └── delete pictures/<each>
+  └── delete pictures/<each>                 (and each picture's picturecontent)
 ```
 
 Pictures are the one `@DBRef` collection with delete-only cascade: there is no
 `@CascadeSave` on `AdventureData.pictureData`, so `PictureEditorView` saves each
-`PictureData` explicitly (`AdventureService.savePictureData`) before saving the
-adventure, and `PictureMenuView` removes the document itself
-(`AdventureService.deletePicture`) when a picture is deleted.
+`PictureData` explicitly (`PictureService.save`, which writes the `picturecontent` document first) before
+saving the adventure, and `PictureMenuView` removes the picture (and, by cascade, its bytes) with
+`PictureService.delete` when a picture is deleted.
 
 `messages` and `systemMessages` are embedded in the adventure document, so they
 go with it and need neither cascade annotation.

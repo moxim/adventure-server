@@ -1,7 +1,6 @@
 package com.pdg.adventure.view.command;
 
 import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
@@ -20,7 +19,9 @@ import jakarta.annotation.security.RolesAllowed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static com.pdg.adventure.model.Word.Type.*;
@@ -65,6 +66,9 @@ public class CommandEditorView extends VerticalLayout
     private Button resetButton;
     private LocationData locationData;
     private AdventureData adventureData;
+    // The adventure's variables as stored when this view was entered. The action editors add every name the author
+    // picks to adventureData at once (so conditions can offer it); only the names the saved command keeps are stored.
+    private Map<String, Integer> storedVariables = new HashMap<>();
     private ItemData itemData;
     private CommandProviderData commandProviderData;
     private transient CommandViewModel cvm;
@@ -91,7 +95,7 @@ public class CommandEditorView extends VerticalLayout
 
         HorizontalLayout commandLayout = new HorizontalLayout(verbSelector, adjectiveSelector, nounSelector);
 
-        final ResetBackSaveView resetBackSaveView = setUpNavidationButtons();
+        final ResetBackSaveView resetBackSaveView = setUpNavigationButtons();
 
         // Create command chain grid
         commandChainGrid = createCommandChainGrid();
@@ -180,7 +184,7 @@ public class CommandEditorView extends VerticalLayout
         });
     }
 
-    private ResetBackSaveView setUpNavidationButtons() {
+    private ResetBackSaveView setUpNavigationButtons() {
         final ResetBackSaveView resetBackSaveView = new ResetBackSaveView();
 
         Button backButton = resetBackSaveView.getBack();
@@ -252,6 +256,11 @@ public class CommandEditorView extends VerticalLayout
                 } else {
                     adventureService.saveLocationData(locationData);
                 }
+                // The command holds its variables' names, but the adventure document holds the list of variables
+                // that editors offer later, so a new one has to be stored there too.
+                if (storeNewVariablesOf(commandData)) {
+                    adventureService.saveAdventureData(adventureData);
+                }
 
                 // Reload the command chain from the saved data
                 currentCommandChain = commandProviderData.getAvailableCommands().get(commandId);
@@ -277,6 +286,27 @@ public class CommandEditorView extends VerticalLayout
         } catch (ValidationException e) {
             LOG.error(e.getMessage());
         }
+    }
+
+    /**
+     * Makes the adventure's variables the stored ones plus the new variables the command creates; every other
+     * name the editors added while the author worked (typos, names they replaced) and any start value they
+     * changed is dropped again.
+     *
+     * @return true if that adds a variable, i.e. the adventure has to be saved
+     */
+    private boolean storeNewVariablesOf(CommandData aCommand) {
+        VariableData variableData = adventureData.getVariableData();
+        if (variableData == null) {
+            return false;
+        }
+        Map<String, Integer> wanted = new HashMap<>(storedVariables);
+        CommandVariables.definedBy(aCommand).forEach(wanted::putIfAbsent);
+        boolean hasNewVariables = !wanted.equals(storedVariables);
+        variableData.getVariables().clear();
+        variableData.getVariables().putAll(wanted);
+        storedVariables = new HashMap<>(wanted);
+        return hasNewVariables;
     }
 
     private CommandData swivelTheSaveButton() {
@@ -384,6 +414,8 @@ public class CommandEditorView extends VerticalLayout
         adventureData = anAdventureData;
         locationData = aLocationData;
         chainFormatter = new PreconditionActionFormatter(adventureData);
+        storedVariables = adventureData.getVariableData() == null
+                ? new HashMap<>() : new HashMap<>(adventureData.getVariableData().getVariables());
 
         commandProviderData = itemData != null
                 ? itemData.getCommandProviderData()

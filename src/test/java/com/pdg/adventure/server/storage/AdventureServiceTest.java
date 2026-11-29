@@ -19,7 +19,6 @@ import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.repository.AdventureRepository;
 import com.pdg.adventure.server.storage.repository.LocationRepository;
-import com.pdg.adventure.server.storage.repository.PictureRepository;
 import com.pdg.adventure.server.storage.repository.VocabularyRepository;
 import com.pdg.adventure.server.storage.repository.WordRepository;
 import com.pdg.adventure.server.storage.service.AdventureService;
@@ -33,14 +32,13 @@ class AdventureServiceTest {
     @Mock private WordRepository wordRepository;
     @Mock private VocabularyRepository vocabularyRepository;
     @Mock private CascadeDeleteHelper cascadeDeleteHelper;
-    @Mock private PictureRepository pictureRepository;
 
     private AdventureService adventureService;
 
     @BeforeEach
     void setUp() {
         adventureService = new AdventureService(locationRepository, adventureRepository, wordRepository,
-                vocabularyRepository, cascadeDeleteHelper, pictureRepository, BuilderVersion.of("9.9.9"));
+                vocabularyRepository, cascadeDeleteHelper, BuilderVersion.of("9.9.9"));
     }
 
     @Test
@@ -102,7 +100,7 @@ class AdventureServiceTest {
     @Test
     void saveAdventureData_withAnUnknownBuilderVersion_leavesTheStampAlone() {
         AdventureService unknownVersion = new AdventureService(locationRepository, adventureRepository,
-                wordRepository, vocabularyRepository, cascadeDeleteHelper, pictureRepository,
+                wordRepository, vocabularyRepository, cascadeDeleteHelper,
                 BuilderVersion.of(null));
         AdventureData adventure = new AdventureData();
         adventure.setBuilderVersion("0.0.1");

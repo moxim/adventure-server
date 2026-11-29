@@ -28,8 +28,10 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.AdventureData;
@@ -37,12 +39,15 @@ import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.server.storage.service.PictureService;
 import com.pdg.adventure.view.support.PictureGrid;
 import com.pdg.adventure.view.support.RouteIds;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 class PictureEditorViewBrowserlessTest extends BrowserlessTest {
 
     private AdventureService adventureService;
+    private PictureService pictureService;
     private AdventureAccessService accessService;
     private AdventureData adventureData;
     private PictureData pictureData;
@@ -51,6 +56,7 @@ class PictureEditorViewBrowserlessTest extends BrowserlessTest {
     @BeforeEach
     void setUp() {
         adventureService = mock(AdventureService.class);
+        pictureService = mock(PictureService.class);
         accessService = mock(AdventureAccessService.class);
         adventureData = buildAdventureData();
         UserData testUser = new UserData();
@@ -60,7 +66,7 @@ class PictureEditorViewBrowserlessTest extends BrowserlessTest {
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
-        view = new PictureEditorView(adventureService, accessService);
+        view = new PictureEditorView(adventureService, pictureService, accessService);
         UI.getCurrent().add(view);
     }
 
@@ -77,7 +83,7 @@ class PictureEditorViewBrowserlessTest extends BrowserlessTest {
         pictureData.setId("pic-1");
         pictureData.setName("Treasure chest");
         pictureData.setContentType("image/png");
-        pictureData.setContent(new byte[] {1, 2, 3});
+        pictureData.setPictureContent(TestSupporter.pictureContent("content-" + pictureData.getId(), new byte[] {1, 2, 3}));
 
         HashMap<String, PictureData> pictures = new HashMap<>();
         pictures.put(pictureData.getId(), pictureData);
@@ -156,8 +162,31 @@ class PictureEditorViewBrowserlessTest extends BrowserlessTest {
         Button reset = find(Button.class, view).withText("Reset").single();
         test(reset).click();
 
-        assertThat(pictureData.getContent()).isEqualTo(new byte[] {1, 2, 3});
+        assertThat(pictureData.imageBytes()).isEqualTo(new byte[] {1, 2, 3});
         assertThat(pictureData.getContentType()).isEqualTo("image/png");
+    }
+
+    @Test
+    void save_afterStagingAnUpload_handsTheNewBytesToThePictureService() {
+        enterWithPictureId("pic-1");
+        view.stagePendingUpload(new byte[] {9, 9, 9}, "image/webp");
+        test(find(TextField.class, view).all().getFirst()).setValue("Updated name");
+
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        verify(pictureService).save(eq(pictureData), aryEq(new byte[] {9, 9, 9}));
+        verify(adventureService).saveAdventureData(adventureData);
+        assertThat(pictureData.getContentType()).isEqualTo("image/webp");
+    }
+
+    @Test
+    void save_withoutANewUpload_leavesTheStoredBytesToThePictureService() {
+        enterWithPictureId("pic-1");
+        test(find(TextField.class, view).all().getFirst()).setValue("Updated name");
+
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        verify(pictureService).save(pictureData, null);
     }
 
     // Driving Vaadin's Upload end-to-end isn't practical in a browserless test, so these hand the

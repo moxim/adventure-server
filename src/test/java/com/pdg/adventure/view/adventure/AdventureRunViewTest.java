@@ -50,6 +50,7 @@ import com.pdg.adventure.view.player.PlayerLibraryView;
 import com.pdg.adventure.view.support.FlashNotifier;
 import com.pdg.adventure.view.support.PictureGrid;
 import com.pdg.adventure.view.support.RouteIds;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 class AdventureRunViewTest extends BrowserlessTest {
 
@@ -80,7 +81,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         com.pdg.adventure.model.PictureData picture = new com.pdg.adventure.model.PictureData();
         picture.setId("pic-1");
         picture.setContentType("image/png");
-        picture.setContent(new byte[] {1, 2, 3});
+        picture.setPictureContent(TestSupporter.pictureContent("content-" + picture.getId(), new byte[] {1, 2, 3}));
         java.util.HashMap<String, com.pdg.adventure.model.PictureData> pictures = new java.util.HashMap<>();
         pictures.put(picture.getId(), picture);
         adventureData.setPictureData(pictures);
@@ -617,10 +618,10 @@ class AdventureRunViewTest extends BrowserlessTest {
         com.pdg.adventure.model.PictureData open = new com.pdg.adventure.model.PictureData();
         open.setId("pic-2");
         open.setContentType("image/png");
-        open.setContent(new byte[] {4, 5, 6});
+        open.setPictureContent(TestSupporter.pictureContent("content-" + open.getId(), new byte[] {4, 5, 6}));
         adventureData.getPictureData().put("pic-2", open);
         when(gameContext.getOverlays())
-                .thenReturn(List.of(new com.pdg.adventure.model.PictureOverlayData(3, 4, "pic-2")));
+                .thenReturn(List.of(new com.pdg.adventure.model.PictureOverlayData(3, 4, 2, 5, "pic-2")));
 
         enterViaAuthorRoute();
 
@@ -629,8 +630,8 @@ class AdventureRunViewTest extends BrowserlessTest {
         com.vaadin.flow.component.html.Image overlay = images.get(1);
         assertThat(overlay.getStyle().get("left")).isEqualTo(3 * CELL_PERCENT + "%");
         assertThat(overlay.getStyle().get("top")).isEqualTo(4 * CELL_PERCENT + "%");
-        assertThat(overlay.getStyle().get("width")).isEqualTo(CELL_PERCENT + "%");
-        assertThat(overlay.getStyle().get("height")).isEqualTo(CELL_PERCENT + "%");
+        assertThat(overlay.getStyle().get("width")).isEqualTo(2 * CELL_PERCENT + "%");
+        assertThat(overlay.getStyle().get("height")).isEqualTo(5 * CELL_PERCENT + "%");
         assertThat(overlay.getParent().orElseThrow().getStyle().get("pointer-events")).isEqualTo("none");
     }
 
@@ -640,12 +641,12 @@ class AdventureRunViewTest extends BrowserlessTest {
         com.pdg.adventure.model.PictureData open = new com.pdg.adventure.model.PictureData();
         open.setId("pic-2");
         open.setContentType("image/png");
-        open.setContent(new byte[] {4, 5, 6});
+        open.setPictureContent(TestSupporter.pictureContent("content-" + open.getId(), new byte[] {4, 5, 6}));
         adventureData.getPictureData().put("pic-2", open);
         enterViaAuthorRoute();
         assertThat(find(com.vaadin.flow.component.html.Image.class, view).all()).hasSize(1);
         when(gameContext.getOverlays())
-                .thenReturn(List.of(new com.pdg.adventure.model.PictureOverlayData(5, 5, "pic-2")));
+                .thenReturn(List.of(new com.pdg.adventure.model.PictureOverlayData(5, 5, 1, 1, "pic-2")));
         when(session.submitClick(MIDDLE, MIDDLE)).thenReturn(new RunResult(List.of("The door opens."), false, "What now?"));
 
         view.handlePictureClick(500, 250, 1000, 500, 2000, 1000);
@@ -657,7 +658,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     void anOverlayWhosePictureIsGone_isSkipped() {
         stubOpeningRoom("A grand throne room.", "pic-1");
         when(gameContext.getOverlays())
-                .thenReturn(List.of(new com.pdg.adventure.model.PictureOverlayData(3, 4, "missing")));
+                .thenReturn(List.of(new com.pdg.adventure.model.PictureOverlayData(3, 4, 1, 1, "missing")));
 
         enterViaAuthorRoute();
 

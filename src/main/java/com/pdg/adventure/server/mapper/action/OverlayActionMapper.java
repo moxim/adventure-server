@@ -21,7 +21,8 @@ public class OverlayActionMapper extends ActionMapper<OverlayActionData, Overlay
 
     @Override
     public OverlayAction mapToBO(OverlayActionData from) {
-        OverlayAction action = new OverlayAction(from.getX(), from.getY(), from.getPictureId(), gameContext);
+        OverlayAction action = new OverlayAction(from.getX(), from.getY(), from.getWidth(), from.getHeight(),
+                                                 from.getPictureId(), gameContext);
         action.setId(from.getId());
         return action;
     }
@@ -31,6 +32,8 @@ public class OverlayActionMapper extends ActionMapper<OverlayActionData, Overlay
         OverlayActionData data = new OverlayActionData();
         data.setX(from.getX());
         data.setY(from.getY());
+        data.setWidth(from.getWidth());
+        data.setHeight(from.getHeight());
         data.setPictureId(from.getPictureId());
         data.setId(from.getId());
         return data;

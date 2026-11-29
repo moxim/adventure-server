@@ -15,8 +15,8 @@ public class ResponsesEditorView extends CommandListEditorView {
         super(anAdventureService, anAccessService, "Response Process", "Responses for ",
               "Entries in this list are evaluated only if nothing in the current location and nothing in the " +
               "player's pocket handled that verb / adjective / noun combo already. The verb is required. " +
-              "Matching a built-in verb (help, inventory, quit, look / describe) still overrides that built-in " +
-              "for this adventure.",
+              "The game has no built-in verbs: commands such as help, inventory, quit, look / describe, save " +
+              "and load work only if you add a Response for them here.",
               "No responses yet. Create one to get started.",
               WorkflowData::getInterceptorCommands, ResponseCommandEditorView.class);
     }

@@ -345,7 +345,7 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
   some that run every turn, some that run whenever a location is described,
   some that answer specific typed commands nothing local handles
 - **So that** I can build global mechanics — ambient events, hazards, a
-  win/lose check — and adventure-wide overrides of built-in verbs, without
+  win/lose check — and adventure-wide answers to verbs such as help or quit, without
   repeating a command on every location
 - **Acceptance:**
   - All three editors are built from one shared component,
@@ -435,7 +435,8 @@ below.
     error notification. A preview shows the staged image. **Save** needs a name
     and an image (stored or staged); **Reset** discards a staged upload.
   - Deleting a picture that is still referenced (as a location's default
-    picture or by a Picture action) is refused: the usage list is shown instead
+    picture, as the world map, or by a Picture or Overlay action) is refused:
+    the usage list is shown instead
     of the confirmation dialog. An unreferenced picture asks for confirmation,
     then is removed from the adventure and from the database. "Referenced"
     covers every place a command can hold actions: location commands, exits,
@@ -443,6 +444,15 @@ below.
   - The **Picture** action ("Show a picture to the player until the next move,
     look, or picture action") picks one picture of the adventure from a
     required combo box.
+  - The **Overlay** action takes a start cell (X the column, Y the row, each 0
+    to 19), a width and a height in cells (X + width and Y + height at most 20,
+    so from column 16 the width is at most 4; both 0 or more, 1 in a new
+    action) and a picture, all required, and lays that picture, stretched to
+    the area, over the picture on show. It shows no text and does nothing if no
+    picture is on show or the width or height is 0. A later overlay on exactly
+    the same area replaces the earlier one; any other is drawn on top. The
+    overlays go when another picture is shown, stay on a look, and are not part
+    of a saved game. Actions stored without a width and height have 1 × 1.
 
 ### B14. Manage sounds and the PLAY action
 
@@ -536,7 +546,8 @@ author origins) differ by origin.
     arrival and after every submitted line. The picture changes on arrival at
     a location (its default picture on the **first** visit only — a repeat
     visit clears it), on every explicit look / describe (unless the location
-    is too dark to see), and when a **Picture** action runs. See
+    is too dark to see), and when a **Picture** action runs. **Overlay** actions
+    lay further pictures over areas of it. See
     [`04-runtime-engine.md` § Pictures](04-runtime-engine.md#pictures).
   - Re-renders the current location whenever the player moves
     (`MovePlayerAction`).

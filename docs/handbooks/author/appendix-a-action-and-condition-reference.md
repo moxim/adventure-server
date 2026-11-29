@@ -12,6 +12,7 @@ order, when that command fires.
 
 | Action | What it does | What you configure |
 |--------|----------------|----------------------|
+| **Ability** | Sets what the player can carry. Taking an item (AutoTake or Take) is refused — "I can't carry any more things." or "The … weighs too much for me." — when the player already carries that many objects or the item would push the carried weight over the limit. Until an Ability runs the weight is unlimited. Items the player already carries stay; the limits are saved with a saved game | Max weight (the sum of the items' weights); max number of objects — both whole numbers from 0 |
 | **Add Variable** | Adds the value of the first variable to the second one (*second = second + first*); the first stays as it is | The two variables, chosen from dropdowns |
 | **AutoDrop** | Player drops the item named by the noun they typed; refuses if it's worn | Nothing — use it in a Response with the noun `~` |
 | **AutoRemove** | Player takes off the worn item named by the noun they typed | Nothing — use it in a Response with the noun `~` |
@@ -36,6 +37,7 @@ order, when that command fires.
 | **ListAt** | Prints the items in one place, as a list like the one under a room description. It adds no heading: put a **Message** such as *"On the beach lie:"* in front. A place without items shows *"nothing."* (system message 53) | The place: your pocket, or any location |
 | **Move Item** | Moves an item into a different container | The item; the destination (a location or the player's pocket) |
 | **Move Player** | Moves the player to a location and shows its description | Destination location |
+| **Overlay** | Lays a picture over an area of the picture on show, e.g. an open door over the closed one ([details](11-pictures.md#laying-a-picture-over-another-the-overlay-action)). Shows no text; does nothing if no picture is on show or the width or height is 0 | X (column) and Y (row), each 0–19; width and height in cells, at most 20 − X and 20 − Y; the picture |
 | **Picture** | Shows a [picture](11-pictures.md) in the play screen's picture panel until the next move, look or Picture action | The picture |
 | **PictureMode** | Sets when a location's default [picture](11-pictures.md#the-picturemode-action) is shown on arrival: **ON** on every arrival, **OFF** never (a Look or a Picture action still shows one), **DEFAULT** on the first arrival only (the start value). Shows nothing itself | The mode: ON, OFF or DEFAULT |
 | **Play** | Plays a [sound](11a-sounds.md) the given number of times in a row, starting at once, on top of whatever is already playing; **0** stops every copy of that sound. Shows no text. A play before the player's first key press or click is skipped (browser rule) | The sound; a number from 0 to 99 |

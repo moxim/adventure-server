@@ -30,6 +30,7 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.server.storage.service.PictureService;
 import com.pdg.adventure.view.adventure.AdventureEditorView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
@@ -42,6 +43,7 @@ import com.pdg.adventure.view.support.ViewSupporter;
 public class PictureMenuView extends VerticalLayout implements BeforeLeaveObserver, BeforeEnterObserver {
 
     private final transient AdventureService adventureService;
+    private final transient PictureService pictureService;
     private final transient AdventureAccessService accessService;
 
     private final Div gridContainer;
@@ -55,10 +57,12 @@ public class PictureMenuView extends VerticalLayout implements BeforeLeaveObserv
     private transient AdventureData adventureData;
     private transient List<PictureData> pictures;
 
-    public PictureMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
+    public PictureMenuView(AdventureService anAdventureService, PictureService aPictureService,
+                           AdventureAccessService anAccessService) {
         setSizeFull();
 
         adventureService = anAdventureService;
+        pictureService = aPictureService;
         accessService = anAccessService;
 
         numberOfPictures = new Span();
@@ -172,7 +176,7 @@ public class PictureMenuView extends VerticalLayout implements BeforeLeaveObserv
         thumbnail.setSrc(event -> {
             event.inline();
             event.setContentType(picture.getContentType());
-            event.getOutputStream().write(picture.getContent());
+            event.getOutputStream().write(picture.imageBytes());
         });
         return thumbnail;
     }
@@ -215,7 +219,7 @@ public class PictureMenuView extends VerticalLayout implements BeforeLeaveObserv
         dialog.addConfirmListener(_ -> {
             adventureData.getPictureData().remove(pictureId);
             adventureService.saveAdventureData(adventureData);
-            adventureService.deletePicture(pictureId);
+            pictureService.delete(pictureId);
             fillGUI();
         });
         return dialog;

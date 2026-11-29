@@ -528,7 +528,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         pictureContainer.setVisible(true);
     }
 
-    /** Rebuilds the overlay images: each fills the cell its column and row name, as percentages of the layer. */
+    /** Rebuilds the overlay images: each fills the area it names in cells, as percentages of the layer. */
     private void showOverlays(List<PictureOverlayData> overlays) {
         overlayLayer.removeAll();
         for (PictureOverlayData overlay : overlays) {
@@ -541,8 +541,8 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             double cell = 100.0 / PictureGrid.SIZE;
             image.getStyle().set(POSITION_TXT, "absolute")
                  .set("left", overlay.getColumn() * cell + "%").set("top", overlay.getRow() * cell + "%")
-                 .set("width", cell + "%").set("height", cell + "%")
-                 // TODO: Review needed — the overlay is stretched to its cell, whatever its own proportions.
+                 .set("width", overlay.getWidth() * cell + "%").set("height", overlay.getHeight() * cell + "%")
+                 // TODO: Review needed — the overlay is stretched to its area, whatever its own proportions.
                  .set("object-fit", "fill");
             overlayLayer.add(image);
         }
@@ -552,7 +552,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         return event -> {
             event.inline();
             event.setContentType(aPicture.getContentType());
-            event.getOutputStream().write(aPicture.getContent());
+            event.getOutputStream().write(aPicture.imageBytes());
         };
     }
 

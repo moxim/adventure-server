@@ -3,6 +3,7 @@ package com.pdg.adventure.server.storage;
 import org.bson.Document;
 import org.bson.json.JsonMode;
 import org.bson.json.JsonWriterSettings;
+import org.bson.types.Binary;
 import org.bson.types.Symbol;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,7 +53,8 @@ import com.pdg.adventure.server.testhelper.TestSupporter;
 class AdventureImporterTest {
 
     private static final List<String> COLLECTIONS =
-            List.of("adventures", "locations", "containers", "items", "pictures", "vocabularies", "words");
+            List.of("adventures", "locations", "containers", "items", "pictures", "picturecontent", "vocabularies",
+                    "words");
 
     @Autowired
     private MongoTemplate mongoTemplate;
@@ -78,7 +80,7 @@ class AdventureImporterTest {
     }
 
     private void persist(AdventureData anAdventure) {
-        anAdventure.getPictureData().values().forEach(mongoTemplate::save);
+        TestSupporter.savePictures(mongoTemplate, anAdventure);
         mongoTemplate.save(anAdventure);
     }
 
@@ -156,7 +158,7 @@ class AdventureImporterTest {
             softly.assertThat(imported.getLocationData()).containsKey(imported.getCurrentLocationId());
             softly.assertThat(imported.getLocationData())
                   .containsKey(cellar.getDirectionsData().iterator().next().getDestinationId());
-            softly.assertThat(imported.getPictureData().get(cellar.getPictureId()).getContent())
+            softly.assertThat(imported.getPictureData().get(cellar.getPictureId()).imageBytes())
                   .containsExactly(1, 2, 3);
             softly.assertThat(imported.getPictureData().get(cellar.getPictureId()).getAdventureId())
                   .isEqualTo(imported.getId());
@@ -382,5 +384,23 @@ class AdventureImporterTest {
         Set<String> expected = new HashSet<>(AdventureImporter.ALLOWED_COLLECTIONS);
         expected.add("savedgames"); // saved games belong to a player's progress, not to the adventure
         assertThat(collections).isEqualTo(expected);
+    }
+
+    @Test
+    void anOlderFileWithInlinePictureBytes_stillImportsAndShowsThePicture() {
+        byte[] file = editedExport(envelope -> {
+            Document documents = envelope.get("documents", Document.class);
+            documents.remove("picturecontent");
+            documents.getList("pictures", Document.class).forEach(picture -> {
+                picture.remove("pictureContent");
+                picture.put("content", new Binary(new byte[] {1, 2, 3}));
+            });
+        });
+
+        AdventureImporter.ImportResult result = importer.importAdventure(file);
+
+        AdventureData imported = mongoTemplate.findById(result.adventureId(), AdventureData.class);
+        assertThat(imported.getPictureData().values()).hasSize(1)
+                .allSatisfy(picture -> assertThat(picture.imageBytes()).containsExactly(1, 2, 3));
     }
 }
