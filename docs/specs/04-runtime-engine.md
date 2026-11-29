@@ -92,7 +92,7 @@ short-circuit:
   [§ AdventureRunSession](#adventurerunsession-the-in-browser-play-surface)).
 - Any other `RuntimeException` is logged at ERROR and returns `ERROR`.
 
-`GameLoop.processCommand(String)` is the **only** per-line entry point for typed input (a click on the picture has its own, `processClick`, below). The
+`GameLoop.processCommand(String)` is the **only** per-line entry point for typed input (a click on the picture has its own, `processClick`, and so has a timeout, `processTimeout`, both below). The
 former `GameLoop.run(BufferedReader)` console read-loop has been deleted with
 the CLI runner; `processCommand` now calls `GameContext.runProcesses()`
 itself — once for **each** parsed sub-command of the line — rather than
@@ -130,6 +130,32 @@ Processes as always, while the click is still recorded.)
    `UnresolvedReferenceException` is told, as in `processCommand`.
 
 The click is not part of a saved game: `GameStateSnapshotter` does not read it.
+
+### Timeouts: `GameLoop.processTimeout`
+
+PAW's TIME is the third input stream: the player did nothing. `GameLoop.processTimeout()`
+(reached through `AdventureRunSession.submitTimeout`, with the same game-over and "ended in
+another tab" guards as `submit`) runs the Workflow **Processes** only, like a click:
+
+1. `GameContext.beginTimeout()` sets the timeout flag and empties the typed fields.
+2. **SM35** ("Time passes...") is told, then `runProcesses()` runs every Process;
+   `TimeoutCondition.check()` is true only while the flag is set.
+3. `endTimeout()` runs in a `finally`. `QuitException` and `UnresolvedReferenceException` are
+   handled as in `processCommand`. `AdventureRunSession` adds the usual prompt.
+
+`TURNS` is **not** increased (PAW's flowchart counts only the phrases it found;
+`TODO: Review needed` in `processTimeout`).
+
+**Settings.** `TimeAction` writes two variables, `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`
+(1 or 0), for a duration from 0 to `InputTimeout.MAX_SECONDS` (999); a missing or other value
+changes nothing. `AdventureRunSessionFactory.startRun` sets both to 0 for every run, which
+overwrites authored variables of those names. Being variables, they are part of a saved game; a
+save without them leaves the current values. `AdventureRunSession.inputTimeout()` returns
+`Optional<InputTimeout>`: empty when the game is over or the seconds are 0 or less, the seconds
+capped at 999, any non-zero `TIMEOUT_START_ONLY` as true. The engine never waits itself: the
+countdown runs in the browser, see
+[`07-ui-and-navigation.md` § The input timer](07-ui-and-navigation.md#the-input-timer).
+PAW's options 2 and 4 (timeouts on "More." and ANYKEY) have no counterpart.
 
 ## Core API contracts
 
@@ -504,7 +530,7 @@ the same kind to behave equivalently. Fixed engine feedback text now comes from
 `SystemMessageKey.SMnn.defaultText().formatted(...)` rather than
 `MessagesHolder` negative-id lookups; the SM ids below are the current wiring.
 
-23 concrete kinds; all except `LoadAdventureAction` (engine-managed) are
+The main kinds; all except `LoadAdventureAction` (engine-managed) are
 author-placeable:
 
 | Action | One-line role |
@@ -530,6 +556,7 @@ author-placeable:
 | `InventoryAction(pocketSupplier)` | Return the carried-items header (`SM9`) followed by `pocket.listContents()`, one per line, as its result message. |
 | `DiagnoseVariableAction(name, vars)` | **DIAGNOSE_VAR.** Return `name : value` as its result message, e.g. `VISITED : 14`, with the variable's current value. A variable that does not exist prints a hyphen (`ghost : -`) and is not created. Always `SUCCESS`. |
 | `DiagnoseVariablesAction(vars)` | **DIAGNOSE_VARS.** Return every variable currently in the shared provider as `name : value`, one per line in a single message, sorted by name ignoring case; a single hyphen if there are none. Always `SUCCESS`. |
+| `TimeAction(seconds, onlyWhileNothingTyped, vars)` | **TIME.** Write the timeout settings into `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY` (see [§ Timeouts](#timeouts-gameloopprocesstimeout)). A missing duration or one outside 0 to 999 changes nothing. Silent, always `SUCCESS`. Authorable via the "Time" action editor. |
 | `TurnsAction(vars)` | **TURNS.** Return "You have taken x turn(s)." as its result message where x is the `TURNS` variable (0 if it does not exist): `SM17`, the number, `SM18`, `SM19` unless x is exactly 1, `SM20` — see [§ The TURNS variable](#the-turns-variable). |
 | `QuitAction(msgs)` | Throw `QuitException` carrying the supplied bye message. |
 | `LoadAdventureAction(service, mapper, config, gameContext)` | Resolve an `adventureId`, load and map the `AdventureData`, throw `ReloadAdventureException` on success (returns normally on failure). Engine-managed — no DO, no editor. |
@@ -708,6 +735,7 @@ conditions wrap others.
 | `ItemAtCondition(item, location, gc)` | The item is at the named location. |
 | `PlayerAtCondition(location, gc)` | `gc.currentLocation.equals(location)`. |
 | `ClickedCondition(x, y, gc)` | `gc.isClickAt(x, y)`: the click `GameLoop.processClick` is running is in that cell of the picture grid. Never true outside a click run; a missing or out-of-range coordinate never matches. No failure message. Its `commandApplied()` marks the click as handled (see [§ Clicks on the picture](#clicks-on-the-picture-gameloopprocessclick)). |
+| `TimeoutCondition(gc)` | `gc.isTimeout()`: `GameLoop.processTimeout` is running the Processes. Never true on a typed turn or a click. No failure message (see [§ Timeouts](#timeouts-gameloopprocesstimeout)). |
 | `ChanceCondition(chance)` | A fresh random integer in `[1, 100]` (`new SecureRandom().nextInt(100) + 1`, injectable via a package-private constructor for testing) is `<= chance`. Re-rolled on every attempt — a 20% chance is "roughly one in five tries," not "one in five players." No failure message of its own. |
 
 ### Variable comparators
@@ -751,6 +779,7 @@ logic is expressed as separate Command Chain variants (see
 - `runProcesses()` / `respondTo(cmd)` — delegate to the workflow.
 
 - `beginClick(col, row)` / `endClick()` / `isClickAt(col, row)` / `markClickHandled()` / `isClickHandled()` — the click being run by `GameLoop.processClick`; see [§ Clicks on the picture](#clicks-on-the-picture-gameloopprocessclick).
+- `beginTimeout()` / `endTimeout()` / `isTimeout()` — the timeout being run by `GameLoop.processTimeout`; see [§ Timeouts](#timeouts-gameloopprocesstimeout).
 - `currentNoun` / `currentAdjective` — the primary noun and adjective of the sub-command being dispatched (`setCurrentNoun` / `setCurrentAdjective`), set fresh by `GameLoop.processCommand` before each sub-command alongside preposition, adverb, `noun2` and `adjective2`. Actions receive no arguments, so the AUTO* actions read the typed noun from here.
 
 `Workflow.runProcesses()` walks all `processes` **in alphabetical (verb,
@@ -845,6 +874,9 @@ engine, without touching `GameLoop`/`GameContext` directly:
    - Binds the session's system-message overrides
      (`SystemMessageKey.bindOverrides`) for the whole turn and unbinds in a
      `finally`.
+3. `submitClick(column, row)` and `submitTimeout()` run a click or a timeout the same way, and
+   `inputTimeout()` tells the view how long to wait for the player (see
+   [§ Timeouts](#timeouts-gameloopprocesstimeout)).
 
 `GameContext` and the six `AdventureConfig` registries are `@PerBrowserSession`
 scoped proxies (`vaadin-session` scope), so every browser session has its

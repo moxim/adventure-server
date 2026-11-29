@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- A **Time** action, PAW's TIME: when the player does nothing for the given number of seconds (1 to 999; 0 switches it off), the game says "Time passes..." (system message 35), runs the Processes and asks its question again, over and over until a Time action switches it off or the game ends. With **Only while nothing has been typed** the countdown runs only while the input is empty; otherwise every key press starts it again, and half-typed text stays. The countdown pauses while the browser tab is hidden. The settings are the variables `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`, saved with a saved game; every game starts with both at 0.
+- A **Timeout** condition for Processes, true only while they run because the player did nothing in time. A timeout is not a turn: `TURNS` stays.
+
 ### Changed
 - The image bytes of a picture now sit in a document of their own, as the sounds' audio does, so opening an adventure no longer loads every picture (an adventure with hundreds of pictures would have loaded hundreds of megabytes on each view). Pictures are read from the database only when one is shown. Pictures saved before this are moved automatically when the application starts; adventure files exported by an earlier version still import.
 - The command lists and the command chain write preconditions and actions in plainer words: `VAR score >? 3` (instead of `GT score 3`), `PLAYER AT cave`, `ITEM gem AT vault`, `CHANCE <? 75`, `PREPOSITION =? on`, `SETVAR b_fill = 1`, `INCVAR score += 2`, `ADD bonus TO score`, `DEDUCT cost FROM score`, `RANDOM -> dice`, `MOVE apple TO basket` and `MOVE PLAYER TO cave`.

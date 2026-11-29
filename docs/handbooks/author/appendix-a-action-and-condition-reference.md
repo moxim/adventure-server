@@ -51,6 +51,7 @@ order, when that command fires.
 | **Set Variable** | Sets a named variable to an exact value | Variable name; value |
 | **Subtract Variable** | Subtracts the value of the first variable from the second one (*second = second - first*); the first stays as it is | The two variables, chosen from dropdowns |
 | **Take** | Player picks up an item into their pocket | The item |
+| **Time** | From now on, when the player does nothing for this many seconds, the game says *"Time passes..."* and runs your Processes again, over and over; **0** switches that off (see [When the player does nothing](09-workflow.md#when-the-player-does-nothing)). Shows no text | Seconds, from 0 to 999; **Only while nothing has been typed** (see below) |
 | **Turns** | Tells the player how many turns they have taken: *"You have taken 1 turn."*, *"You have taken 5 turns."* | Nothing — it reads the standard `TURNS` variable (see below); its wording is system messages SM17 to SM20 |
 | **Wear** | Player puts on a wearable item | The item |
 
@@ -73,7 +74,8 @@ Variable names are chosen from a dropdown, not typed. **Set Variable** and
 a new one. As soon as you enter the name in one of them, it shows up in the dropdowns of
 **Increment Variable**, **Decrement Variable**, **Add Variable**, **Subtract Variable**, **Print**, the **Diagnose** actions and the variable conditions
 (**Equals**, **Greater Than**, **Less Than**, **Same**), which accept only
-names that are already set somewhere. The engine's own `VISITED`, `TURNS` and `PROMPT`
+names that are already set somewhere. The engine's own `VISITED`, `TURNS`, `PROMPT`,
+`TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`
 variables are always listed. The variable is stored with the adventure when you save the
 command, and it stays defined even if you later delete the Set or Random action. A
 condition naming a variable that was never defined is flagged as invalid when
@@ -132,6 +134,20 @@ The change takes effect with the next question, so a Process that sets `PROMPT`
 changes the question of the very turn it runs in. Set it back to 0 to return to
 chance.
 
+### The standard variables `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`
+
+The **Time** action keeps its two settings in these variables. Both start at 0
+whenever a game starts, so don't give a variable of your own one of these names:
+its value would be overwritten.
+
+| Variable | Meaning |
+|----------|---------|
+| `TIMEOUT_SECONDS` | How long the player may do nothing. 0 or below: no timeout. Above 999 counts as 999 |
+| `TIMEOUT_START_ONLY` | 0: every key press starts the countdown again. Any other value: the countdown runs only while nothing has been typed |
+
+You can read and change them like any variable. A saved game stores them, so
+loading it restores the timeout it was saved with.
+
 ## PreConditions
 
 Preconditions gate a command or command variant — all of them must pass
@@ -154,6 +170,7 @@ flipped with the **Negate** checkbox on its row.
 | **Player At** | The player is at a given location | The location |
 | **Preposition** | The player typed a specific preposition | The preposition, picked from your vocabulary |
 | **Same** | Two variables hold equal values | Two variable names |
+| **Timeout** | The Processes are running because the player did nothing in time (only offered for Processes) | Nothing |
 | **Worn** | The item is currently worn | The item |
 
 **Chance** is worth calling out for design: it re-rolls every time the

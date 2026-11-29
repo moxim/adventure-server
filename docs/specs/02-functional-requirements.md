@@ -309,8 +309,9 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     ambient-state conditions `PrepositionCondition`, `AdverbCondition`,
     `Noun2Condition`, `Adjective2Condition`, and, for Processes only,
     `ClickedCondition` (a click on a cell of the picture grid, a second input
-    stream; see
-    [`04-runtime-engine.md`](04-runtime-engine.md) for what these check).
+    stream) and `TimeoutCondition` (the player did nothing in time, see
+    B15); see
+    [`04-runtime-engine.md`](04-runtime-engine.md) for what these check.
     `NotConditionData` is applied structurally via the Negate checkbox
     above rather than being one of the 14 selectable kinds. Its dropdown
     is likewise sorted alphabetically by display name.
@@ -488,6 +489,29 @@ below.
     key press, click or touch is dropped by the page (browser autoplay rules). The audio is served with byte-range
     support (206/416), which Safari needs. Audio bytes are fetched only when a
     sound is played or previewed; an adventure run does not load them with the adventure.
+
+### B15. Let the game move on when the player does nothing
+
+- **As** an AUTHOR
+- **I want** a time limit on the player's input, and to react to it
+- **So that** things can happen while the player hesitates
+- **Acceptance:**
+  - The **Time** action takes a duration in whole seconds, 0 to 999, and the checkbox **Only while nothing has been
+    typed** (off in a new action). 0 switches the timeout off. Every game starts with it off, and it stays set until
+    another Time action changes it. The action is silent.
+  - When the player does nothing for that long, the game tells system message 35 ("Time passes..."), runs the
+    Processes (no Responses, location or item commands, or Arrival Processes of its own) and asks its usual question.
+    This repeats until the timeout is switched off or the game ends. A timeout is not a turn.
+  - The **Timeout** condition, offered only for Processes, is true only during such a run.
+  - Checkbox off: every key press in the input starts the countdown again, so it can run out in the middle of a line;
+    the typed text stays. Checkbox on: the countdown runs only while the input is empty, and starts anew when it is
+    cleared.
+  - A line sent as the countdown runs out wins: the timeout is dropped. The countdown pauses while the tab is hidden
+    and starts afresh when it is shown. If a timeout run fails with an error, the countdown stays off until the next
+    input.
+  - The settings are the variables `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`, saved with a saved game; a value set by
+    hand of 0 or less is off, above 999 counts as 999.
+  - PAW's timeouts on "More." and ANYKEY are not offered; the game has neither.
 
 ## Role: PLAYER
 
