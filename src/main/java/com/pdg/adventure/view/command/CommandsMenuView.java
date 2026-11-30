@@ -52,6 +52,9 @@ public class CommandsMenuView extends VerticalLayout
     private ItemData itemData;
     private CommandProviderData commandProviderData;
     private GridListDataView<CommandData> gridListDataView;
+    // Not used here: handed on to the command editor and back to the item editor, which reads from them where the
+    // author came from.
+    private transient QueryParameters queryParameters = QueryParameters.empty();
 
     public CommandsMenuView(AdventureService anAdventureService, ItemService anItemService,
                             AdventureAccessService anAccessService) {
@@ -73,11 +76,11 @@ public class CommandsMenuView extends VerticalLayout
                 UI.getCurrent().navigate(CommandEditorView.class, new RouteParameters(
                           new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
                           new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
-                          new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())));
+                          new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())), queryParameters);
             } else {
                 UI.getCurrent().navigate(CommandEditorView.class, new RouteParameters(
                           new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                          new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())));
+                          new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())), queryParameters);
             }
         });
 
@@ -86,7 +89,7 @@ public class CommandsMenuView extends VerticalLayout
                 HistoryNavigation.navigateUp(ItemEditorView.class, new RouteParameters(
                         new RouteParam(ADVENTURE_ID.getValue(), adventureData.getId()),
                         new RouteParam(LOCATION_ID.getValue(), locationData.getId()),
-                        new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())));
+                        new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())), queryParameters, false);
             } else {
                 HistoryNavigation.navigateUp(LocationEditorView.class, new RouteParameters(
                         new RouteParam(LOCATION_ID.getValue(), locationData.getId()),
@@ -122,6 +125,7 @@ public class CommandsMenuView extends VerticalLayout
         if (resolvedLocation.isEmpty()) {
             return;
         }
+        queryParameters = event.getLocation().getQueryParameters();
         final Optional<String> optionalItemId = event.getRouteParameters().get(RouteIds.ITEM_ID.getValue());
         if (optionalItemId.isPresent()) {
             Optional<ItemData> resolvedItem = AdventureRouteResolver.resolveItemOrForward(
@@ -173,12 +177,12 @@ public class CommandsMenuView extends VerticalLayout
                       new RouteParam(RouteIds.COMMAND_ID.getValue(), aCommandId),
                       new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
                       new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
-                      new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())));
+                      new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())), queryParameters);
         } else {
             UI.getCurrent().navigate(CommandEditorView.class, new RouteParameters(
                       new RouteParam(RouteIds.COMMAND_ID.getValue(), aCommandId),
                       new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())));
+                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())), queryParameters);
         }
     }
 

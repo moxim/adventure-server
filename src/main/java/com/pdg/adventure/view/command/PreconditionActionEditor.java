@@ -17,9 +17,9 @@ public class PreconditionActionEditor extends VerticalLayout {
         this(adventureData, false);
     }
 
-    /** @param offersClicked whether the CLICKED condition can be added: only for the list of Processes */
-    public PreconditionActionEditor(AdventureData adventureData, boolean offersClicked) {
-        conditionListEditor = new ConditionListEditor(adventureData, offersClicked);
+    /** @param forProcesses whether CLICKED and TIMEOUT can be added: only for the list of Processes */
+    public PreconditionActionEditor(AdventureData adventureData, boolean forProcesses) {
+        conditionListEditor = new ConditionListEditor(adventureData, forProcesses);
         actionListEditor = new ActionListEditor(adventureData);
 
         VerticalLayout preconditionsSection = new VerticalLayout(new NativeLabel("Preconditions"), conditionListEditor);

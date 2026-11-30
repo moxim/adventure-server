@@ -41,6 +41,15 @@ public class VariableProvider implements Serializable {
      */
     public static final String PROMPT_VARIABLE_NAME = "PROMPT";
 
+    /** The seconds the player may do nothing before the game moves on: PAW's flag 48. 0 (the start value) is off. */
+    public static final String TIMEOUT_SECONDS_VARIABLE_NAME = "TIMEOUT_SECONDS";
+
+    /**
+     * 1 (any value but 0) if the countdown runs only while nothing has been typed, 0 if every key press starts it again:
+     * option 1 of PAW's flag 49.
+     */
+    public static final String TIMEOUT_START_ONLY_VARIABLE_NAME = "TIMEOUT_START_ONLY";
+
     private final Map<String, Integer> variables;
 
     public VariableProvider() {

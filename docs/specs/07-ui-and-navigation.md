@@ -185,6 +185,14 @@ Authors move between views a lot, so views must not add a browser-history entry 
 - Drill-down (menu → editor, double-click or button) stays a normal `ui.navigate`, which pushes an entry.
 - `LocationMapView`'s **Back** button (below the picture, no Escape shortcut because Escape closes the
   map's dialogs) uses `navigateUp(LocationsMenuView.class, …)`.
+- **The item editor returns to the list it was opened from.** `AllItemsMenuView` opens `ItemEditorView` (double-click,
+  **Edit**, **Create Item**) with the query parameter `from=all-items`; **Back**, **Cancel**, Escape and **Save** then
+  go to `AllItemsMenuView`. Without the parameter (opened from `ItemsMenuView`, or an editor URL without it) they go
+  to that location's `ItemsMenuView`. The editor hands its query parameters to **Manage Commands**; `CommandsMenuView`
+  and `CommandEditorView` do not read them but pass them on and back
+  (`navigateUp(parent, params, query, unsavedChanges)`), so the origin survives the round trip, a refresh, and a way
+  back that is a new navigation. A history step restores them by itself, as only the path is compared. Leaving through
+  the drawer drops them.
 
 ## Editor template: `BaseEditorView<T>`
 
@@ -444,6 +452,7 @@ without `ConditionData`/`ActionData`, upper-cased.
 | Same | `VAR a =? b` |
 | Chance | `CHANCE <? 75` |
 | Clicked | `CLICKED 3, 4` (column, row) |
+| Timeout | `TIMEOUT` |
 | Preposition / Adverb / Noun 2 / Adjective 2 | `PREPOSITION =? on`, `ADVERB =? slowly`, `NOUN2 =? x`, `ADJECTIVE2 =? x` |
 | Not | `NOT_` + the wrapped condition, e.g. `NOT_HERE dragon` |
 
@@ -462,6 +471,7 @@ without `ConditionData`/`ActionData`, upper-cased.
 | Move Item | `MOVE x TO container` |
 | Move Player | `MOVE PLAYER TO location` |
 | Describe / Picture | `DESCRIBE x`, `PICTURE name` |
+| Time | `TIME 20`, `TIME 20 (nothing typed)` |
 | Look, Examine, AutoTake/Drop/Wear/Remove, Save, Load, Inventory, Quit, Break | `LOOK`, `EXAMINE`, `AUTOTAKE`, `AUTODROP`, `AUTOWEAR`, `AUTOREMOVE`, `SAVE`, `LOAD`, `INVENTORY`, `QUIT`, `BREAK` |
 
 A *container* (ListAt, Move Item destination) reads as `pocket` for the player's
@@ -579,6 +589,30 @@ tests can drive them without a context-menu click.
   sized in percent of it; the layer has `pointer-events: none`, so a click reaches the picture. The rules for what is shown when
   are in [`04-runtime-engine.md` § Pictures](04-runtime-engine.md#pictures).
 
+### The input timer
+
+A **Time** action makes the game move on when the player does nothing
+([`04-runtime-engine.md` § Timeouts](04-runtime-engine.md#timeouts-gameloopprocesstimeout)).
+The countdown runs in the browser: `view/adventure/InputTimer` runs a script on the
+`MessageInput`, and nothing waits on the server (no push, no polling).
+
+- **Armed** by `AdventureRunView` from `AdventureRunSession.inputTimeout()` after the opening
+  room and after every turn (typed, click or timeout), also when a typed turn or a click threw.
+- **Disarmed** on game over, when the view is entered again, after a timeout turn that threw
+  (until the next input), and whenever the game asks for no timeout.
+- **In the browser:** a key press or a change of the text starts the countdown again; with
+  "only while nothing has been typed" it does not run while the input holds text. Submitting a
+  line stops it until it is armed again. It pauses while the tab is hidden and starts afresh
+  when it is shown, and does nothing once the input is gone or disabled.
+- When it runs out the input fires the DOM event `ab-timeout` with a **token**.
+  `handleTimeout` plays `submitTimeout()` only for the current token, with a session and an
+  enabled input; the token goes up on every arm, disarm and detach, so a timeout that runs out
+  while a picture click is on its way is dropped. A timeout never reaches the game after a line
+  was sent (the line stops the countdown at once); one that runs out just before is played first,
+  then the line. The result is rendered like a typed turn.
+- `InputTimerTest` and `AdventureRunViewTest` cover the Java side; the script itself is only
+  checked in a real browser.
+
 ### System-messages editor: `SystemMessagesView`
 
 `view/systemmessage/SystemMessagesView` (`…/system-messages`,
@@ -599,8 +633,8 @@ grid/dialog read-model record.
 |-------|------|
 | `ActionEditorComponent` | Abstract base for all per-action sub-editors. Validation (`validate()`, which marks the empty required fields invalid) is not run while the author edits: the command editor's Save button is enabled by the changes and the command's own fields alone, and pressing Save validates all conditions and all actions at once (`PreconditionActionEditor.validate()`), marking every invalid field and not saving. `focusFirstSelectBox()` puts the cursor into the editor's first select box (`ComboBox` or `Select`, found in display order) and scrolls it into view; an editor without a select box ignores it. `ActionListEditor` calls it for a freshly added action (not for actions loaded into folded rows), so the author can start choosing right away. |
 | `AbstractSingleItemActionEditor<T extends ActionData>` | Generic abstract mid-layer for the 8 editors that need one `ItemData` selector (title, description, label, placeholder, error text customised per subclass). |
-| `ActionSelector` | A combo-box of the 41 authorable `Action` kinds, sorted alphabetically by display name. Picking one and clicking **Add** doesn't build an editor itself — it calls `ActionEditorSelectedListener.onEditorSelected(ActionData)` with a freshly-constructed, empty `ActionData`; the listener (`ActionListEditor`) turns that into the matching editor via `ActionEditorFactory`. This mirrors `ConditionSelector` / `ConditionListEditor` exactly. |
-| `ActionEditorFactory` | `createEditor(ActionData, AdventureData)` — the stable entry point every call site uses. Delegates lookup to `ActionEditorRegistry` (package-private); covers all 41 authorable action types. |
+| `ActionSelector` | A combo-box of the 42 authorable `Action` kinds, sorted alphabetically by display name. Picking one and clicking **Add** doesn't build an editor itself — it calls `ActionEditorSelectedListener.onEditorSelected(ActionData)` with a freshly-constructed, empty `ActionData`; the listener (`ActionListEditor`) turns that into the matching editor via `ActionEditorFactory`. This mirrors `ConditionSelector` / `ConditionListEditor` exactly. |
+| `ActionEditorFactory` | `createEditor(ActionData, AdventureData)` — the stable entry point every call site uses. Delegates lookup to `ActionEditorRegistry` (package-private); covers all 42 authorable action types. |
 | `ActionEditorRegistry` | One-time classpath scan (`ClassPathScanningCandidateComponentProvider`) for `@AutoRegisterActionEditor`-annotated `ActionEditorComponent`s, keyed by the `ActionData` subtype resolved from each editor's generic type argument. Replaced a hand-maintained `switch` statement — adding a new action editor means writing the class and annotating it, not touching the factory. Reflectively picks a `(ActionData)` or `(ActionData, AdventureData)` constructor to instantiate. |
 | `PictureActionEditor` | Required **Picture** combo box over the adventure's pictures (sorted by name, labelled by name); stores the picture's id. |
 | `OverlayActionEditor` | Required integer fields "X (column, 0–19)", "Y (row, 0–19)", "Width (cells)" and "Height (cells)" (both 1 in a new action), and a required **Overlay picture** combo box (like `PictureActionEditor`'s). The largest width is `PictureGrid.SIZE - x` and the largest height `PictureGrid.SIZE - y`, shown as helper text ("At most 4 from column 16"); a width or height that does not fit, also after x or y moved, is marked invalid and blocks saving, never cut. 0 is accepted. Summary: `x, y, width x height name`. Shown in the selector as "Overlay". |
@@ -611,7 +645,7 @@ grid/dialog read-model record.
 | `NewLineActionEditor` | No parameters; explains the action in a short note. Shown in the selector as "NewLine". |
 | `SysMesActionEditor` | Combo box of the system messages, labelled "id: text" (e.g. "15: OK."), with the message's description below it. Messages whose text contains a `%s` placeholder are not offered. `getActionTypeName()` returns `SystemMsgActionData`. Shown in the selector as "SystemMsg". |
 | `RandomActionEditor` | Variable name combo box that accepts a new name (like Set Variable); a new name is defined in the adventure at 0 straight away, an existing variable keeps its initial value. Shown in the selector as "Random". |
-| `PrintActionEditor` | Variable name dropdown (defined variables only, `VISITED`, `TURNS` and `PROMPT` included). Shown in the selector as "Print". |
+| `PrintActionEditor` | Variable name dropdown (defined variables only, the engine's own included, see `VariableNameSelector` below). Shown in the selector as "Print". |
 | `MoveItemActionEditor` | Item selector (uses `ViewSupporter.collectAllItems`). |
 | `MovePlayerActionEditor` | Location selector (uses `ViewSupporter.collectAllLocations`). |
 | `WearActionEditor` | Item selector (wearable items only, via `AbstractSingleItemActionEditor`). |
@@ -622,10 +656,11 @@ grid/dialog read-model record.
 | `CreateActionEditor` | Container selector (via `AbstractSingleItemActionEditor`, uses `collectAllContainers`). |
 | `DescribeActionEditor` | No extra input (describe current location). |
 | `InventoryActionEditor` | No extra input (list pocket). |
-| `DiagnoseVariableActionEditor` | Variable name dropdown (defined variables only, `VISITED`, `TURNS` and `PROMPT` included). Shown in the selector as "Diagnose Variable". |
+| `DiagnoseVariableActionEditor` | Variable name dropdown (defined variables only, the engine's own included). Shown in the selector as "Diagnose Variable". |
 | `DiagnoseVariablesActionEditor` | No extra input - informational panel only. Shown in the selector as "Diagnose Variables". |
 | `TurnsActionEditor` | No extra input — informational panel only (prints the standard `TURNS` variable using SM17 to SM20). Shown in the selector as "Turns". |
 | `QuitActionEditor` | No extra input. |
+| `TimeActionEditor` | Integer field **Seconds** (0 to 999, `InputTimeout.MAX_SECONDS`; required) and the checkbox **Only while nothing has been typed**. Summary: `20 s`, with `, only while nothing typed` if checked. `PreconditionActionFormatter` renders `TIME 20` / `TIME 20 (nothing typed)`. Shown in the selector as "Time". |
 | `IncrementVariableActionEditor` | Variable name text field. |
 | `DecrementVariableActionEditor` | Variable name text field. |
 | `AddVariableActionEditor` / `SubtractVariableActionEditor` | Two `VariableNameSelector` dropdowns, "First Variable" and "Second Variable" (via `AbstractTwoVariablesActionEditor`); summary reads `second += first` / `second -= first`. Shown in the selector as "Add Variable" and "Subtract Variable". |
@@ -639,7 +674,7 @@ runtime; see [`04-runtime-engine.md` § Auto item actions](04-runtime-engine.md#
 | `SetVariableActionEditor` / `IncrementVariableActionEditor` / `DecrementVariableActionEditor`, and the 
 `Equals`/`GreaterThan`/`LessThan`/`Same` condition editors | Variable names come from `VariableNameSelector` 
 (`view/command/`), a `ComboBox<String>` fed live (re-read on focus) by `VariableChoices.of(adventureData)` 
-(`view/support/`): the adventure's `AdventureData.variables` plus the engine's `VISITED`, `TURNS` and `PROMPT`. Set Variable allows typing a 
+(`view/support/`): the adventure's `AdventureData.variables` plus the engine's `VISITED`, `TURNS`, `PROMPT`, `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`. Set Variable allows typing a 
 new name and calls `adventureData.defineVariable(name)` the moment the name is entered (and again on `validate()`), so 
 conditions can pick it before the command is saved; it is persisted with the adventure on the next save. The others 
 accept only defined names, and a stored name that is no longer defined fails `validate()`. Increment/Decrement do not 
@@ -657,7 +692,7 @@ it needs two fields). Sets an item's light level. |
 | `AbstractSingleItemConditionEditor` | Abstract mid-layer for the 3 item-presence conditions (Carried / Here / Worn) that share one `ItemData` selector. |
 | `AbstractNumericComparisonConditionEditor` | Abstract mid-layer for the 2 numeric-comparison conditions (GreaterThan / LessThan) that share a variable-name field and a numeric value field. |
 | `AbstractSingleWordConditionEditor<T extends PreConditionData>` | Generic abstract mid-layer for the 4 conditions that pick one `Word` of a fixed `Word.Type` via a `VocabularyPickerField` (Preposition, Adverb, Noun 2, Adjective 2). |
-| `ConditionSelector` | A combo-box of the 14 selectable `PreCondition` kinds (15 with "Clicked (matches a click on the picture)", which `new ConditionSelector(true)` adds and only the Processes editor asks for: `SingleCommandEditorView` passes `PreconditionActionEditor(adventureData, offersClicked)` down through `ConditionListEditor`; Responses, Arrival Processes and location/item commands use the one-argument forms, which leave it out), sorted alphabetically by display name; `NotCondition` is not among them (see below). Picking one and clicking **Add** calls `ConditionSelectedListener.onConditionSelected(PreConditionData)` with a freshly-constructed, empty data object — the listener (`ConditionListEditor`) builds the matching editor via `ConditionEditorFactory`. |
+| `ConditionSelector` | A combo-box of the 14 selectable `PreCondition` kinds (16 with "Clicked (matches a click on the picture)" and "Timeout (the player did nothing in time)", which `new ConditionSelector(true)` adds and only the Processes editor asks for: `SingleCommandEditorView` passes `PreconditionActionEditor(adventureData, forProcesses)` down through `ConditionListEditor`; Responses, Arrival Processes and location/item commands use the one-argument forms, which leave it out), sorted alphabetically by display name; `NotCondition` is not among them (see below). Picking one and clicking **Add** calls `ConditionSelectedListener.onConditionSelected(PreConditionData)` with a freshly-constructed, empty data object — the listener (`ConditionListEditor`) builds the matching editor via `ConditionEditorFactory`. |
 | `ConditionEditorFactory` | Entry point for condition editors, mirroring `ActionEditorFactory`'s shape. Delegates to `ConditionEditorRegistry`; covers all 14 selectable condition types. |
 | `ConditionEditorRegistry` | Classpath scan for `@AutoRegisterConditionEditor`-annotated `ConditionEditorComponent`s, the condition-side twin of `ActionEditorRegistry` above — same replaced-the-switch-statement story. |
 | `CarriedConditionEditor` | Item selector (via `AbstractSingleItemConditionEditor`). |
@@ -665,6 +700,7 @@ it needs two fields). Sets an item's light level. |
 | `WornConditionEditor` | Item selector (via `AbstractSingleItemConditionEditor`). |
 | `ChanceConditionEditor` | A single numeric field for the 1–100 chance percentage. |
 | `ClickedConditionEditor` | Two required integer fields, "X (column, 0–19)" and "Y (row, 0–19)", validated against `PictureGrid.SIZE`. Matches a click on that cell of the picture grid (see [`04-runtime-engine.md` § Clicks on the picture](04-runtime-engine.md#clicks-on-the-picture-gameloopprocessclick)). |
+| `TimeoutConditionEditor` | No extra input — a short note. Matches a run of the Processes caused by a timeout. |
 | `EqualsConditionEditor` | Variable name + value text fields. |
 | `GreaterThanConditionEditor` | Variable name + numeric threshold (via `AbstractNumericComparisonConditionEditor`). |
 | `LessThanConditionEditor` | Variable name + numeric threshold (via `AbstractNumericComparisonConditionEditor`). |

@@ -5,6 +5,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
@@ -25,6 +26,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.pdg.adventure.server.testhelper.TestSupporter;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
@@ -67,6 +70,7 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
     private static BeforeEnterEvent eventWithParams(RouteParam... params) {
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(new RouteParameters(params));
+        when(event.getLocation()).thenReturn(new Location(""));
         return event;
     }
 
@@ -131,5 +135,38 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
         FlashNotifier.showPending();
         Notification notification = find(Notification.class).single();
         assertThat(test(notification).getText()).isEqualTo("Location not found or access denied: missing");
+    }
+
+    @Test
+    void beforeEnter_withAMissingItemReferenceInTheLocation_stillOpensTheItem() {
+        VocabularyData vocabulary = new VocabularyData();
+        ItemData key = TestSupporter.createItem("item-1", "key", vocabulary);
+        // a DBRef that cannot be resolved shows up as null in the container
+        AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary,
+                TestSupporter.createLocation("loc-1", null, key));
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+                .thenReturn(Optional.of(adventure));
+
+        view.beforeEnter(eventWithParams(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
+                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1"),
+                new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1")));
+
+        assertThat(view.getPageTitle()).isEqualTo("Edit Item: a key");
+    }
+
+    @Test
+    void beforeEnter_newItemInALocationWithAMissingItemReference_opensAnEmptyEditor() {
+        VocabularyData vocabulary = new VocabularyData();
+        AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary,
+                TestSupporter.createLocation("loc-1", (ItemData) null));
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+                .thenReturn(Optional.of(adventure));
+
+        view.beforeEnter(eventWithParams(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
+                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1")));
+
+        assertThat(view.getPageTitle()).isEqualTo("New Item");
     }
 }

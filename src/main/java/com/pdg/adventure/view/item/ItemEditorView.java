@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static com.pdg.adventure.model.Word.Type.ADJECTIVE;
@@ -49,6 +50,13 @@ public class ItemEditorView extends VerticalLayout
     private static final int MIN_WEIGHT = 0;
     private static final int WEIGHT_STEP = 1;
 
+    // Which item list the editor was opened from, so leaving it returns there. Without it, the editor belongs to
+    // the item list of its location.
+    // TODO: Review needed — an editor URL without this parameter (a bookmark made before, a typed address, a link
+    //  that does not set it) leads back to the location's item list. Confirm that is the wanted default.
+    private static final String FROM_QUERY_PARAM = "from";
+    private static final String FROM_ALL_ITEMS = "all-items";
+
     private final transient AdventureService adventureService;
     private final transient ItemService itemService;
     private final transient AdventureAccessService accessService;
@@ -66,6 +74,7 @@ public class ItemEditorView extends VerticalLayout
     private transient ItemViewModel ivm;
     private transient AdventureData adventureData;
     private transient LocationData locationData;
+    private transient QueryParameters queryParameters = QueryParameters.empty();
 
     public ItemEditorView(AdventureService anAdventureService, ItemService anItemService,
                           AdventureAccessService anAccessService) {
@@ -105,7 +114,7 @@ public class ItemEditorView extends VerticalLayout
                 UI.getCurrent().navigate(CommandsMenuView.class, new RouteParameters(
                         new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
                         new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                        new RouteParam(RouteIds.ITEM_ID.getValue(), itemId)))
+                        new RouteParam(RouteIds.ITEM_ID.getValue(), itemId)), queryParameters)
         );
         commandsButton.setEnabled(false);
 
@@ -249,11 +258,20 @@ public class ItemEditorView extends VerticalLayout
         return resetBackSaveView;
     }
 
+    /** The query parameters that tell the editor it was opened from the {@link AllItemsMenuView}. */
+    static QueryParameters openedFromAllItems() {
+        return QueryParameters.of(FROM_QUERY_PARAM, FROM_ALL_ITEMS);
+    }
+
     private void navigateBack() {
-        HistoryNavigation.navigateUp(ItemsMenuView.class, new RouteParameters(
-//                  new RouteParam(RouteIds.ITEM_ID.getValue(), itemId),
-                  new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                  new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())), binder.hasChanges());
+        if (queryParameters.getParameters().getOrDefault(FROM_QUERY_PARAM, List.of()).contains(FROM_ALL_ITEMS)) {
+            HistoryNavigation.navigateUp(AllItemsMenuView.class, new RouteParameters(
+                    new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())), binder.hasChanges());
+        } else {
+            HistoryNavigation.navigateUp(ItemsMenuView.class, new RouteParameters(
+                    new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
+                    new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())), binder.hasChanges());
+        }
     }
 
     private void validateSave(ItemViewModel anItemViewModel) {
@@ -311,6 +329,7 @@ public class ItemEditorView extends VerticalLayout
         }
         final Optional<String> optionalItemId = event.getRouteParameters().get(RouteIds.ITEM_ID.getValue());
         optionalItemId.ifPresent(id -> itemId = id);
+        queryParameters = event.getLocation().getQueryParameters();
         setData(resolvedAdventure.get(), resolvedLocation.get());
         pageTitle = optionalItemId.isPresent()
                 ? "Edit Item: " + ViewSupporter.getDescriptionText(itemData.getDescriptionData())
@@ -336,6 +355,7 @@ public class ItemEditorView extends VerticalLayout
         // not by whether the id is non-empty.
         Optional<ItemData> existingItem = (itemId != null && !itemId.isEmpty())
                 ? locationData.getItemContainerData().getItems().stream()
+                              .filter(Objects::nonNull) // a @DBRef that fails to resolve
                               .filter(item -> item.getId().equals(itemId)).findFirst()
                 : Optional.empty();
         itemData = existingItem.orElseGet(ItemData::new);

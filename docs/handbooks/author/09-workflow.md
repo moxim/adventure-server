@@ -88,6 +88,43 @@ over the door with an [Overlay action](11-pictures.md#laying-a-picture-over-anot
   a click does not run those by itself.
 - Once the game is over the picture can no longer be clicked.
 
+### When the player does nothing
+
+Normally the game waits for the player as long as it takes. The **Time** action lets it
+move on by itself: after the given number of seconds without input it says *"Time passes..."*
+(system message 35), runs your **Processes** and asks its usual question again. As with a
+click, it reads no words, so Responses and the commands of locations and items do not take
+part. A Process reacts to it with the **Timeout** condition.
+
+For example, a troll that grows impatient:
+
+1. Switch the timeout on. Processes run only after input, so do it in an **Arrival Process**
+   (or a Response): `Player At` the troll's bridge, action `Time 20`. Arrival Processes fire on
+   every arrival and every `look`, which here only sets the same time again.
+2. Add a Process with the preconditions `Player At` the bridge and `Timeout`, and a Message
+   *"The troll taps its foot."*
+3. Switch it off where the player leaves the troll behind: an Arrival Process there with
+   `Time 0`.
+
+- The countdown **repeats**: every 20 seconds of waiting brings another round, until a
+  `Time 0` or the end of the game. The game text keeps growing while the player is away.
+- With **Only while nothing has been typed** checked, the countdown runs only while the input
+  is empty; once the player starts a line, they can take their time. Clearing the input starts
+  a new countdown. Unchecked, every key press starts it again, so it can run out in the middle
+  of a line. What was typed stays in the input.
+- Submitting a line or clicking the picture starts a new countdown.
+- The countdown pauses while the browser tab is hidden and starts afresh when the player
+  comes back.
+- A timeout is **not a turn**: the `TURNS` variable stays.
+- **Every** Process runs on a timeout, not only those with a `Timeout` condition. Add a negated
+  `Timeout` to a Process that should run only after the player did something, for example one
+  that counts moves in a variable of your own.
+- A precondition with a failure message shows it on every timeout too.
+- The words of the last typed command are forgotten during a timeout.
+- A timeout does not run Arrival Processes by itself. A Move Player or Look action inside the
+  Process describes the location as usual and so runs them.
+- To word *"Time passes..."* differently, change system message 35.
+
 ## Arrival Processes: run when a location is described
 
 **Workflow I** opens the screen headed *"Arrival Processes for {your title}"*.

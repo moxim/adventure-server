@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
@@ -53,6 +54,7 @@ import com.pdg.adventure.model.action.SetVariableActionData;
 import com.pdg.adventure.model.action.SubtractVariableActionData;
 import com.pdg.adventure.model.action.TakeActionData;
 import com.pdg.adventure.model.action.WearActionData;
+import com.pdg.adventure.model.action.TimeActionData;
 import com.pdg.adventure.model.condition.CarriedConditionData;
 import com.pdg.adventure.model.condition.ChanceConditionData;
 import com.pdg.adventure.model.condition.ClickedConditionData;
@@ -167,6 +169,8 @@ public class PreconditionActionFormatter {
             case PlayActionData p -> "PLAY " + resolveSoundName(p.getSoundId()) + " " + num(p.getTimes());
             case OverlayActionData o -> "OVERLAY " + num(o.getX()) + " " + num(o.getY()) + " " + num(o.getWidth())
                                         + " " + num(o.getHeight()) + " " + resolvePictureName(o.getPictureId());
+            case TimeActionData t -> "TIME " + num(t.getSeconds())
+                                     + (t.isOnlyWhileNothingTyped() ? " (nothing typed)" : "");
             case LookActionData _ -> "LOOK";
             case ExamineActionData _ -> "EXAMINE";
             case AutoTakeActionData _ -> "AUTOTAKE";
@@ -257,12 +261,12 @@ public class PreconditionActionFormatter {
             for (LocationData loc : data.getLocationData().values()) {
                 ItemContainerData container = loc.getItemContainerData();
                 if (container != null && container.getItems() != null) {
-                    container.getItems().forEach(i -> map.put(i.getId(), i));
+                    container.getItems().stream().filter(Objects::nonNull).forEach(i -> map.put(i.getId(), i));
                 }
             }
         }
         if (data.getPlayerPocket() != null && data.getPlayerPocket().getItems() != null) {
-            data.getPlayerPocket().getItems().forEach(i -> map.put(i.getId(), i));
+            data.getPlayerPocket().getItems().stream().filter(Objects::nonNull).forEach(i -> map.put(i.getId(), i));
         }
         return map;
     }

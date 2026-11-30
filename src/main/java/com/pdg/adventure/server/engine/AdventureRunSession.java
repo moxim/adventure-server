@@ -79,6 +79,34 @@ public class AdventureRunSession {
         return runBound(() -> play(() -> gameLoop.processClick(aColumn, aRow)));
     }
 
+    /** The player did nothing for the time {@link #inputTimeout()} gave; see {@link GameLoop#processTimeout}. */
+    public RunResult submitTimeout() {
+        if (supersededElsewhere) {
+            return new RunResult(List.of(ENDED_ELSEWHERE_TEXT), true);
+        }
+        if (gameOver) {
+            return new RunResult(List.of(), true);
+        }
+        return runBound(() -> play(gameLoop::processTimeout));
+    }
+
+    /**
+     * How long the game now waits for the player before it moves on by itself, as the TIMEOUT variables say; empty if
+     * it just waits: nothing set a time, or the game is over. Longer than {@link InputTimeout#MAX_SECONDS} (a value
+     * set by hand) counts as that.
+     */
+    public Optional<InputTimeout> inputTimeout() {
+        if (gameOver) {
+            return Optional.empty();
+        }
+        int seconds = valueOf(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME);
+        if (seconds <= 0) {
+            return Optional.empty();
+        }
+        boolean onlyWhileNothingTyped = valueOf(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME) != 0;
+        return Optional.of(new InputTimeout(Math.min(seconds, InputTimeout.MAX_SECONDS), onlyWhileNothingTyped));
+    }
+
     /**
      * Runs the step with this session's system-message overrides bound to the current thread. For work done
      * outside {@link #submit} that still prints engine text, e.g. rendering the opening room.
@@ -95,7 +123,7 @@ public class AdventureRunSession {
      * which one, see {@link #promptKeyFor(int)}; while it is not set (0), chance decides.
      */
     public String prompt() {
-        int steering = variableProvider.get(VariableProvider.PROMPT_VARIABLE_NAME).map(Variable::value).orElse(0);
+        int steering = valueOf(VariableProvider.PROMPT_VARIABLE_NAME);
         SystemMessageKey key = promptKeyFor(steering).orElseGet(() -> PROMPTS.get(RANDOM.nextInt(PROMPTS.size())));
         return runBound(key::defaultText);
     }
@@ -117,6 +145,11 @@ public class AdventureRunSession {
     public void supersede() {
         supersededElsewhere = true;
         gameOver = true;
+    }
+
+    /** The variable's value; 0 for one that does not exist. */
+    private int valueOf(String aVariableName) {
+        return variableProvider.get(aVariableName).map(Variable::value).orElse(0);
     }
 
     private RunResult playTurn(String rawInput) {

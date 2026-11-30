@@ -1,5 +1,6 @@
 package com.pdg.adventure.view.command.action;
 
+import com.vaadin.flow.component.combobox.ComboBox;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -14,8 +15,10 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.action.DescribeActionData;
 import com.pdg.adventure.model.basic.DescriptionData;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 class DescribeActionEditorTest {
 
@@ -153,5 +156,24 @@ class DescribeActionEditorTest {
         editor.initialize();
 
         assertThat(editor.getActionSummary()).isEqualTo("Forest");
+    }
+
+    @Test
+    void initialize_skipsMissingItemReferences() {
+        // a DBRef that cannot be resolved shows up as null, in a location's container or in the pocket
+        VocabularyData vocabulary = new VocabularyData();
+        ItemData key = TestSupporter.createItem("item-9", "key", vocabulary);
+        AdventureData adventure = TestSupporter.createAdventure("adv-9", vocabulary,
+                TestSupporter.createLocation("loc-9", null, key));
+        adventure.getPlayerPocket().getItems().add(null);
+        describeActionData.setTargetId(key.getId());
+        DescribeActionEditor editor = new DescribeActionEditor(describeActionData, adventure);
+
+        editor.initialize();
+
+        ComboBox<?> targets = (ComboBox<?>) editor.getChildren().filter(ComboBox.class::isInstance)
+                                                  .findFirst().orElseThrow();
+        assertThat(targets.getListDataView().getItems()).hasSize(2); // the key and its location
+        assertThat(editor.getActionSummary()).isEqualTo("a key");
     }
 }

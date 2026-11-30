@@ -16,10 +16,13 @@ class VariableChoicesTest {
         variableData.addVariable("zeta", 22);
         variableData.addVariable("Alpha", 1);
 
-        assertThat(VariableChoices.of(adventure)).containsExactly("Alpha", "PROMPT", "TURNS", "VISITED", "zeta");
+        assertThat(VariableChoices.of(adventure)).containsExactly("Alpha", "PROMPT", "TIMEOUT_SECONDS",
+                                                                  "TIMEOUT_START_ONLY", "TURNS", "VISITED", "zeta");
 
         variableData.addVariable("beta", 2);
-        assertThat(VariableChoices.of(adventure)).containsExactly("Alpha", "beta", "PROMPT", "TURNS", "VISITED", "zeta");
-        assertThat(VariableChoices.of(null)).containsExactly("PROMPT", "TURNS", "VISITED");
+        assertThat(VariableChoices.of(adventure)).containsExactly("Alpha", "beta", "PROMPT", "TIMEOUT_SECONDS",
+                                                                  "TIMEOUT_START_ONLY", "TURNS", "VISITED", "zeta");
+        assertThat(VariableChoices.of(null)).containsExactly("PROMPT", "TIMEOUT_SECONDS", "TIMEOUT_START_ONLY",
+                                                             "TURNS", "VISITED");
     }
 }

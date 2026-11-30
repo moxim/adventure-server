@@ -3,6 +3,8 @@ package com.pdg.adventure.view.support;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
+import com.vaadin.flow.router.QueryParameters;
+import com.vaadin.flow.router.RouteParameters;
 import com.vaadin.flow.server.ServiceInitEvent;
 import com.vaadin.flow.server.UIInitEvent;
 import com.vaadin.flow.server.UIInitListener;
@@ -103,6 +105,32 @@ class HistoryNavigationTest extends BrowserlessTest {
         stepBackRequests().getFirst().completeExceptionally(BooleanNode.FALSE);
 
         assertThat(onAboutView()).isTrue();
+    }
+
+    private static QueryParameters activeQuery() {
+        return UI.getCurrent().getInternals().getActiveViewLocation().getQueryParameters();
+    }
+
+    @Test
+    void plainNavigationBecauseOfUnsavedChanges_keepsTheQueryParameters() {
+        QueryParameters query = QueryParameters.of("from", "elsewhere");
+
+        HistoryNavigation.navigateUp(AboutView.class, RouteParameters.empty(), query, true);
+
+        assertThat(onAboutView()).isTrue();
+        assertThat(activeQuery()).isEqualTo(query);
+    }
+
+    @Test
+    void fallbackNavigation_keepsTheQueryParameters_andStepBackStillComparesThePathOnly() {
+        QueryParameters query = QueryParameters.of("from", "elsewhere");
+
+        HistoryNavigation.navigateUp(AboutView.class, RouteParameters.empty(), query, false);
+
+        PendingJavaScriptInvocation request = stepBackRequests().getFirst();
+        assertThat(request.getInvocation().getParameters()).containsExactly("about");
+        request.complete(BooleanNode.FALSE);
+        assertThat(activeQuery()).isEqualTo(query);
     }
 
     @Test

@@ -280,6 +280,18 @@ class AdventureRunSessionFactoryTest {
     }
 
     @Test
+    void start_switchesTheTimeoutOff_whateverTheLastRunLeft() {
+        AdventureData adventureData = startableAdventure();
+        variables.set(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 7);
+        variables.set(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME, 7);
+
+        factory.start(adventureData, new RunOwner("player-1"));
+
+        assertThat(variables.getAllAsMap()).containsEntry(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 0)
+                                           .containsEntry(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME, 0);
+    }
+
+    @Test
     void startReplacingActive_startsTheNewRunAtTurnZeroAgain() {
         AdventureData adventureData = startableAdventure();
         AdventureRunSession old = factory.start(adventureData, new RunOwner("player-1"));

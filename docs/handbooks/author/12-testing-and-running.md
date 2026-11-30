@@ -57,7 +57,9 @@ When the current location (or a **Picture** action) has a [picture](11-pictures.
 to show, a picture panel appears above the transcript, scaled to fit. It
 updates after every command and disappears when there's nothing to show.
 You can click the picture: the game then runs your Processes with the cell you hit, see
-[Clicking the picture](09-workflow.md#clicking-the-picture).
+[Clicking the picture](09-workflow.md#clicking-the-picture). If the adventure uses a
+**Time** action, the game also moves on when you do nothing for a while, see
+[When the player does nothing](09-workflow.md#when-the-player-does-nothing).
 
 **Back**, above the transcript, exits the session — see the table above for
 where it sends you.

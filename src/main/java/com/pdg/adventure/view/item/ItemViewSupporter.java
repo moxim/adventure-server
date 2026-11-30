@@ -50,7 +50,12 @@ public class ItemViewSupporter {
         return ViewSupporter.getConfirmDialog("Delete Item", "item", anItem.getId());
     }
 
-    public void confirmDeleteItem(LocationData aLocationData, ItemData anItem) {
+    /**
+     * Asks for confirmation, then removes the item from the location and saves the adventure.
+     *
+     * @param aAfterDelete refreshes the calling view's list once the item is gone
+     */
+    public void confirmDeleteItem(LocationData aLocationData, ItemData anItem, Runnable aAfterDelete) {
         String itemId = anItem.getId();
         // Only count usages in commands and other non-container references
         List<ItemUsageTracker.ItemUsage> blockingUsages = ItemUsageTracker.findItemUsagesExcludingLocationContainers(
@@ -74,9 +79,7 @@ public class ItemViewSupporter {
                 // Save adventure to update @DBRef references
                 adventureService.saveAdventureData(adventureData);
 
-                // Refresh the grid
-                gridContainer.removeAll();
-                fillGUI(aLocationData, gridContainer);
+                aAfterDelete.run();
             });
 
             dialog.open();
@@ -92,6 +95,9 @@ public class ItemViewSupporter {
         List<ItemData> items = allItems.stream().filter(Objects::nonNull).toList();
 
         gridContainer.removeAll();
+        // a new grid has no selection; without this, "Edit Item" would keep pointing at a deleted item
+        targetItemId = null;
+        edit.setEnabled(false);
         Grid<ItemData> grid = getItemsGrid(items);
         gridContainer.add(grid);
 
@@ -167,7 +173,12 @@ public class ItemViewSupporter {
 
         contextMenu.addItem("Delete", e -> {
             final Optional<ItemData> item = e.getItem();
-            item.ifPresent(aItemData -> confirmDeleteItem(locationData, aItemData));
+            item.ifPresent(this::confirmDeleteListedItem);
         });
+    }
+
+    // package-private for tests: a GridContextMenu click cannot be driven reliably
+    void confirmDeleteListedItem(ItemData anItem) {
+        confirmDeleteItem(locationData, anItem, () -> fillGUI(locationData, gridContainer));
     }
 }

@@ -4,8 +4,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pdg.adventure.server.testhelper.TestSupporter;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.MessageData;
@@ -309,6 +312,22 @@ class PreconditionActionFormatterActionsTest {
     }
 
     @Test
+    void time() {
+        com.pdg.adventure.model.action.TimeActionData a = new com.pdg.adventure.model.action.TimeActionData();
+        a.setSeconds(20);
+
+        assertThat(formatter.formatAction(a)).isEqualTo("TIME 20");
+
+        a.setOnlyWhileNothingTyped(true);
+        assertThat(formatter.formatAction(a)).isEqualTo("TIME 20 (nothing typed)");
+    }
+
+    @Test
+    void time_withoutSeconds_showsAQuestionMark() {
+        assertThat(formatter.formatAction(new com.pdg.adventure.model.action.TimeActionData())).isEqualTo("TIME ?");
+    }
+
+    @Test
     void turns() {
         assertThat(formatter.formatAction(new TurnsActionData())).isEqualTo("TURNS");
     }
@@ -349,5 +368,15 @@ class PreconditionActionFormatterActionsTest {
     @Test
     void formatActionsHandlesNullList() {
         assertThat(formatter.formatActions(null)).isEmpty();
+    }
+
+    @Test
+    void aMissingItemReference_doesNotStopTheCommandListsFromBeingFormatted() {
+        VocabularyData vocabulary = new VocabularyData();
+        AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary,
+                TestSupporter.createLocation("loc-1", null, TestSupporter.createItem("item-1", "key", vocabulary)));
+        adventure.getPlayerPocket().getItems().add(null);
+
+        assertThatCode(() -> new PreconditionActionFormatter(adventure)).doesNotThrowAnyException();
     }
 }

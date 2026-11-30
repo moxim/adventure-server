@@ -7,6 +7,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -121,6 +122,7 @@ class ItemEditorViewBrowserlessTest extends BrowserlessTest {
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         RouteParameters params = mock(RouteParameters.class);
         when(event.getRouteParameters()).thenReturn(params);
+        when(event.getLocation()).thenReturn(new Location(""));
         when(params.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of(adventureData.getId()));
         when(params.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of(locationData.getId()));
         when(accessService.findAdventureById(eq(adventureData.getId()), any(UserData.class)))

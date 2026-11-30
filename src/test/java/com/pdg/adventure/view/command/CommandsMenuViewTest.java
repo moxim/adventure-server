@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.command;
 
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
@@ -104,6 +105,7 @@ class CommandsMenuViewTest {
     /** Location-scoped beforeEnter: no ITEM_ID. */
     private void enterLocationScoped() {
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
+        when(event.getLocation()).thenReturn(new Location(""));
         when(event.getRouteParameters()).thenReturn(new RouteParameters(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
                 new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId())));

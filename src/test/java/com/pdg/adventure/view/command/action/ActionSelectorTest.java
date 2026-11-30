@@ -137,6 +137,24 @@ class ActionSelectorTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void choosingTimeAndPressingAdd_handsTheListenerANewTimeActionData() {
+        AtomicReference<ActionData> captured = new AtomicReference<>();
+        actionSelector.setEditorSelectedListener(captured::set);
+        ComboBox<Object> typeSelector = (ComboBox<Object>) actionSelector.getChildren()
+                .filter(ComboBox.class::isInstance).findFirst().orElseThrow();
+        Button add = (Button) actionSelector.getChildren().filter(Button.class::isInstance).findFirst().orElseThrow();
+        Object time = typeSelector.getListDataView().getItems()
+                .filter(item -> "Time".equals(typeSelector.getItemLabelGenerator().apply(item)))
+                .findFirst().orElseThrow();
+
+        typeSelector.setValue(time);
+        ComponentUtil.fireEvent(add, new ClickEvent<>(add));
+
+        assertThat(captured.get()).isInstanceOf(com.pdg.adventure.model.action.TimeActionData.class);
+    }
+
+    @Test
     void setEditorSelectedListener_withNullListener_shouldNotThrowException() {
         // Given
 
