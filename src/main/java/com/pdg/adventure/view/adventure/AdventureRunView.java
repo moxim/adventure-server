@@ -403,7 +403,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         try {
             handleInput(input);
         } catch (RuntimeException e) {
-            FlashNotifier.show(GAMEPLAY_ERROR_TXT + e.getMessage());
+            FlashNotifier.show(String.format(GAMEPLAY_ERROR_TXT, e.getMessage()));
             // The browser stopped the countdown when the line was submitted.
             armInputTimer();
 //            navigateBack();
@@ -437,7 +437,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
                        try {
                            render(session.submitClick(cell.column(), cell.row()));
                        } catch (RuntimeException e) {
-                           FlashNotifier.show(GAMEPLAY_ERROR_TXT + e.getMessage());
+                           FlashNotifier.show(String.format(GAMEPLAY_ERROR_TXT, e.getMessage()));
                            armInputTimer();
                        }
                    });
