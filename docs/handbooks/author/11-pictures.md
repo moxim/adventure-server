@@ -47,8 +47,8 @@ the top) is 3. The cells cover the picture exactly as in the running game.
 Adventure Builder looks at the file's actual contents, not its name. A file
 that merely *ends* in `.png` but isn't really a PNG, JPEG or WebP image is
 refused with *"The uploaded file is not a recognized PNG, JPEG, or WebP
-image."*, and one that's too large with *"Pictures must be less than 2MB in
-size"*.
+image."*. One that's too large (over 2 MB) is refused with *"File is Too
+Big."*.
 
 The usual [Cancel / Reset / Back / Save bar](05-locations-and-exits.md#the-standard-editor-button-bar)
 applies. **Save** stays disabled until the picture has a name **and** an image,
