@@ -20,6 +20,8 @@ import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.VaadinSessionState;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import jakarta.annotation.security.RolesAllowed;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
 import java.io.Serializable;
@@ -71,6 +73,7 @@ import com.pdg.adventure.view.support.ViewSupporter;
 @RolesAllowed({"ROLE_AUTHOR", "ROLE_PLAYER"})
 public class AdventureRunView extends VerticalLayout implements HasDynamicTitle, BeforeEnterObserver {
 
+    private static final Logger LOG = LoggerFactory.getLogger(AdventureRunView.class);
     private static final String NARRATOR = "Narrator";
     private static final String PLAYER_ROUTE_PREFIX = "player/";
     private static final String FROM_QUERY_PARAM = "from";
@@ -308,7 +311,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             refreshPictureDisplay();
             playPendingSounds();
         } catch (RuntimeException e) {
-            FlashNotifier.show(String.format(GAMEPLAY_ERROR_TXT, e.getMessage()));
+            reportGameplayError(e);
         }
         // An Arrival Process of the opening room may already have set a time.
         armInputTimer();
@@ -403,7 +406,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         try {
             handleInput(input);
         } catch (RuntimeException e) {
-            FlashNotifier.show(String.format(GAMEPLAY_ERROR_TXT, e.getMessage()));
+            reportGameplayError(e);
             // The browser stopped the countdown when the line was submitted.
             armInputTimer();
 //            navigateBack();
@@ -437,7 +440,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
                        try {
                            render(session.submitClick(cell.column(), cell.row()));
                        } catch (RuntimeException e) {
-                           FlashNotifier.show(String.format(GAMEPLAY_ERROR_TXT, e.getMessage()));
+                           reportGameplayError(e);
                            armInputTimer();
                        }
                    });
@@ -457,8 +460,14 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             // TODO: Review needed — after a timeout that failed the countdown stays off until the next input, so that a
             //  broken Process does not report its error every few seconds.
             disarmInputTimer();
-            FlashNotifier.show(String.format(GAMEPLAY_ERROR_TXT, e.getMessage()));
+            reportGameplayError(e);
         }
+    }
+
+    /** What the player sees of a failure during play, and what the log keeps of it. */
+    private static void reportGameplayError(RuntimeException anException) {
+        LOG.error("Error during game play", anException);
+        FlashNotifier.show(String.format(GAMEPLAY_ERROR_TXT, anException.getMessage()));
     }
 
     /** Starts the countdown the game asks for now; none if it just waits. */

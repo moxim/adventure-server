@@ -1,5 +1,8 @@
 package com.pdg.adventure.view.adventure;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ComponentTester;
 import com.vaadin.flow.component.html.Image;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -122,6 +126,25 @@ class AdventureRunViewTest extends BrowserlessTest {
     @AfterEach
     void clearSecurityContext() {
         SecurityContextHolder.clearContext();
+    }
+
+    /** Collects what the run view logs, until the returned appender is detached again by the caller. */
+    private static ListAppender<ILoggingEvent> captureLog() {
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        ((ch.qos.logback.classic.Logger) LoggerFactory.getLogger(AdventureRunView.class)).addAppender(appender);
+        return appender;
+    }
+
+    private static void releaseLog(ListAppender<ILoggingEvent> anAppender) {
+        ((ch.qos.logback.classic.Logger) LoggerFactory.getLogger(AdventureRunView.class)).detachAppender(anAppender);
+    }
+
+    private static void assertLoggedOnce(ListAppender<ILoggingEvent> anAppender) {
+        assertThat(anAppender.list).singleElement().satisfies(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.ERROR);
+            assertThat(event.getThrowableProxy().getMessage()).isEqualTo("boom");
+        });
     }
 
     private BeforeEnterEvent eventFor(String path) {
@@ -925,6 +948,29 @@ class AdventureRunViewTest extends BrowserlessTest {
 
         assertArmed();
         assertThat(lastToken()).isGreaterThan(token);
+    }
+
+    @Test
+    void aFailureDuringPlay_isLogged_whetherTypedClickedOrTimedOut() {
+        enterWithATimeout();
+        when(session.submit("go")).thenThrow(new IllegalStateException("boom"));
+        when(session.submitClick(MIDDLE, MIDDLE)).thenThrow(new IllegalStateException("boom"));
+        when(session.submitTimeout()).thenThrow(new IllegalStateException("boom"));
+        ListAppender<ILoggingEvent> log = captureLog();
+        try {
+            test(find(MessageInput.class, view).single()).send("go");
+            assertLoggedOnce(log);
+
+            log.list.clear();
+            view.handlePictureClick(500, 250, 1000, 500, 2000, 1000);
+            assertLoggedOnce(log);
+
+            log.list.clear();
+            view.handleTimeout(lastToken());
+            assertLoggedOnce(log);
+        } finally {
+            releaseLog(log);
+        }
     }
 
     @Test
