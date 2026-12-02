@@ -108,9 +108,6 @@ public class GameLoop {
         } catch (QuitException anException) {
             gameContext.tell(anException.getMessage());
             return CommandOutcome.QUIT;
-        } catch (UnresolvedReferenceException anException) {
-            gameContext.tell(anException.getMessage());
-            return CommandOutcome.CONTINUE;
         } finally {
             gameContext.endClick();
         }
@@ -133,9 +130,6 @@ public class GameLoop {
         } catch (QuitException anException) {
             gameContext.tell(anException.getMessage());
             return CommandOutcome.QUIT;
-        } catch (UnresolvedReferenceException anException) {
-            gameContext.tell(anException.getMessage());
-            return CommandOutcome.CONTINUE;
         } finally {
             gameContext.endTimeout();
         }

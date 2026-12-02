@@ -126,8 +126,8 @@ Processes as always, while the click is still recorded.)
    phrase with a verb does, so a Turns action in the clicked Process shows the click);
    a miss tells **SM6** first. The
    Processes' messages follow. `AdventureRunSession` then adds the usual prompt.
-4. `endClick()` runs in a `finally`. `QuitException` ends the game and
-   `UnresolvedReferenceException` is told, as in `processCommand`.
+4. `endClick()` runs in a `finally`. `QuitException` ends the game, as in
+   `processCommand`. Nothing is parsed, so there is no `UnresolvedReferenceException` to catch.
 
 The click is not part of a saved game: `GameStateSnapshotter` does not read it.
 
@@ -140,8 +140,8 @@ another tab" guards as `submit`) runs the Workflow **Processes** only, like a cl
 1. `GameContext.beginTimeout()` sets the timeout flag and empties the typed fields.
 2. **SM35** ("Time passes...") is told, then `runProcesses()` runs every Process;
    `TimeoutCondition.check()` is true only while the flag is set.
-3. `endTimeout()` runs in a `finally`. `QuitException` and `UnresolvedReferenceException` are
-   handled as in `processCommand`. `AdventureRunSession` adds the usual prompt.
+3. `endTimeout()` runs in a `finally`. `QuitException` is handled as in `processCommand`.
+   `AdventureRunSession` adds the usual prompt.
 
 `TURNS` is **not** increased (PAW's flowchart counts only the phrases it found;
 `TODO: Review needed` in `processTimeout`).

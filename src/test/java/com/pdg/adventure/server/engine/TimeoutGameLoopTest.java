@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -139,15 +140,13 @@ class TimeoutGameLoopTest {
     }
 
     @Test
-    void timeout_whenAProcessThrowsUnresolvedReference_tellsItAndContinues() {
+    void timeout_whenAProcessThrows_letsTheExceptionThroughAndEndsTheTimeout() {
         Action broken = mock(Action.class);
         when(broken.execute()).thenThrow(new UnresolvedReferenceException("No such place."));
         process(broken, timeout());
 
-        GameLoop.CommandOutcome outcome = gameLoop.processTimeout();
+        assertThatThrownBy(gameLoop::processTimeout).isInstanceOf(UnresolvedReferenceException.class);
 
-        assertThat(outcome).isEqualTo(GameLoop.CommandOutcome.CONTINUE);
-        assertThat(told).contains("No such place.");
         assertThat(gameContext.isTimeout()).isFalse();
     }
 }
