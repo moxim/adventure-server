@@ -95,7 +95,7 @@ public class ActionSelector extends HorizontalLayout {
         new ActionTypeDescriptor("Overlay", "Lay a picture over an area of the picture on show", OverlayActionData::new),
         new ActionTypeDescriptor("Play", "Play a sound, or stop it with 0", PlayActionData::new),
         new ActionTypeDescriptor("Time", "Run the Processes again when the player does nothing for some seconds; 0 switches it off", TimeActionData::new),
-        new ActionTypeDescriptor("Turns","Tell the player how many turns they have taken (the TURNS variable)", TurnsActionData::new),
+        new ActionTypeDescriptor("Turns", "Tell the player how many turns they have taken (the TURNS variable)", TurnsActionData::new),
         new ActionTypeDescriptor("Random", "Set a variable to a random number from 0 to 99; a new name creates the variable", RandomActionData::new),
         new ActionTypeDescriptor("Print", "Print the value of a variable, e.g. 14, without ending the line; the next text continues on it", PrintActionData::new),
         new ActionTypeDescriptor("Diagnose Variable", "Print a variable's name and value, e.g. VISITED : 14", DiagnoseVariableActionData::new),
