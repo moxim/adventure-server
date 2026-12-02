@@ -16,10 +16,6 @@ import com.pdg.adventure.model.SoundInstruction;
  * <p>
  * Browsers refuse sound before the player has interacted with the page. The script therefore drops a play that
  * arrives before the first key press, click or touch (a stop is always honoured): the opening room's PLAY is skipped.
- * <p>
- * TODO: Review needed — checked in Chromium (Brave) only. Safari may allow audio per element only when it was first
- *  played inside a user gesture; if PLAY stays silent there, unlock in the gesture and play through a Web Audio
- *  AudioContext instead.
  */
 final class SoundPlayer {
 
