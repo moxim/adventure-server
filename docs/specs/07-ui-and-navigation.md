@@ -599,14 +599,16 @@ The countdown runs in the browser: `view/adventure/InputTimer` runs a script on 
 - **Armed** by `AdventureRunView` from `AdventureRunSession.inputTimeout()` after the opening
   room and after every turn (typed, click or timeout), also when a typed turn or a click threw.
 - **Disarmed** on game over, when the view is entered again, after a timeout turn that threw
-  (until the next input), and whenever the game asks for no timeout.
+  (until the next input), and whenever the game asks for no timeout. Disarming reaches the
+  browser only if a countdown is armed, so an adventure without Time sends no script at all.
 - **In the browser:** a key press or a change of the text starts the countdown again; with
   "only while nothing has been typed" it does not run while the input holds text. Submitting a
   line stops it until it is armed again. It pauses while the tab is hidden and starts afresh
-  when it is shown, and does nothing once the input is gone or disabled.
+  when it is shown, and does nothing once the input is gone or disabled. The page has one
+  `visibilitychange` listener for this, which holds on to no input.
 - When it runs out the input fires the DOM event `ab-timeout` with a **token**.
-  `handleTimeout` plays `submitTimeout()` only for the current token, with a session and an
-  enabled input; the token goes up on every arm, disarm and detach, so a timeout that runs out
+  `handleTimeout` plays `submitTimeout()` only for the current token, while armed, with a
+  session and an enabled input; the token goes up on every arm, disarm and detach, so a timeout that runs out
   while a picture click is on its way is dropped. A timeout never reaches the game after a line
   was sent (the line stops the countdown at once); one that runs out just before is played first,
   then the line. The result is rendered like a typed turn.

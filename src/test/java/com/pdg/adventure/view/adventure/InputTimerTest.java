@@ -19,26 +19,39 @@ class InputTimerTest {
     private final InputTimer timer = new InputTimer((script, params) -> calls.add(new Call(script, List.of(params))));
 
     @Test
-    void arm_passesSecondsCheckboxAndToken() {
+    void arm_passesSecondsCheckboxTokenAndEventName() {
         timer.arm(new InputTimeout(5, true), 3);
 
         assertThat(calls).singleElement()
-                         .satisfies(call -> assertThat(call.params()).containsExactly(5, true, 3));
+                         .satisfies(call -> assertThat(call.params()).containsExactly(5, true, 3, InputTimer.EVENT));
     }
 
     @Test
     void disarm_passesZero() {
+        timer.arm(new InputTimeout(5, true), 3);
+
         timer.disarm(4);
 
-        assertThat(calls).singleElement()
-                         .satisfies(call -> assertThat(call.params()).containsExactly(0, false, 4));
+        assertThat(calls.getLast().params()).containsExactly(0, false, 4, InputTimer.EVENT);
     }
 
     @Test
-    void script_listensForActivityAndSendsTheEvent() {
+    void disarm_sendsNothing_whileNothingIsArmed() {
+        timer.disarm(1);
+        timer.arm(new InputTimeout(5, true), 2);
+        timer.disarm(3);
+
+        timer.disarm(4);
+
+        assertThat(calls).hasSize(2);
+    }
+
+    @Test
+    void script_listensForActivityAndTakesTheEventNameAsParameter() {
         timer.arm(new InputTimeout(5, false), 1);
 
         assertThat(calls.getFirst().script())
-                .contains("'keydown'", "'input'", "'submit'", "'visibilitychange'", InputTimer.EVENT);
+                .contains("'keydown'", "'input'", "'submit'", "'visibilitychange'")
+                .doesNotContain(InputTimer.EVENT);
     }
 }

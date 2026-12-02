@@ -445,10 +445,10 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
 
     /**
      * The countdown armed with this token ran out. Ignored when it is no longer the current one (a line, a click or
-     * another run came first), when there is no game, or while the input is disabled.
+     * another run came first), when no countdown is armed, when there is no game, or while the input is disabled.
      */
     void handleTimeout(int aToken) {
-        if (session == null || !messageInput.isEnabled() || aToken != timeoutToken) {
+        if (session == null || !messageInput.isEnabled() || !inputTimer.isArmed() || aToken != timeoutToken) {
             return;
         }
         try {

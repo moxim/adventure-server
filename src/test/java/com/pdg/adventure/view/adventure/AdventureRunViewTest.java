@@ -834,13 +834,50 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     @Test
-    void aTimeoutCrossingASubmittedLine_isIgnored() {
+    void aTimeoutArmedBeforeATypedTurn_isIgnored() {
         enterWithATimeout();
         int token = lastToken();
         when(session.submit("wait")).thenReturn(new RunResult(List.of("You wait."), false));
         test(find(MessageInput.class, view).single()).send("wait");
 
         view.handleTimeout(token);
+
+        verify(session, never()).submitTimeout();
+    }
+
+    @Test
+    void aTimeoutFromBeforeAClick_isIgnored() {
+        enterWithATimeout();
+        int token = lastToken();
+        when(session.submitClick(MIDDLE, MIDDLE)).thenReturn(new RunResult(List.of("You click."), false));
+        view.handlePictureClick(500, 250, 1000, 500, 2000, 1000);
+
+        view.handleTimeout(token);
+
+        verify(session, never()).submitTimeout();
+    }
+
+    @Test
+    void anAdventureWithoutATime_sendsNothingToTheInput() {
+        stubOpeningRoom("A grand throne room.");
+        view.setInputTimerBrowser((script, params) -> timerCalls.add(List.of(params)));
+        enterViaAuthorRoute();
+        when(session.submit("wait")).thenReturn(new RunResult(List.of("You wait."), false));
+
+        test(find(MessageInput.class, view).single()).send("wait");
+
+        assertThat(timerCalls).isEmpty();
+    }
+
+    @Test
+    void aTimeoutWhileDisarmed_isIgnored() {
+        enterWithATimeout();
+        when(session.inputTimeout()).thenReturn(Optional.empty());
+        when(session.submit("wait")).thenReturn(new RunResult(List.of("You wait."), false));
+        test(find(MessageInput.class, view).single()).send("wait");
+        assertDisarmed();
+
+        view.handleTimeout(lastToken());
 
         verify(session, never()).submitTimeout();
     }
