@@ -135,7 +135,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private transient UI attachedUi;
     private transient SoundPlayer soundPlayer = new SoundPlayer(this::runInBrowser, this::soundElement);
     private transient InputTimer inputTimer = new InputTimer(
-            (script, params) -> messageInput.getElement().executeJs(script, params));
+            (script, params) -> messageInput.getElement().executeJs(script, (Object[]) params));
     // Goes up whenever the timer is armed, disarmed or left behind, so that only the latest countdown counts.
     private int timeoutToken;
     private String adventureId;
@@ -502,7 +502,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
 
     private void runInBrowser(String aScript, Serializable... someParameters) {
         if (attachedUi != null) {
-            attachedUi.getPage().executeJs(aScript, someParameters);
+            attachedUi.getPage().executeJs(aScript, (Object[]) someParameters);
         }
     }
 

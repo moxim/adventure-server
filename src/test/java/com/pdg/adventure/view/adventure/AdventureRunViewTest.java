@@ -1013,6 +1013,31 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     @Test
+    void aPendingSound_reachesThePageWithItsAudioElementAndCount() {
+        withASound("snd-1");
+        stubOpeningRoom("A cave.");
+        enterViaAuthorRoute();
+        UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations(); // forget what entering queued
+        when(session.submit("go north")).thenReturn(new RunResult(List.of("You head north."), false));
+        when(gameContext.drainSoundInstructions())
+                .thenReturn(List.of(new com.pdg.adventure.model.SoundInstruction("snd-1", 2)));
+
+        test(find(MessageInput.class, view).single()).send("go north");
+
+        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        assertThat(UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations())
+                .extracting(pending -> pending.getInvocation())
+                .filteredOn(invocation -> invocation.getExpression().contains("abSound.play"))
+                .singleElement()
+                .satisfies(invocation -> {
+                    assertThat(invocation.getParameters()).hasSize(2);
+                    assertThat(invocation.getParameters().getFirst())
+                            .isInstanceOf(com.vaadin.flow.dom.Element.class);
+                    assertThat(invocation.getParameters().getLast()).isEqualTo(2);
+                });
+    }
+
+    @Test
     void aPlayForADeletedSound_isIgnored_andNothingIsAddedToTheTranscript() {
         stubOpeningRoom("A cave.");
         when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenReturn(session);
