@@ -87,7 +87,9 @@ public class SoundEditorView extends VerticalLayout
         nameField.setWidthFull();
 
         upload = new Upload(this::handleUpload);
-        upload.setAcceptedFileTypes("audio/mpeg", ".mp3");
+        // TODO: Review needed — the server now refuses a file whose name does not end in .mp3 (any case), besides
+        //  checking its first bytes. No MIME type is set: the server would require it too, and it differs by browser.
+        upload.setAcceptedFileExtensions(".mp3");
         upload.setMaxFileSize(Mp3Format.MAX_BYTES);
         upload.setMaxFiles(1);
         upload.addFileRejectedListener(event -> showError(event.getErrorMessage()));

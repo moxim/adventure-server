@@ -6,6 +6,8 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.upload.Upload;
+import com.vaadin.flow.component.upload.UploadTester;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.RouteParameters;
 import com.vaadin.flow.server.streams.UploadEvent;
@@ -137,6 +139,39 @@ class SoundEditorViewBrowserlessTest extends BrowserlessTest {
 
         assertThat(test(find(Notification.class).single()).getText())
                 .isEqualTo("The uploaded file is not a valid mp3 file.");
+    }
+
+    private Upload upload() {
+        return find(Upload.class, view).single();
+    }
+
+    @Test
+    void theUpload_isLimitedToMp3Names() {
+        assertThat(upload().getElement().getProperty("accept")).isEqualTo(".mp3");
+        assertThat(upload().getAcceptedFileExtensions()).containsExactly(".mp3");
+        assertThat(upload().getAcceptedMimeTypes()).isEmpty();
+    }
+
+    @Test
+    void uploadingAFileNotNamedMp3_isRefused_evenWhenReportedAsAudioMpeg() {
+        enterWithSoundId(null);
+
+        test(upload()).upload("tavern.mpga", "audio/mpeg", mp3Bytes(64));
+
+        assertThat(test(upload()).getLastUploadStatus()).singleElement()
+                .extracting(UploadTester.FileStatus::status).isEqualTo(UploadTester.UploadStatus.REJECTED);
+        assertThat(test(find(Notification.class).single()).getText()).isEqualTo("Incorrect File Type.");
+    }
+
+    @Test
+    void uploadingAnUppercaseMp3_whateverTypeIsReported_isStaged() {
+        enterWithSoundId(null);
+
+        test(upload()).upload("TAVERN.MP3", "application/octet-stream", mp3Bytes(64));
+        test(upload()).ensureUploaded();
+        test(nameField()).setValue("tavern");
+
+        assertThat(saveButton().isEnabled()).isTrue();
     }
 
     @Test
