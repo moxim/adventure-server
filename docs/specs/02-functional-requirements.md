@@ -468,11 +468,11 @@ below.
     **Create Sound**, **Back**, a name search, and a grid with a **Play** button, the **Name**, the **Size** and a
     **Used** count. Double-click, or right-click → **Edit**, **Find Usage**, **Delete**.
   - The editor (`…/sounds/:soundId/edit`, alias `…/sounds/new`) takes a required **Name**, unique within the
-    adventure (compared trimmed and ignoring case), and one uploaded file: an mp3 of **at most 6 MiB**. The file's first
-    bytes are checked (an ID3 tag or an MPEG Layer III frame header), not its name; a file that is not an mp3 or is
-    too large is rejected with an error notification. **Save** needs a name and a file (stored or staged); **Reset**
-    discards a staged upload; a play button plays the staged or stored file. The name can be changed and the file
-    replaced; **Delete** is offered for a stored sound.
+    adventure (compared trimmed and ignoring case), and one uploaded file: an mp3 of **at most 6 MiB** whose name ends
+    in `.mp3` (any case). The file's first bytes are checked too (an ID3 tag or an MPEG Layer III frame header); a file
+    that is named otherwise, is not an mp3 or is too large is rejected with an error notification. **Save** needs a name
+    and a file (stored or staged); **Reset** discards a staged upload; a play button plays the staged or stored file.
+    The name can be changed and the file replaced; **Delete** is offered for a stored sound.
   - Deleting a sound that a PLAY action uses (anywhere a command can hold actions, as for pictures) is refused: the
     usage list is shown instead of the confirmation dialog. An unused sound asks for confirmation, then is removed
     from the adventure, with its audio bytes. Deleting an adventure deletes its sounds; duplicating, exporting and

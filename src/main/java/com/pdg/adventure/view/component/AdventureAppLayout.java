@@ -110,7 +110,7 @@ public class AdventureAppLayout extends AppLayout implements AfterNavigationObse
     }
 
     private void updateColorSchemeToggle() {
-        colorSchemeToggle.setIcon((dark ? VaadinIcon.SUN_O : VaadinIcon.MOON_O).create());
+        colorSchemeToggle.setIcon((dark ? VaadinIcon.SUN : VaadinIcon.MOON).create());
         String label = dark ? "Switch to light mode" : "Switch to dark mode";
         colorSchemeToggle.setTooltipText(label);
         colorSchemeToggle.setAriaLabel(label);

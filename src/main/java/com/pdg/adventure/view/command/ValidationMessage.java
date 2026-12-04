@@ -17,7 +17,7 @@ public class ValidationMessage extends HorizontalLayout implements HasText {
         getThemeList().clear();
         getThemeList().add("spacing-s");
 
-        Icon icon = VaadinIcon.EXCLAMATION_CIRCLE_O.create();
+        Icon icon = VaadinIcon.EXCLAMATION_CIRCLE.create();
         icon.setSize("16px");
         add(icon, span);
     }

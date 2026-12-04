@@ -27,9 +27,10 @@ for good.
 | **Name** | Required, and **unique within the adventure** (upper and lower case and spaces around the name don't count: *"Tavern"* and *" tavern"* are the same name). It's what you pick in the **Play** action. |
 | **Upload** | One file: **mp3**, **at most 6 MB**. |
 
-Adventure Builder looks at the file's actual contents, not its name. A file that merely *ends* in `.mp3` but isn't
-really an mp3 is refused with *"The uploaded file is not a valid mp3 file."*, and one that's too large with *"Sounds
-must be mp3 files of at most 6MB"*. Once a file is uploaded, a play button lets you listen before you save.
+The file's name must end in `.mp3` (capitals are fine); any other is refused with *"Incorrect File Type."*, and one
+that's too large with *"File is Too Big."*. Adventure Builder also looks at the file's actual contents: a file that
+merely *ends* in `.mp3` but isn't really an mp3 is refused with *"The uploaded file is not a valid mp3 file."*. Once a
+file is uploaded, a play button lets you listen before you save.
 
 The usual [Cancel / Reset / Back / Save bar](05-locations-and-exits.md#the-standard-editor-button-bar) applies. **Save**
 stays disabled until the sound has a name **and** a file, and something has changed. A freshly uploaded file is only

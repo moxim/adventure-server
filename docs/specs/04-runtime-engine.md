@@ -90,7 +90,11 @@ short-circuit:
   `AdventureRunSessionFactory.loadIntoSharedEngine` catches it (it is
   `LoadAdventureAction`'s inverted success signal — see
   [§ AdventureRunSession](#adventurerunsession-the-in-browser-play-surface)).
-- Any other `RuntimeException` is logged at ERROR and returns `ERROR`.
+- Any other `RuntimeException` is not caught by the engine (`processClick` and `processTimeout` let it through
+  as well): it passes through `AdventureRunSession` to `AdventureRunView`, which shows *"Error during game play: …"*
+  with the exception's message, and the game goes on. The view also logs the exception at ERROR (the engine does not).
+  The text that turn had produced is not shown, and what the turn had already changed stays changed.
+  `CommandOutcome.ERROR` is never returned.
 
 `GameLoop.processCommand(String)` is the **only** per-line entry point for typed input (a click on the picture has its own, `processClick`, and so has a timeout, `processTimeout`, both below). The
 former `GameLoop.run(BufferedReader)` console read-loop has been deleted with
@@ -126,8 +130,8 @@ Processes as always, while the click is still recorded.)
    phrase with a verb does, so a Turns action in the clicked Process shows the click);
    a miss tells **SM6** first. The
    Processes' messages follow. `AdventureRunSession` then adds the usual prompt.
-4. `endClick()` runs in a `finally`. `QuitException` ends the game and
-   `UnresolvedReferenceException` is told, as in `processCommand`.
+4. `endClick()` runs in a `finally`. `QuitException` ends the game, as in
+   `processCommand`. Nothing is parsed, so there is no `UnresolvedReferenceException` to catch.
 
 The click is not part of a saved game: `GameStateSnapshotter` does not read it.
 
@@ -140,8 +144,8 @@ another tab" guards as `submit`) runs the Workflow **Processes** only, like a cl
 1. `GameContext.beginTimeout()` sets the timeout flag and empties the typed fields.
 2. **SM35** ("Time passes...") is told, then `runProcesses()` runs every Process;
    `TimeoutCondition.check()` is true only while the flag is set.
-3. `endTimeout()` runs in a `finally`. `QuitException` and `UnresolvedReferenceException` are
-   handled as in `processCommand`. `AdventureRunSession` adds the usual prompt.
+3. `endTimeout()` runs in a `finally`. `QuitException` is handled as in `processCommand`.
+   `AdventureRunSession` adds the usual prompt.
 
 `TURNS` is **not** increased (PAW's flowchart counts only the phrases it found;
 `TODO: Review needed` in `processTimeout`).
@@ -904,8 +908,10 @@ through missed heartbeats. `application.properties` sets
 | `ItemNotFoundException` / `NotContainableException` | container ops | Self-descriptive. |
 
 `QuitException`, `ReloadAdventureException` and `UnresolvedReferenceException`
-are intentionally used as control flow; the others are genuine error
-conditions caught at the call site (no global `@ControllerAdvice`).
+are intentionally used as control flow. There is no global `@ControllerAdvice`,
+and apart from `RunAlreadyActiveException` none of the others is caught by name:
+one thrown during a turn is handled like any other `RuntimeException` (see the
+[turn pipeline](#top-level-turn-pipeline)).
 
 ## Source pointers
 

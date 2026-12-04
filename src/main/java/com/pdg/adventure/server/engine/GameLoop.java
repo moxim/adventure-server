@@ -1,8 +1,5 @@
 package com.pdg.adventure.server.engine;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.exception.QuitException;
@@ -16,8 +13,6 @@ import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.support.VariableProvider;
 
 public class GameLoop {
-    private static final Logger LOG = LoggerFactory.getLogger(GameLoop.class);
-
     public enum CommandOutcome { CONTINUE, QUIT, ERROR }
 
     private final Parser parser;
@@ -108,9 +103,6 @@ public class GameLoop {
         } catch (QuitException anException) {
             gameContext.tell(anException.getMessage());
             return CommandOutcome.QUIT;
-        } catch (UnresolvedReferenceException anException) {
-            gameContext.tell(anException.getMessage());
-            return CommandOutcome.CONTINUE;
         } finally {
             gameContext.endClick();
         }
@@ -133,9 +125,6 @@ public class GameLoop {
         } catch (QuitException anException) {
             gameContext.tell(anException.getMessage());
             return CommandOutcome.QUIT;
-        } catch (UnresolvedReferenceException anException) {
-            gameContext.tell(anException.getMessage());
-            return CommandOutcome.CONTINUE;
         } finally {
             gameContext.endTimeout();
         }

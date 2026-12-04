@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -220,15 +221,13 @@ class ClickGameLoopTest {
     }
 
     @Test
-    void click_whenAProcessThrowsUnresolvedReference_tellsItAndContinues() {
+    void click_whenAProcessThrows_letsTheExceptionThroughAndClearsTheClick() {
         Action broken = mock(Action.class);
         when(broken.execute()).thenThrow(new UnresolvedReferenceException("No such place."));
         process(broken, clicked(3, 4));
 
-        GameLoop.CommandOutcome outcome = gameLoop.processClick(3, 4);
+        assertThatThrownBy(() -> gameLoop.processClick(3, 4)).isInstanceOf(UnresolvedReferenceException.class);
 
-        assertThat(outcome).isEqualTo(GameLoop.CommandOutcome.CONTINUE);
-        assertThat(told).contains("No such place.");
         assertThat(gameContext.isClickAt(3, 4)).isFalse();
     }
 
