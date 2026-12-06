@@ -70,6 +70,14 @@ public final class ActionScanner {
                                    Origin origin) {
     }
 
+    /**
+     * One command found in an adventure.
+     *
+     * @param commandSpecification the trigger of the command (of the first command, for a command chain)
+     */
+    public record ScannedCommand(CommandData command, String commandSpecification, Origin origin) {
+    }
+
     /** Receives every command of an adventure, with its trigger text and where it lives. */
     private interface CommandVisitor {
         void visit(CommandData command, String commandSpec, Origin origin);
@@ -94,6 +102,17 @@ public final class ActionScanner {
                 actionNumber++;
             }
         });
+        return found;
+    }
+
+    /**
+     * Every command of the adventure, wherever it lives.
+     *
+     * @return the commands found, empty when the adventure is {@code null}
+     */
+    public static List<ScannedCommand> scanCommands(AdventureData adventureData) {
+        List<ScannedCommand> found = new ArrayList<>();
+        walk(adventureData, (command, commandSpec, origin) -> found.add(new ScannedCommand(command, commandSpec, origin)));
         return found;
     }
 

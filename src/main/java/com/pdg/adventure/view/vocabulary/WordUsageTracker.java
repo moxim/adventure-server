@@ -1,11 +1,20 @@
 package com.pdg.adventure.view.vocabulary;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.pdg.adventure.model.*;
+import com.pdg.adventure.model.condition.Adjective2ConditionData;
+import com.pdg.adventure.model.condition.AdverbConditionData;
+import com.pdg.adventure.model.condition.Noun2ConditionData;
+import com.pdg.adventure.model.condition.PreConditionData;
+import com.pdg.adventure.model.condition.PrepositionConditionData;
+import com.pdg.adventure.view.support.ActionScanner;
 
 public class WordUsageTracker {
 
@@ -29,7 +38,7 @@ public class WordUsageTracker {
             checkSynonyms(targetWord, usages);
         }
 
-        usages.addAll(findWordUsagesInLocations(targetWord));
+        usages.addAll(findWordUsagesInAdventure(targetWord));
 
         return usages;
     }
@@ -42,48 +51,106 @@ public class WordUsageTracker {
         }
     }
 
-    List<WordUsage> findWordUsagesInLocations(final Word targetWord) {
+    List<WordUsage> findWordUsagesInAdventure(final Word targetWord) {
         List<WordUsage> usages = new ArrayList<>();
-        // Check locations
+        Set<ItemData> visitedItems = Collections.newSetFromMap(new IdentityHashMap<>());
+
         if (adventureData.getLocationData() != null) {
             for (LocationData location : adventureData.getLocationData().values()) {
                 checkDescriptionUsage(location.getDescriptionData(), targetWord, "Location", location.getId(), usages);
-                checkCommandProviderUsage(location.getCommandProviderData(), targetWord, "Location", location.getId(),
-                                          usages);
-
-                // Check directions in this location
                 if (location.getDirectionsData() != null) {
-                    findWordUsagesInDirections(targetWord, location, usages);
+                    for (DirectionData direction : location.getDirectionsData()) {
+                        checkDescriptionUsage(direction.getDescriptionData(), targetWord, DIRECTION_TEXT,
+                                              direction.getId(), usages);
+                    }
                 }
-
-                // Check items in this location
-                if (location.getItemContainerData() != null && location.getItemContainerData().getItems() != null) {
-                    findWordUsagesInItems(targetWord, location, usages);
+                if (location.getItemContainerData() != null) {
+                    checkItemDescriptions(location.getItemContainerData().getItems(), targetWord, visitedItems, usages);
                 }
             }
+        }
+        if (adventureData.getPlayerPocket() != null) {
+            checkItemDescriptions(adventureData.getPlayerPocket().getItems(), targetWord, visitedItems, usages);
+        }
+
+        for (ActionScanner.ScannedCommand scanned : ActionScanner.scanCommands(adventureData)) {
+            checkCommandDataUsage(scanned.command(), targetWord, typeOf(scanned.origin()),
+                                  idOf(scanned.commandSpecification(), scanned.origin()), usages);
+        }
+        for (ActionScanner.ScannedCondition scanned : ActionScanner.scanConditions(adventureData,
+                                                                                    PreConditionData.class)) {
+            checkConditionUsage(scanned, targetWord, usages);
         }
         return usages;
     }
 
-    private void findWordUsagesInItems(final Word targetWord, final LocationData location,
-                                       final List<WordUsage> usages) {
-        for (ItemData item : location.getItemContainerData().getItems()) {
-            if (item != null) {
+    /** Descriptions of the items in a container, and of the items nested in them. */
+    private void checkItemDescriptions(final List<ItemData> items, final Word targetWord,
+                                       final Set<ItemData> visitedItems, final List<WordUsage> usages) {
+        if (items == null) {
+            return;
+        }
+        for (ItemData item : items) {
+            if (item != null && visitedItems.add(item)) {
                 checkDescriptionUsage(item.getDescriptionData(), targetWord, "Item", item.getId(), usages);
-                checkCommandProviderUsage(item.getCommandProviderData(), targetWord, "Item", item.getId(),
-                                          usages);
+                if (item instanceof ItemContainerData nested) {
+                    checkItemDescriptions(nested.getItems(), targetWord, visitedItems, usages);
+                }
             }
         }
     }
 
-    private void findWordUsagesInDirections(final Word targetWord, final LocationData location,
-                                            final List<WordUsage> usages) {
-        for (DirectionData direction : location.getDirectionsData()) {
-            checkDescriptionUsage(direction.getDescriptionData(), targetWord, DIRECTION_TEXT, direction.getId(),
-                                  usages);
-            checkCommandDataUsage(direction.getCommandData(), targetWord, DIRECTION_TEXT, direction.getId(),
-                                  usages);
+    /** What kind of place holds a command: a location, an item, an exit or one of the workflow lists. */
+    private static String typeOf(final ActionScanner.Origin origin) {
+        if (origin.source() == null) {
+            return "Location";
         }
+        if (origin.holderItemId() != null) {
+            return "Item";
+        }
+        return switch (origin.source()) {
+            case "Workflow Process" -> "Process";
+            case "Response Process" -> "Response";
+            case "Arrival Process" -> "Arrival Process";
+            default -> DIRECTION_TEXT;
+        };
+    }
+
+    private static String idOf(final String commandSpec, final ActionScanner.Origin origin) {
+        if (origin.source() == null) {
+            return origin.locationId();
+        }
+        if (origin.holderItemId() != null) {
+            return origin.holderItemId();
+        }
+        return origin.locationId() == null ? commandSpec : origin.source();
+    }
+
+    /**
+     * The conditions on the second noun, second adjective, preposition and adverb hold a word's text, not the word
+     * itself. They count as a use of the word with that text and type.
+     */
+    private void checkConditionUsage(final ActionScanner.ScannedCondition scanned, final Word targetWord,
+                                     final List<WordUsage> usages) {
+        ActionScanner.Origin origin = scanned.origin();
+        String usageType = switch (scanned.condition()) {
+            case Noun2ConditionData c when namesWord(c.getNoun2Text(), Word.Type.NOUN, targetWord) -> "Noun2 Condition";
+            case Adjective2ConditionData c when namesWord(c.getAdjective2Text(), Word.Type.ADJECTIVE, targetWord) ->
+                    "Adjective2 Condition";
+            case PrepositionConditionData c when namesWord(c.getPrepositionText(), Word.Type.PREPOSITION,
+                                                           targetWord) -> "Preposition Condition";
+            case AdverbConditionData c when namesWord(c.getAdverbText(), Word.Type.ADVERB, targetWord) ->
+                    "Adverb Condition";
+            default -> null;
+        };
+        if (usageType != null) {
+            usages.add(new WordUsage(usageType, idOf(scanned.commandSpecification(), origin),
+                                     typeOf(origin)));
+        }
+    }
+
+    private static boolean namesWord(final String text, final Word.Type type, final Word targetWord) {
+        return type == targetWord.getType() && text != null && text.equalsIgnoreCase(targetWord.getText());
     }
 
     private void checkDescriptionUsage(com.pdg.adventure.model.basic.DescriptionData description, Word targetWord,
@@ -95,19 +162,6 @@ public class WordUsageTracker {
         }
         if (description.getNoun() != null && description.getNoun().getId().equals(targetWord.getId())) {
             usages.add(new WordUsage("Noun", id, type));
-        }
-    }
-
-    private void checkCommandProviderUsage(CommandProviderData commandProvider, Word targetWord, String type, String id,
-                                           List<WordUsage> usages) {
-        if (commandProvider == null || commandProvider.getAvailableCommands() == null) return;
-
-        for (CommandChainData commandChain : commandProvider.getAvailableCommands().values()) {
-            if (commandChain != null && commandChain.getCommands() != null) {
-                for (CommandData command : commandChain.getCommands()) {
-                    checkCommandDataUsage(command, targetWord, type, id, usages);
-                }
-            }
         }
     }
 
@@ -125,6 +179,11 @@ public class WordUsageTracker {
         if (cmdDesc.getNoun() != null && cmdDesc.getNoun().getId().equals(targetWord.getId())) {
             usages.add(new WordUsage("Noun in Command", id, type));
         }
+    }
+
+    /** "Location" becomes "Locations", "Arrival Process" becomes "Arrival Processes". */
+    static String plural(final String type) {
+        return type.endsWith("s") ? type + "es" : type + "s";
     }
 
     // Build the message with grouped usages
@@ -150,7 +209,7 @@ public class WordUsageTracker {
         StringBuilder message = new StringBuilder();
         for (var entry : groupedUsages.entrySet()) {
             String groupType = entry.getKey();
-            message.append("▶ ").append(groupType).append("s:\n");
+            message.append("▶ ").append(plural(groupType)).append(":\n");
             for (WordUsage usage : entry.getValue()) {
                 message.append("  • ").append(usage.itemId);
                 if (!usage.usageType.equals(groupType)) {

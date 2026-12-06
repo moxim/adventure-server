@@ -64,7 +64,9 @@ Unsaved-change handling is implemented in `BaseEditorView.beforeLeave(...)` and
   Process / Response MUST require explicit confirmation. Deleting an
   `Adventure` or a `Direction` (exit) currently does **not** — see
   [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps).
-- Deleting a `Word` that is referenced by any `Command`, `Item`, or `Location`
+- Deleting a `Word` that is referenced by any `Command` (wherever it lives,
+  also in a Process, Response or Arrival Process), `Item`, `Location` or
+  `Direction`, or named by a Noun2, Adjective2, Preposition or Adverb condition,
   MUST be refused with a list of usages (see `WordUsageTracker`,
   `LocationUsageTracker`, `ItemUsageTracker`, `MessageUsageTracker`).
 - Deleting an `Item` that an action or precondition names MUST be refused,

@@ -287,10 +287,8 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
             }
 
             for (Map.Entry<String, Integer> type : usageCounts.entrySet()) {
-                message.append("• ").append(type.getValue()).append(" ").append(type.getKey());
-                if (type.getValue() > 1) {
-                    message.append("s");
-                }
+                message.append("• ").append(type.getValue()).append(" ")
+                       .append(type.getValue() > 1 ? WordUsageTracker.plural(type.getKey()) : type.getKey());
                 message.append("\n");
             }
 

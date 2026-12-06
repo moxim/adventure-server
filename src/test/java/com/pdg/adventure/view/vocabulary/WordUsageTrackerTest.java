@@ -108,16 +108,16 @@ class WordUsageTrackerTest {
     // --- location-scoped usages: description, command provider, directions, items ---
 
     @Test
-    void findWordUsagesInLocations_withNullLocationData_returnsEmptyList() {
+    void findWordUsagesInAdventure_withNullLocationData_returnsEmptyList() {
         adventureData.setLocationData(null);
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
 
     @Test
-    void findWordUsagesInLocations_whenLocationDescriptionUsesWordAsAdjective_reportsIt() {
+    void findWordUsagesInAdventure_whenLocationDescriptionUsesWordAsAdjective_reportsIt() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         DescriptionData description = new DescriptionData();
@@ -125,7 +125,7 @@ class WordUsageTrackerTest {
         location.setDescriptionData(description);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).hasSize(1);
         assertThat(usages.get(0).usageType).isEqualTo("Adjective");
@@ -134,7 +134,7 @@ class WordUsageTrackerTest {
     }
 
     @Test
-    void findWordUsagesInLocations_whenLocationDescriptionUsesWordAsNoun_reportsIt() {
+    void findWordUsagesInAdventure_whenLocationDescriptionUsesWordAsNoun_reportsIt() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         DescriptionData description = new DescriptionData();
@@ -142,32 +142,32 @@ class WordUsageTrackerTest {
         location.setDescriptionData(description);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).hasSize(1);
         assertThat(usages.get(0).usageType).isEqualTo("Noun");
     }
 
     @Test
-    void findWordUsagesInLocations_withNullDescriptionData_isSkippedSafely() {
+    void findWordUsagesInAdventure_withNullDescriptionData_isSkippedSafely() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         location.setDescriptionData(null);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
 
     @Test
-    void findWordUsagesInLocations_whenLocationCommandUsesWordAsVerb_reportsIt() {
+    void findWordUsagesInAdventure_whenLocationCommandUsesWordAsVerb_reportsIt() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         location.setCommandProviderData(commandProviderUsing(targetWord, null, null));
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).hasSize(1);
         assertThat(usages.get(0).usageType).isEqualTo("Verb in Command");
@@ -175,32 +175,32 @@ class WordUsageTrackerTest {
     }
 
     @Test
-    void findWordUsagesInLocations_whenLocationCommandUsesWordAsAdjectiveAndNoun_reportsBoth() {
+    void findWordUsagesInAdventure_whenLocationCommandUsesWordAsAdjectiveAndNoun_reportsBoth() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         location.setCommandProviderData(commandProviderUsing(null, targetWord, targetWord));
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).extracting(u -> u.usageType)
                 .containsExactlyInAnyOrder("Adjective in Command", "Noun in Command");
     }
 
     @Test
-    void findWordUsagesInLocations_withNullCommandProviderData_isSkippedSafely() {
+    void findWordUsagesInAdventure_withNullCommandProviderData_isSkippedSafely() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         location.setCommandProviderData(null);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
 
     @Test
-    void findWordUsagesInLocations_withNullAvailableCommands_isSkippedSafely() {
+    void findWordUsagesInAdventure_withNullAvailableCommands_isSkippedSafely() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         CommandProviderData provider = new CommandProviderData();
@@ -208,13 +208,13 @@ class WordUsageTrackerTest {
         location.setCommandProviderData(provider);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
 
     @Test
-    void findWordUsagesInLocations_withNullCommandChainInMap_isSkippedSafely() {
+    void findWordUsagesInAdventure_withNullCommandChainInMap_isSkippedSafely() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         CommandProviderData provider = new CommandProviderData();
@@ -223,13 +223,13 @@ class WordUsageTrackerTest {
         location.setCommandProviderData(provider);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
 
     @Test
-    void findWordUsagesInLocations_withNullCommandDataInChain_isSkippedSafely() {
+    void findWordUsagesInAdventure_withNullCommandDataInChain_isSkippedSafely() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         CommandChainData chain = new CommandChainData();
@@ -239,13 +239,13 @@ class WordUsageTrackerTest {
         location.setCommandProviderData(provider);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
 
     @Test
-    void findWordUsagesInLocations_withCommandDataWithNoCommandDescription_isSkippedSafely() {
+    void findWordUsagesInAdventure_withCommandDataWithNoCommandDescription_isSkippedSafely() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         CommandData command = new CommandData();
@@ -257,13 +257,13 @@ class WordUsageTrackerTest {
         location.setCommandProviderData(provider);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
 
     @Test
-    void findWordUsagesInLocations_whenDirectionDescriptionUsesWord_reportsDirectionUsage() {
+    void findWordUsagesInAdventure_whenDirectionDescriptionUsesWord_reportsDirectionUsage() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         DirectionData direction = new DirectionData();
@@ -276,7 +276,7 @@ class WordUsageTrackerTest {
         location.setDirectionsData(directions);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).hasSize(1);
         assertThat(usages.get(0).usageType).isEqualTo("Noun");
@@ -285,7 +285,7 @@ class WordUsageTrackerTest {
     }
 
     @Test
-    void findWordUsagesInLocations_whenDirectionCommandUsesWord_reportsDirectionUsage() {
+    void findWordUsagesInAdventure_whenDirectionCommandUsesWord_reportsDirectionUsage() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         DirectionData direction = new DirectionData();
@@ -296,7 +296,7 @@ class WordUsageTrackerTest {
         location.setDirectionsData(directions);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).hasSize(1);
         assertThat(usages.get(0).usageType).isEqualTo("Verb in Command");
@@ -304,19 +304,19 @@ class WordUsageTrackerTest {
     }
 
     @Test
-    void findWordUsagesInLocations_withNullDirectionsData_isSkippedSafely() {
+    void findWordUsagesInAdventure_withNullDirectionsData_isSkippedSafely() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         location.setDirectionsData(null);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
 
     @Test
-    void findWordUsagesInLocations_whenItemDescriptionUsesWord_reportsItemUsage() {
+    void findWordUsagesInAdventure_whenItemDescriptionUsesWord_reportsItemUsage() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         ItemData item = new ItemData();
@@ -329,7 +329,7 @@ class WordUsageTrackerTest {
         location.setItemContainerData(container);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).hasSize(1);
         assertThat(usages.get(0).usageType).isEqualTo("Adjective");
@@ -338,7 +338,7 @@ class WordUsageTrackerTest {
     }
 
     @Test
-    void findWordUsagesInLocations_whenItemCommandUsesWord_reportsItemUsage() {
+    void findWordUsagesInAdventure_whenItemCommandUsesWord_reportsItemUsage() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         ItemData item = new ItemData();
@@ -349,7 +349,7 @@ class WordUsageTrackerTest {
         location.setItemContainerData(container);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).hasSize(1);
         assertThat(usages.get(0).usageType).isEqualTo("Noun in Command");
@@ -357,7 +357,7 @@ class WordUsageTrackerTest {
     }
 
     @Test
-    void findWordUsagesInLocations_withNullItemInList_isSkippedSafely() {
+    void findWordUsagesInAdventure_withNullItemInList_isSkippedSafely() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         ItemContainerData container = new ItemContainerData("loc-1");
@@ -365,25 +365,25 @@ class WordUsageTrackerTest {
         location.setItemContainerData(container);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
 
     @Test
-    void findWordUsagesInLocations_withNullItemContainerData_isSkippedSafely() {
+    void findWordUsagesInAdventure_withNullItemContainerData_isSkippedSafely() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         location.setItemContainerData(null);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
 
     @Test
-    void findWordUsagesInLocations_withNullItemsListInContainer_isSkippedSafely() {
+    void findWordUsagesInAdventure_withNullItemsListInContainer_isSkippedSafely() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         ItemContainerData container = new ItemContainerData("loc-1");
@@ -391,7 +391,7 @@ class WordUsageTrackerTest {
         location.setItemContainerData(container);
         adventureData.setLocationData(mapOf(location));
 
-        List<WordUsage> usages = tracker().findWordUsagesInLocations(targetWord);
+        List<WordUsage> usages = tracker().findWordUsagesInAdventure(targetWord);
 
         assertThat(usages).isEmpty();
     }
