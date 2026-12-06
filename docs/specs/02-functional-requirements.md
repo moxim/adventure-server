@@ -67,6 +67,13 @@ Unsaved-change handling is implemented in `BaseEditorView.beforeLeave(...)` and
 - Deleting a `Word` that is referenced by any `Command`, `Item`, or `Location`
   MUST be refused with a list of usages (see `WordUsageTracker`,
   `LocationUsageTracker`, `ItemUsageTracker`, `MessageUsageTracker`).
+- Deleting an `Item` that an action or precondition names MUST be refused,
+  wherever the command lives (location, exit, another item, pocket, Process,
+  Response, Arrival Process). The item's own commands do not count.
+- Likewise for a `Location`: refused while an action (Move Player, or Move Item,
+  List At, Create naming its item container) or a precondition (Player At, Item At)
+  or an exit elsewhere names it, or it is the starting location. What lives in the
+  location itself does not count.
 
 ### Page titles
 

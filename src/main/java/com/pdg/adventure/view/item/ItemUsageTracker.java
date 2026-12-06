@@ -5,16 +5,19 @@ import java.util.List;
 import java.util.Map;
 
 import com.pdg.adventure.model.AdventureData;
-import com.pdg.adventure.model.CommandChainData;
-import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.action.*;
-import com.pdg.adventure.model.basic.BasicData;
+import com.pdg.adventure.model.condition.CarriedConditionData;
+import com.pdg.adventure.model.condition.HereConditionData;
+import com.pdg.adventure.model.condition.ItemAtConditionData;
+import com.pdg.adventure.model.condition.PreConditionData;
+import com.pdg.adventure.model.condition.WornConditionData;
+import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.TrackedUsage;
 
 /**
  * Utility class for tracking item usage throughout an adventure.
- * Scans command actions to find references to specific items.
+ * Scans every place a command can live (see {@link ActionScanner}) for actions and preconditions that name a specific item.
  */
 public class ItemUsageTracker {
     public static final String LOCATION_ITEM_TEXT = "Location Item";
@@ -28,14 +31,25 @@ public class ItemUsageTracker {
         private final String sourceLocationDescription;
         private final String context;
         private final String commandSpecification;
+        private final String source;
 
         ItemUsage(String usageType, String sourceLocationId, String sourceLocationDescription,
                   String context, String commandSpecification) {
+            this(usageType, sourceLocationId, sourceLocationDescription, context, commandSpecification, null);
+        }
+
+        /**
+         * @param source where the command lives when that is not a location's own command list, e.g.
+         *               {@code Item 'brass key'} or {@code Arrival Process}; {@code null} for a location's own command
+         */
+        ItemUsage(String usageType, String sourceLocationId, String sourceLocationDescription,
+                  String context, String commandSpecification, String source) {
             this.usageType = usageType;
             this.sourceLocationId = sourceLocationId;
             this.sourceLocationDescription = sourceLocationDescription;
             this.context = context;
             this.commandSpecification = commandSpecification;
+            this.source = source;
         }
 
         public String getUsageType() {
@@ -67,8 +81,15 @@ public class ItemUsageTracker {
                   .append(sourceLocationDescription != null ? sourceLocationDescription : sourceLocationId).append("'");
             } else {
                 String locationName = sourceLocationDescription != null ? sourceLocationDescription : sourceLocationId;
-                sb.append("In '").append(locationName).append("' | Command: ")
-                  .append(commandSpecification).append(" | ").append(context);
+                if (source == null) {
+                    sb.append("In '").append(locationName).append('\'');
+                } else {
+                    sb.append(source);
+                    if (locationName != null) {
+                        sb.append(" in '").append(locationName).append('\'');
+                    }
+                }
+                sb.append(" | Command: ").append(commandSpecification).append(" | ").append(context);
             }
 
             return sb.toString();
@@ -95,6 +116,14 @@ public class ItemUsageTracker {
             for (Map.Entry<String, LocationData> locationEntry : locations.entrySet()) {
                 scanSingleLocationForItemUsage(itemId, locationEntry, usages);
             }
+        }
+
+        for (ActionScanner.ScannedAction scanned : ActionScanner.scan(adventureData, ActionData.class)) {
+            checkItemAction(scanned, itemId, usages);
+        }
+        for (ActionScanner.ScannedCondition scanned : ActionScanner.scanConditions(adventureData,
+                                                                                    PreConditionData.class)) {
+            checkItemCondition(scanned, itemId, usages);
         }
 
         return usages;
@@ -124,91 +153,56 @@ public class ItemUsageTracker {
                 ));
             }
         }
-
-        // Check command actions in this location
-        checkCommandActions(location, sourceLocationId, sourceLocationDesc, itemId, usages);
     }
 
     /**
-     * Check if any command actions in the location reference the target item.
+     * Check if an action references the target item and add to usages list if it does. The item's own commands do
+     * not count: they are deleted together with it, and typically refer to it (its "take" command takes it, its
+     * conditions ask whether it is here).
      */
-    private static void checkCommandActions(LocationData sourceLocation, String sourceLocationId,
-                                            String sourceLocationDesc, String targetItemId,
-                                            List<ItemUsage> usages) {
-        if (sourceLocation.getCommandProviderData() == null ||
-            sourceLocation.getCommandProviderData().getAvailableCommands() == null) {
-            return;
-        }
-
-        Map<String, CommandChainData> commands = sourceLocation.getCommandProviderData().getAvailableCommands();
-
-        for (CommandChainData chain : commands.values()) {
-            if (chain != null && chain.getCommands() != null && !chain.getCommands().isEmpty()) {
-                String commandSpec = chain.getCommands().getFirst().getCommandDescription().getCommandSpecification();
-                scanCommandChainForItemUsage(sourceLocationId, sourceLocationDesc, targetItemId, usages, chain,
-                                             commandSpec);
-            }
-        }
-    }
-
-    private static void scanCommandChainForItemUsage(final String sourceLocationId, final String sourceLocationDesc,
-                                                     final String targetItemId, final List<ItemUsage> usages,
-                                                     final CommandChainData chain,
-                                                     final String commandSpec) {
-        for (CommandData command : chain.getCommands()) {
-            int actionIndex = 1;
-            for (ActionData action : command.getActions()) {
-                checkItemAction(action, sourceLocationId, sourceLocationDesc,
-                                commandSpec, "Action #" + actionIndex, targetItemId, usages);
-                actionIndex++;
-            }
-        }
-    }
-
-    /**
-     * Check if an action references the target item and add to usages list if it does.
-     */
-    private static void checkItemAction(BasicData action, String sourceLocationId, String sourceLocationDesc,
-                                        String commandSpec, String context, String targetItemId,
+    private static void checkItemAction(ActionScanner.ScannedAction scanned, String targetItemId,
                                         List<ItemUsage> usages) {
-        String thingId = null;
-        String actionType = null;
+        ItemReference reference = switch (scanned.action()) {
+            case TakeActionData take -> new ItemReference(take.getThingId(), "Take Action");
+            case DropActionData drop -> new ItemReference(drop.getThingId(), "Drop Action");
+            case WearActionData wear -> new ItemReference(wear.getThingId(), "Wear Action");
+            case MoveItemActionData move -> new ItemReference(move.getThingId(), "Move Item Action");
+            case CreateActionData create -> new ItemReference(create.getThingId(), "Create Action");
+            case DestroyActionData destroy -> new ItemReference(destroy.getThingId(), "Destroy Action");
+            case RemoveActionData remove -> new ItemReference(remove.getThingId(), "Remove Action");
+            case LightActionData light -> new ItemReference(light.getThingId(), "Light Action");
+            case DescribeActionData describe -> new ItemReference(describe.getTargetId(), "Describe Action");
+            default -> null;
+        };
 
-        if (action instanceof TakeActionData takeAction) {
-            thingId = takeAction.getThingId();
-            actionType = "Take Action";
-        } else if (action instanceof DropActionData dropAction) {
-            thingId = dropAction.getThingId();
-            actionType = "Drop Action";
-        } else if (action instanceof WearActionData wearAction) {
-            thingId = wearAction.getThingId();
-            actionType = "Wear Action";
-        } else if (action instanceof MoveItemActionData moveAction) {
-            thingId = moveAction.getThingId();
-            actionType = "Move Item Action";
-        } else if (action instanceof CreateActionData createAction) {
-            thingId = createAction.getThingId();
-            actionType = "Create Action";
-        } else if (action instanceof DestroyActionData destroyAction) {
-            thingId = destroyAction.getThingId();
-            actionType = "Destroy Action";
-        } else if (action instanceof RemoveActionData removeAction) {
-            thingId = removeAction.getThingId();
-            actionType = "Remove Action";
-        } else if (action instanceof LightActionData lightAction) {
-            thingId = lightAction.getThingId();
-            actionType = "Light Action";
-        }
+        addIfNamed(reference, "Action #" + scanned.actionNumber(), scanned.commandSpecification(),
+                   scanned.origin(), targetItemId, usages);
+    }
 
-        if (targetItemId.equals(thingId)) {
-            usages.add(new ItemUsage(
-                    actionType,
-                    sourceLocationId,
-                    sourceLocationDesc,
-                    context,
-                    commandSpec
-            ));
+    /** Check if a precondition (also one wrapped in a Not) names the target item. */
+    private static void checkItemCondition(ActionScanner.ScannedCondition scanned, String targetItemId,
+                                           List<ItemUsage> usages) {
+        ItemReference reference = switch (scanned.condition()) {
+            case CarriedConditionData carried -> new ItemReference(carried.getItemId(), "Carried Condition");
+            case HereConditionData here -> new ItemReference(here.getThingId(), "Here Condition");
+            case WornConditionData worn -> new ItemReference(worn.getThingId(), "Worn Condition");
+            case ItemAtConditionData itemAt -> new ItemReference(itemAt.getThingId(), "Item At Condition");
+            default -> null;
+        };
+        addIfNamed(reference, "Condition #" + scanned.conditionNumber(), scanned.commandSpecification(),
+                   scanned.origin(), targetItemId, usages);
+    }
+
+    private static void addIfNamed(ItemReference reference, String context, String commandSpecification,
+                                   ActionScanner.Origin origin, String targetItemId, List<ItemUsage> usages) {
+        boolean isOwnCommand = targetItemId.equals(origin.holderItemId());
+        if (!isOwnCommand && reference != null && targetItemId.equals(reference.itemId())) {
+            usages.add(new ItemUsage(reference.actionType(), origin.locationId(), origin.locationDescription(),
+                                     context, commandSpecification, origin.source()));
         }
+    }
+
+    private record ItemReference(String itemId, String actionType) {
     }
 
     /**

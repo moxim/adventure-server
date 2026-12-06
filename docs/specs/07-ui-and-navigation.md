@@ -272,20 +272,24 @@ adventure and surfaces them via `ViewSupporter.showUsages(...)`.
 | Tracker | Tracks |
 |---------|--------|
 | `WordUsageTracker` (`view/vocabulary/`) | Commands, item descriptions, location descriptions, direction descriptions referencing a word. |
-| `LocationUsageTracker` (`view/location/`) | Directions targeting a location; commands using `MovePlayerAction` to it. |
-| `ItemUsageTracker` (`view/item/`) | Commands referencing an item by id. |
+| `LocationUsageTracker` (`view/location/`) | The starting location, directions leading to a location, and — anywhere a command can live (see below) — `MovePlayerAction`s to it, Move Item, List At and Create actions that name its item container, and Player At and Item At conditions. What lives in the location itself (its commands, exits, items) does not count: it is deleted with it. |
+| `ItemUsageTracker` (`view/item/`) | A location holding the item, and actions that name it (Take, Drop, Wear, Remove, Move Item, Create, Destroy, Light, Describe) anywhere a command can hold actions (see below). The item's own commands do not count: they are deleted with it. Preconditions that name an item (Carried, Here, Worn, Item At, also inside a Not) count as well. |
 | `PictureUsageTracker` (`view/picture/`) | A location's default picture, the adventure's world map, and `PictureAction`s and `OverlayAction`s anywhere a command can hold actions (see below). |
 | `MessageUsageTracker` (`view/message/`) | `MessageAction`s referencing a message by its id, anywhere a command can hold actions (see below). |
 
-`MessageUsageTracker` and `PictureUsageTracker` share one traversal,
-`view/support/ActionScanner`, which finds every action of a given type in the
-six places a command can live: a location's own commands, its exits, items lying
+`MessageUsageTracker`, `PictureUsageTracker`, `ItemUsageTracker` and
+`LocationUsageTracker` share one traversal, `view/support/ActionScanner`, which
+finds every action (`scan`) or precondition (`scanConditions`, also those inside
+a Not) of a given type in the six places a command can live: a location's own commands, its exits, items lying
 in a location (including items nested in containers), items in the player's
 pocket, and the Workflow / Response / Arrival Process lists. An item reachable
 twice is visited once, and an unresolved (`null`) item is skipped. Each usage
 names its source, e.g. `Item 'brass key' in 'Hall'`, `Direction 'north' in
-'Hall'`, `Item 'torch' (in pocket)` or `Arrival Process`. (The word, location
-and item trackers still scan locations only.)
+'Hall'`, `Item 'torch' (in pocket)` or `Arrival Process`. It does not read what
+an action or condition says beyond its type: the tracker decides which fields name
+its object. The item and location trackers leave out what is deleted together
+with the object (an item's own commands; a location's commands, exits and
+items). (The word tracker still scans locations only.)
 
 A delete attempt that finds a non-empty usage list MUST refuse the delete
 and present the usages in a `Dialog`.
@@ -760,7 +764,7 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - `src/main/java/com/pdg/adventure/view/item/*.java`
 - `src/main/java/com/pdg/adventure/view/direction/*.java`
 - `src/main/java/com/pdg/adventure/view/command/*.java` (and `command/action/`, `command/condition/`)
-- `src/main/java/com/pdg/adventure/view/support/ActionScanner.java` — the shared traversal behind `MessageUsageTracker` and `PictureUsageTracker`.
+- `src/main/java/com/pdg/adventure/view/support/ActionScanner.java` — the shared traversal behind the message, picture, item and location trackers.
 - `src/main/java/com/pdg/adventure/view/picture/{PictureMenuView,PictureEditorView,PictureViewModel,PictureUsageTracker,PicturesMainLayout}.java`
 - `src/main/java/com/pdg/adventure/view/message/*.java`
 - `src/main/java/com/pdg/adventure/view/vocabulary/*.java`
