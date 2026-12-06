@@ -7,7 +7,7 @@ worth planning around.
 ## Things that protect you
 
 - **Deletes that would break something are refused, not silently allowed.**
-  Deleting a location, item, message, picture, or vocabulary word that's
+  Deleting a location, item, message, picture, variable, or vocabulary word that's
   still referenced elsewhere is blocked, and you're shown exactly what's using
   it — see [Chapter 5](05-locations-and-exits.md#the-locations-list),
   [Chapter 7](07-vocabulary-and-words.md#deleting-a-word),

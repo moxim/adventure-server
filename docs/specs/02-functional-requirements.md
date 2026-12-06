@@ -335,6 +335,22 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     `MessageAction` by their generated id, so changing a summary never
     breaks a reference.
 
+### B8a. Manage variables
+
+- **Acceptance:**
+  - `/author/adventures/:adventureId/variables` lists the variables the
+    adventure stores and those only a command names (a variable typed into a
+    Set Variable action of a location or item command is not stored by the
+    adventure), except the engine's own (`VISITED`, `TURNS`, `PROMPT`,
+    `TIMEOUT_SECONDS`, `TIMEOUT_START_ONLY`). Each row shows the starting
+    value (empty when only commands name the variable) and how many actions
+    and conditions name it (`VariableUsageTracker`).
+  - Deleting a variable that a command still names MUST be refused. **Remove
+    unused** deletes every stored variable that no command names, after a
+    confirmation that lists them.
+  - Not done: a saved game that holds a deleted variable still sets it when
+    loaded; nothing reads it, but *Diagnose Variables* would show it.
+
 ### B9. Manage vocabulary
 
 - **Acceptance:**

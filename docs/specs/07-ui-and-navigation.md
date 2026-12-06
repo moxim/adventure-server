@@ -99,6 +99,7 @@ primary route.
 | `author/adventures/:adventureId/messages` | `MessagesMenuView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/messages/:messageId/edit` | `MessageEditorView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/messages/new` | `MessageEditorView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/variables` | `VariablesMenuView` | `VariablesMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/pictures` | `PictureMenuView` | `PicturesMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/pictures/:pictureId/edit` | `PictureEditorView` | `PicturesMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/pictures/new` | `PictureEditorView` | `PicturesMainLayout` | `ROLE_AUTHOR` |
@@ -274,11 +275,12 @@ adventure and surfaces them via `ViewSupporter.showUsages(...)`.
 | `WordUsageTracker` (`view/vocabulary/`) | Words that name this word as their synonym; commands (verb, adjective, noun) anywhere a command can live (see below); item, location and direction descriptions, including items in containers and in the pocket; and the Noun2, Adjective2, Preposition and Adverb conditions, which hold a word's text and count for the word with that text and type (case ignored). |
 | `LocationUsageTracker` (`view/location/`) | The starting location, directions leading to a location, and — anywhere a command can live (see below) — `MovePlayerAction`s to it, Move Item, List At and Create actions that name its item container, and Player At and Item At conditions. What lives in the location itself (its commands, exits, items) does not count: it is deleted with it. |
 | `ItemUsageTracker` (`view/item/`) | A location holding the item, and actions that name it (Take, Drop, Wear, Remove, Move Item, Create, Destroy, Light, Describe) anywhere a command can hold actions (see below). The item's own commands do not count: they are deleted with it. Preconditions that name an item (Carried, Here, Worn, Item At, also inside a Not) count as well. |
+| `VariableUsageTracker` (`view/variable/`) | Actions that name a variable (Set, Increment, Decrement, Add, Subtract, Random, Print, Diagnose) and Equals, Greater than, Less than and Same conditions (also inside a Not), anywhere a command can live (see below). `findAllUsages` does one pass for all variables. |
 | `PictureUsageTracker` (`view/picture/`) | A location's default picture, the adventure's world map, and `PictureAction`s and `OverlayAction`s anywhere a command can hold actions (see below). |
 | `MessageUsageTracker` (`view/message/`) | `MessageAction`s referencing a message by its id, anywhere a command can hold actions (see below). |
 
 `MessageUsageTracker`, `PictureUsageTracker`, `ItemUsageTracker`,
-`LocationUsageTracker` and `WordUsageTracker` share one traversal, `view/support/ActionScanner`, which
+`LocationUsageTracker`, `WordUsageTracker` and `VariableUsageTracker` share one traversal, `view/support/ActionScanner`, which
 finds every action (`scan`), precondition (`scanConditions`, also those inside
 a Not) or command (`scanCommands`) of a given type in the six places a command can live: a location's own commands, its exits, items lying
 in a location (including items nested in containers), items in the player's

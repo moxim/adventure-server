@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- A **Variables** list in the adventure editor: every variable your commands name, with its starting value and how many actions and conditions use it. **Find Usage** shows where. A variable that a command still names cannot be deleted; **Remove unused** deletes all the others after you confirm the list. Variables that only a location's or item's command names are listed too.
 - A **Time** action, PAW's TIME: when the player does nothing for the given number of seconds (1 to 999; 0 switches it off), the game says "Time passes..." (system message 35), runs the Processes and asks its question again, over and over until a Time action switches it off or the game ends. With **Only while nothing has been typed** the countdown runs only while the input is empty; otherwise every key press starts it again, and half-typed text stays. The countdown pauses while the browser tab is hidden. The settings are the variables `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`, saved with a saved game; every game starts with both at 0.
 - A **Timeout** condition for Processes, true only while they run because the player did nothing in time. A timeout is not a turn: `TURNS` stays.
 

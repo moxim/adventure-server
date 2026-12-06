@@ -277,6 +277,7 @@ and
      Command editor's `PreconditionActionEditor`, so build them after the
      Command views above, not in parallel with them.
    - Message: `MessagesMenuView`, `MessageEditorView`.
+   - Variable: `VariablesMenuView` (list, delete, remove unused; no editor).
    - Picture: `PicturesMainLayout`, `PictureMenuView`, `PictureEditorView` (upload
      staging, magic-byte sniffing, 2 MB cap), plus the *Default Picture* selector in
      `LocationEditorView`, `PictureActionEditor`, and the picture panel in

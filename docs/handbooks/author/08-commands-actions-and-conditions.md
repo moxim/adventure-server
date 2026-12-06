@@ -111,11 +111,25 @@ single turn. A **Break** action stops the rest of the list (and the rest of
 the command chain) right there — handy for "if this precondition-gated
 variant fired, don't fall through to the variants below it."
 
+## Variables
+
+A variable is a named whole number your commands can set, change, print and
+compare — a score, a counter, a flag. You create one by typing a new name in a
+**Set Variable** action; there is nothing to declare first. The adventure's
+**Variables** button opens a list of every variable your commands name, with
+its starting value (variables that only a location's or item's command names
+have none here: the first **Set Variable** that runs creates them) and how
+many actions and conditions use it. Right-click a variable and choose **Find
+Usage** to see where, or **Delete** to remove it. A variable that a command
+still names cannot be deleted. **Remove unused** deletes every variable
+that no command names, after you confirm the list. The engine's own variables
+(`VISITED`, `TURNS`, `PROMPT` and the two timeout settings) are not listed.
+
 ## Deleting things a command depends on
 
 Covered in the earlier chapters — Adventure Builder refuses to delete a
-location, item, or vocabulary word that a command still references, listing
-what's using it. Deleting the *command itself* (via the commands list's
+location, item, vocabulary word or variable that a command still references,
+listing what's using it (actions and conditions both count). Deleting the *command itself* (via the commands list's
 right-click **Delete**) asks for confirmation in a **Delete Command** dialog
 before it removes that one variant.
 
