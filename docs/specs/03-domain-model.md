@@ -310,7 +310,8 @@ equal — that is the key for command-chain lookup.
 
 `model/CommandChainData.java` extends `BasicData`. Ordered list of `CommandData`
 sharing the same `commandSpecification` key. The engine walks the list in
-order and runs the first command whose PreConditions all pass.
+order and runs every command whose PreConditions all pass, until a
+command containing a `BreakAction` has run.
 
 ### Workflow
 

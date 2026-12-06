@@ -293,7 +293,8 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
   - **Command Chain.** Multiple commands may share the same
     `CommandDescription`; they form a `CommandChainData` and the engine
     (and the `CommandEditorView`'s "Command Chain" grid) tries them **in
-    order**, running the first whose PreConditions all pass. To add a new
+    order**, running every one whose PreConditions all pass (until one that
+    contains a Break action has run). To add a new
     variant to an existing chain, create a new command with the same
     verb/adjective/noun and save; to remove one variant, right-click its
     row in the Command Chain grid.

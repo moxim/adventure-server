@@ -43,14 +43,18 @@ Command Chain grid lists every variant sharing that trigger. Its
 preconditions and actions, one per line, just like the list of commands, so
 you can tell the variants apart at a glance.
 
-At play time, Adventure Builder walks the chain **in order** and runs the
-**first variant whose preconditions all pass**. This is how you make one
-verb behave differently depending on game state — e.g. `open door` can have
-one variant for "door is locked" (with a `Carried: key` precondition and a
-message explaining you need it) and another, later variant with no
-precondition at all that actually opens it.
+At play time, Adventure Builder walks the chain **in order** and runs
+**every variant whose preconditions all pass**, one after the other; their
+messages are shown together. A **Break** action in a variant stops the walk
+there, so the variants below it do not run. This is how you make one verb
+behave differently depending on game state — e.g. `open door` can have one
+variant for "door is locked" (with a `Not Carried: key` precondition, a message
+explaining you need the key, and a **Break** at the end) and another, later
+variant with no precondition at all that actually opens it. Without the
+**Break**, a player without the key would be told the door is locked *and*
+see it open.
 
-![A flow diagram showing how a typed command resolves: match verb/adjective/noun, walk the command chain in order, test each variant's preconditions, and run the first variant that passes](../images/diagrams/command-resolution-flow.svg)
+![A flow diagram showing how a typed command resolves: match verb/adjective/noun, walk the command chain in order, test each variant's preconditions, run every variant that passes, and stop at a Break](../images/diagrams/command-resolution-flow.svg)
 
 **To add a new variant to an existing chain**, click **Create** from the
 commands list and give the new command the *same* Verb/Adjective/Noun as
@@ -59,12 +63,14 @@ rather than replacing it. **To reorder or remove variants**, right-click a
 row in the Command Chain grid (inside the editor): **Move Up** / **Move
 Down** change the order the engine tries them in (greyed out at the ends),
 and **Delete** removes that one variant. Order matters — the engine runs the
-*first* variant whose preconditions pass, so put your more specific,
-precondition-gated variants above the catch-all one.
+variants from top to bottom, so put your more specific, precondition-gated
+variants above the catch-all one, and end each of them with a **Break** so the
+catch-all does not run as well.
 
 > **Note:** A typical chain is a "take the key" command: one variant that
-> fires when the player already has it (*"I already have the key."*), one for
-> when it's not actually here, and a variant that succeeds. For taking,
+> fires when the player already has it (*"I already have the key."*, ending in
+> a **Break**), one for when it's not actually here (also ending in a **Break**),
+> and a variant that succeeds. For taking,
 > dropping, wearing and removing, the **AutoTake / AutoDrop / AutoWear / AutoRemove**
 > actions in [Chapter 9](09-workflow.md#one-response-for-every-item-the-wildcard-noun)
 > do that whole job for every item at once, so you don't have to build such a
@@ -103,7 +109,7 @@ straight away. All actions in the list run in order — this is how one command
 can both print a message *and* move the player *and* update a variable in a
 single turn. A **Break** action stops the rest of the list (and the rest of
 the command chain) right there — handy for "if this precondition-gated
-variant fired, don't fall through to anything else."
+variant fired, don't fall through to the variants below it."
 
 ## Deleting things a command depends on
 

@@ -72,6 +72,11 @@
   <text x="450" y="845" text-anchor="middle" font-size="14" fill="#fff">Run this variant's Actions,</text>
   <text x="450" y="863" text-anchor="middle" font-size="14" fill="#fff">in order</text>
   <line x1="450" y1="875" x2="450" y2="910" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
+  <text x="466" y="900" font-size="12" fill="#445063">after the last variant, or a Break action</text>
+  <!-- otherwise: on to the next variant -->
+  <path d="M250,845 L190,845 L190,460 L248,460" fill="none" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
+  <text x="180" y="640" text-anchor="end" font-size="12" fill="#445063">otherwise on to</text>
+  <text x="180" y="656" text-anchor="end" font-size="12" fill="#445063">the next variant</text>
 
   <!-- 7 -->
   <rect x="300" y="915" width="300" height="60" rx="10" fill="#2b3440"/>

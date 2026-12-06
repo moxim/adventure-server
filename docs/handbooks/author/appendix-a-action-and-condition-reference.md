@@ -191,8 +191,8 @@ or "use spanner on ancient machine" apart from "use spanner on rusty
 engine", without needing a separate word in the vocabulary for every
 combination. A mismatch fails silently (no message of its own), so pair
 these with the ordinary Command Chain pattern: a variant with the matching
-Preposition/Adverb/Noun 2/Adjective 2 condition higher in the chain, a
-catch-all variant beneath it.
+Preposition/Adverb/Noun 2/Adjective 2 condition higher in the chain, ending
+in a **Break**, and a catch-all variant beneath it.
 
 ## See also
 
