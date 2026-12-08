@@ -1,11 +1,14 @@
 package com.pdg.adventure.server.tangible;
 
+import lombok.EqualsAndHashCode;
+
 import com.pdg.adventure.api.Containable;
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.Wearable;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.support.DescriptionProvider;
 
+@EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class Item extends Thing implements Containable, Wearable {
     private final boolean isContainable;
     private Container parentContainer;

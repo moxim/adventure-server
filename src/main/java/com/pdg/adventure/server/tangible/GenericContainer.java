@@ -25,18 +25,11 @@ public class GenericContainer extends Item implements Container {
     @Setter
     private int maxWeight = Integer.MAX_VALUE;
 
-    private final boolean holdsDirections;
     private List<Containable> contents;
 
     public GenericContainer(DescriptionProvider aDescriptionProvider, int aMaxSize) {
-        this(aDescriptionProvider, false, aMaxSize);
-    }
-
-    public GenericContainer(DescriptionProvider aDescriptionProvider,
-                            boolean aFlagWhetherItHoldsDirections, int aMaxSize) {
         super(aDescriptionProvider, false);
         maxSize = aMaxSize;
-        holdsDirections = aFlagWhetherItHoldsDirections;
         contents = new LinkedList<>();
     }
 
@@ -108,15 +101,10 @@ public class GenericContainer extends Item implements Container {
         return sb.toString();
     }
 
-    @Override
-    public boolean isHoldingDirections() {
-        return holdsDirections;
-    }
-
     private String getDescription(Describable aThing) {
-        if (holdsDirections) {
-            return aThing.getShortDescription();
-        }
+//        if (holdsDirections) {
+//            return aThing.getShortDescription();
+//        }
         return aThing.getEnrichedShortDescription();
     }
 
@@ -172,7 +160,7 @@ public class GenericContainer extends Item implements Container {
         return "GenericContainer{" +
                "maxSize=" + maxSize +
                ", maxWeight=" + maxWeight +
-               ", holdsDirections=" + holdsDirections +
+//               ", holdsDirections=" + holdsDirections +
                ", contents=" + contents +
                ", " + super.toString() +
                '}';

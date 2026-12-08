@@ -2,11 +2,9 @@ package com.pdg.adventure.server.action;
 
 import lombok.EqualsAndHashCode;
 import lombok.Setter;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 
-import java.util.List;
 import java.util.Optional;
 
 import com.pdg.adventure.api.ExecutionResult;
@@ -20,12 +18,10 @@ import com.pdg.adventure.server.location.Location;
 import com.pdg.adventure.server.mapper.AdventureMapper;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.tangible.Thing;
 
+@Slf4j
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class LoadAdventureAction extends AbstractAction {
-
-    private static final Logger LOG = LoggerFactory.getLogger(LoadAdventureAction.class);
 
     private final transient AdventureService adventureService;
     private final transient AdventureMapper adventureMapper;
@@ -62,10 +58,10 @@ public class LoadAdventureAction extends AbstractAction {
             return;
         }
         AdventureData adventureData = loadedAdventure.get();
-        LOG.info("Loaded adventure: {}", adventureData.getTitle());
+        log.info("Loaded adventure: {}", adventureData.getTitle());
 
         if (adventureData.getLocationData().isEmpty()) {
-            LOG.error("The adventure '{}' has no locations defined. Please add locations and try again.",
+            log.error("The adventure '{}' has no locations defined. Please add locations and try again.",
                       adventureData.getTitle());
             return;
         }
@@ -91,11 +87,11 @@ public class LoadAdventureAction extends AbstractAction {
         Location startLocation = adventureConfig.allLocations().get(startLocationId);
 
         if (startLocation == null) {
-            LOG.error("Warning: Could not find location with ID: '{}'", startLocationId);
-            LOG.error("Available location IDs: {}", adventureConfig.allLocations().keySet());
+            log.error("Warning: Could not find location with ID: '{}'", startLocationId);
+            log.error("Available location IDs: {}", adventureConfig.allLocations().keySet());
             // Fallback to first available location
             startLocation = adventureLocations.getFirst();
-            LOG.error("Using fallback location: {}", startLocation.getId());
+            log.error("Using fallback location: {}", startLocation.getId());
         }
 
         gameContext.setCurrentLocation(startLocation);
@@ -112,7 +108,7 @@ public class LoadAdventureAction extends AbstractAction {
 
     private void listAdventures() {
         adventureService.getAdventures().forEach(
-                adventure -> LOG.info("Available adventure - ID: {}, Title: {}", adventure.getId(),
+                adventure -> log.info("Available adventure - ID: {}, Title: {}", adventure.getId(),
                                       adventure.getTitle()));
     }
 }

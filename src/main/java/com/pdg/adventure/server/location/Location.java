@@ -1,5 +1,9 @@
 package com.pdg.adventure.server.location;
 
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +17,8 @@ import com.pdg.adventure.server.tangible.GenericContainer;
 import com.pdg.adventure.server.tangible.Item;
 import com.pdg.adventure.server.tangible.Thing;
 
+
+@EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class Location extends Thing implements Visitable {
 
     /** Below this perceived light level, the location is too dark to see anything in it. */
@@ -23,17 +29,27 @@ public class Location extends Thing implements Visitable {
     private static final int DEFAULT_LUMEN = 50;
 
     private final Container directions;
+
+    @Setter
     private Container itemContainer;
-    // The player's inventory, wired in once when the adventure loads (every Location shares the
-    // same instance) so a light-emitting item still counts toward this location's perceived
-    // light while it's being carried, not just while it's lying on the floor.
+
+    /**
+     * The player's inventory, wired in once when the adventure loads (every Location shares the
+     * same instance) so a light-emitting item still counts toward this location's perceived
+     * light while it's being carried, not just while it's lying on the floor.
+     */
+    @Setter
     private Container carriedItems;
+
     private int timesVisited;
+
+    @Getter
+    @Setter
     private String pictureId;
 
     public Location(DescriptionProvider aDescriptionProvider) {
         super(aDescriptionProvider);
-        directions = new GenericContainer(aDescriptionProvider, true, 9999);
+        directions = new GenericContainer(aDescriptionProvider, 9999);
         setLight(DEFAULT_LUMEN);
     }
 
@@ -134,10 +150,6 @@ public class Location extends Thing implements Visitable {
         return renderDescription(super.getLongDescription());
     }
 
-    public void setCarriedItems(Container aCarriedItems) {
-        carriedItems = aCarriedItems;
-    }
-
     /**
      * How much light actually reaches this location right now: its own ambient {@code lumen},
      * plus the lumen of every item present - whether lying in the location or carried by the
@@ -223,17 +235,5 @@ public class Location extends Thing implements Visitable {
 //                ", pocket=" + pocket +
                ", " + super.toString() +
                '}';
-    }
-
-    public void setItemContainer(final Container aItemContainer) {
-        itemContainer = aItemContainer;
-    }
-
-    public void setPictureId(String aPictureId) {
-        pictureId = aPictureId;
-    }
-
-    public String getPictureId() {
-        return pictureId;
     }
 }
