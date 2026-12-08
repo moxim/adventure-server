@@ -137,6 +137,7 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         IntegerField maxThings = new IntegerField("Maximum number of things");
         maxThings.setMin(1);
         maxThings.setStepButtonsVisible(true);
+        maxThings.setWidth("15em"); // the label is cut off at the default width
         maxThings.setEnabled(false);
         IntegerField maxWeight = new IntegerField("Maximum weight");
         maxWeight.setMin(MIN_WEIGHT);
@@ -388,6 +389,8 @@ public abstract class AbstractItemEditorView extends VerticalLayout
     }
 
     /** What is in an item, or put there by a command, would be left without a place if it stopped holding things. */
+    // TODO: Review needed — the item's own commands that name its contents block unticking too, although they do not
+    //  block deleting the item.
     private boolean refusesToStopHolding() {
         if (canHoldThings.getValue() || !(itemData instanceof ItemContainerData holder)) {
             return false;

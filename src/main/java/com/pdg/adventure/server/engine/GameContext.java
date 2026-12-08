@@ -440,7 +440,14 @@ public class GameContext {
     }
 
     public ExecutionResult runArrivalProcesses() {
-        return workflow.runArrivalProcesses();
+        // Arriving and looking are the player's, even when a character's order brought them about.
+        Item acting = actor;
+        actor = null;
+        try {
+            return workflow.runArrivalProcesses();
+        } finally {
+            actor = acting;
+        }
     }
 
     public ExecutionResult respondTo(CommandDescription aCommand) {

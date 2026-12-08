@@ -28,10 +28,12 @@ public class DropActionMapper extends ActionMapper<DropActionData, DropAction> {
 
     @Override
     public DropAction mapToBO(final DropActionData aDropActionData) {
-        // Use lazy evaluation - defer getting current location until action execution
+        // Use lazy evaluation - who is acting, and where, is only known when the action runs
+        // A character that holds nothing drops nothing.
         DropAction action = new DropAction(
                 getMapperSupporter().requireMappedItem(aDropActionData.getThingId(), aDropActionData),
-                new ContainerSupplier(gameContext::getActorPlace));
+                new ContainerSupplier(() -> gameContext.getActorContainer() == null
+                        ? null : gameContext.getActorPlace()));
         return action;
     }
 

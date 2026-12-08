@@ -132,8 +132,10 @@ public enum SystemMessageKey {
          "is printed after a restore when the adventure changed version since the save. ((This game was saved with version %s; the adventure is now at version %s.))"),
 
     // The Speak action; no PAW counterpart.
-    SM78("78", "%1$s says: \"%2$s\"", "Adventure Builder",
-         "frames what a character answers to an order of the Speak action: its name, then its words. (%1$s says: \"%2$s\")"),
+    // TODO: Review needed — labelled "Adventure Builder" while SM68-SM77, which have no PAW counterpart either, still
+    //  say "PAW".
+    SM78("78", "The %1$s says: \"%2$s\"", "Adventure Builder",
+         "frames what a character answers to an order of the Speak action: its name, then its words. (The %1$s says: \"%2$s\")"),
     SM79("79", "Say what?", "Adventure Builder",
          "is printed by the Speak action when nothing was put in quotation marks. (Say what?)"),
     SM80("80", "Whom should I talk to?", "Adventure Builder",

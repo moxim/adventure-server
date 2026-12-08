@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.pdg.adventure.server.action.ExamineAction;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.action.DropActionData;
 import com.pdg.adventure.model.action.InventoryActionData;
@@ -230,5 +231,27 @@ class ActorTest {
 
     private static boolean succeeds(ExecutionResult aResult) {
         return aResult.getExecutionState() == ExecutionResult.State.SUCCESS;
+    }
+
+    @Test
+    void anActorThatHoldsNothing_cannotDropWhatThePlayerCarries() {
+        gameContext.setActor(item("grey", "rock", hallItems));
+        when(mapperSupporter.requireMappedItem(eq(key.getId()), any())).thenReturn(key);
+        DropActionData data = new DropActionData();
+        data.setThingId(key.getId());
+
+        ExecutionResult result =
+                new DropActionMapper(mapperSupporter, mock(AdventureConfig.class), gameContext).mapToBO(data).execute();
+
+        assertThat(result.getResultMessage()).isEqualTo(SystemMessageKey.SM8.defaultText());
+        assertThat(pocket.getContents()).containsExactly(key);
+    }
+
+    @Test
+    void anActorThatHoldsNothing_canStillLookAtThings() {
+        gameContext.setActor(item("grey", "rock", hallItems));
+        gameContext.setCurrentNoun("coin");
+
+        assertThat(succeeds(new ExamineAction(gameContext).execute())).isTrue();
     }
 }

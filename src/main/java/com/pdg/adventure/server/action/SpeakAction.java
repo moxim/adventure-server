@@ -39,6 +39,8 @@ public class SpeakAction extends AbstractNounItemAction {
         if (actorCannotHandleItems()) {
             return failure(SystemMessageKey.SM8.defaultText());
         }
+        // TODO: Review needed — only the character's own carry limits are checked, so a character the player carries
+        //  can take things that put the player over their own limit.
         // someone in the same place first, then someone carried along
         Resolution here = resolve(here(), pocket(), Item::hasOrders);
         Resolution addressee = isAnswering(here) ? here : resolve(pocket(), here(), Item::hasOrders);
@@ -71,7 +73,7 @@ public class SpeakAction extends AbstractNounItemAction {
                 ExecutionResult result = carryOut(order, aCharacter);
                 String reply = result.getResultMessage();
                 if (reply != null && !reply.isBlank()) {
-                    replies.add(SystemMessageKey.SM78.defaultText().formatted(nameOf(aCharacter), reply));
+                    replies.add(framed(aCharacter, reply));
                 }
                 if (result.getExecutionState() != ExecutionResult.State.SUCCESS) {
                     allDone = false;
@@ -88,6 +90,8 @@ public class SpeakAction extends AbstractNounItemAction {
     }
 
     private static ExecutionResult carryOut(GenericCommandDescription anOrder, Item aCharacter) {
+        // TODO: Review needed — words nobody knows leave an empty sentence, answered with SM6 ("not able to
+        //  understand"); a known verb without an order is answered with SM8. The design names only SM8.
         if (anOrder.getVerb().isEmpty()) {
             return failure(SystemMessageKey.SM6.defaultText());
         }
@@ -100,9 +104,11 @@ public class SpeakAction extends AbstractNounItemAction {
         return result;
     }
 
-    private static String nameOf(Item aCharacter) {
-        String name = aCharacter.getEnrichedBasicDescription();
-        return name.isEmpty() ? name : Character.toUpperCase(name.charAt(0)) + name.substring(1);
+    // The article is part of the message, so an author can reword all of it; whatever comes first is capitalised.
+    private static String framed(Item aCharacter, String aReply) {
+        String line = SystemMessageKey.SM78.defaultText()
+                                            .formatted(aCharacter.getStrippedBasicDescription(), aReply);
+        return line.isEmpty() ? line : Character.toUpperCase(line.charAt(0)) + line.substring(1);
     }
 
     /** The words of one sentence, as the conditions and actions read them from the game context. */

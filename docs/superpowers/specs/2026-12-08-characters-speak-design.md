@@ -1,6 +1,7 @@
 # Items that hold things, quoted sentences, and the Speak action — design
 
-Status: approved (2026-12-08). Nothing is built yet.
+Status: built (2026-12-08), see the plan `docs/superpowers/plans/2026-12-08-characters-speak.md`. The reply frame is the
+whole of SM78, article included, so that call 4 holds.
 
 ## Intent
 

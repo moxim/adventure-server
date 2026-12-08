@@ -174,6 +174,8 @@ public class GenericContainer extends Item implements Container {
 
     @Override
     public List<CommandChain> getMatchingCommandChain(CommandDescription aCommandDescription) {
+        // TODO: Review needed — design call 11 speaks of "here" and "carried" only; that the commands of held things
+        //  do not run either was decided while building.
         if (holdingItem) {
             // What an item holds is out of the player's reach, and so are the commands of those things.
             return super.getMatchingCommandChain(aCommandDescription);

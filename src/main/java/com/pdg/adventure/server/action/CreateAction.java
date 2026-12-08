@@ -32,12 +32,17 @@ public class CreateAction extends AbstractAction {
 
     @Override
     public ExecutionResult execute() {
-        // remove the thing from its current container if it has one, to avoid duplicates
-        new DestroyAction(thing, gameContext).execute();
-
         Container container = containerProvider.get();
+        Container previous = thing.getParentContainer();
+        if (previous == container) {
+            new DestroyAction(thing, gameContext).execute(); // taken out and put in again, to avoid duplicates
+        }
+        // The new container takes the thing before the old one lets go: one it refuses stays where it was.
         ExecutionResult result = container.add(thing);
         if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
+            if (previous != null && previous != container) {
+                previous.remove(thing);
+            }
             if (gameContext.playerNoticesChangeIn(container)) {
                 result.setResultMessage(SystemMessageKey.SM58.defaultText().formatted(
                         capitalizeFirstLetter(thing.getEnrichedShortDescription()),

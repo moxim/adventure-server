@@ -291,4 +291,40 @@ class SpeakGameLoopTest {
     private static void order(Item aCharacter, GenericCommandDescription aDescription, Action anAction) {
         aCharacter.getOrders().addCommand(new GenericCommand(aDescription, anAction));
     }
+
+    @Test
+    void theWholeFrameOfAReply_canBeReworded() {
+        try (var _ = SystemMessageKey.bindOverrides(Map.of(SystemMessageKey.SM78.id(), "%1$s answers: %2$s"))) {
+            type("say to cat \"get coin\"");
+        }
+
+        assertThat(told.toString()).contains("Black cat answers: I now have the coin.").doesNotContain("The black");
+    }
+
+    @Test
+    void arrivalProcesses_areThePlayers_evenWhenAnOrderBringsThemAbout() {
+        List<Object> actors = new ArrayList<>();
+        GenericCommandDescription arrival = new GenericCommandDescription("arrival");
+        workflow.addArrivalProcess(arrival, new GenericCommand(arrival, new AbstractAction() {
+            @Override
+            public ExecutionResult execute() {
+                actors.add(gameContext.getActor());
+                return new CommandExecutionResult(ExecutionResult.State.SUCCESS);
+            }
+        }));
+        GenericCommandDescription dance = new GenericCommandDescription("dance");
+        // what Look and Move Player do, followed by an action that still belongs to the order
+        order(cat, dance, new AbstractAction() {
+            @Override
+            public ExecutionResult execute() {
+                gameContext.runArrivalProcesses();
+                actors.add(gameContext.getActor());
+                return new CommandExecutionResult(ExecutionResult.State.SUCCESS);
+            }
+        });
+
+        type("say to cat \"dance\"");
+
+        assertThat(actors).containsExactly(null, cat);
+    }
 }

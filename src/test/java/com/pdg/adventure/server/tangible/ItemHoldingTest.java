@@ -6,6 +6,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pdg.adventure.server.engine.GameContext;
+import com.pdg.adventure.server.action.CreateAction;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.action.MoveItemAction;
 import com.pdg.adventure.server.location.Location;
@@ -141,5 +143,35 @@ class ItemHoldingTest {
         GenericCommandProvider provider = new GenericCommandProvider();
         provider.addCommand(new GenericCommand(new GenericCommandDescription(aVerb)));
         return provider;
+    }
+
+    @Test
+    void creatingIntoAFullHolder_leavesTheThingWhereItWas() {
+        GenericContainer room = new GenericContainer(new DescriptionProvider("room items"), 10);
+        GenericContainer cat = new GenericContainer(new DescriptionProvider("cat"), 1, true);
+        Item coin = new Item(new DescriptionProvider("coin"), true);
+        Item bone = new Item(new DescriptionProvider("bone"), true);
+        cat.add(coin);
+        room.add(bone);
+
+        ExecutionResult result = new CreateAction(bone, () -> cat, new GameContext()).execute();
+
+        assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
+        assertThat(room.getContents()).containsExactly(bone);
+        assertThat(bone.getParentContainer()).isSameAs(room);
+    }
+
+    @Test
+    void creatingSomethingIntoWhatIsInsideIt_leavesItWhereItWas() {
+        GenericContainer room = new GenericContainer(new DescriptionProvider("room items"), 10);
+        GenericContainer bag = new GenericContainer(new DescriptionProvider("bag"), 10, true);
+        GenericContainer cat = new GenericContainer(new DescriptionProvider("cat"), 10, true);
+        room.add(bag);
+        bag.add(cat);
+
+        new CreateAction(bag, () -> cat, new GameContext()).execute();
+
+        assertThat(room.getContents()).containsExactly(bag);
+        assertThat(bag.getParentContainer()).isSameAs(room);
     }
 }
