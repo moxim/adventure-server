@@ -49,6 +49,7 @@ order, when that command fires.
 | **Remove** | Takes a worn item off the player | The item |
 | **Save Game** | Saves the running game into the slot the player typed (`save 3`), or the first free one; each player has 10 slots per adventure | Nothing — use it in a Response with the verb `save` and the noun `~` |
 | **Set Variable** | Sets a named variable to an exact value | Variable name; value |
+| **Speak** | Gives what the player put in quotation marks to the item named by the noun, as orders: `say to cat "get coin"`. The character in the same place is addressed, else one the player carries. Each quoted sentence runs that item's **Orders** and is answered in its name: *The cat says: "I now have the coin."* The first order that fails ends the rest | Nothing — use it in a Response such as `say` with the noun `~` |
 | **Subtract Variable** | Subtracts the value of the first variable from the second one (*second = second - first*); the first stays as it is | The two variables, chosen from dropdowns |
 | **Take** | Player picks up an item into their pocket | The item |
 | **Time** | From now on, when the player does nothing for this many seconds, the game says *"Time passes..."* and runs your Processes again, over and over; **0** switches that off (see [When the player does nothing](09-workflow.md#when-the-player-does-nothing)). Shows no text | Seconds, from 0 to 999; **Only while nothing has been typed** (see below) |

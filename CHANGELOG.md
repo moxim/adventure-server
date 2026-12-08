@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- A **Speak** action gives the quoted words to a character as orders; the character acts for itself and answers in its name. New system messages SM78–SM82.
 - Players can put what they say in quotation marks (`say to cat "get coin"`). It is kept apart from the rest of the line.
 - Items can hold things. Tick **Can hold things** in the item editor, set how many and how much weight it takes, and fill it under **Contents**. Useful for bags and for characters.
 - A **Variables** list in the adventure editor: every variable your commands name, with its starting value and how many actions and conditions use it. **Find Usage** shows where. A variable that a command still names cannot be deleted; **Remove unused** deletes all the others after you confirm the list. Variables that only a location's or item's command names are listed too.

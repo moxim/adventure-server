@@ -111,6 +111,25 @@ single turn. A **Break** action stops the rest of the list (and the rest of
 the command chain) right there — handy for "if this precondition-gated
 variant fired, don't fall through to the variants below it."
 
+## Characters you can give orders
+
+A character is an ordinary item with **Orders**. Tick **Can hold things** if it
+should be able to carry something (see [Chapter 6](06-items.md)).
+
+1. Add your word for talking (`say`) to the vocabulary, and a Response `say ~`
+   with the **Speak** action.
+2. Give the character orders. An order is a command like any other, with
+   preconditions and actions; the noun `~` stands for anything.
+3. The player writes the order in quotation marks: `say to cat "get coin and
+   drop key"`.
+
+While an order runs, the character is the one acting: **Take**, **Drop**, the
+Auto actions, **Examine** and **Inventory** use what the character carries and
+the place the character is in, and so do the **Carried** and **Here**
+preconditions. Everything else — **Player At**, **Move Player**, **Look**,
+**Ability** — still means the player. An order nobody has written is answered
+with *"I can't do that."* Typing `get coin` never runs a character's order.
+
 ## Variables
 
 A variable is a named whole number your commands can set, change, print and

@@ -129,7 +129,19 @@ public enum SystemMessageKey {
     SM76(76, "That saved game can no longer be loaded.",
          "is printed when a saved game refers to a location that no longer exists. (That saved game can no longer be loaded.)"),
     SM77(77, "(This game was saved with version %s; the adventure is now at version %s.)",
-         "is printed after a restore when the adventure changed version since the save. ((This game was saved with version %s; the adventure is now at version %s.))")
+         "is printed after a restore when the adventure changed version since the save. ((This game was saved with version %s; the adventure is now at version %s.))"),
+
+    // The Speak action; no PAW counterpart.
+    SM78("78", "%1$s says: \"%2$s\"", "Adventure Builder",
+         "frames what a character answers to an order of the Speak action: its name, then its words. (%1$s says: \"%2$s\")"),
+    SM79("79", "Say what?", "Adventure Builder",
+         "is printed by the Speak action when nothing was put in quotation marks. (Say what?)"),
+    SM80("80", "Whom should I talk to?", "Adventure Builder",
+         "is printed by the Speak action when the player names nobody. (Whom should I talk to?)"),
+    SM81("81", "Which %s do you mean?", "Adventure Builder",
+         "is printed by the Speak action when several different characters fit the noun. (Which %s do you mean?)"),
+    SM82("82", "Nothing happens.", "Adventure Builder",
+         "is printed by the Speak action when the thing named has no orders. (Nothing happens.)")
     ;
 
     /**

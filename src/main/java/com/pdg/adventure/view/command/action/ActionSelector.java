@@ -79,6 +79,7 @@ public class ActionSelector extends HorizontalLayout {
         new ActionTypeDescriptor("Inventory", "Show the player's inventory", InventoryActionData::new),
         new ActionTypeDescriptor("Take", "Player picks up an item", TakeActionData::new),
         new ActionTypeDescriptor("Drop", "Player drops an item", DropActionData::new),
+        new ActionTypeDescriptor("Speak", "Gives the quoted words to the named character as orders", SpeakActionData::new),
         new ActionTypeDescriptor("AutoTake", "Player picks up the item named by the typed noun", AutoTakeActionData::new),
         new ActionTypeDescriptor("AutoDrop", "Player drops the item named by the typed noun", AutoDropActionData::new),
         new ActionTypeDescriptor("AutoWear", "Player wears the item named by the typed noun", AutoWearActionData::new),

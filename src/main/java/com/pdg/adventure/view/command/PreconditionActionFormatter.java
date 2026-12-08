@@ -15,6 +15,7 @@ import com.pdg.adventure.model.action.AddVariableActionData;
 import com.pdg.adventure.model.action.AutoDropActionData;
 import com.pdg.adventure.model.action.AutoRemoveActionData;
 import com.pdg.adventure.model.action.AutoTakeActionData;
+import com.pdg.adventure.model.action.SpeakActionData;
 import com.pdg.adventure.model.action.ExamineActionData;
 import com.pdg.adventure.model.action.LookActionData;
 import com.pdg.adventure.model.action.AutoWearActionData;
@@ -173,6 +174,7 @@ public class PreconditionActionFormatter {
             case LookActionData _ -> "LOOK";
             case ExamineActionData _ -> "EXAMINE";
             case AutoTakeActionData _ -> "AUTOTAKE";
+            case SpeakActionData _ -> "SPEAK";
             case AutoDropActionData _ -> "AUTODROP";
             case AutoWearActionData _ -> "AUTOWEAR";
             case AutoRemoveActionData _ -> "AUTOREMOVE";
