@@ -59,6 +59,7 @@ public class GameLoop {
                 gameContext.setCurrentAdjective(command.getAdjective());
                 gameContext.setCurrentNoun2(command.getNoun2());
                 gameContext.setCurrentAdjective2(command.getAdjective2());
+                gameContext.setQuotedSentences(command.getQuoted());
                 boolean succeeded = runOneCommandSucceeded(command);
                 ExecutionResult processesResult = gameContext.runProcesses();
                 String processMessage = processesResult.getResultMessage();

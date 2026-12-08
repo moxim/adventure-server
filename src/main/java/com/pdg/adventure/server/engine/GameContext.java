@@ -18,6 +18,7 @@ import com.pdg.adventure.model.PictureOverlayData;
 import com.pdg.adventure.model.SoundInstruction;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.WorkflowData;
+import com.pdg.adventure.server.parser.GenericCommandDescription;
 import com.pdg.adventure.server.location.Location;
 
 @Component
@@ -49,6 +50,7 @@ public class GameContext {
     private String currentVerb = VocabularyData.EMPTY_STRING;
     private String currentNoun = VocabularyData.EMPTY_STRING;
     private String currentAdjective = VocabularyData.EMPTY_STRING;
+    private List<GenericCommandDescription> quotedSentences = List.of();
     private String currentPictureId;
     private PictureMode pictureMode = PictureMode.DEFAULT;
     // Pictures laid over areas of the picture on show, keyed by their area, oldest first.
@@ -266,7 +268,20 @@ public class GameContext {
         return timeout;
     }
 
+    /**
+     * What the player said in quotation marks in the sub-command currently being dispatched, parsed into sentences of
+     * their own - set fresh by GameLoop before each sub-command. Never null.
+     */
+    public void setQuotedSentences(List<GenericCommandDescription> someSentences) {
+        quotedSentences = someSentences == null ? List.of() : someSentences;
+    }
+
+    public List<GenericCommandDescription> getQuotedSentences() {
+        return quotedSentences;
+    }
+
     private void clearTypedWords() {
+        setQuotedSentences(null);
         setCurrentVerb(null);
         setCurrentAdjective(null);
         setCurrentNoun(null);

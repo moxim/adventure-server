@@ -5,8 +5,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import java.util.ArrayList;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pdg.adventure.server.parser.CommandExecutionResult;
+import com.pdg.adventure.server.action.AbstractAction;
+import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.action.LookAction;
@@ -575,5 +580,26 @@ class GameLoopTest {
         assertThat(outcome).isEqualTo(GameLoop.CommandOutcome.CONTINUE);
         long occurrences = told.toString().lines().filter(line -> line.equals("The room is silent.")).count();
         assertThat(occurrences).isEqualTo(2);
+    }
+
+    @Test
+    void quotedSentences_areThereForTheirOwnSubCommandOnly() {
+        vocabulary.createNewWord("say", Word.Type.VERB);
+        vocabulary.createNewWord("wave", Word.Type.VERB);
+        List<Integer> seen = new ArrayList<>();
+        for (String verb : List.of("say", "wave")) {
+            GenericCommandDescription description = new GenericCommandDescription(verb);
+            workflow.addResponse(description, new GenericCommand(description, new AbstractAction() {
+                @Override
+                public ExecutionResult execute() {
+                    seen.add(gameContext.getQuotedSentences().size());
+                    return new CommandExecutionResult(ExecutionResult.State.SUCCESS);
+                }
+            }));
+        }
+
+        gameLoop.processCommand("say \"take suit\" and wave");
+
+        assertThat(seen).containsExactly(1, 0);
     }
 }

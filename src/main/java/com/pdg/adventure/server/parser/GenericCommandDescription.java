@@ -2,6 +2,7 @@ package com.pdg.adventure.server.parser;
 
 import lombok.Getter;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -33,6 +34,13 @@ public class GenericCommandDescription implements CommandDescription {
     private final String adjective2;
     @Getter
     private final String noun2;
+    // What was said in quotation marks within this sentence, parsed on its own. Not part of the command's identity.
+    @Getter
+    private List<GenericCommandDescription> quoted = List.of();
+
+    public void setQuoted(List<GenericCommandDescription> someSentences) {
+        quoted = someSentences == null ? List.of() : List.copyOf(someSentences);
+    }
 
     public GenericCommandDescription(String aVerb, Describable aNamedThing) {
         this(aVerb, aNamedThing.getAdjective(), aNamedThing.getNoun());

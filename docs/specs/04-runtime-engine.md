@@ -189,6 +189,13 @@ verb/adjective/noun).
 
 `Parser.handle(String)`:
 
+0. **Quotations are taken out first.** Any of `" “ ” „ « »` opens one, the next
+   closes it, and the end of the line closes an open one. Each is parsed by a
+   `Parser` of its own (so `it` and left-out verbs do not cross the quotation
+   marks) and kept in `GenericCommandDescription.getQuoted()` of the sentence it
+   opens in; a separator directly before it does not end that sentence. A blank
+   quotation holds nothing. `GameLoop` puts the list in
+   `GameContext.getQuotedSentences()` for each sub-command.
 1. `withSpacedTerminators` rewrites each `"."` to `" . "` so the whitespace
    `Scanner` yields it as its own token (a `"."` can't be a vocabulary word).
 2. Lower-case, then tokenise with `java.util.Scanner`.
