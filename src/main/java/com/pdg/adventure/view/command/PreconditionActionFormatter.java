@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
@@ -244,7 +243,8 @@ public class PreconditionActionFormatter {
                             .filter(l -> l.getItemContainerData() != null && id.equals(l.getItemContainerData().getId()))
                             .findFirst()
                             .map(ViewSupporter::getLocationsShortedDescription)
-                            .orElseGet(() -> resolveName(id));
+                            .orElseGet(() -> itemsById.get(id) instanceof ItemContainerData
+                                    ? "Contents of " + resolveName(id) : resolveName(id));
     }
 
     private static String txt(String s) {
@@ -257,17 +257,7 @@ public class PreconditionActionFormatter {
 
     private static Map<String, ItemData> indexItems(AdventureData data) {
         Map<String, ItemData> map = new HashMap<>();
-        if (data.getLocationData() != null) {
-            for (LocationData loc : data.getLocationData().values()) {
-                ItemContainerData container = loc.getItemContainerData();
-                if (container != null && container.getItems() != null) {
-                    container.getItems().stream().filter(Objects::nonNull).forEach(i -> map.put(i.getId(), i));
-                }
-            }
-        }
-        if (data.getPlayerPocket() != null && data.getPlayerPocket().getItems() != null) {
-            data.getPlayerPocket().getItems().stream().filter(Objects::nonNull).forEach(i -> map.put(i.getId(), i));
-        }
+        ViewSupporter.collectAllItems(data).forEach(i -> map.put(i.getId(), i));
         return map;
     }
 }

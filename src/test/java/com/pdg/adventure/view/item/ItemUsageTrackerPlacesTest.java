@@ -9,6 +9,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pdg.adventure.model.action.ListAtActionData;
+import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.DirectionData;
@@ -194,5 +196,53 @@ class ItemUsageTrackerPlacesTest {
 
     private static MoveItemActionData moveLamp() {
         return new MoveItemActionData("lamp", "somewhere");
+    }
+
+    @Test
+    void aCommandOnAHeldThing_isAUsage() {
+        ItemContainerData cat = cat();
+        ItemData coin = TestSupporter.createItem("coin", "coin", vocabulary);
+        coin.setCommandProviderData(TestSupporter.createCommandProvider("chain", commandWith(moveLamp())));
+        cat.getItems().add(coin);
+
+        assertThat(blockingUsages()).singleElement()
+                .satisfies(usage -> assertThat(usage.getDisplayText()).contains("Item 'a coin'", "hall"));
+    }
+
+    @Test
+    void movingSomethingIntoAHolder_blocksDeletingTheHolder() {
+        cat();
+        adventure.getWorkflowData().getCommands().add(commandWith(new MoveItemActionData("box", "cat")));
+
+        assertThat(ItemUsageTracker.findItemUsagesExcludingLocationContainers(adventure, "cat")).singleElement()
+                .satisfies(usage -> assertThat(usage.getUsageType()).isEqualTo("Move Item Action"));
+    }
+
+    @Test
+    void listingAHoldersContents_isAContentsUsage() {
+        cat();
+        ListAtActionData listAt = new ListAtActionData();
+        listAt.setContainerId("cat");
+        adventure.getWorkflowData().getCommands().add(commandWith(listAt));
+
+        assertThat(ItemUsageTracker.findContentsUsages(adventure, "cat")).singleElement()
+                .satisfies(usage -> assertThat(usage.getUsageType()).isEqualTo("List At Action"));
+    }
+
+    @Test
+    void theHoldersOwnCommandNamingItsContents_isAContentsUsageButDoesNotBlockDeletion() {
+        ItemContainerData cat = cat();
+        cat.setCommandProviderData(TestSupporter.createCommandProvider("chain",
+                commandWith(new MoveItemActionData("box", "cat"))));
+
+        assertThat(ItemUsageTracker.findContentsUsages(adventure, "cat")).hasSize(1);
+        assertThat(ItemUsageTracker.findItemUsagesExcludingLocationContainers(adventure, "cat")).isEmpty();
+    }
+
+    private ItemContainerData cat() {
+        ItemContainerData cat = new ItemContainerData("cat");
+        TestSupporter.createItem("cat", "cat", vocabulary).copyAttributesTo(cat);
+        hall.getItemContainerData().getItems().add(cat);
+        return cat;
     }
 }

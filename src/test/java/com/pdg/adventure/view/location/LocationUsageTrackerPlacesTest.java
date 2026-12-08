@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.DirectionData;
@@ -182,5 +183,17 @@ class LocationUsageTrackerPlacesTest {
         create.setThingId("lamp");
         create.setContainerProviderId(aContainerProviderId);
         return create;
+    }
+
+    @Test
+    void movingSomethingIntoAHolderThere_blocksDeletingTheLocation() {
+        ItemContainerData cat = new ItemContainerData("cat");
+        cat.setId("cat");
+        cellar.getItemContainerData().getItems().add(cat);
+        adventure.getWorkflowData().getCommands().add(TestSupporter.createCommand("command", vocabulary));
+        adventure.getWorkflowData().getCommands().getFirst().addAction(new MoveItemActionData("lamp", "cat"));
+
+        assertThat(LocationUsageTracker.findLocationUsages(adventure, "cellar")).singleElement()
+                .satisfies(usage -> assertThat(usage.getUsageType()).isEqualTo("Move Item Action"));
     }
 }

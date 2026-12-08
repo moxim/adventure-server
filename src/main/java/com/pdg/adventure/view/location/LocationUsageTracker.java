@@ -15,6 +15,7 @@ import com.pdg.adventure.model.condition.ItemAtConditionData;
 import com.pdg.adventure.model.condition.PlayerAtConditionData;
 import com.pdg.adventure.model.condition.PreConditionData;
 import com.pdg.adventure.view.support.ActionScanner;
+import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.TrackedUsage;
 
 /**
@@ -171,6 +172,11 @@ public class LocationUsageTracker {
         if (location != null && location.getItemContainerData() != null
             && location.getItemContainerData().getId() != null) {
             ids.add(location.getItemContainerData().getId());
+        }
+        if (location != null) {
+            // deleting the location takes along what lies in it, so also the containers that items there are
+            ItemTree.under(location.getItemContainerData()).stream().map(ItemTree.Placed::item)
+                    .filter(ItemContainerData.class::isInstance).forEach(holder -> ids.add(holder.getId()));
         }
         return ids;
     }

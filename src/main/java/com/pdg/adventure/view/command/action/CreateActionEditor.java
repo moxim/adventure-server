@@ -9,7 +9,9 @@ import java.util.List;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemData;
+import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.ThingData;
 import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.view.support.ViewSupporter;
 
@@ -18,7 +20,7 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
     private final AdventureData adventureData;
     private final CreateActionData createActionData;
     private ComboBox<ItemData> itemSelector;
-    private ComboBox<LocationData> containerSelector;
+    private ComboBox<ThingData> containerSelector;
 
     public CreateActionEditor(CreateActionData actionData, AdventureData adventureData) {
         super(actionData);
@@ -56,18 +58,21 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
             }
         });
 
-        List<LocationData> allLocations = new ArrayList<>(adventureData.getLocationData().values());
+        // a location (by its own id), or an item that holds things
+        List<ThingData> places = new ArrayList<>(adventureData.getLocationData().values());
+        ViewSupporter.collectAllItems(adventureData).stream().filter(ItemContainerData.class::isInstance)
+                     .forEach(places::add);
 
         containerSelector = new ComboBox<>("Container / Location");
-        containerSelector.setItems(allLocations);
-        containerSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        containerSelector.setItems(places);
+        containerSelector.setItemLabelGenerator(this::placeLabel);
         containerSelector.setPlaceholder("Select container / location");
         containerSelector.setWidthFull();
         containerSelector.setRequired(true);
 
         if (createActionData.getContainerProviderId() != null) {
-            allLocations.stream()
-                        .filter(loc -> loc.getId().equals(createActionData.getContainerProviderId()))
+            places.stream()
+                  .filter(place -> place.getId().equals(createActionData.getContainerProviderId()))
                         .findFirst()
                         .ifPresent(containerSelector::setValue);
         }
@@ -110,7 +115,12 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
         String item = (itemSelector != null && itemSelector.getValue() != null)
                 ? ViewSupporter.formatDescription(itemSelector.getValue()) : "?";
         String container = (containerSelector != null && containerSelector.getValue() != null)
-                ? ViewSupporter.formatDescription(containerSelector.getValue()) : "?";
+                ? placeLabel(containerSelector.getValue()) : "?";
         return item + " @ " + container;
+    }
+
+    private String placeLabel(ThingData aPlace) {
+        return aPlace instanceof ItemContainerData holder ? ViewSupporter.containerLabel(adventureData, holder)
+                                                          : ViewSupporter.formatDescription((LocationData) aPlace);
     }
 }

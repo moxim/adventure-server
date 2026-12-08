@@ -13,6 +13,7 @@ import com.pdg.adventure.model.condition.ItemAtConditionData;
 import com.pdg.adventure.model.condition.PreConditionData;
 import com.pdg.adventure.model.condition.WornConditionData;
 import com.pdg.adventure.view.support.ActionScanner;
+import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.TrackedUsage;
 
 /**
@@ -120,6 +121,8 @@ public class ItemUsageTracker {
 
         for (ActionScanner.ScannedAction scanned : ActionScanner.scan(adventureData, ActionData.class)) {
             checkItemAction(scanned, itemId, usages);
+            addIfNamed(containerReference(scanned.action()), "Action #" + scanned.actionNumber(),
+                       scanned.commandSpecification(), scanned.origin(), itemId, usages);
         }
         for (ActionScanner.ScannedCondition scanned : ActionScanner.scanConditions(adventureData,
                                                                                     PreConditionData.class)) {
@@ -137,22 +140,50 @@ public class ItemUsageTracker {
         String sourceLocationDesc = location.getDescriptionData() != null ?
                                     location.getDescriptionData().getShortDescription() : null;
 
-        // Check if item is in this location's ItemContainer
-        if (location.getItemContainerData() != null &&
-            location.getItemContainerData().getItems() != null) {
-            boolean itemInLocation = location.getItemContainerData().getItems().stream()
-                                             .anyMatch(item -> item != null && itemId.equals(item.getId()));
+        // Check if item is in this location, lying there or held by something that does
+        if (ItemTree.find(location.getItemContainerData(), itemId).isPresent()) {
+            usages.add(new ItemUsage(
+                    LOCATION_ITEM_TEXT,
+                    sourceLocationId,
+                    sourceLocationDesc,
+                    "Item is in this location",
+                    null
+            ));
+        }
+    }
 
-            if (itemInLocation) {
-                usages.add(new ItemUsage(
-                        LOCATION_ITEM_TEXT,
-                        sourceLocationId,
-                        sourceLocationDesc,
-                        "Item is in this location",
-                        null
-                ));
+    /**
+     * Find the actions that put something into an item that holds things, or list what it holds. Unlike
+     * {@link #findItemUsages} this includes the item's own commands: they stay when it stops holding things.
+     *
+     * @param adventureData The adventure to search
+     * @param itemId        The id of the item that holds things
+     * @return List of ItemUsage objects naming the item as a container
+     */
+    public static List<ItemUsage> findContentsUsages(AdventureData adventureData, String itemId) {
+        List<ItemUsage> usages = new ArrayList<>();
+        if (adventureData == null || itemId == null || itemId.isEmpty()) {
+            return usages;
+        }
+        for (ActionScanner.ScannedAction scanned : ActionScanner.scan(adventureData, ActionData.class)) {
+            ItemReference reference = containerReference(scanned.action());
+            if (reference != null && itemId.equals(reference.itemId())) {
+                ActionScanner.Origin origin = scanned.origin();
+                usages.add(new ItemUsage(reference.actionType(), origin.locationId(), origin.locationDescription(),
+                                         "Action #" + scanned.actionNumber(), scanned.commandSpecification(),
+                                         origin.source()));
             }
         }
+        return usages;
+    }
+
+    private static ItemReference containerReference(ActionData anAction) {
+        return switch (anAction) {
+            case MoveItemActionData move -> new ItemReference(move.getDestinationId(), "Move Item Action");
+            case ListAtActionData listAt -> new ItemReference(listAt.getContainerId(), "List At Action");
+            case CreateActionData create -> new ItemReference(create.getContainerProviderId(), "Create Action");
+            default -> null;
+        };
     }
 
     /**

@@ -9,7 +9,6 @@ import java.util.List;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
-import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.action.MoveItemActionData;
 import com.pdg.adventure.view.support.ViewSupporter;
 
@@ -115,17 +114,6 @@ public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionDa
     }
 
     private String formatContainerLabel(ItemContainerData container) {
-        if (container == null) return "";
-        if (adventureData.getPlayerPocket() != null &&
-            container.getId().equals(adventureData.getPlayerPocket().getId())) {
-            return "your pocket";
-        }
-        for (LocationData location : adventureData.getLocationData().values()) {
-            if (location.getItemContainerData() != null &&
-                location.getItemContainerData().getId().equals(container.getId())) {
-                return ViewSupporter.formatDescription(location);
-            }
-        }
-        return ViewSupporter.formatDescription(container);
+        return ViewSupporter.containerLabel(adventureData, container);
     }
 }

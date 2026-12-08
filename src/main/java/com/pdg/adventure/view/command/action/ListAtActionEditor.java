@@ -4,12 +4,10 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
-import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.action.ListAtActionData;
 import com.pdg.adventure.view.support.ViewSupporter;
 
@@ -62,16 +60,7 @@ public class ListAtActionEditor extends ActionEditorComponent<ListAtActionData> 
 
     /** The pocket first, then the item container of every location. */
     private List<ItemContainerData> choices() {
-        List<ItemContainerData> choices = new ArrayList<>();
-        if (adventureData.getPlayerPocket() != null) {
-            choices.add(adventureData.getPlayerPocket());
-        }
-        for (LocationData location : adventureData.getLocationData().values()) {
-            if (location.getItemContainerData() != null) {
-                choices.add(location.getItemContainerData());
-            }
-        }
-        return choices;
+        return ViewSupporter.collectAllContainers(adventureData);
     }
 
     @Override
@@ -91,16 +80,6 @@ public class ListAtActionEditor extends ActionEditorComponent<ListAtActionData> 
     }
 
     private String label(ItemContainerData aContainer) {
-        if (adventureData.getPlayerPocket() != null
-            && aContainer.getId().equals(adventureData.getPlayerPocket().getId())) {
-            return POCKET_LABEL;
-        }
-        for (LocationData location : adventureData.getLocationData().values()) {
-            if (location.getItemContainerData() != null
-                && location.getItemContainerData().getId().equals(aContainer.getId())) {
-                return ViewSupporter.formatDescription(location);
-            }
-        }
-        return ViewSupporter.formatDescription(aContainer);
+        return ViewSupporter.containerLabel(adventureData, aContainer);
     }
 }

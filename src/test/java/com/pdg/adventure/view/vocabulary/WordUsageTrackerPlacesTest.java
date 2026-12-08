@@ -180,4 +180,15 @@ class WordUsageTrackerPlacesTest {
             }
         };
     }
+
+    @Test
+    void theNounOfAHeldThing_isUsed() {
+        ItemContainerData cat = new ItemContainerData("cat");
+        ItemData held = new ItemData();
+        held.getDescriptionData().setNoun(sword);
+        cat.getItems().add(held);
+        hall.getItemContainerData().getItems().add(cat);
+
+        assertThat(usages()).hasSize(1);
+    }
 }
