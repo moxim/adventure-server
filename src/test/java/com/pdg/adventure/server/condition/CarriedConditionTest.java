@@ -23,7 +23,7 @@ class CarriedConditionTest {
     @Test
     void check() {
         Container mockPocket = mock(Container.class);
-        when(gameContext.getPocket()).thenReturn(mockPocket);
+        when(gameContext.getActorContainer()).thenReturn(mockPocket);
 
         assertAll(
             () -> {

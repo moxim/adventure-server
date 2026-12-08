@@ -27,6 +27,9 @@ public class TakeAction extends AbstractAction {
     @Override
     public ExecutionResult execute() {
         Container pocket = containerProvider.get();
+        if (pocket == null) { // a character that holds nothing
+            return new CommandExecutionResult(ExecutionResult.State.FAILURE, SystemMessageKey.SM8.defaultText());
+        }
         // the player's ability: too many things or too much weight already
         Optional<String> refusal = CarryLimits.refusalFor(pocket, item);
         if (refusal.isPresent()) {

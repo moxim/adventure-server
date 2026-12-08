@@ -27,6 +27,9 @@ public class ExamineAction extends AbstractNounItemAction {
 
     @Override
     public ExecutionResult execute() {
+        if (actorCannotHandleItems()) {
+            return failure(SystemMessageKey.SM8.defaultText());
+        }
         if (!hasNoun()) {
             return failure(SystemMessageKey.SM26.defaultText());
         }

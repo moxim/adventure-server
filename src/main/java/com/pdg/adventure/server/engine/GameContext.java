@@ -18,6 +18,7 @@ import com.pdg.adventure.model.PictureOverlayData;
 import com.pdg.adventure.model.SoundInstruction;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.WorkflowData;
+import com.pdg.adventure.server.tangible.Item;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
 import com.pdg.adventure.server.location.Location;
 
@@ -37,6 +38,7 @@ public class GameContext {
 
     private Workflow workflow;
     private Location currentLocation;
+    private Item actor;
     private Container pocket;
     private WorkflowData workflowData = new WorkflowData();
     // The console has no fonts: strip the markers a message with its own font carries (see FontMarkup).
@@ -106,6 +108,41 @@ public class GameContext {
 
     public Container getPocket() {
         return pocket;
+    }
+
+    /** Who the actions act for while a character is carrying out an order; {@code null} means the player. */
+    public void setActor(Item anActor) {
+        actor = anActor;
+    }
+
+    public Item getActor() {
+        return actor;
+    }
+
+    /** What the actor carries things in: the pocket, or the character itself. Null if the actor holds nothing. */
+    public Container getActorContainer() {
+        if (actor == null) {
+            return pocket;
+        }
+        return actor instanceof Container holder ? holder : null;
+    }
+
+    /** The container of the place the actor is in; null for an actor that is nowhere. */
+    public Container getActorPlace() {
+        if (actor == null) {
+            return currentLocation.getItemContainer();
+        }
+        Container place = actor.getParentContainer();
+        while (place != null) {
+            if (place == pocket) {
+                return currentLocation.getItemContainer(); // carried by the player
+            }
+            if (!(place instanceof Item holder) || holder.getParentContainer() == null) {
+                return place;
+            }
+            place = holder.getParentContainer();
+        }
+        return null;
     }
 
     /**

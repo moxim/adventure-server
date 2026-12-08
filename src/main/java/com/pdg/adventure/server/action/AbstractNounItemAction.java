@@ -39,11 +39,16 @@ abstract class AbstractNounItemAction extends AbstractAction {
     }
 
     Container pocket() {
-        return gameContext.getPocket();
+        return gameContext.getActorContainer();
     }
 
     Container here() {
-        return gameContext.getCurrentLocation().getItemContainer();
+        return gameContext.getActorPlace();
+    }
+
+    /** A character that holds nothing, or is nowhere, can do nothing with items. */
+    boolean actorCannotHandleItems() {
+        return pocket() == null || here() == null;
     }
 
     String noun() {

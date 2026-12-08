@@ -3,6 +3,7 @@ package com.pdg.adventure.server.condition;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 
+import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
@@ -23,12 +24,20 @@ public class HereCondition extends AbstractCondition {
 
     public ExecutionResult check() {
         ExecutionResult result = new CommandExecutionResult();
-        if (gameContext.getCurrentLocation().contains(thing)) {
+        if (isWhereTheActorIs()) {
             result.setExecutionState(ExecutionResult.State.SUCCESS);
         } else {
             result.setExecutionState(ExecutionResult.State.FAILURE);
             result.setResultMessage(SystemMessageKey.SM26.defaultText().formatted(thing.getNoun()));
         }
         return result;
+    }
+
+    private boolean isWhereTheActorIs() {
+        if (gameContext.getActor() == null) {
+            return gameContext.getCurrentLocation().contains(thing);
+        }
+        Container place = gameContext.getActorPlace();
+        return place != null && place.contains(thing);
     }
 }

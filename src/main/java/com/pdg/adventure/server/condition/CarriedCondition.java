@@ -5,6 +5,7 @@ import lombok.Getter;
 
 import static com.pdg.adventure.server.storage.message.SystemMessageKey.SM28;
 
+import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
@@ -25,7 +26,8 @@ public class CarriedCondition extends AbstractCondition {
     @Override
     public ExecutionResult check() {
         ExecutionResult result = new CommandExecutionResult();
-        if (gameContext.getPocket().contains(item)) {
+        Container carried = gameContext.getActorContainer();
+        if (carried != null && carried.contains(item)) {
             result.setExecutionState(ExecutionResult.State.SUCCESS);
         } else {
             result.setExecutionState(ExecutionResult.State.FAILURE);

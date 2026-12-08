@@ -29,7 +29,7 @@ public class TakeActionMapper extends ActionMapper<TakeActionData, TakeAction> {
     public TakeAction mapToBO(final TakeActionData aTakeActionData) {
         TakeAction action = new TakeAction(
                 getMapperSupporter().requireMappedItem(aTakeActionData.getThingId(), aTakeActionData),
-                new ContainerSupplier(gameContext::getPocket));
+                new ContainerSupplier(gameContext::getActorContainer));
         return action;
     }
 
