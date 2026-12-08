@@ -38,16 +38,21 @@ public class ItemMapper implements Mapper<ItemData, Item> {
     public Item mapToBO(ItemData anItemData) {
         final Item item = new Item(descriptionMapper.mapToBO(anItemData.getDescriptionData()),
                                    anItemData.isContainable());
+        applyItemData(anItemData, item);
+        return item;
+    }
+
+    /**
+     * Gives an item, a plain one or one that holds things, what its data says about it, and registers it. Commands are
+     * mapped later, see {@link #mapCommands}.
+     */
+    void applyItemData(ItemData anItemData, Item item) {
         item.setId(anItemData.getId());
         item.setIsWearable(anItemData.isWearable());
         item.setIsWorn(anItemData.isWorn());
         item.setLight(anItemData.getLumen());
         item.setWeight(anItemData.getWeight());
         mapperSupporter.addMappedItem(item);
-//        DirectionContainerMapper directionContainerMapper = mapperProvider.getMapper(DirectionContainerMapper.class);
-        // TODO
-//        item.setParentContainer(anItemData.getParentContainerId());
-        return item;
     }
 
     @Override

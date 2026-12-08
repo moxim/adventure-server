@@ -169,6 +169,9 @@ public class Location extends Thing implements Visitable {
             if (containable instanceof HasLight lightSource) {
                 total += lightSource.getLight();
             }
+            if (containable instanceof Container holder) {
+                total += sumLumen(holder);
+            }
         }
         return total;
     }

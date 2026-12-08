@@ -46,6 +46,25 @@ public class ItemData extends ThingData {
 //    private double capacity;
 //    private boolean isTransparent;
 
+    /**
+     * Copies what makes this the item it is onto another form of it: the plain item and the holding one
+     * ({@link ItemContainerData}) are different classes, and ticking "Can hold things" swaps one for the other.
+     */
+    public void copyAttributesTo(ItemData aTarget) {
+        aTarget.setId(getId());
+        aTarget.setDescriptionData(getDescriptionData());
+        aTarget.setCommandProviderData(getCommandProviderData());
+        aTarget.setCreatedAt(getCreatedAt());
+        aTarget.setAdventureId(adventureId);
+        aTarget.setLocationId(locationId);
+        aTarget.setParentContainerId(parentContainerId);
+        aTarget.setContainable(isContainable);
+        aTarget.setWearable(isWearable);
+        aTarget.setWorn(isWorn);
+        aTarget.setLumen(lumen);
+        aTarget.setWeight(weight);
+    }
+
     @Override
     public String toString() {
         return "ItemData{" +

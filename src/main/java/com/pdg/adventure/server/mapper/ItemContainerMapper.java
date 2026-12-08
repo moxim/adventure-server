@@ -2,6 +2,7 @@ package com.pdg.adventure.server.mapper;
 
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -43,26 +44,49 @@ public class ItemContainerMapper implements Mapper<ItemContainerData, GenericCon
     /**
      * Phase 1: create the container and register it and its items with the MapperSupporter,
      * without mapping any item commands. Commands may reference items in other containers by id,
-     * so every container's items must be registered before any command is mapped.
+     * so every container's items must be registered before any command is mapped. This is the
+     * storage of a location or of the player: not a thing of its own.
      */
     public GenericContainer registerContainer(ItemContainerData anItemContainerData) {
-        final DescriptionData descriptionData = anItemContainerData.getDescriptionData();
-        DescriptionProvider descriptionProvider = descriptionMapper.mapToBO(descriptionData);
-        GenericContainer container = new GenericContainer(descriptionProvider, anItemContainerData.getMaxSize());
-        container.setId(anItemContainerData.getId());
-        container.setMaxSize(anItemContainerData.getMaxSize());
-        mapperSupporter.addMappedContainer(container);
-        List<Item> itemList = itemMapper.registerItems(anItemContainerData.getItems());
-        container.setContents(itemList);
-        return container;
+        DescriptionProvider descriptionProvider = descriptionMapper.mapToBO(anItemContainerData.getDescriptionData());
+        return fill(new GenericContainer(descriptionProvider, anItemContainerData.getMaxSize()), anItemContainerData);
+    }
+
+    /** An item that holds things: one object that is registered both as an item and as a container. */
+    private GenericContainer registerHolder(ItemContainerData aHolderData) {
+        DescriptionProvider descriptionProvider = descriptionMapper.mapToBO(aHolderData.getDescriptionData());
+        GenericContainer holder = new GenericContainer(descriptionProvider, aHolderData.getMaxSize(),
+                                                       aHolderData.isContainable());
+        itemMapper.applyItemData(aHolderData, holder);
+        return fill(holder, aHolderData);
+    }
+
+    private GenericContainer fill(GenericContainer aContainer, ItemContainerData anItemContainerData) {
+        aContainer.setId(anItemContainerData.getId());
+        if (anItemContainerData.getMaxWeight() != null) {
+            aContainer.setMaxWeight(anItemContainerData.getMaxWeight());
+        }
+        mapperSupporter.addMappedContainer(aContainer);
+        List<Item> itemList = new ArrayList<>(anItemContainerData.getItems().size());
+        for (ItemData itemData : anItemContainerData.getItems()) {
+            itemList.add(itemData instanceof ItemContainerData holderData ? registerHolder(holderData)
+                                                                          : itemMapper.mapToBO(itemData));
+        }
+        aContainer.setContents(itemList);
+        return aContainer;
     }
 
     /**
-     * Phase 2: map the commands of this container's items. Must run after all items of the
+     * Phase 2: map the commands of this container's items, and of what those hold. Must run after all items of the
      * adventure are registered.
      */
     public void mapItemCommands(ItemContainerData anItemContainerData) {
         itemMapper.mapCommands(anItemContainerData.getItems());
+        for (ItemData itemData : anItemContainerData.getItems()) {
+            if (itemData instanceof ItemContainerData holderData) {
+                mapItemCommands(holderData);
+            }
+        }
     }
 
     @Override

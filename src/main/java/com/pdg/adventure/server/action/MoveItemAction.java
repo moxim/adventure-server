@@ -23,25 +23,34 @@ public class MoveItemAction extends AbstractAction {
 
     @Override
     public ExecutionResult execute() {
-        ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS);
-        if (destination.getSize() < destination.getMaxSize()) {
-            Container parentContainer = target.getParentContainer();
-            if (parentContainer != null) {
-                result = parentContainer.remove(target);
-            }
-            if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
-                result = destination.add(target);
-                result.setResultMessage(
-                        SystemMessageKey.SM56.defaultText().formatted(target.getStrippedBasicDescription(),
-                                                   destination.getStrippedBasicDescription()));
-            } else {
-                result.setExecutionState(ExecutionResult.State.FAILURE);
-                result.setResultMessage(SystemMessageKey.SM55.defaultText().formatted(destination.getStrippedBasicDescription()));
-            }
-        } else {
-            result.setExecutionState(ExecutionResult.State.FAILURE);
-            result.setResultMessage(SystemMessageKey.SM54.defaultText().formatted(destination.getStrippedBasicDescription()));
+        if (destination.getSize() >= destination.getMaxSize()) {
+            return new CommandExecutionResult(ExecutionResult.State.FAILURE, SystemMessageKey.SM54.defaultText().formatted(
+                    destination.getStrippedBasicDescription()));
         }
-        return result;
+        Container parentContainer = target.getParentContainer();
+        if (parentContainer == destination) {
+            return moved(new CommandExecutionResult(ExecutionResult.State.SUCCESS));
+        }
+        // The destination takes the item first: one it refuses stays where it is.
+        ExecutionResult result = destination.add(target);
+        if (result.getExecutionState() != ExecutionResult.State.SUCCESS) {
+            return result;
+        }
+        if (parentContainer != null) {
+            if (parentContainer.remove(target).getExecutionState() != ExecutionResult.State.SUCCESS) {
+                destination.remove(target);
+                target.setParentContainer(parentContainer);
+                return new CommandExecutionResult(ExecutionResult.State.FAILURE, SystemMessageKey.SM55.defaultText()
+                        .formatted(destination.getStrippedBasicDescription()));
+            }
+            target.setParentContainer(destination); // removing it from the old container cleared this
+        }
+        return moved(result);
+    }
+
+    private ExecutionResult moved(ExecutionResult aResult) {
+        aResult.setResultMessage(SystemMessageKey.SM56.defaultText().formatted(target.getStrippedBasicDescription(),
+                                                                               destination.getStrippedBasicDescription()));
+        return aResult;
     }
 }

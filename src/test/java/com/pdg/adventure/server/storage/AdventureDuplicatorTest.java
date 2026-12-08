@@ -266,4 +266,30 @@ class AdventureDuplicatorTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("does-not-exist");
     }
+
+    @Test
+    void duplicateCopiesAHolderAndWhatItHolds() {
+        ItemContainerData cat = new ItemContainerData("cat");
+        ItemData coin = new ItemData();
+        cat.getItems().add(coin);
+        cellar.getItemContainerData().getItems().add(cat);
+        mongoTemplate.save(original);
+
+        String copyId = duplicator().duplicate(original.getId(), "Copy of Original");
+        AdventureData copy = mongoTemplate.findById(copyId, AdventureData.class);
+
+        ItemContainerData copiedCat = copy.getLocationData().values().stream()
+                                          .flatMap(location -> location.getItemContainerData().getItems().stream())
+                                          .filter(ItemContainerData.class::isInstance)
+                                          .map(ItemContainerData.class::cast)
+                                          .findFirst().orElseThrow();
+        assertThat(copiedCat.getId()).isNotEqualTo(cat.getId());
+        assertThat(copiedCat.getItems()).singleElement()
+                                        .satisfies(item -> assertThat(item.getId()).isNotEqualTo(coin.getId()));
+
+        cascadeDeleteHelper.cascadeDelete(copy);
+
+        assertThat(allIds("items")).contains(coin.getId());
+        assertThat(allIds("containers")).contains(cat.getId());
+    }
 }

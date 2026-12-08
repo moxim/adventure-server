@@ -234,12 +234,20 @@ that ownership transfer is a single document update.
 collection `containers`, extends `ItemData` (a container *is* a wearable/
 containable item).
 
+An item that **holds things** (a bag, a character) is an `ItemContainerData` in
+the list of the container it lies in, next to plain items; at runtime it is a
+`GenericContainer` registered both as item and as container. Its weight includes
+its contents, light from them reaches the location, it refuses itself and
+anything it is already inside, and it offers only its own commands: those of the
+things it holds are out of the player's reach.
+
 DO fields beyond `ItemData`:
 
 | Field | Type | Notes |
 |-------|------|-------|
 | `items` | `@DBRef(lazy=false) List<ItemData>` | Contents. Cascade save & delete. |
 | `maxSize` | `int`, default 10 | Capacity; exceeding raises `ContainerFullException`. |
+| `maxWeight` | `Integer`, may be null | Weight limit of an item that holds things; null is unlimited. Checked when taking (`CarryLimits`), not by Move Item. |
 | `holdingDirections` | `boolean` | Used for the special location-direction container. |
 
 ## Vocabulary, words, command descriptions

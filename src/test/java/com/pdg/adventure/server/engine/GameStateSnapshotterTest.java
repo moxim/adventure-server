@@ -38,6 +38,17 @@ class GameStateSnapshotterTest {
     private Item sword;
     private Item ring;
 
+    private Map<String, Item> items;
+    private Map<String, Container> containers;
+
+    private GenericContainer addHolderToTheHall(String aNoun) {
+        GenericContainer holder = new GenericContainer(new DescriptionProvider(aNoun), 10, true);
+        hallItems.add(holder);
+        items.put(holder.getId(), holder);
+        containers.put(holder.getId(), holder);
+        return holder;
+    }
+
     @BeforeEach
     void setUp() {
         gameContext = new GameContext();
@@ -62,11 +73,11 @@ class GameStateSnapshotterTest {
         cellarItems.add(sword);
         // the ring is known to the game but lies in no container yet ("nowhere")
 
-        Map<String, Item> items = new HashMap<>();
+        items = new HashMap<>();
         for (Item item : List.of(apple, lamp, cloak, sword, ring)) {
             items.put(item.getId(), item);
         }
-        Map<String, Container> containers = new HashMap<>();
+        containers = new HashMap<>();
         for (GenericContainer container : List.of(pocket, hallItems, cellarItems)) {
             containers.put(container.getId(), container);
         }
@@ -103,6 +114,35 @@ class GameStateSnapshotterTest {
         assertThat(snapshot.getLumen()).containsOnly(Map.entry(lamp.getId(), 50));
         assertThat(snapshot.getVisits()).containsEntry(hall.getId(), 3);
         assertThat(snapshot.getVariables()).containsEntry("score", 7);
+    }
+
+    @Test
+    void restore_putsAThingBackIntoTheItemThatHeldIt() {
+        GenericContainer cat = addHolderToTheHall("cat");
+        hallItems.remove(apple);
+        cat.add(apple);
+        GameSnapshotData snapshot = snapshotter.capture();
+        cat.remove(apple);
+        hallItems.add(apple);
+
+        snapshotter.restore(snapshot);
+
+        assertThat(cat.getContents()).containsExactly(apple);
+        assertThat(apple.getParentContainer()).isSameAs(cat);
+        assertThat(hallItems.contains(apple)).isFalse();
+    }
+
+    @Test
+    void restore_leavesAHolderTheSnapshotDoesNotKnowAsAuthored() {
+        GameSnapshotData snapshot = snapshotter.capture();
+        GenericContainer cat = addHolderToTheHall("cat");
+        Item coin = new Item(new DescriptionProvider("coin"), true);
+        items.put(coin.getId(), coin);
+        cat.add(coin);
+
+        snapshotter.restore(snapshot);
+
+        assertThat(cat.getContents()).containsExactly(coin);
     }
 
     @Test

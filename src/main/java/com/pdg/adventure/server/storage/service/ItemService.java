@@ -2,6 +2,7 @@ package com.pdg.adventure.server.storage.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.mongodb.core.MongoOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,9 +22,11 @@ public class ItemService {
     private static final Logger LOG = LoggerFactory.getLogger(ItemService.class);
 
     private final ItemRepository itemRepository;
+    private final MongoOperations mongoOperations;
 
-    public ItemService(ItemRepository itemRepository) {
+    public ItemService(ItemRepository itemRepository, MongoOperations aMongoOperations) {
         this.itemRepository = itemRepository;
+        this.mongoOperations = aMongoOperations;
     }
 
     /**
@@ -68,7 +71,18 @@ public class ItemService {
     }
 
     /**
-     * Save an item (create or update).
+     * Deletes the document an item was stored as before it became a holder, or stopped being one: the two forms live
+     * in different collections under the same id. Nothing the item refers to is deleted.
+     *
+     * @param anOldForm the superseded form of the item
+     */
+    public void removeSupersededDocument(ItemData anOldForm) {
+        mongoOperations.remove(anOldForm);
+    }
+
+    /**
+     * Save an item (create or update). An item that holds things is an {@code ItemContainerData} and goes into that
+     * class's collection, which the item repository would not do.
      *
      * @param itemData The item to save
      * @return The saved item
@@ -76,7 +90,7 @@ public class ItemService {
     public ItemData saveItem(ItemData itemData) {
         LOG.info("Saving item: {} for adventure: {}", itemData.getId(), itemData.getAdventureId());
         itemData.touch();
-        return itemRepository.save(itemData);
+        return mongoOperations.save(itemData);
     }
 
     /**
