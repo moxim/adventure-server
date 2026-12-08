@@ -86,6 +86,47 @@ class HoldingItemStorageTest {
         assertThat(documentsWithId("items", coin.getId())).isEqualTo(1);
     }
 
+    @Test
+    void changingAnItemsForm_andSavingWhatContainsIt_keepsItInItsPlaceBothWays() {
+        LocationData hall = new LocationData();
+        ItemContainerData bag = new ItemContainerData("bag");
+        ItemData cat = new ItemData();
+        bag.getItems().add(cat);
+        itemService.saveItem(cat);
+        itemService.saveItem(bag);
+        hall.getItemContainerData().getItems().add(bag);
+        mongoTemplate.save(hall);
+
+        // what the item editor does: save the new form, replace it in its parent, save, drop the old document
+        ItemContainerData holder = new ItemContainerData("cat");
+        cat.copyAttributesTo(holder);
+        itemService.saveItem(holder);
+        bag.getItems().set(0, holder);
+        mongoTemplate.save(hall);
+        itemService.removeSupersededDocument(cat);
+
+        assertThat(firstHeldBy(hall, bag)).isInstanceOf(ItemContainerData.class)
+                                          .extracting(ItemData::getId).isEqualTo(cat.getId());
+
+        ItemData plain = new ItemData();
+        holder.copyAttributesTo(plain);
+        itemService.saveItem(plain);
+        bag.getItems().set(0, plain);
+        mongoTemplate.save(hall);
+        itemService.removeSupersededDocument(holder);
+
+        assertThat(firstHeldBy(hall, bag).getClass()).isEqualTo(ItemData.class);
+        assertThat(firstHeldBy(hall, bag).getId()).isEqualTo(cat.getId());
+        assertThat(documentsWithId("containers", cat.getId())).isZero();
+    }
+
+    private ItemData firstHeldBy(LocationData aLocation, ItemContainerData aHolder) {
+        LocationData reloaded = mongoTemplate.findById(aLocation.getId(), LocationData.class);
+        ItemContainerData holder = (ItemContainerData) reloaded.getItemContainerData().getItems().getFirst();
+        assertThat(holder.getId()).isEqualTo(aHolder.getId());
+        return holder.getItems().getFirst();
+    }
+
     private long documentsWithId(String aCollection, String anId) {
         return mongoTemplate.getCollection(aCollection).countDocuments(new Document("_id", anId));
     }

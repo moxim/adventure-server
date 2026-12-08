@@ -87,6 +87,8 @@ primary route.
 | `author/adventures/:adventureId/locations/:locationId/items` | `ItemsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/items/:itemId/edit` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/locations/:locationId/items/new` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents` (`:itemId` = the holder) | `ItemContentsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents/new` (`:itemId` = the holder) | `HeldItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/directions` | `DirectionsMenuView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/direction/:directionId/edit` | `DirectionEditorView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/locations/:locationId/direction/new` | `DirectionEditorView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
@@ -194,6 +196,11 @@ Authors move between views a lot, so views must not add a browser-history entry 
   (`navigateUp(parent, params, query, unsavedChanges)`), so the origin survives the round trip, a refresh, and a way
   back that is a new navigation. A history step restores them by itself, as only the path is compared. Leaving through
   the drawer drops them.
+
+- **Items that hold things.** `ItemContentsMenuView extends ItemsMenuView` lists a holder's items; a held item is
+  edited on the ordinary `items/:itemId/edit`, which finds it at any depth and returns to its holder's contents.
+  `ItemEditorView` and `HeldItemEditorView` both extend `AbstractItemEditorView`: `@RouteAlias` is inherited, so a
+  routed editor must not be subclassed.
 
 ## Editor template: `BaseEditorView<T>`
 

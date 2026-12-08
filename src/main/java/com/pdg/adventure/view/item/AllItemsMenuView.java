@@ -28,6 +28,7 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.adventure.AdventureEditorView;
+import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
@@ -162,7 +163,8 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
 
         LocationData locationData = new LocationData(); // Dummy, not used in this view
         Button edit = new Button(); // Dummy, not used in this view
-        itemViewSupporter = new ItemViewSupporter(adventureService, adventureData, locationData, gridContainer, edit);
+        itemViewSupporter = new ItemViewSupporter(adventureService, adventureData, locationData,
+                                                  locationData.getItemContainerData(), gridContainer, edit);
 
         fillGUI();
     }
@@ -237,6 +239,8 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
 
     // package-private for tests: a GridContextMenu click cannot be driven reliably
     void confirmDeleteItem(ItemLocationPairAdapter adapter) {
-        itemViewSupporter.confirmDeleteItem(adapter.getPair().location(), adapter.getPair().item(), this::fillGUI);
+        ItemData item = adapter.getPair().item();
+        ItemTree.find(adapter.getPair().location().getItemContainerData(), item.getId())
+                .ifPresent(placed -> itemViewSupporter.confirmDeleteItem(placed.parent(), item, this::fillGUI));
     }
 }

@@ -62,21 +62,12 @@ public class ViewSupporter {
         return anIdedData.substring(0, Math.min(MAX_ID_LENGTH, anIdedData.length()));
     }
 
+    /** The items of the locations, each with the location it is in, whether it lies there or something holds it. */
     public static List<ItemLocationPair> getItemLocationPairs(final Collection<LocationData> aLocationDataCollection) {
-        // Collect all items from all locations
         List<ItemLocationPair> itemPairs = new ArrayList<>();
         for (LocationData location : aLocationDataCollection) {
-            if (location.getItemContainerData() != null) {
-                List<ItemData> items = location.getItemContainerData().getItems();
-                if (items != null) {
-                    for (ItemData item : items) {
-                        // Filter out null items (can occur if @DBRef fails to resolve)
-                        if (item != null) {
-                            itemPairs.add(new ItemLocationPair(item, location));
-                        }
-                    }
-                }
-            }
+            ItemTree.under(location.getItemContainerData())
+                    .forEach(placed -> itemPairs.add(new ItemLocationPair(placed.item(), location)));
         }
         return itemPairs;
     }
