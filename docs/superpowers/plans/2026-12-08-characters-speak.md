@@ -4,7 +4,7 @@
 
 **Goal:** Items can hold things, the player can quote sentences, and `say to cat "get coin"` makes the cat run its own Orders.
 
-**Architecture:** An item gets an optional container and an Orders table, separate from its commands. The parser attaches the quoted logical sentences to the outer sentence; `SpeakAction` finds the addressee, makes it the **actor** in `GameContext` and runs its Orders. Actions that mean "my pocket" and "here" ask the context for the actor's.
+**Architecture:** An item that holds things is a container (`GenericContainer`); every item has an Orders table, separate from its commands. The parser attaches the quoted logical sentences to the outer sentence; `SpeakAction` finds the addressee, makes it the **actor** in `GameContext` and runs its Orders. Actions that mean "my pocket" and "here" ask the context for the actor's.
 
 **Tech Stack:** Java 25, Spring Boot, Spring Data MongoDB, Vaadin Flow, JUnit 5, AssertJ, Mockito, embedded Mongo, Vaadin browserless tests.
 
@@ -16,15 +16,15 @@
 - The plan is written against `986ba24c`. The owner works in the same tree: never `git add -A`, stage named paths only. Commit messages end with the session's attribution lines.
 - Test command: `JAVA_HOME=/opt/homebrew/opt/openjdk@25 mvn -q test -Dvaadin.skip.frontend.build=true -Dtest='ClassA,ClassB'`. Wait until `ps aux | grep "[m]vn-compile.sh"` prints nothing first (the post-edit hook races with Maven). Each task ends with the full suite (same command without `-Dtest`) green.
 - Naming: parameters `aThing` / `anItem`, as in the surrounding code. Where something is ambiguous add `// TODO: Review needed — [reason]` (AGENTS.md).
-- Existing adventures and saved games load and play unchanged: every new field may be missing.
-- `ItemContainerData extends ItemData` and `GenericContainer extends Item`. `contentsData` is **never** created in a constructor (infinite recursion).
+- Existing adventures and saved games load and play unchanged: every new field may be missing, and an item stays a plain item until the author makes it a holder.
+- Reuse existing code as much as possible, even if that means refactoring a few classes to extract common behaviour. Do not add parallel methods for what `parentContainer`, `add()`, `getWeight()`, `maxSize` and `maxWeight` already do. `CarryLimits` stays as it is.
 - New system messages are appended from SM78; never renumber.
 - Do not add a PROCESS action or named process tables.
 - Each task that changes behaviour adds its line to `CHANGELOG.md` and updates the spec in `docs/specs/` that describes it.
 
 ## Review Focus
 
-1. An adventure and a saved game from before this feature (no `contentsData`, no `ordersData`) load and play. → Task 1
+1. An adventure and a saved game from before this feature (no holders, no `ordersData`) load and play. → Task 1
 2. A move the destination refuses (not containable, or into itself) leaves the thing where it was; today it vanishes. → Task 1
 3. Saving a held item in the editor keeps it with its holder instead of dropping it into the location. → Task 3
 4. `say to cat "get coin" and examine it`: "it" is still the cat. → Task 4
@@ -34,42 +34,46 @@
 
 ## Part 1: Items that hold things
 
-### Task 1: Holding at runtime, in mapping and in saved games
+An item that holds things **is** a container: `ItemContainerData extends ItemData` in storage, `GenericContainer extends Item` at runtime. It keeps its place through `parentContainer` like any item, and what it holds has it as `parentContainer`.
+
+```
+hall's container
+ └─ cat   (GenericContainer; parentContainer = hall's container)
+     └─ coin  (Item; parentContainer = cat)
+```
+
+### Task 1: Holding at runtime, in storage, in mapping and in saved games
 
 **Files:**
-- Modify: `model/ItemData.java`, `api/Container.java`, `server/tangible/Item.java`, `server/tangible/GenericContainer.java`, `server/mapper/ItemContainerMapper.java`, `server/action/MoveItemAction.java`, `server/action/CarryLimits.java`, `server/location/Location.java` (`sumLumen`)
-- Test: create `server/tangible/ItemHoldingTest.java`, `server/mapper/HoldingMappingTest.java`; extend `server/engine/GameStateSnapshotterTest.java`, `server/storage/AdventureDuplicatorTest.java`
+- Modify: `server/tangible/GenericContainer.java`, `server/mapper/{ItemMapper,ItemContainerMapper}.java`, `server/action/MoveItemAction.java`, `server/location/Location.java` (`sumLumen`), `server/storage/service/ItemService.java`, `model/{ItemData,ItemContainerData}.java`
+- Test: create `server/storage/HoldingItemStorageTest.java`, `server/tangible/ItemHoldingTest.java`, `server/action/CarryLimitsHoldingTest.java`, `server/mapper/HoldingMappingTest.java`; extend `server/engine/GameStateSnapshotterTest.java`, `server/storage/AdventureDuplicatorTest.java`
+- Unchanged: `CarryLimits`, the `Container` interface
 
 **Interfaces (Produces):**
-- `ItemData.contentsData : ItemContainerData` — `@DBRef(lazy = false) @CascadeSave @CascadeDelete`, default `null`
-- `Item.getHoldingContainer() : Container` (nullable), `Item.setHoldingContainer(GenericContainer)` (also sets the holder). Not `getContents()`: `GenericContainer` already has that name.
-- `Item.getTotalWeight() : int` — own weight plus the total weight of everything held, recursively
-- `GenericContainer.getHolder() : Item` (nullable; null for location containers and the pocket)
-- `Container.refusalFor(Containable) : Optional<String>` — SM65 text when the thing is not containable, is this container's holder, or already contains the holder. Format it with the stripped descriptions (today's `add()` produces "the the"); an existing test that pins the doubled article changes with it.
+- No new class or field for holding: `ItemContainerData` / `GenericContainer`, with their `maxSize`, `maxWeight`, `add()` and `getCarriedWeight()`
+- `ItemContainerData.maxWeight : Integer` — null (also in all stored data) means unlimited; the mapper passes a value to `GenericContainer.setMaxWeight`
+- `GenericContainer(DescriptionProvider aDescriptionProvider, int aMaxSize, boolean isContainable)`; the two-argument constructor stays and passes `false`
+- `GenericContainer.getWeight()` — own weight plus `getCarriedWeight()`, hence recursive
+- `GenericContainer.add()` also refuses (SM65) itself and anything it is already inside; SM65 is formatted with the stripped descriptions (today it says "the the")
+- `ItemService.saveItem(ItemData)` saves into the collection of the object's class (`MongoOperations.save`), not always `items`; `ItemService.removeSupersededDocument(ItemData anOldForm)` deletes one document without cascading
+- `ItemData.copyAttributesTo(ItemData aTarget)` — id, description, commands, adventure, location, parent container, containable, wearable, worn, lumen, weight, creation date
 
-- [ ] **Step 1: Write the failing tests** in `ItemHoldingTest`
+- [ ] **Step 1: Prove the storage assumption first.** `HoldingItemStorageTest`, set up like `AdventureDuplicatorTest`: a location container whose `items` are a plain `ItemData` and an `ItemContainerData` that itself holds a coin. Save through `saveItem` and the location; reload. Assert: both come back in order, the second `instanceOf(ItemContainerData.class)` with its coin; its document is in `containers` and not in `items`. **If the mixed list does not load, stop and report: the design depends on it.**
+- [ ] **Step 2: Run; expect FAIL** (`saveItem` writes to `items`). Change `saveItem`, run again, expect PASS.
+- [ ] **Step 3: Write the failing runtime tests** in `ItemHoldingTest`
 
 ```java
 private static Item item(String noun) { return new Item(new DescriptionProvider(noun), true); }
-private static Item holder(String noun) {
-    Item item = item(noun);
-    item.setHoldingContainer(new GenericContainer(new DescriptionProvider(noun + " contents"), 10));
-    return item;
-}
+private static GenericContainer holder(String noun) { return new GenericContainer(new DescriptionProvider(noun), 10, true); }
 
 @Test
-void newData_holdsNothing() {
-    assertThat(new ItemData().getContentsData()).isNull();
-    assertThat(new ItemContainerData("hall").getContentsData()).isNull();
-}
-
-@Test
-void aContainer_refusesItsHolderAndWhatSurroundsIt() {
-    Item sack = holder("sack");
-    Item bag = holder("bag");
-    sack.getHoldingContainer().add(bag);
-    assertThat(bag.getHoldingContainer().add(bag).getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
-    assertThat(bag.getHoldingContainer().add(sack).getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
+void aHolder_refusesItselfAndWhatItIsInside() {
+    GenericContainer sack = holder("sack");
+    GenericContainer bag = holder("bag");
+    sack.add(bag);
+    assertThat(bag.getParentContainer()).isSameAs(sack);
+    assertThat(bag.add(bag).getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
+    assertThat(bag.add(sack).getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
 }
 
 @Test
@@ -85,39 +89,38 @@ void aRefusedMove_leavesTheThingWhereItWas() {
     assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
     assertThat(result.getResultMessage()).isEqualTo(SystemMessageKey.SM65.defaultText().formatted("statue", "chest"));
     assertThat(room.contains(statue)).isTrue();
+    assertThat(statue.getParentContainer()).isSameAs(room);
 }
 
 @Test
-void heldThings_countForWeight() {
-    Item cat = holder("cat");           // weight 1
+void aHoldersWeight_includesWhatItHolds() {
+    GenericContainer cat = holder("cat");      // own weight 1
+    GenericContainer bag = holder("bag");      // own weight 1
     Item gold = item("gold");
     gold.setWeight(5);
-    cat.getHoldingContainer().add(gold);
-    GenericContainer pocket = new GenericContainer(new DescriptionProvider("pocket"), 10);
-    pocket.setMaxWeight(5);
-    assertThat(cat.getTotalWeight()).isEqualTo(6);
-    assertThat(CarryLimits.refusalFor(pocket, cat)).isPresent();
+    bag.add(gold);
+    cat.add(bag);
+    assertThat(cat.getWeight()).isEqualTo(7);
 }
 ```
+`CarryLimitsHoldingTest`: a pocket with `setMaxWeight(5)` refuses a cat that holds that gold. A light test next to the existing `Location` tests: a lamp with `setLight(80)` held by a cat that lies in the player's pocket gives a location with `setLight(0)` the same perceived light as the lamp lying on its floor.
 
-`CarryLimits` is package-private: put the last test in `server/action/CarryLimitsHoldingTest.java`. Add a light test next to the existing `Location` tests: a lamp with `setLight(80)` held by a cat that lies in the player's pocket makes a location with `setLight(0)` report the same perceived light as a lamp lying on its floor.
-
-- [ ] **Step 2: Run them; expect compile failures** for the new methods.
-- [ ] **Step 3: Implement.** `refusalFor` is used by `GenericContainer.add` and by `MoveItemAction` **before** it removes the thing from its parent (skip the check when the destination is the parent). Walk "already contains the holder" through `getParentContainer()` → `getHolder()`. `getCarriedWeight` and `CarryLimits` use `getTotalWeight()`. `sumLumen` recurses into holding containers.
-- [ ] **Step 4: Run `ItemHoldingTest,CarryLimitsHoldingTest,MoveItemActionTest`; expect PASS.**
-- [ ] **Step 5: Write failing mapping and persistence tests.** `HoldingMappingTest` follows the setup of `AdventureMapperReferenceResolutionTest`: a hall with a cat whose `contentsData` holds a coin, and a command that names the coin and one that names the cat's container as a Move Item destination. Assert: mapping succeeds; the coin's parent is the cat's holding container; that container's holder is the cat; both are in `allItems()` / `allContainers()`. Add the same for a holder that starts in the player's pocket.
-  - `GameStateSnapshotterTest`: put the coin into the cat, `capture()`, move it to the room, `restore()` → back in the cat. And a snapshot with no entry for the cat's container restores without error and leaves the authored contents.
+- [ ] **Step 4: Run; expect FAIL.**
+- [ ] **Step 5: Implement.** `add()` walks `this` and its `getParentContainer()` chain to find the thing being added. `MoveItemAction` calls `destination.add(target)` **first** and only then removes it from the old container, then sets the parent again (`remove` clears it); if that removal fails, undo the add and answer SM55 as today. Moving to the container it is already in stays a success. `sumLumen` recurses into containees that are containers.
+- [ ] **Step 6: Run `ItemHoldingTest,CarryLimitsHoldingTest,MoveItemActionTest`; expect PASS.**
+- [ ] **Step 7: Write the failing mapping and persistence tests.** `HoldingMappingTest` follows `AdventureMapperReferenceResolutionTest`: a hall with a cat (`ItemContainerData`, containable) holding a coin; one command names the coin, another names the cat's id as a Move Item destination. Assert: mapping succeeds; the cat is a `GenericContainer`, containable, with its weight, light and commands, in both `allItems()` and `allContainers()`; the coin's parent is the cat. The same for a holder starting in the player's pocket. Location containers and the pocket are not in `allItems()`. A cat with `maxWeight` 3 is mapped with that limit; one without has `Integer.MAX_VALUE`.
+  - `GameStateSnapshotterTest`: put the coin into the cat, `capture()`, move it to the room, `restore()` → back in the cat. A snapshot with no entry for the cat restores without error and leaves the authored contents.
   - `AdventureDuplicatorTest`: the copy's cat holds a copy of the coin with a new id; deleting the copy leaves the original coin.
-- [ ] **Step 6: Implement the recursion in `ItemContainerMapper`** (it already depends on `ItemMapper`; the reverse is a Spring cycle): `registerContainer` registers, for every item with `contentsData`, that container and its items and calls `setHoldingContainer`; `mapItemCommands` recurses likewise. Set each held item's `parentContainerId` mapping from its holder's container. Confirm `LocationMapper` goes through these two methods.
-- [ ] **Step 7: Run the full suite; expect PASS.**
-- [ ] **Step 8: Commit** the named files: `Let items hold things in the game`
+- [ ] **Step 8: Implement.** Extract what `ItemMapper.mapToBO` sets on an `Item` into `ItemMapper.applyItemData(ItemData, Item)`. `ItemContainerMapper.registerContainer` maps each item that is an `ItemContainerData` with itself (recursively), applies the item data and registers it as an item too; `mapItemCommands` recurses likewise. The recursion stays in `ItemContainerMapper` (it already depends on `ItemMapper`; the reverse is a Spring cycle). Confirm `LocationMapper` goes through these two methods.
+- [ ] **Step 9: Full suite; expect PASS. Commit** the named files: `Let items hold things in the game`
 
 ### Task 2: Pickers and usage checks see held things
 
 **Files:**
 - Create: `view/support/ItemTree.java`; test `view/support/ItemTreeTest.java`
-- Modify: `view/support/ViewSupporter.java` (`collectAllItems`, `collectAllContainers`), `view/support/ActionScanner.java`, `view/item/ItemUsageTracker.java`, `view/location/LocationUsageTracker.java`, `view/vocabulary/WordUsageTracker.java`, `view/command/PreconditionActionFormatter.java`, `view/command/action/{MoveItemActionEditor,CreateActionEditor,ListAtActionEditor}.java`
+- Modify: `view/support/ViewSupporter.java` (`collectAllItems`, `collectAllContainers`), `view/item/ItemUsageTracker.java`, `view/location/LocationUsageTracker.java`, `view/command/PreconditionActionFormatter.java`, `view/command/action/{MoveItemActionEditor,CreateActionEditor,ListAtActionEditor}.java`
 - Test: extend `ItemUsageTrackerPlacesTest`, `LocationUsageTrackerPlacesTest`, `WordUsageTrackerPlacesTest`
+- `ActionScanner` already recurses into items that are `ItemContainerData`, and `WordUsageTracker` walks nested items: keep them, and cover them with tests
 
 **Interfaces (Produces):**
 ```java
@@ -126,37 +129,38 @@ public final class ItemTree {
     public static List<Placed> under(ItemContainerData aContainer);          // parents before contents, nulls skipped
     public static Optional<Placed> find(ItemContainerData aContainer, String anItemId);
     public static List<Placed> all(AdventureData anAdventure);               // every location, then the pocket
-    public static Optional<ItemData> holderOfContainer(AdventureData anAdventure, String aContainerId);
 }
 ```
-- `ItemUsageTracker.findContentsUsages(AdventureData, String itemId) : List<ItemUsage>` — Move Item, Create and List At naming that item's contents container; also part of `findItemUsagesExcludingLocationContainers`.
+- `ItemUsageTracker.findContentsUsages(AdventureData, String itemId) : List<ItemUsage>` — Move Item, Create and List At naming that item's id as a container; also part of `findItemUsagesExcludingLocationContainers`.
 
-- [ ] **Step 1: Write the failing tests.** `ItemTreeTest`: coin in cat in hall → `under(hall)` is `[cat, coin]`, `find(..,"coin").parent()` is the cat's `contentsData`, `holderOfContainer` returns the cat. Tracker tests: a command on a held coin is found; a Move Item into the cat's contents blocks deleting the cat (usage type `Move Item Action`) and blocks deleting the hall; the noun of a held item counts as used; `ViewSupporter.collectAllItems` contains the coin and `collectAllContainers` the cat's contents.
-- [ ] **Step 2: Run them; expect FAIL.**
-- [ ] **Step 3: Implement.** Use `ItemTree` everywhere a list of one level is walked. In `ActionScanner.scanItemList` recurse into `getContentsData()` (the existing `instanceof ItemContainerData` branch and the identity set stay). `LocationUsageTracker.idsOf` adds the contents-container ids of all holders under the location. Pickers and the formatter label a holder's container `Contents of <ViewSupporter.getDescriptionText(holder)>`.
+- [ ] **Step 1: Write the failing tests.** `ItemTreeTest`: coin in cat in hall → `under(hall)` is `[cat, coin]`, `find(..,"coin").parent()` is the cat. Tracker tests: a command on a held coin is found; a Move Item into the cat blocks deleting the cat (usage type `Move Item Action`) and blocks deleting the hall; the noun of a held item counts as used; `ViewSupporter.collectAllItems` contains the coin and `collectAllContainers` the cat.
+- [ ] **Step 2: Run them; expect FAIL** (some of the scanner cases may already pass).
+- [ ] **Step 3: Implement.** Use `ItemTree` wherever only one level is walked. `LocationUsageTracker.idsOf` adds the ids of all holders under the location. Pickers and the formatter label a holder as a container `Contents of <ViewSupporter.getDescriptionText(holder)>`.
 - [ ] **Step 4: Full suite; expect PASS. Commit:** `Check and offer things that items hold`
 
 ### Task 3: Authoring holders and their contents
 
 **Files:**
-- Create: `view/item/ItemContentsView.java`; test `view/item/ItemContentsViewTest.java`
-- Modify: `view/item/{ItemEditorView,ItemViewModel,ItemViewSupporter,ItemsMenuView,AllItemsMenuView}.java`, `view/support/{AdventureRouteResolver,RouteIds}.java`, `view/command/{CommandsMenuView,CommandEditorView}.java`; handbook chapter about items in `docs/handbooks/author/`
+- Create: `view/item/{ItemContentsMenuView,HeldItemEditorView}.java`; test `view/item/ItemContentsMenuViewTest.java`
+- Modify: `view/item/{ItemEditorView,ItemViewModel,ItemViewSupporter,ItemsMenuView,AllItemsMenuView}.java`, `view/support/AdventureRouteResolver.java`, `view/command/{CommandsMenuView,CommandEditorView}.java`; handbook chapter about items in `docs/handbooks/author/`
 
 **Interfaces:**
-- Consumes: `ItemTree` (Task 2).
-- Produces: `RouteIds.HOLDER_ID` (`holderId`). Routes: `author/adventures/:adventureId/locations/:locationId/items/:holderId/contents` (`ItemContentsView`), `.../items/:holderId/contents/new` (alias on `ItemEditorView`). A held item is edited on the ordinary `.../items/:itemId/edit`.
+- Consumes: `ItemTree` (Task 2); `ItemService.saveItem`, `removeSupersededDocument`, `ItemData.copyAttributesTo` (Task 1).
+- Produces: no new route id; `:itemId` names the holder. `ItemContentsMenuView extends ItemsMenuView`, route `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents`. `HeldItemEditorView extends ItemEditorView`, route `.../items/:itemId/contents/new` (there `:itemId` is the holder, not the new item). A held item is edited on the ordinary `.../items/:itemId/edit`.
 - `ItemViewSupporter` takes the `ItemContainerData` it lists (plus the location for routes); `confirmDeleteItem(ItemContainerData aParent, ItemData, Runnable)`.
 
 - [ ] **Step 1: Write the failing browserless tests** (patterns: `ItemEditorViewBrowserlessTest`, `ItemEditorViewRoutingTest`):
-  - `canHoldThings_createsContentsWithTenPlaces` — tick, save → `contentsData` not null, `maxSize` 10
-  - `savingAHeldItem_keepsItInItsHolder` — edit the coin, save → still in the cat's contents, not in the hall's list; `parentContainerId` is the cat's contents id
+  - `canHoldThings_turnsTheItemIntoAContainer` — tick, save → the parent list holds an `ItemContainerData` with the same id, `maxSize` 10, all attributes and commands kept; the `items` document is removed
+  - `untickingCanHoldThings_turnsItBackIntoAnItem`
+  - `maximumWeight_isSavedAndShownAgain` — 3 is stored as `maxWeight` 3; clearing the field stores null
+  - `savingAHeldItem_keepsItInItsHolder` — edit the coin, save → still in the cat, not in the hall's list; `parentContainerId` is the cat's id
   - `newItemFromContents_isPutIntoTheHolder`
   - `contentsView_listsWhatTheHolderHolds`; Back from a held item's editor goes to that holder's contents
   - `deletingAHolderThatHoldsSomething_isRefused` — notification `Cannot delete item '<id>' because it still holds 1 thing(s).`
   - `untickingCanHoldThings_isRefusedWhileItHolds` and while `findContentsUsages` is not empty
   - `commandsOfAHeldItem_canBeOpened` — the commands route resolves, no forward
 - [ ] **Step 2: Run; expect FAIL.**
-- [ ] **Step 3: Implement.** Item editor: checkbox `Can hold things`, `IntegerField` `Maximum number of things` (min 1, default 10, enabled with the box), button `Contents` (enabled for a saved holder). Replace every "the location's container" in `ItemEditorView` (`setData`, `validateSave`) and in `AdventureRouteResolver.resolveItem` with the parent found by `ItemTree.find` (or the holder's contents for a new held item). `AllItemsMenuView` lists held items too. Navigate up with `HistoryNavigation`, as the neighbouring views do.
+- [ ] **Step 3: Implement.** Item editor: checkbox `Can hold things`, `IntegerField` `Maximum number of things` (min 1, default 10, enabled with the box), `IntegerField` `Maximum weight` (min 0, empty means unlimited, enabled with the box), button `Contents` (enabled for a saved holder). On save, when the box no longer matches the object's class: build the other form, `copyAttributesTo` it, save it, put it in the parent list in place of the old one, save the adventure, then remove the old document. Replace every "the location's container" in `ItemEditorView` (`setData`, `validateSave`) and in `AdventureRouteResolver.resolveItem` with the parent found by `ItemTree.find` (or the holder for a new held item). `AllItemsMenuView` lists held items too. Navigate up with `HistoryNavigation`, as the neighbouring views do.
 - [ ] **Step 4: Full suite; expect PASS. Commit:** `Edit what an item holds`
 
 ## Part 2: Quoted sentences
@@ -216,13 +220,13 @@ void aBlankQuote_holdsNoSentences() {
 **Files:** Modify `server/engine/GameContext.java`, `server/action/{AbstractNounItemAction,TakeAction,DropAction,AutoTakeAction,AutoDropAction,AutoWearAction,AutoRemoveAction,ExamineAction,InventoryAction}.java`, `server/mapper/action/{TakeActionMapper,DropActionMapper,InventoryActionMapper}.java`, `server/condition/{CarriedCondition,HereCondition}.java`; create `server/engine/ActorTest.java`
 
 **Interfaces:**
-- Consumes: `Item.getHoldingContainer`, `GenericContainer.getHolder` (Task 1).
-- Produces on `GameContext`: `setActor(Item)` (null = the player), `getActor()`, `getActorContainer()` (the pocket, or the actor's holding container, may be null), `getActorPlace()` (the item container the actor is in, may be null). `getPocket()` is unchanged.
+- Consumes: holders are `GenericContainer`s with a `parentContainer` (Task 1).
+- Produces on `GameContext`: `setActor(Item)` (null = the player), `getActor()`, `getActorContainer()` (the pocket; the actor itself if it is a `Container`; else null), `getActorPlace()` (the location container the actor is in, may be null). `getPocket()` is unchanged.
 
-`getActorPlace`: no actor → current location's container. Otherwise start at `actor.getParentContainer()`; the pocket → current location's container; a holder's contents → continue at the holder's parent; anything else is the place.
+`getActorPlace`: no actor → current location's container. Otherwise follow `getParentContainer()` upwards from the actor: reaching the pocket → current location's container; the first container with no parent of its own is the place; an actor with no parent → null.
 
 - [ ] **Step 1: Write the failing tests** with a cat (holder) in the room and `setActor(cat)`:
-  `autoTake_fillsTheCatNotThePocket`; `aCatElsewhere_takesFromItsOwnRoom`; `aCarriedCat_actsInTheCurrentLocation`; `drop_putsTheThingWhereTheCatIs`; `inventory_listsTheCatsThings`; `carriedAndHere_askAboutTheCat`; `anActorThatHoldsNothing_cannotTake` (message SM8; Carried is false). Use the real mappers for Take, Drop and Inventory so their suppliers are covered.
+  `autoTake_fillsTheCatNotThePocket`; `aCatElsewhere_takesFromItsOwnRoom`; `aCarriedCat_actsInTheCurrentLocation`; `drop_putsTheThingWhereTheCatIs`; `inventory_listsTheCatsThings`; `carriedAndHere_askAboutTheCat`; `anActorThatHoldsNothing_cannotTake` (message SM8; Carried is false); `aCat_refusesWhatExceedsItsMaximumWeight` (cat `setMaxWeight(3)`, gold of weight 5 → SM43, gold stays). Use the real mappers for Take, Drop and Inventory so their suppliers are covered.
 - [ ] **Step 2: Run; expect FAIL.**
 - [ ] **Step 3: Implement.** The three mappers supply `getActorContainer` / `getActorPlace`. `AbstractNounItemAction.pocket()` / `here()` ask the actor lookups; each action using them returns SM8 first when either is null. `HereCondition` keeps its present call when there is no actor. Ability, `CommandExecutor` and the snapshotter keep `getPocket()`.
 - [ ] **Step 4: Full suite; expect PASS.** Tests that mock `GameContext` may need the new accessor stubbed; their expectations must not change. **Commit:** `Let actions act for someone other than the player`
@@ -234,9 +238,10 @@ void aBlankQuote_holdsNoSentences() {
 **Interfaces (Produces):**
 - `ItemData.ordersData : CommandProviderData`, default empty
 - `Item.getOrders() : GenericCommandProvider` (never null), `setOrders(...)`, `hasOrders() : boolean`
+- `ItemData.copyAttributesTo` (Task 1) also copies `ordersData`, so ticking "Can hold things" keeps a character's orders
 - `static CommandChain CommandLookup.find(Map<CommandDescription, CommandChain> aTable, CommandDescription aCommand)` — exact; else same adjective with noun `~`; else no adjective with `~`; else null
 
-- [ ] **Step 1: Write the failing tests:** `ItemMapperTest` maps an order into `getOrders()` and not into `getCommandProvider()`; typed `get coin` does not run the cat's order (GameLoop test); an action or condition inside an order is a usage of its item, location and variable, labelled `Item 'a cat' order`; the cat's own orders do not block deleting the cat.
+- [ ] **Step 1: Write the failing tests:** `ItemMapperTest` maps an order into `getOrders()` and not into `getCommandProvider()`; typed `get coin` does not run the cat's order (GameLoop test); an action or condition inside an order is a usage of its item, location and variable, labelled `Item 'a cat' order`; the cat's own orders do not block deleting the cat; turning an item with an order into a holder and back keeps the order.
 - [ ] **Step 2: Run; expect FAIL.**
 - [ ] **Step 3: Implement.** Move `Workflow.findResponseChain` into `CommandLookup` and call it from `Workflow`. Do **not** use `GenericCommandProvider.getMatchingCommandChain` for orders: it has no `~` and treats an empty noun as matching anything. Orders are mapped in `ItemMapper.mapCommands` (phase 2). `ActionScanner` walks `ordersData` with a label that starts `Item '` so `WordUsageTracker` still types it as Item.
 - [ ] **Step 4: Run `WorkflowTest` and the full suite; expect PASS. Commit:** `Give items an Orders table`
@@ -255,7 +260,7 @@ void aBlankQuote_holdsNoSentences() {
 | SM79 | `Say what?` |
 | SM80 | `Whom should I talk to?` |
 | SM81 | `Which %s do you mean?` |
-| SM82 | `I can't talk to the %s.` |
+| SM82 | `Nothing happens.` |
 
 - [ ] **Step 1: Write the failing tests** in `SpeakGameLoopTest` (setup like `AutoTakeDropGameLoopTest`; Response `say ~` → Speak; cat with orders `get ~` → AutoTake, `drop ~` → AutoDrop, `inventory` → Inventory, `give coin` → Move Item coin → pocket):
   - `say to cat "get coin"` → coin in cat; told `The cat says: "I now have the coin."`

@@ -21,6 +21,8 @@ AutoTake, the order `inventory` with Inventory, and one Response `say ~` with th
 ## Decided with the product owner
 
 - A character is an item that can hold things. There is no separate Character class and no "Character" flag.
+- An item that holds things **is** a container (`GenericContainer`). Reuse existing code, refactoring where needed;
+  `CarryLimits` stays.
 - `isContainable` keeps its meaning (the thing can be put into a container). A character may be containable
   (a cat that is carried home). **Move Item works as before.**
 - The parser stacks the logical sentences found inside quotes.
@@ -66,35 +68,38 @@ Giving the order:
 ## 1. Items that hold things
 
 ### Data and runtime
-- `ItemData.contentsData`: an optional `ItemContainerData` (`@DBRef`, `@CascadeSave`, `@CascadeDelete`). `null`
-  means the item holds nothing; existing data needs no migration.
-  **It must not be created in a constructor** (as `LocationData` does for its own container):
-  `ItemContainerData extends ItemData`, so that would recurse until the stack overflows.
-- `Item` gets an optional `Container` for its contents. A held item's parent is that container.
-- **Mapping:** `ItemContainerMapper.registerContainer` registers the containers of the items it holds,
-  recursively, in phase 1, and `mapItemCommands` recurses in phase 2. It already depends on `ItemMapper`; the
-  reverse dependency would be a Spring cycle. Commands naming a held item or a holder's container fail at load if
-  these are not registered first.
-- A container refuses its own holder and anything that already contains the holder (SM65).
-- Weight and light become recursive (call 9): `getCarriedWeight`, the weight `CarryLimits` adds, and the
-  location's light sum.
-- Saved games read the item and container registries, so they cover contents once these are registered.
+- A holding item is stored as an `ItemContainerData` and runs as a `GenericContainer`; both are items already. It
+  sits in a container like any item (`parentContainer`), and what it holds has it as `parentContainer`. No new
+  class, and no new field for the holding itself. Existing items stay plain items; no migration.
+- `ItemService.saveItem` must save into the collection of the object's class: today it writes `items` for every
+  object. A location's list then mixes references into `items` and `containers`; the first build step proves that
+  this loads.
+- **Mapping:** `ItemContainerMapper` maps the holders among a container's items with itself, recursively, and
+  registers them both as items and as containers. It already depends on `ItemMapper`; the reverse dependency would
+  be a Spring cycle.
+- `add()` refuses the container itself and anything it is already inside (SM65). Move Item adds to the destination
+  before removing from the old container: today a refused move makes the item vanish.
+- The maximum weight is a new optional `ItemContainerData.maxWeight`. Like the player's limit it is checked by
+  Take and AutoTake (`CarryLimits`), not by Move Item.
+- A holder's `getWeight()` includes what it holds; the location's light sum recurses (call 9). `CarryLimits` is
+  unchanged.
+- Saved games read the item and container registries, so they cover contents once holders are registered.
 - Duplicate, export and import follow every DBRef already (`AdventureDocumentGraph`).
 
 ### Editor
-- Item editor: a checkbox **Can hold things**, a **Maximum number of things** (default 10), and a button
-  **Contents** that lists the held items, where they are created and edited like a location's items.
+- Item editor: a checkbox **Can hold things**, a **Maximum number of things** (default 10), a **Maximum
+  weight** (empty means unlimited), and a button **Contents** that lists the held items, where they are created and edited like a location's items. Ticking or
+  unticking converts the stored item between `ItemData` and `ItemContainerData`, keeping its id.
 - Container pickers (Move Item, Create, List At) offer holders, labelled "Contents of the small cat".
 
 ### Places that stop at one level today
 Each must also see held items:
 `ViewSupporter.collectAllItems` / `collectAllContainers`, the item and container names in
-`PreconditionActionFormatter`, `AdventureRouteResolver` (opening a held item), the item lists and counts,
-`ItemUsageTracker`'s location check, `WordUsageTracker`'s item descriptions, and `ActionScanner.walk` (it recurses
-into container lists, not into an item's contents).
+`PreconditionActionFormatter`, `AdventureRouteResolver` (opening a held item), the item lists and counts, and
+`ItemUsageTracker`'s location check. `ActionScanner` and `WordUsageTracker` already walk nested containers.
 
-Deletion checks also have to cover container ids: a Move Item, Create or List At that names an item's contents
-blocks deleting that item, unticking the box, and deleting the location the item is in.
+Deletion checks also have to cover container ids: a Move Item, Create or List At that names a holder as a container
+blocks deleting it, unticking the box, and deleting the location it is in.
 
 ## 2. Quoted sentences in the parser
 
@@ -128,7 +133,7 @@ The adjective narrows as in the Auto actions. Several different matches in the s
 | nothing quoted | "Say what?" | failure |
 | no noun | "Whom should I talk to?" | failure |
 | several in one place | "Which cat do you mean?" | failure |
-| there, but without orders | "I can't talk to the lamp." | failure |
+| there, but without orders | "Nothing happens." | failure |
 | a known item, not there | SM26 | failure |
 | not an item | SM8 | failure |
 
@@ -182,8 +187,6 @@ needs a container.
 - Update the specs, the author handbook (including appendix A) and the CHANGELOG.
 
 ## Left to the builder
-Routes and layout for Contents and Orders, how the command views learn which table they edit, how a container finds
-its holder or location, wording of editor labels. To confirm while planning: that cascade save and delete recurse
-through nested contents, and who reads `ItemData.locationId` (a held item gets its holder's).
+Routes and layout for Contents and Orders, how the command views learn which table they edit, wording of editor labels. A held item gets its holder's `locationId`.
 
 Build order: holding, then the parser, then Speak.
