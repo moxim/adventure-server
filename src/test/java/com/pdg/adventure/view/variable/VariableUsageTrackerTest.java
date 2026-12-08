@@ -217,4 +217,11 @@ class VariableUsageTrackerTest {
             }
         };
     }
+
+    @Test
+    void anActionInAnOrder_isAUsage() {
+        lamp.setOrdersData(TestSupporter.createCommandProvider("chain", commandWith(actionNaming("SET", "score"))));
+
+        assertThat(VariableUsageTracker.findVariableUsages(adventure, "score")).hasSize(1);
+    }
 }

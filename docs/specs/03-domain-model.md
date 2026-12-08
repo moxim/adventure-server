@@ -228,6 +228,11 @@ DO fields beyond `ThingData`:
 Items are stored in their **own collection** (not embedded in locations) so
 that ownership transfer is a single document update.
 
+Every item also has an **Orders** table (`ItemData.ordersData`, a
+`CommandProviderData`; `Item.getOrders()` at runtime): what it does when told to.
+Typed commands never run it. It is searched like the Responses, with the
+wildcard noun (`CommandLookup`).
+
 ### ItemContainer (BO) / ItemContainerData (DO)
 
 `server/tangible/GenericContainer.java` (BO). `model/ItemContainerData.java`,

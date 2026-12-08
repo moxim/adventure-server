@@ -2,6 +2,7 @@ package com.pdg.adventure.server.tangible;
 
 import lombok.EqualsAndHashCode;
 
+import com.pdg.adventure.server.parser.GenericCommandProvider;
 import com.pdg.adventure.api.Containable;
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.Wearable;
@@ -10,6 +11,8 @@ import com.pdg.adventure.server.support.DescriptionProvider;
 
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class Item extends Thing implements Containable, Wearable {
+    private GenericCommandProvider orders = new GenericCommandProvider();
+
     private final boolean isContainable;
     private Container parentContainer;
     private boolean isWearable;
@@ -121,5 +124,18 @@ public class Item extends Thing implements Containable, Wearable {
                ", weight=" + weight +
                ", " + super.toString() +
                '}';
+    }
+
+    /** What the item does when told to; apart from its commands, which the player can type. Never null. */
+    public GenericCommandProvider getOrders() {
+        return orders;
+    }
+
+    public void setOrders(GenericCommandProvider someOrders) {
+        orders = someOrders == null ? new GenericCommandProvider() : someOrders;
+    }
+
+    public boolean hasOrders() {
+        return !orders.getAvailableCommands().isEmpty();
     }
 }

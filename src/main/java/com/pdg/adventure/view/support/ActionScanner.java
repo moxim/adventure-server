@@ -234,6 +234,9 @@ public final class ActionScanner {
             scanCommandProvider(item.getCommandProviderData(),
                                 new Origin(label, place.locationId(), place.locationDescription(), item.getId()),
                                 visitor);
+            scanCommandProvider(item.getOrdersData(), new Origin(label + " order", place.locationId(),
+                                                                 place.locationDescription(), item.getId()),
+                                visitor);
             if (item instanceof ItemContainerData nested) {
                 scanItemList(nested.getItems(), placeSuffix, place, visitedItems, visitor);
             }

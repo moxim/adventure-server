@@ -84,6 +84,7 @@ public class ItemMapper implements Mapper<ItemData, Item> {
             final CommandProviderData commandProviderData = itemData.getCommandProviderData();
             final GenericCommandProvider commandProvider = commandProviderMapper.mapToBO(commandProviderData);
             item.setCommandProvider(commandProvider);
+            item.setOrders(commandProviderMapper.mapToBO(itemData.getOrdersData()));
             item.setParentContainer(mapperSupporter.getMappedContainer(itemData.getParentContainerId()));
         }
     }

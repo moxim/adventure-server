@@ -37,6 +37,10 @@ public class ItemData extends ThingData {
     // items stored before weight existed: Spring Data leaves a missing field untouched.
     private int weight = 1;
 
+    // What the item does when told to (Speak runs these), apart from the commands the player can type. The initializer
+    // also applies to items stored before orders existed: Spring Data leaves a missing field untouched.
+    private CommandProviderData ordersData = new CommandProviderData();
+
 //    private boolean isOpenable;
 //    private boolean isOpen;
 //    private boolean isLockable;
@@ -54,6 +58,7 @@ public class ItemData extends ThingData {
         aTarget.setId(getId());
         aTarget.setDescriptionData(getDescriptionData());
         aTarget.setCommandProviderData(getCommandProviderData());
+        aTarget.setOrdersData(ordersData);
         aTarget.setCreatedAt(getCreatedAt());
         aTarget.setAdventureId(adventureId);
         aTarget.setLocationId(locationId);

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pdg.adventure.server.parser.GenericCommandProvider;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.action.AbstractAction;
 import com.pdg.adventure.api.ExecutionResult;
@@ -601,5 +602,21 @@ class GameLoopTest {
         gameLoop.processCommand("say \"take suit\" and wave");
 
         assertThat(seen).containsExactly(1, 0);
+    }
+
+    @Test
+    void aTypedCommand_doesNotRunAnItemsOrders() {
+        vocabulary.createNewWord("coin", Word.Type.NOUN);
+        Item cat = new Item(new DescriptionProvider("black", "cat"), true);
+        GenericCommandProvider orders = new GenericCommandProvider();
+        orders.addCommand(new GenericCommand(new GenericCommandDescription("take", "coin"),
+                                             new MessageAction("The cat takes it.")));
+        cat.setOrders(orders);
+        gameContext.getCurrentLocation().addItem(cat);
+
+        gameLoop.processCommand("take coin");
+
+        assertThat(told.toString()).doesNotContain("The cat takes it.");
+        assertThat(cat.hasOrders()).isTrue();
     }
 }

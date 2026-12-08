@@ -196,4 +196,13 @@ class LocationUsageTrackerPlacesTest {
         assertThat(LocationUsageTracker.findLocationUsages(adventure, "cellar")).singleElement()
                 .satisfies(usage -> assertThat(usage.getUsageType()).isEqualTo("Move Item Action"));
     }
+
+    @Test
+    void anOrderNamingTheLocation_isAUsage() {
+        CommandData command = TestSupporter.createCommand("go", vocabulary);
+        command.addAction(new MoveItemActionData("lamp", "cellar-container"));
+        lamp.setOrdersData(TestSupporter.createCommandProvider("chain", command));
+
+        assertThat(LocationUsageTracker.findLocationUsages(adventure, "cellar")).hasSize(1);
+    }
 }

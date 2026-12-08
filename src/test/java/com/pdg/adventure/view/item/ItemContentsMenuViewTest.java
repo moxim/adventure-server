@@ -354,4 +354,20 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
                  .map(invocation -> (Object) invocation.getParameters().getFirst())
                  .toList();
     }
+
+    @Test
+    void changingWhetherAnItemHolds_keepsItsOrders() {
+        lamp.setOrdersData(TestSupporter.createCommandProvider("chain", TestSupporter.createCommand("get", vocabulary)));
+        ItemEditorView view = openEditor("lamp");
+        checkbox(view, "Can hold things").setValue(true);
+        save(view);
+        ItemData holder = hall.getItemContainerData().getItems().getFirst();
+        assertThat(holder.getOrdersData()).isSameAs(lamp.getOrdersData());
+
+        ItemEditorView again = openEditor("lamp");
+        checkbox(again, "Can hold things").setValue(false);
+        save(again);
+
+        assertThat(hall.getItemContainerData().getItems().getFirst().getOrdersData()).isSameAs(lamp.getOrdersData());
+    }
 }

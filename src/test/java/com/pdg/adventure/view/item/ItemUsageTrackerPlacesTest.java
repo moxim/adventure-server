@@ -245,4 +245,19 @@ class ItemUsageTrackerPlacesTest {
         hall.getItemContainerData().getItems().add(cat);
         return cat;
     }
+
+    @Test
+    void anOrderNamingAThing_isAUsage() {
+        box.setOrdersData(TestSupporter.createCommandProvider("chain", commandWith(moveLamp())));
+
+        assertThat(blockingUsages()).singleElement().satisfies(usage -> assertThat(usage.getDisplayText())
+                .contains("Item 'a box' order in 'hall'", "Action #1"));
+    }
+
+    @Test
+    void aThingsOwnOrders_doNotBlockDeletingIt() {
+        lamp.setOrdersData(TestSupporter.createCommandProvider("chain", commandWith(moveLamp())));
+
+        assertThat(blockingUsages()).isEmpty();
+    }
 }
