@@ -370,4 +370,15 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
 
         assertThat(hall.getItemContainerData().getItems().getFirst().getOrdersData()).isSameAs(lamp.getOrdersData());
     }
+    @Test
+    void theOrdersButton_countsThem_andNeedsASavedItem() {
+        lamp.setOrdersData(TestSupporter.createCommandProvider("chain", TestSupporter.createCommand("get", vocabulary)));
+
+        assertThat(button(openEditor("lamp"), "Orders (1)").isEnabled()).isTrue();
+        assertThat(button(openEditor("cat"), "Orders (0)").isEnabled()).isTrue();
+        HeldItemEditorView unsaved = new HeldItemEditorView(adventureService, itemService, accessService);
+        UI.getCurrent().add(unsaved);
+        unsaved.beforeEnter(event("cat"));
+        assertThat(button(unsaved, "Orders (0)").isEnabled()).isFalse();
+    }
 }

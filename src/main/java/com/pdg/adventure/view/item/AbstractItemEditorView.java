@@ -30,6 +30,7 @@ import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 import com.pdg.adventure.view.command.CommandsMenuView;
+import com.pdg.adventure.view.command.OrdersMenuView;
 import com.pdg.adventure.view.component.ResetBackSaveView;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.ItemTree;
@@ -71,6 +72,7 @@ public abstract class AbstractItemEditorView extends VerticalLayout
     private Button resetButton;
     private Button commandsButton;
     private final Button contentsButton;
+    private final Button ordersButton;
     private final Checkbox canHoldThings;
     private String pageTitle;
 
@@ -125,6 +127,10 @@ public abstract class AbstractItemEditorView extends VerticalLayout
                         new RouteParam(RouteIds.ITEM_ID.getValue(), itemId)), queryParameters)
         );
         commandsButton.setEnabled(false);
+
+        ordersButton = new Button("Orders", _ ->
+                UI.getCurrent().navigate(OrdersMenuView.class, itemRoute(itemId), queryParameters));
+        ordersButton.setEnabled(false);
 
         canHoldThings = new Checkbox("Can hold things");
         canHoldThings.setTooltipText("If checked, other items can be in this one, like a bag or a character.");
@@ -187,7 +193,7 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         HorizontalLayout h1 = new HorizontalLayout(adjectiveSelector, nounSelector);
         HorizontalLayout h2 = new HorizontalLayout(lumen, weight);
         HorizontalLayout checkboxRow = new HorizontalLayout(isContainableCheckbox, isWearableCheckbox, isWornCheckbox,
-                                                            commandsButton);
+                                                            commandsButton, ordersButton);
         checkboxRow.setSpacing(true);
         checkboxRow.setAlignItems(Alignment.CENTER);
 
@@ -473,6 +479,8 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         // Commands live on the persisted item; only offer them for an item already in the container.
         // Saving commands for an unsaved item would create a dangling document.
         commandsButton.setEnabled(existingItem);
+        ordersButton.setText("Orders (" + itemData.getOrdersData().countCommands() + ")");
+        ordersButton.setEnabled(existingItem);
         contentsButton.setEnabled(existingItem && itemData instanceof ItemContainerData);
         ivm = new ItemViewModel(itemData);
 

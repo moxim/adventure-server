@@ -254,7 +254,7 @@ class CommandEditorViewTest {
         view = new CommandEditorView(adventureService, itemService, accessService);
         enterWithCommandId(null);
 
-        Field gridField = CommandEditorView.class.getDeclaredField("commandChainGrid");
+        Field gridField = AbstractCommandEditorView.class.getDeclaredField("commandChainGrid");
         gridField.setAccessible(true);
         Grid<?> chainGrid = (Grid<?>) gridField.get(view);
 
@@ -284,12 +284,12 @@ class CommandEditorViewTest {
         enterWithCommandId(chainId); // loads the chain; selects `first` (index 0) into the editor
 
         // when: the selected command's verb is changed (as if the user re-picked it) and saved
-        Field cvmField = CommandEditorView.class.getDeclaredField("cvm");
+        Field cvmField = AbstractCommandEditorView.class.getDeclaredField("cvm");
         cvmField.setAccessible(true);
         CommandViewModel cvm = (CommandViewModel) cvmField.get(view);
         cvm.setVerb(take);
 
-        Method swivelTheSaveButton = CommandEditorView.class.getDeclaredMethod("swivelTheSaveButton");
+        Method swivelTheSaveButton = AbstractCommandEditorView.class.getDeclaredMethod("swivelTheSaveButton");
         swivelTheSaveButton.setAccessible(true);
         swivelTheSaveButton.invoke(view);
 
@@ -322,7 +322,7 @@ class CommandEditorViewTest {
         view = new CommandEditorView(adventureService, itemService, accessService);
         enterWithCommandId(chainId); // loads the chain; selects `first` (index 0) into the editor
 
-        Method moveCommandInChain = CommandEditorView.class.getDeclaredMethod(
+        Method moveCommandInChain = AbstractCommandEditorView.class.getDeclaredMethod(
                 "moveCommandInChain", CommandData.class, int.class);
         moveCommandInChain.setAccessible(true);
 
@@ -360,12 +360,12 @@ class CommandEditorViewTest {
         // then clicks Save without picking a new trigger - exercised through validateSave, the
         // real Save-button entry point, so the required-verb validation gate is respected rather
         // than bypassed.
-        Method deleteCommandFromChain = CommandEditorView.class.getDeclaredMethod(
+        Method deleteCommandFromChain = AbstractCommandEditorView.class.getDeclaredMethod(
                 "deleteCommandFromChain", CommandData.class);
         deleteCommandFromChain.setAccessible(true);
         deleteCommandFromChain.invoke(view, only);
 
-        Method validateSave = CommandEditorView.class.getDeclaredMethod(
+        Method validateSave = AbstractCommandEditorView.class.getDeclaredMethod(
                 "validateSave", CommandProviderData.class);
         validateSave.setAccessible(true);
         validateSave.invoke(view, commandProviderData);
@@ -404,7 +404,7 @@ class CommandEditorViewTest {
     }
 
     private void pressSave() throws Exception {
-        Method validateSave = CommandEditorView.class.getDeclaredMethod("validateSave", CommandProviderData.class);
+        Method validateSave = AbstractCommandEditorView.class.getDeclaredMethod("validateSave", CommandProviderData.class);
         validateSave.setAccessible(true);
         validateSave.invoke(view, commandProviderData);
     }

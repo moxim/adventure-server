@@ -62,6 +62,14 @@ An item cannot be deleted, and **Can hold things** cannot be unticked, while
 something is in it. Unticking is also refused while a command still names its
 contents.
 
+## Orders
+
+**Orders (n)** on the item editor lists what the item does when the player
+tells it to with the **Speak** action (see
+[Chapter 8](08-commands-actions-and-conditions.md#characters-you-can-give-orders)).
+An order is edited like a command, but you choose its noun freely: `get ~` is
+"get anything". It is enabled once the item has been saved.
+
 ## Checking "Can be picked up"
 
 Checking **Can be picked up / Is containable** only flags the item as

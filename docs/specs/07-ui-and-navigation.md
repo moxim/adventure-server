@@ -87,6 +87,9 @@ primary route.
 | `author/adventures/:adventureId/locations/:locationId/items` | `ItemsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/items/:itemId/edit` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/locations/:locationId/items/new` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders` | `OrdersMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders/:commandId/edit` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders/new` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents` (`:itemId` = the holder) | `ItemContentsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents/new` (`:itemId` = the holder) | `HeldItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/directions` | `DirectionsMenuView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
@@ -200,7 +203,8 @@ Authors move between views a lot, so views must not add a browser-history entry 
 - **Items that hold things.** `ItemContentsMenuView extends ItemsMenuView` lists a holder's items; a held item is
   edited on the ordinary `items/:itemId/edit`, which finds it at any depth and returns to its holder's contents.
   `ItemEditorView` and `HeldItemEditorView` both extend `AbstractItemEditorView`: `@RouteAlias` is inherited, so a
-  routed editor must not be subclassed.
+  routed editor must not be subclassed. For the same reason `CommandsMenuView`/`OrdersMenuView` extend
+  `AbstractCommandsMenuView`, and `CommandEditorView`/`OrderEditorView` extend `AbstractCommandEditorView`.
 
 ## Editor template: `BaseEditorView<T>`
 
