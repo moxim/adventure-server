@@ -507,6 +507,21 @@ against the pocket and then the current location and emits that item's
 Because Responses are only a fallback, an item or location command for the same verb and
 noun still wins.
 
+### Acting on the typed item
+
+Move Item, Destroy and Light normally name their item; the Carried, Here and Worn conditions do too. Each
+can instead be set to *the item the player typed* (`typedItem` in its data class; the business
+objects expose `isTypedItem()` and a `typedItem(...)` factory). Take, Drop, Wear and Remove have no
+such box: AutoTake, AutoDrop, AutoWear and AutoRemove are their typed forms, and Examine is Describe's.
+
+The three actions resolve the noun and adjective of the current sub-command like AutoDrop
+(`AbstractNounItemAction.findTypedItem`): the actor's pocket first, then where the actor is. One
+kind of item is acted on; several kinds are `SM61`; no noun, or an item that is known but not here,
+is `SM28`; a noun that is no item is `SM8`. The conditions use `NamedItems.in(container)`: Carried
+looks in the actor's pocket (`SM28` on failure), Here in the actor's place (`SM26`), Worn at the
+worn items of the pocket (`SM50`). The typed adjective narrows the choice whenever an item has it.
+This lets one `give ~` Response, with a second-noun condition, serve every item.
+
 ### Workflow
 
 The engine adds nothing here: the author's Processes, Arrival Processes and Responses

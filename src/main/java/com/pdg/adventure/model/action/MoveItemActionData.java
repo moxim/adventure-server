@@ -8,6 +8,8 @@ import lombok.EqualsAndHashCode;
 public class MoveItemActionData extends ActionData {
     private String thingId;
     private String destinationId;
+    /** Move whichever item the player typed in the command (the "~" noun) instead of the one in {@link #thingId}. */
+    private boolean typedItem;
 
     public MoveItemActionData() {
     }

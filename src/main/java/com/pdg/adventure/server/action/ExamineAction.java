@@ -5,7 +5,6 @@ import lombok.EqualsAndHashCode;
 import java.util.Map;
 import java.util.Optional;
 
-import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
@@ -34,9 +33,7 @@ public class ExamineAction extends AbstractNounItemAction {
         if (!hasNoun()) {
             return failure(SystemMessageKey.SM26.defaultText());
         }
-        Container carried = pocket();
-        Optional<Item> carriedItem = carried == null ? Optional.empty() : findIn(carried);
-        Optional<Item> item = carriedItem.or(() -> findIn(here()));
+        Optional<Item> item = namedItems().first(pocket()).or(() -> namedItems().first(here()));
         if (item.isEmpty()) {
             return failure(SystemMessageKey.SM26.defaultText());
         }

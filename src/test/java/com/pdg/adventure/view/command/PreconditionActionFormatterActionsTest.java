@@ -244,6 +244,24 @@ class PreconditionActionFormatterActionsTest {
     }
 
     @Test
+    void moveItem_ofTheTypedItem_showsTheWildcard() {
+        MoveItemActionData a = new MoveItemActionData(null, "basket");
+        a.setTypedItem(true);
+        assertThat(formatter.formatAction(a)).isEqualTo("MOVE ~ TO basket");
+    }
+
+    @Test
+    void destroyAndLight_ofTheTypedItem_showTheWildcard() {
+        DestroyActionData d = new DestroyActionData();
+        d.setTypedItem(true);
+        LightActionData l = new LightActionData();
+        l.setTypedItem(true);
+        l.setLumen(50);
+        assertThat(formatter.formatAction(d)).isEqualTo("DESTROY ~");
+        assertThat(formatter.formatAction(l)).isEqualTo("LIGHT ~ 50");
+    }
+
+    @Test
     void movePlayer() {
         MovePlayerActionData a = new MovePlayerActionData();
         a.setLocationId("cave");

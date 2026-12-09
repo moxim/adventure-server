@@ -39,7 +39,7 @@ class WornConditionMapperTest {
     @BeforeEach
     void setUp() {
         doNothing().when(mapperSupporter).registerMapper(any(), any(), any());
-        mapper = new WornConditionMapper(mapperSupporter);
+        mapper = new WornConditionMapper(mapperSupporter, new com.pdg.adventure.server.engine.GameContext());
 
         allItemsMap = new HashMap<>();
         when(mapperSupporter.requireMappedItem(anyString(), any())).thenAnswer(invocation -> {

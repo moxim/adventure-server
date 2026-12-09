@@ -1,12 +1,17 @@
 package com.pdg.adventure.view.command.action;
 
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 
 import java.util.List;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.view.support.ViewSupporter;
@@ -24,6 +29,8 @@ public abstract class AbstractSingleItemActionEditor<T extends ActionData>
     private final String itemErrorMessage;
 
     private ComboBox<ItemData> itemSelector;
+    @Getter(AccessLevel.PACKAGE)
+    private Checkbox typedItemBox;
 
     protected AbstractSingleItemActionEditor(
             T actionData, AdventureData adventureData,
@@ -37,6 +44,19 @@ public abstract class AbstractSingleItemActionEditor<T extends ActionData>
         this.itemLabel = itemLabel;
         this.itemPlaceholder = itemPlaceholder;
         this.itemErrorMessage = itemErrorMessage;
+    }
+
+    /** True for an action that can also work on "the item the player typed" (the ~ noun); the others have an Auto twin. */
+    protected boolean offersTypedItem() {
+        return false;
+    }
+
+    protected boolean currentTypedItem() {
+        return false;
+    }
+
+    protected void applyTypedItem(boolean aTypedItem) {
+        // only for the actions that offer it
     }
 
     protected abstract String currentThingId();
@@ -68,12 +88,28 @@ public abstract class AbstractSingleItemActionEditor<T extends ActionData>
         itemSelector.addValueChangeListener(
                 e -> applyThingId(e.getValue() != null ? e.getValue().getId() : null));
 
-        add(heading, description, itemSelector);
+        if (offersTypedItem()) {
+            typedItemBox = new Checkbox(TypedItemBox.LABEL);
+            typedItemBox.setTooltipText(TypedItemBox.TOOLTIP);
+            typedItemBox.setValue(currentTypedItem());
+            itemSelector.setEnabled(!currentTypedItem());
+            typedItemBox.addValueChangeListener(e -> {
+                applyTypedItem(e.getValue());
+                itemSelector.setEnabled(!e.getValue());
+                if (e.getValue()) {
+                    itemSelector.clear();
+                    itemSelector.setInvalid(false);
+                }
+            });
+            add(heading, description, typedItemBox, itemSelector);
+        } else {
+            add(heading, description, itemSelector);
+        }
     }
 
     @Override
     public final boolean validate() {
-        boolean valid = itemSelector.getValue() != null;
+        boolean valid = isTyped() || itemSelector.getValue() != null;
         if (!valid) {
             itemSelector.setErrorMessage(itemErrorMessage);
             itemSelector.setInvalid(true);
@@ -85,7 +121,12 @@ public abstract class AbstractSingleItemActionEditor<T extends ActionData>
 
     @Override
     public final String getActionSummary() {
+        if (isTyped()) return VocabularyData.WILDCARD_NOUN;
         if (itemSelector == null || itemSelector.getValue() == null) return "(none)";
         return ViewSupporter.formatDescription(itemSelector.getValue());
+    }
+
+    private boolean isTyped() {
+        return typedItemBox != null && typedItemBox.getValue();
     }
 }

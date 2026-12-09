@@ -1,5 +1,6 @@
 package com.pdg.adventure.view.command.action;
 
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
@@ -7,7 +8,11 @@ import com.vaadin.flow.component.textfield.IntegerField;
 
 import java.util.List;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.action.LightActionData;
 import com.pdg.adventure.view.support.ViewSupporter;
@@ -26,7 +31,10 @@ public class LightActionEditor extends ActionEditorComponent<LightActionData> {
     private final AdventureData adventureData;
 
     private ComboBox<ItemData> itemSelector;
+    @Getter(AccessLevel.PACKAGE)
     private IntegerField lumenField;
+    @Getter(AccessLevel.PACKAGE)
+    private Checkbox typedItemBox;
 
     public LightActionEditor(LightActionData actionData, AdventureData adventureData) {
         super(actionData);
@@ -40,6 +48,10 @@ public class LightActionEditor extends ActionEditorComponent<LightActionData> {
         description.getStyle().set("color", "var(--lumo-secondary-text-color)");
 
         List<ItemData> allItems = ViewSupporter.collectAllItems(adventureData);
+
+        typedItemBox = new Checkbox(TypedItemBox.LABEL);
+        typedItemBox.setTooltipText(TypedItemBox.TOOLTIP);
+        typedItemBox.setValue(actionData.isTypedItem());
 
         itemSelector = new ComboBox<>("Item");
         itemSelector.setItems(allItems);
@@ -71,13 +83,22 @@ public class LightActionEditor extends ActionEditorComponent<LightActionData> {
         itemSelector.addValueChangeListener(
                 e -> actionData.setThingId(e.getValue() != null ? e.getValue().getId() : null));
         lumenField.addValueChangeListener(e -> actionData.setLumen(e.getValue()));
+        itemSelector.setEnabled(!actionData.isTypedItem());
+        typedItemBox.addValueChangeListener(e -> {
+            actionData.setTypedItem(e.getValue());
+            itemSelector.setEnabled(!e.getValue());
+            if (e.getValue()) {
+                itemSelector.clear();
+                itemSelector.setInvalid(false);
+            }
+        });
 
-        add(title, description, itemSelector, lumenField);
+        add(title, description, typedItemBox, itemSelector, lumenField);
     }
 
     @Override
     public boolean validate() {
-        boolean itemValid = itemSelector.getValue() != null;
+        boolean itemValid = typedItemBox.getValue() || itemSelector.getValue() != null;
         boolean lumenValid = lumenField.getValue() != null;
 
         if (!itemValid) {
@@ -99,9 +120,11 @@ public class LightActionEditor extends ActionEditorComponent<LightActionData> {
 
     @Override
     public String getActionSummary() {
-        if (itemSelector == null || itemSelector.getValue() == null) return "(none)";
+        boolean typed = typedItemBox != null && typedItemBox.getValue();
+        if (!typed && (itemSelector == null || itemSelector.getValue() == null)) return "(none)";
         String lumen = lumenField != null && lumenField.getValue() != null
                 ? lumenField.getValue().toString() : "";
-        return ViewSupporter.formatDescription(itemSelector.getValue()) + " -> " + lumen + " lumen";
+        String item = typed ? VocabularyData.WILDCARD_NOUN : ViewSupporter.formatDescription(itemSelector.getValue());
+        return item + " -> " + lumen + " lumen";
     }
 }

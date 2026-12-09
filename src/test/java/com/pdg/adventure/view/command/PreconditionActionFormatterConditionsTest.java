@@ -35,6 +35,19 @@ class PreconditionActionFormatterConditionsTest {
     }
 
     @Test
+    void here_carried_worn_ofTheTypedItem_showTheWildcard() {
+        HereConditionData h = new HereConditionData();
+        h.setTypedItem(true);
+        CarriedConditionData c = new CarriedConditionData();
+        c.setTypedItem(true);
+        WornConditionData w = new WornConditionData();
+        w.setTypedItem(true);
+        assertThat(formatter.formatCondition(h)).isEqualTo("HERE ~");
+        assertThat(formatter.formatCondition(c)).isEqualTo("CARRIED ~");
+        assertThat(formatter.formatCondition(w)).isEqualTo("WORN ~");
+    }
+
+    @Test
     void worn() {
         WornConditionData c = new WornConditionData();
         c.setThingId("cloak");

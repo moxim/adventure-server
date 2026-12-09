@@ -209,7 +209,7 @@ class ConditionListEditorTest {
                 .map(c -> (ConditionEditorComponent) c)
                 .orElseThrow();
         HasValue field = (HasValue) editor.getChildren()
-                .filter(c -> c instanceof HasValue)
+                .filter(c -> c instanceof HasValue && !(c instanceof com.vaadin.flow.component.checkbox.Checkbox))
                 .findFirst()
                 .orElseThrow();
         field.setValue(value);

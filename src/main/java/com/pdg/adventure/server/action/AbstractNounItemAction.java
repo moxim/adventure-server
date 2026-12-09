@@ -5,10 +5,10 @@ import lombok.EqualsAndHashCode;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import com.pdg.adventure.server.engine.NamedItems;
 import com.pdg.adventure.api.Containable;
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.ExecutionResult;
@@ -27,11 +27,18 @@ import com.pdg.adventure.server.tangible.Item;
 abstract class AbstractNounItemAction extends AbstractAction {
 
     private final transient GameContext gameContext;
+    private final transient NamedItems namedItems;
     private final transient Map<String, Item> allItems;
 
     AbstractNounItemAction(GameContext aGameContext, Map<String, Item> anAllItems) {
         gameContext = aGameContext;
+        namedItems = new NamedItems(aGameContext);
         allItems = anAllItems;
+    }
+
+    /** The items the player named; {@code gameContext} is null for the fixed forms, which never look. */
+    NamedItems namedItems() {
+        return namedItems;
     }
 
     GameContext gameContext() {
@@ -52,30 +59,15 @@ abstract class AbstractNounItemAction extends AbstractAction {
     }
 
     String noun() {
-        return gameContext.getCurrentNoun();
+        return namedItems.noun();
     }
 
     boolean hasNoun() {
-        return !VocabularyData.EMPTY_STRING.equals(noun());
+        return namedItems.hasNoun();
     }
 
     String verb() {
         return gameContext.getCurrentVerb();
-    }
-
-    /** The typed noun (narrowed by the adjective when one matches) among the items of one container; first match wins. */
-    Optional<Item> findIn(Container aContainer) {
-        String adjective = gameContext.getCurrentAdjective();
-        Optional<Item> byNoun = Optional.empty();
-        for (Item item : itemsNamedByNoun(aContainer.getContents())) {
-            if (!VocabularyData.EMPTY_STRING.equals(adjective) && item.getAdjective().equals(adjective)) {
-                return Optional.of(item);
-            }
-            if (byNoun.isEmpty()) {
-                byNoun = Optional.of(item);
-            }
-        }
-        return byNoun;
     }
 
     /** True if the typed noun names an item anywhere in the adventure (i.e. it is an "object"). */
@@ -126,11 +118,34 @@ abstract class AbstractNounItemAction extends AbstractAction {
     }
 
     private List<Item> itemsNamedByNoun(Collection<? extends Containable> aCandidates) {
-        return aCandidates.stream()
-                          .filter(Item.class::isInstance)
-                          .map(Item.class::cast)
-                          .filter(item -> item.getNoun().equals(noun()))
-                          .toList();
+        return namedItems.byNoun(aCandidates);
+    }
+
+    /**
+     * For an action that works on "the item the player typed": the item - one the actor carries, else one lying where
+     * the actor is - or the reason there is none.
+     */
+    TypedItem findTypedItem() {
+        if (actorCannotHandleItems()) {
+            return new TypedItem(null, failure(SystemMessageKey.SM8.defaultText()));
+        }
+        if (!hasNoun()) {
+            return new TypedItem(null, failure(SystemMessageKey.SM28.defaultText()));
+        }
+        // TODO: Review needed — an item that lies here, not carried, counts too (give it, though it is on the floor);
+        //  an author who wants only carried items adds a Carried precondition. A clash among items that all lie here
+        //  is not asked about: the first one is taken.
+        Resolution resolution = resolve(pocket(), here(), item -> true);
+        return switch (resolution.kind()) {
+            case FOUND, ELSEWHERE -> new TypedItem(resolution.item(), null);
+            case AMBIGUOUS -> new TypedItem(null, ambiguity());
+            case UNSUITABLE, NONE -> new TypedItem(null, failure(
+                    isKnownObject() ? SystemMessageKey.SM28.defaultText() : SystemMessageKey.SM8.defaultText()));
+        };
+    }
+
+    /** @param item the item the player named; null when there is none, and then {@code failure} says why */
+    record TypedItem(Item item, ExecutionResult failure) {
     }
 
     private static long distinctAdjectives(List<Item> someItems) {

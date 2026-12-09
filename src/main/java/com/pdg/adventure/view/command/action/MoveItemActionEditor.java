@@ -1,11 +1,16 @@
 package com.pdg.adventure.view.command.action;
 
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 
 import java.util.List;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
@@ -16,6 +21,9 @@ import com.pdg.adventure.view.support.ViewSupporter;
 public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionData> {
     private final AdventureData adventureData;
     private final MoveItemActionData moveActionData;
+    @Getter(AccessLevel.PACKAGE)
+    private Checkbox typedItemBox;
+    @Getter(AccessLevel.PACKAGE)
     private ComboBox<ItemData> itemSelector;
     private ComboBox<ItemContainerData> destinationSelector;
 
@@ -32,6 +40,10 @@ public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionDa
         description.getStyle().set("color", "var(--lumo-secondary-text-color)");
 
         List<ItemData> allItems = ViewSupporter.collectAllItems(adventureData);
+
+        typedItemBox = new Checkbox(TypedItemBox.LABEL);
+        typedItemBox.setTooltipText(TypedItemBox.TOOLTIP);
+        typedItemBox.setValue(moveActionData.isTypedItem());
 
         itemSelector = new ComboBox<>("Item to Move");
         itemSelector.setItems(allItems);
@@ -52,6 +64,16 @@ public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionDa
                 moveActionData.setThingId(e.getValue().getId());
             } else {
                 moveActionData.setThingId(null);
+            }
+        });
+
+        itemSelector.setEnabled(!moveActionData.isTypedItem());
+        typedItemBox.addValueChangeListener(e -> {
+            moveActionData.setTypedItem(e.getValue());
+            itemSelector.setEnabled(!e.getValue());
+            if (e.getValue()) {
+                itemSelector.clear();
+                itemSelector.setInvalid(false);
             }
         });
 
@@ -79,12 +101,12 @@ public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionDa
             }
         });
 
-        add(title, description, itemSelector, destinationSelector);
+        add(title, description, typedItemBox, itemSelector, destinationSelector);
     }
 
     @Override
     public boolean validate() {
-        boolean itemValid = itemSelector.getValue() != null;
+        boolean itemValid = typedItemBox.getValue() || itemSelector.getValue() != null;
         boolean destinationValid = destinationSelector.getValue() != null;
 
         if (!itemValid) {
@@ -106,8 +128,9 @@ public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionDa
 
     @Override
     public String getActionSummary() {
-        String item = (itemSelector != null && itemSelector.getValue() != null)
-                ? ViewSupporter.formatDescription(itemSelector.getValue()) : "?";
+        String item = typedItemBox != null && typedItemBox.getValue() ? VocabularyData.WILDCARD_NOUN
+                : (itemSelector != null && itemSelector.getValue() != null)
+                  ? ViewSupporter.formatDescription(itemSelector.getValue()) : "?";
         String dest = (destinationSelector != null && destinationSelector.getValue() != null)
                 ? formatContainerLabel(destinationSelector.getValue()) : "?";
         return item + " @ " + dest;

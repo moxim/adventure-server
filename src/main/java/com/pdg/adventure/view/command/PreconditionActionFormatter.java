@@ -37,6 +37,7 @@ import com.pdg.adventure.model.action.MesActionData;
 import com.pdg.adventure.model.action.MoveItemActionData;
 import com.pdg.adventure.model.action.MovePlayerActionData;
 import com.pdg.adventure.model.PictureData;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.action.OverlayActionData;
 import com.pdg.adventure.model.action.PictureActionData;
@@ -110,9 +111,9 @@ public class PreconditionActionFormatter {
         return switch (c) {
             case null -> "?";
             case NotConditionData not -> "NOT_" + formatCondition(not.getPreCondition());
-            case HereConditionData here -> "HERE " + resolveName(here.getThingId());
-            case CarriedConditionData carried -> "CARRIED " + resolveName(carried.getItemId());
-            case WornConditionData worn -> "WORN " + resolveName(worn.getThingId());
+            case HereConditionData here -> "HERE " + itemName(here.isTypedItem(), here.getThingId());
+            case CarriedConditionData carried -> "CARRIED " + itemName(carried.isTypedItem(), carried.getItemId());
+            case WornConditionData worn -> "WORN " + itemName(worn.isTypedItem(), worn.getThingId());
             case PlayerAtConditionData playerAt -> "PLAYER AT " + resolveName(playerAt.getLocationId());
             case ItemAtConditionData itemAt -> "ITEM " + resolveName(itemAt.getThingId()) + " AT " + resolveName(itemAt.getLocationId());
             case EqualsConditionData eq -> "VAR " + txt(eq.getVariableName()) + " =? " + num(eq.getValue());
@@ -155,14 +156,14 @@ public class PreconditionActionFormatter {
             case ListAtActionData la -> "LISTAT " + resolveContainer(la.getContainerId());
             case SysMesActionData s -> "SYSMESS " + txt(s.getMessageKeyId());
             case CreateActionData cr -> "CREATE " + resolveName(cr.getThingId());
-            case DestroyActionData d -> "DESTROY " + resolveName(d.getThingId());
+            case DestroyActionData d -> "DESTROY " + itemName(d.isTypedItem(), d.getThingId());
             case DropActionData d -> "DROP " + resolveName(d.getThingId());
             case TakeActionData t -> "TAKE " + resolveName(t.getThingId());
             case WearActionData w -> "WEAR " + resolveName(w.getThingId());
             case RemoveActionData r -> "REMOVE " + resolveName(r.getThingId());
             case AbilityActionData ab -> "ABILITY " + num(ab.getMaxWeight()) + " " + num(ab.getMaxItems());
-            case LightActionData l -> "LIGHT " + resolveName(l.getThingId()) + " " + num(l.getLumen());
-            case MoveItemActionData mi -> "MOVE " + resolveName(mi.getThingId()) + " TO " + resolveContainer(mi.getDestinationId());
+            case LightActionData l -> "LIGHT " + itemName(l.isTypedItem(), l.getThingId()) + " " + num(l.getLumen());
+            case MoveItemActionData mi -> "MOVE " + itemName(mi.isTypedItem(), mi.getThingId()) + " TO " + resolveContainer(mi.getDestinationId());
             case MovePlayerActionData mp -> "MOVE PLAYER TO " + resolveName(mp.getLocationId());
             case DescribeActionData de -> "DESCRIBE " + resolveName(de.getTargetId());
             case PictureActionData p -> "PICTURE " + resolvePictureName(p.getPictureId());
@@ -213,6 +214,11 @@ public class PreconditionActionFormatter {
             return message.getSummary();
         }
         return txt(id);
+    }
+
+    /** An item by name; "~" for the item the player typed. */
+    private String itemName(boolean aTypedItem, String anItemId) {
+        return aTypedItem ? VocabularyData.WILDCARD_NOUN : resolveName(anItemId);
     }
 
     private String resolveName(String id) {

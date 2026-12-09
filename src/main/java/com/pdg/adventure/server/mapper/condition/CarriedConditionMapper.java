@@ -22,9 +22,10 @@ public class CarriedConditionMapper extends PreConditionMapper<CarriedConditionD
 
     @Override
     public CarriedCondition mapToBO(CarriedConditionData aCarriedConditionData) {
-        final Item item = getMapperSupporter().requireMappedItem(aCarriedConditionData.getItemId(),
-                                                                 aCarriedConditionData);
-        CarriedCondition result = new CarriedCondition(item, gameContext);
+        CarriedCondition result = aCarriedConditionData.isTypedItem()
+                ? CarriedCondition.typedItem(gameContext)
+                : new CarriedCondition(getMapperSupporter().requireMappedItem(aCarriedConditionData.getItemId(),
+                                                                              aCarriedConditionData), gameContext);
         result.setId(aCarriedConditionData.getId());
         return result;
     }
@@ -32,7 +33,8 @@ public class CarriedConditionMapper extends PreConditionMapper<CarriedConditionD
     @Override
     public CarriedConditionData mapToDO(CarriedCondition aCarriedCondition) {
         CarriedConditionData result = new CarriedConditionData();
-        result.setItemId(aCarriedCondition.getItem().getId());
+        result.setTypedItem(aCarriedCondition.isTypedItem());
+        result.setItemId(aCarriedCondition.isTypedItem() ? null : aCarriedCondition.getItem().getId());
         result.setId(aCarriedCondition.getId());
         return result;
     }

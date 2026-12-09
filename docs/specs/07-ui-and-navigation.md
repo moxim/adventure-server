@@ -485,7 +485,7 @@ without `ConditionData`/`ActionData`, upper-cased.
 | PictureMode | `PICTUREMODE ON` / `PICTUREMODE OFF` / `PICTUREMODE DEFAULT` (`?` without a mode) |
 | Create / Destroy / Drop / Take / Wear / Remove | `CREATE x`, `DESTROY x`, `DROP x`, `TAKE x`, `WEAR x`, `REMOVE x` |
 | Light | `LIGHT x 50` |
-| Move Item | `MOVE x TO container` |
+| Move Item | `MOVE x TO container`, `MOVE ~ TO container` (the typed item) |
 | Move Player | `MOVE PLAYER TO location` |
 | Describe / Picture | `DESCRIBE x`, `PICTURE name` |
 | Time | `TIME 20`, `TIME 20 (nothing typed)` |

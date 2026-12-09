@@ -23,11 +23,11 @@ order, when that command fires.
 | **Decrement Variable** | Subtracts an amount from a named variable | Variable name; amount |
 | **Describe** | Prints the description of one fixed item or location | The target |
 | **Examine** | Prints the long description of the item the player named, carried or here; says "There isn't one of those here." otherwise | Nothing — use it in a Response with your look verb and the noun `~` |
-| **Destroy** | Deletes an item from the game permanently. The player is only told if the item was loose in the room they are in (and the room is not too dark to see) or in their pocket; what happens inside a chest or bag goes unnoticed | The item |
+| **Destroy** | Deletes an item from the game permanently. The player is only told if the item was loose in the room they are in (and the room is not too dark to see) or in their pocket; what happens inside a chest or bag goes unnoticed | The item or **The item the player typed (~)** |
 | **Drop** | Player drops an item at the current location | The item |
 | **Increment Variable** | Adds an amount to a named variable | Variable name; amount |
 | **Inventory** | Lists everything the player carries | Nothing — fully automatic |
-| **Light** | Sets an item's light level (lumen), e.g. turning a lamp on or off | The item; a lumen value from 0 (dark) to 100 (full brightness) |
+| **Light** | Sets an item's light level (lumen), e.g. turning a lamp on or off | The item or **The item the player typed (~)**; a lumen value from 0 (dark) to 100 (full brightness) |
 | **Load Game** | Without a slot number lists the player's saved games; with one (`load 3`) restores that game and describes the place again | Nothing — use it in a Response with the verb `load` and the noun `~` |
 | **Look** | Describes the location the player is in, in full, shows its picture and fires your Arrival Processes | Nothing — use it in a Response with your look verb, not in an Arrival Process (Look already fires those) |
 | **Message** | Prints a message from your [message catalog](10-messages.md) | The message (picked by its summary) |
@@ -35,7 +35,7 @@ order, when that command fires.
 | **SystemMsg** | Prints one of the built-in [system messages](10-messages.md), e.g. *15: OK.*, in your adventure's own wording of it, and, like **Msg**, does **not** end the line. Messages that need a name or number filled in (the ones with a `%s`) are not offered | The system message (picked by its number and text) |
 | **NewLine** | Ends the line, so the text of the next action starts on a new line. Use it after **Msg**, **SystemMsg** or **Print**; after a **Message**, which ends its line itself, it leaves an empty line. On its own in a command it shows nothing | – |
 | **ListAt** | Prints the items in one place, as a list like the one under a room description. It adds no heading: put a **Message** such as *"On the beach lie:"* in front. A place without items shows *"nothing."* (system message 53) | The place: your pocket, or any location |
-| **Move Item** | Moves an item into a different container | The item; the destination (a location or the player's pocket) |
+| **Move Item** | Moves an item into a different container | The item, or **The item the player typed (~)**; the destination (a location or the player's pocket) |
 | **Move Player** | Moves the player to a location and shows its description | Destination location |
 | **Overlay** | Lays a picture over an area of the picture on show, e.g. an open door over the closed one ([details](11-pictures.md#laying-a-picture-over-another-the-overlay-action)). Shows no text; does nothing if no picture is on show or the width or height is 0 | X (column) and Y (row), each 0–19; width and height in cells, at most 20 − X and 20 − Y; the picture |
 | **Picture** | Shows a [picture](11-pictures.md) in the play screen's picture panel until the next move, look or Picture action | The picture |
@@ -159,12 +159,12 @@ flipped with the **Negate** checkbox on its row.
 |-----------|------------------|----------------------|
 | **Adjective 2** | The player typed a specific *second* adjective | The adjective, picked from your vocabulary |
 | **Adverb** | The player typed a specific adverb | The adverb, picked from your vocabulary |
-| **Carried** | The item is in the player's inventory | The item |
+| **Carried** | The item is in the player's inventory | The item or **The item the player typed (~)** |
 | **Chance** | A random roll succeeds | A chance percentage (1–100) |
 | **Clicked** | The player clicked a cell of the picture (only offered for Processes) | X (column) and Y (row), each 0–19 |
 | **Equals** | A variable equals a value | Variable name; value |
 | **Greater Than** | A variable is greater than a value | Variable name; value |
-| **Here** | The item is at the player's current location | The item |
+| **Here** | The item is at the player's current location | The item or **The item the player typed (~)** |
 | **Item At** | An item is at a given location | The item; the location |
 | **Lower Than** | A variable is less than a value | Variable name; value |
 | **Noun 2** | The player typed a specific *second* noun | The noun, picked from your vocabulary |
@@ -172,7 +172,7 @@ flipped with the **Negate** checkbox on its row.
 | **Preposition** | The player typed a specific preposition | The preposition, picked from your vocabulary |
 | **Same** | Two variables hold equal values | Two variable names |
 | **Timeout** | The Processes are running because the player did nothing in time (only offered for Processes) | Nothing |
-| **Worn** | The item is currently worn | The item |
+| **Worn** | The item is currently worn | The item or **The item the player typed (~)** |
 
 **Chance** is worth calling out for design: it re-rolls every time the
 command is attempted, so a 20% chance condition doesn't mean "one in five
