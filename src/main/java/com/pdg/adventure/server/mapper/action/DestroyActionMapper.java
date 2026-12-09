@@ -26,6 +26,9 @@ public class DestroyActionMapper extends ActionMapper<DestroyActionData, Destroy
 
     @Override
     public DestroyAction mapToBO(DestroyActionData actionData) {
+        if (actionData.isTypedItem()) {
+            return DestroyAction.typedItem(gameContext, adventureConfig.allItems());
+        }
         return new DestroyAction(
                 getMapperSupporter().requireMappedItem(actionData.getThingId(), actionData),
                 gameContext);
@@ -34,7 +37,8 @@ public class DestroyActionMapper extends ActionMapper<DestroyActionData, Destroy
     @Override
     public DestroyActionData mapToDO(DestroyAction action) {
         DestroyActionData data = new DestroyActionData();
-        data.setThingId(action.getThing().getId());
+        data.setTypedItem(action.isTypedItem());
+        data.setThingId(action.isTypedItem() ? null : action.getThing().getId());
         return data;
     }
 }

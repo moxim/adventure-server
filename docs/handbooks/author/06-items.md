@@ -25,6 +25,9 @@ Yes/No columns for **Containable**, **Wearable**, and **Worn**.
 | **Can be picked up / Is containable** | Check this to let players `take` it. |
 | **Is wearable** | Check this to let players `wear` it. |
 | **Is worn** | Whether it starts worn. |
+| **Can hold things** | Check this for a bag, a chest or a character: other items can then be in it. |
+| **Maximum number of things** | How many it takes, 10 unless you change it. |
+| **Maximum weight** | The most it takes up with `take`; empty means no limit. A **Move Item** action ignores it. |
 | **Item ID** / **Location ID** / **Adventure ID** | Read-only identifiers. |
 
 **Manage Commands** on this screen takes you to the item's own commands —
@@ -34,14 +37,38 @@ commands attach to the saved item, so there's nothing to attach them to yet
 on a brand-new, unsaved one.
 
 > **Note:** There's no "parent container" picker on this screen. An item
-> always belongs to the location you created it under — if you need it
-> somewhere else, create it there instead, or move it at runtime with a
+> always belongs to where you created it, a location or another item — if you
+> need it somewhere else, create it there instead, or move it at runtime with a
 > **Move Item** action (see the
 > [Action reference](appendix-a-action-and-condition-reference.md)).
 
 **Back**, **Cancel** and **Save** take you to the list you came from: all
 items if you opened or created the item there, otherwise the items of its
 location. That still holds after a visit to **Manage Commands**.
+
+## Items that hold things
+
+Tick **Can hold things**, save, and open the item again: **Contents** lists
+what is in it and lets you create things there. What an item holds goes with
+it wherever it goes, adds to its weight, and light from it still shines. The
+player cannot reach into it: the commands of the things in it do not run. A
+**Move Item** action moves things in and out, with **Contents of …** as the
+destination.
+
+Being able to hold things and **Can be picked up** are separate: a cat can
+carry a coin and still be something you cannot pick up.
+
+An item cannot be deleted, and **Can hold things** cannot be unticked, while
+something is in it. Unticking is also refused while a command still names its
+contents.
+
+## Orders
+
+**Orders (n)** on the item editor lists what the item does when the player
+tells it to with the **Speak** action (see
+[Chapter 8](08-commands-actions-and-conditions.md#characters-you-can-give-orders)).
+An order is edited like a command, but you choose its noun freely: `get ~` is
+"get anything". It is enabled once the item has been saved.
 
 ## Checking "Can be picked up"
 

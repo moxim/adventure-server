@@ -182,4 +182,46 @@ class MoveItemActionEditorTest {
         // Then
         assertThat(actionTypeName).isEqualTo(moveActionData.getActionName());
     }
+
+    @Test
+    void ticking_theTypedItem_needsNoItemAndSaysSo() {
+        moveActionData.setDestinationId(playerPocket.getId());
+        MoveItemActionEditor editor = new MoveItemActionEditor(moveActionData, adventureData);
+        editor.initialize();
+
+        editor.getTypedItemBox().setValue(true);
+
+        assertThat(moveActionData.isTypedItem()).isTrue();
+        assertThat(moveActionData.getThingId()).isNull();
+        assertThat(editor.validate()).isTrue();
+        assertThat(editor.getActionSummary()).startsWith("~ @ ");
+    }
+
+    @Test
+    void ticking_theTypedItem_clearsAndDisablesTheItemChoice() {
+        moveActionData.setThingId(item1.getId());
+        MoveItemActionEditor editor = new MoveItemActionEditor(moveActionData, adventureData);
+        editor.initialize();
+
+        editor.getTypedItemBox().setValue(true);
+
+        assertThat(editor.getItemSelector().isEnabled()).isFalse();
+        assertThat(editor.getItemSelector().getValue()).isNull();
+        assertThat(moveActionData.getThingId()).isNull();
+    }
+
+    @Test
+    void unticking_theTypedItem_requiresAnItemAgain() {
+        moveActionData.setTypedItem(true);
+        moveActionData.setDestinationId(playerPocket.getId());
+        MoveItemActionEditor editor = new MoveItemActionEditor(moveActionData, adventureData);
+        editor.initialize();
+        assertThat(editor.getTypedItemBox().getValue()).isTrue();
+
+        editor.getTypedItemBox().setValue(false);
+
+        assertThat(moveActionData.isTypedItem()).isFalse();
+        assertThat(editor.getItemSelector().isEnabled()).isTrue();
+        assertThat(editor.validate()).isFalse();
+    }
 }

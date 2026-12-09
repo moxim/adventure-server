@@ -11,6 +11,20 @@ public class HereConditionEditor extends AbstractSingleItemConditionEditor<HereC
     }
 
     @Override
+    protected boolean offersTypedItem() { return true; }
+
+    @Override
+    protected boolean currentTypedItem() { return typedCondition.isTypedItem(); }
+
+    @Override
+    protected void applyTypedItem(boolean aTypedItem) {
+        typedCondition.setTypedItem(aTypedItem);
+        if (aTypedItem) {
+            typedCondition.setThingId(null);
+        }
+    }
+
+    @Override
     protected String currentItemId() { return typedCondition.getThingId(); }
 
     @Override

@@ -1,9 +1,14 @@
 package com.pdg.adventure.server.parser;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.exception.UnresolvedReferenceException;
@@ -447,5 +452,77 @@ class ParserTest {
         vocabulary.createNewWord("and", Word.Type.CONJUNCTION);
         vocabulary.createNewWord("it", Word.Type.PRONOUN);
         return vocabulary;
+    }
+
+    @Test
+    void aQuote_belongsToTheSentenceItOpensIn() {
+        GenericCommandDescription say = only(speakingParser().handle("say to cat \"get coin and drop key.\""));
+
+        assertThat(say).extracting(GenericCommandDescription::getVerb, GenericCommandDescription::getNoun)
+                       .containsExactly("say", "cat");
+        assertThat(say.getQuoted()).extracting(GenericCommandDescription::getVerb, GenericCommandDescription::getNoun)
+                                   .containsExactly(tuple("get", "coin"), tuple("drop", "key"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"say to cat “get coin”", "say to cat „get coin“", "say to cat «get coin»",
+                            "say to cat, \"get coin\"", "say to cat. \"get coin\"", "say to cat and \"get coin\"",
+                            "say to cat \"get coin", "say to cat\"GET Coin\""})
+    void otherMarks_aSeparatorBefore_andNoClosingMark_allWork(String anInput) {
+        GenericCommandDescription say = only(speakingParser().handle(anInput));
+
+        assertThat(say.getNoun()).isEqualTo("cat");
+        assertThat(say.getQuoted()).extracting(GenericCommandDescription::getNoun).containsExactly("coin");
+    }
+
+    @Test
+    void severalQuotesInOneSentence_areAllKept() {
+        GenericCommandDescription say = only(speakingParser().handle("say \"get coin\" to cat \"drop key\""));
+
+        assertThat(say.getQuoted()).extracting(GenericCommandDescription::getNoun).containsExactly("coin", "key");
+    }
+
+    @Test
+    void pronounsInAndOutsideAQuoteDoNotMix() {
+        Parser parser = speakingParser();
+
+        List<GenericCommandDescription> commands =
+                parser.handle("say to cat \"get coin\" and examine it").commands();
+
+        assertThat(commands.get(1).getNoun()).isEqualTo("cat");
+        assertThat(commands.get(1).getQuoted()).isEmpty();
+        assertThatThrownBy(() -> parser.handle("say to cat \"drop it\""))
+                .isInstanceOf(UnresolvedReferenceException.class);
+    }
+
+    @Test
+    void aBlankQuote_holdsNoSentences() {
+        assertThat(only(speakingParser().handle("say to cat \"  \"")).getQuoted()).isEmpty();
+    }
+
+    @Test
+    void aQuote_isNotPartOfWhatTheCommandIs() {
+        Parser parser = speakingParser();
+
+        assertThat(only(parser.handle("say to cat \"get coin\""))).isEqualTo(only(parser.handle("say to cat")));
+    }
+
+    private static GenericCommandDescription only(CommandSequence aSequence) {
+        assertThat(aSequence.commands()).hasSize(1);
+        return aSequence.commands().getFirst();
+    }
+
+    private static Parser speakingParser() {
+        Vocabulary vocabulary = new Vocabulary();
+        for (String verb : List.of("say", "get", "drop", "examine")) {
+            vocabulary.createNewWord(verb, Word.Type.VERB);
+        }
+        for (String noun : List.of("cat", "coin", "key")) {
+            vocabulary.createNewWord(noun, Word.Type.NOUN);
+        }
+        vocabulary.createNewWord("to", Word.Type.PREPOSITION);
+        vocabulary.createNewWord("and", Word.Type.CONJUNCTION);
+        vocabulary.createNewWord("it", Word.Type.PRONOUN);
+        return new Parser(vocabulary);
     }
 }

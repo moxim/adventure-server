@@ -1,5 +1,6 @@
 package com.pdg.adventure.server.storage;
 
+import org.springframework.data.mongodb.core.MongoOperations;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,9 @@ class ItemServiceTest {
 
     @Mock
     private ItemRepository itemRepository;
+
+    @Mock
+    private MongoOperations mongoOperations;
 
     @InjectMocks
     private ItemService itemService;
@@ -121,13 +125,13 @@ class ItemServiceTest {
     }
 
     @Test
-    void saveItem_callsRepositoryAndUpdatesTimestamp() {
-        when(itemRepository.save(any(ItemData.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    void saveItem_savesByClassAndUpdatesTimestamp() {
+        when(mongoOperations.save(any(ItemData.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         ItemData result = itemService.saveItem(itemData);
 
         assertThat(result.getUpdatedAt()).isNotNull();
-        verify(itemRepository).save(itemData);
+        verify(mongoOperations).save(itemData);
     }
 
     @Test

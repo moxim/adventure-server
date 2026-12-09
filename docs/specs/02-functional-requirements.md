@@ -64,9 +64,18 @@ Unsaved-change handling is implemented in `BaseEditorView.beforeLeave(...)` and
   Process / Response MUST require explicit confirmation. Deleting an
   `Adventure` or a `Direction` (exit) currently does **not** — see
   [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps).
-- Deleting a `Word` that is referenced by any `Command`, `Item`, or `Location`
+- Deleting a `Word` that is referenced by any `Command` (wherever it lives,
+  also in a Process, Response or Arrival Process), `Item`, `Location` or
+  `Direction`, or named by a Noun2, Adjective2, Preposition or Adverb condition,
   MUST be refused with a list of usages (see `WordUsageTracker`,
   `LocationUsageTracker`, `ItemUsageTracker`, `MessageUsageTracker`).
+- Deleting an `Item` that an action or precondition names MUST be refused,
+  wherever the command lives (location, exit, another item, pocket, Process,
+  Response, Arrival Process). The item's own commands do not count.
+- Likewise for a `Location`: refused while an action (Move Player, or Move Item,
+  List At, Create naming its item container) or a precondition (Player At, Item At)
+  or an exit elsewhere names it, or it is the starting location. What lives in the
+  location itself does not count.
 
 ### Page titles
 
@@ -284,7 +293,8 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
   - **Command Chain.** Multiple commands may share the same
     `CommandDescription`; they form a `CommandChainData` and the engine
     (and the `CommandEditorView`'s "Command Chain" grid) tries them **in
-    order**, running the first whose PreConditions all pass. To add a new
+    order**, running every one whose PreConditions all pass (until one that
+    contains a Break action has run). To add a new
     variant to an existing chain, create a new command with the same
     verb/adjective/noun and save; to remove one variant, right-click its
     row in the Command Chain grid.
@@ -324,6 +334,22 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     required to be unique) and the body. Messages are referenced from
     `MessageAction` by their generated id, so changing a summary never
     breaks a reference.
+
+### B8a. Manage variables
+
+- **Acceptance:**
+  - `/author/adventures/:adventureId/variables` lists the variables the
+    adventure stores and those only a command names (a variable typed into a
+    Set Variable action of a location or item command is not stored by the
+    adventure), except the engine's own (`VISITED`, `TURNS`, `PROMPT`,
+    `TIMEOUT_SECONDS`, `TIMEOUT_START_ONLY`). Each row shows the starting
+    value (empty when only commands name the variable) and how many actions
+    and conditions name it (`VariableUsageTracker`).
+  - Deleting a variable that a command still names MUST be refused. **Remove
+    unused** deletes every stored variable that no command names, after a
+    confirmation that lists them.
+  - Not done: a saved game that holds a deleted variable still sets it when
+    loaded; nothing reads it, but *Diagnose Variables* would show it.
 
 ### B9. Manage vocabulary
 

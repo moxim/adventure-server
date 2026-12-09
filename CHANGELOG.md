@@ -6,8 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Orders** for items: a button in the item editor opens the table of what the item does when told to. The noun can be chosen freely, including `~`.
+- A **Speak** action gives the quoted words to a character as orders; the character acts for itself and answers in its name. New system messages SM78–SM82.
+- Players can put what they say in quotation marks (`say to cat "get coin"`). It is kept apart from the rest of the line.
+- Items can hold things. Tick **Can hold things** in the item editor, set how many and how much weight it takes, and fill it under **Contents**. Useful for bags and for characters.
+- A **Variables** list in the adventure editor: every variable your commands name, with its starting value and how many actions and conditions use it. **Find Usage** shows where. A variable that a command still names cannot be deleted; **Remove unused** deletes all the others after you confirm the list. Variables that only a location's or item's command names are listed too.
 - A **Time** action, PAW's TIME: when the player does nothing for the given number of seconds (1 to 999; 0 switches it off), the game says "Time passes..." (system message 35), runs the Processes and asks its question again, over and over until a Time action switches it off or the game ends. With **Only while nothing has been typed** the countdown runs only while the input is empty; otherwise every key press starts it again, and half-typed text stays. The countdown pauses while the browser tab is hidden. The settings are the variables `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`, saved with a saved game; every game starts with both at 0.
 - A **Timeout** condition for Processes, true only while they run because the player did nothing in time. A timeout is not a turn: `TURNS` stays.
+
+- **Move Item**, **Destroy** and **Light** can act on *the item the player typed*, and the **Carried**, **Here** and **Worn** conditions can test it (tick the box in the editor). One `give ~` Response with a second-noun condition then fits every item. The item is looked for among what the actor carries, then what lies where the actor is; several kinds of item ask "Which … should I …?".
 
 ### Changed
 - The image bytes of a picture now sit in a document of their own, as the sounds' audio does, so opening an adventure no longer loads every picture (an adventure with hundreds of pictures would have loaded hundreds of megabytes on each view). Pictures are read from the database only when one is shown. Pictures saved before this are moved automatically when the application starts; adventure files exported by an earlier version still import.
@@ -15,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The command chain in the command editor now lists all preconditions and all actions of each command, one per line like the command lists do, under the headers "Preconditions" and "Actions" (before: only the "First Precondition" and "First Action").
 
 ### Fixed
+- The item and container pickers, the command lists and the deletion checks also cover things that an item holds.
+- **Create** no longer makes an item vanish when the destination refuses it, for example a holder that is full.
+- **Move Item** no longer makes an item vanish when the destination refuses it, for example an item that cannot be put into containers. The item now stays where it was and the game says so, instead of reporting the move.
+- The author handbook (chapter 8, appendix A and the flow diagram) and the specs said a command chain runs only the first variant whose preconditions pass. The engine has run every variant that passes since June, and a **Break** action stops the rest. The text now says so, and the "open door" example ends its locked variant with a Break.
+- A word can no longer be deleted while it is still used. Before, only locations, their exits and the items lying in them were checked. Now the check also covers the Processes, Responses and Arrival Processes, items in containers and in the pocket, and the Noun2, Adjective2, Preposition and Adverb conditions (which name a word by its text and type). Show Usages lists these places too, and the delete refusal says "Arrival Processes" instead of "Arrival Processs".
+- An item can no longer be deleted while a command elsewhere still uses it: besides a location's own commands, the check now covers exits, the commands of other items (also in the pocket) and the Processes, Responses and Arrival Processes, and it counts the Describe action. Preconditions count too: Carried, Here, Worn and Item At, also inside a Not. The item's own commands do not block the delete.
+- A location can no longer be deleted while a command elsewhere still uses it. Before, only its exits and the Move Player actions in other locations' commands were checked. Now every place a command can live is covered (other locations' commands and exits, items there and in the pocket, Processes, Responses, Arrival Processes), and so are the Move Item, List At and Create actions that name its item container and the Player At and Item At conditions. What lives in the location itself (its commands, exits and items) does not block the delete. An exit without a name that leads to the location now counts too.
 - After deleting the selected item in a location's item list, Edit Item is disabled again. Before, it still opened the deleted item as an empty editor, and saving that created a new item.
 - In the command editor, Escape now goes back once. It was bound twice, so one press could skip past the commands list.
 - An item reference that no longer resolves no longer makes the item editor, the command lists or the editor of the Describe action fail to open.

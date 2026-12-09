@@ -171,7 +171,7 @@ The engine talks in terms of small interfaces in `com.pdg.adventure.api`:
 | `PreCondition` | `ExecutionResult check()`, `String getName()`. Returns `SUCCESS`/`FAILURE` and a message. |
 | `Command` | A `CommandDescription` + an ordered `List<PreCondition>` + an ordered `List<Action>` (`GenericCommand`, the sole implementation). `execute()` runs preconditions in order and stops at the first failure (returning that failure); if all pass, it runs every action in order — a single failing action aborts the rest and returns that action's failure immediately, otherwise all non-blank action result messages are joined into one SUCCESS result — with a line separator between two texts unless the earlier action `continuesLine()` (see [§ Joining action texts](#joining-action-texts)). There is no separate "follow-up actions" concept; every action is just the next entry in the same list. |
 | `CommandDescription` | A 3-slot key `(verb, adjective, noun)`; equality is by joined-string spec. |
-| `CommandChain` | An ordered list of `Command`s sharing one description; `execute()` runs the first whose preconditions pass. |
+| `CommandChain` | An ordered list of `Command`s sharing one description; `execute()` runs, in order, every command whose preconditions pass, and stops after the first one that contains a `BreakAction`. |
 | `HasCommands` | Implemented by anything that can match command descriptions: `Thing`, `GenericDirection`. Wraps a `GenericCommandProvider` via `CommandHandler`. |
 | `Actionable` | The combination of `HasCommands` and ability to apply a command directly (used for the player's pocket and the current location). |
 | `Containable` / `Container` | Items live in containers; containers expose `add`, `remove`, `contains`, `listContents`, `getMatchingCommandChain` (descends into children). |
@@ -189,6 +189,13 @@ verb/adjective/noun).
 
 `Parser.handle(String)`:
 
+0. **Quotations are taken out first.** Any of `" “ ” „ « »` opens one, the next
+   closes it, and the end of the line closes an open one. Each is parsed by a
+   `Parser` of its own (so `it` and left-out verbs do not cross the quotation
+   marks) and kept in `GenericCommandDescription.getQuoted()` of the sentence it
+   opens in; a separator directly before it does not end that sentence. A blank
+   quotation holds nothing. `GameLoop` puts the list in
+   `GameContext.getQuotedSentences()` for each sub-command.
 1. `withSpacedTerminators` rewrites each `"."` to `" . "` so the whitespace
    `Scanner` yields it as its own token (a `"."` can't be a vocabulary word).
 2. Lower-case, then tokenise with `java.util.Scanner`.
@@ -500,6 +507,21 @@ against the pocket and then the current location and emits that item's
 Because Responses are only a fallback, an item or location command for the same verb and
 noun still wins.
 
+### Acting on the typed item
+
+Move Item, Destroy and Light normally name their item; the Carried, Here and Worn conditions do too. Each
+can instead be set to *the item the player typed* (`typedItem` in its data class; the business
+objects expose `isTypedItem()` and a `typedItem(...)` factory). Take, Drop, Wear and Remove have no
+such box: AutoTake, AutoDrop, AutoWear and AutoRemove are their typed forms, and Examine is Describe's.
+
+The three actions resolve the noun and adjective of the current sub-command like AutoDrop
+(`AbstractNounItemAction.findTypedItem`): the actor's pocket first, then where the actor is. One
+kind of item is acted on; several kinds are `SM61`; no noun, or an item that is known but not here,
+is `SM28`; a noun that is no item is `SM8`. The conditions use `NamedItems.in(container)`: Carried
+looks in the actor's pocket (`SM28` on failure), Here in the actor's place (`SM26`), Worn at the
+worn items of the pocket (`SM50`). The typed adjective narrows the choice whenever an item has it.
+This lets one `give ~` Response, with a second-noun condition, serve every item.
+
 ### Workflow
 
 The engine adds nothing here: the author's Processes, Arrival Processes and Responses
@@ -553,7 +575,9 @@ author-placeable:
 | `PictureModeAction(mode, gameContext)` | Set `gameContext.pictureMode`; always SUCCESS with no text (informational-only). |
 | `PictureAction(pictureId, gameContext)` | Set `gameContext.currentPictureId` so the play screen shows that picture; always SUCCESS with no text (informational-only). |
 | `OverlayAction(x, y, width, height, pictureId, gameContext)` | Call `gameContext.showOverlay` to lay the picture over that area of the picture on show; always SUCCESS with no text (informational-only) — see [§ Pictures](#pictures). |
-| `MoveItemAction(item, dest, msgs)` | The primitive: remove the item from its parent if any, add it to `dest` if not full. Emits `SM54` (moved) / `SM55` (full) / `SM56` (can't). |
+| `SpeakAction(gameContext, allItems)` | **Speak.** Finds the addressee by the typed noun among items with Orders (the actor's place first, then what it carries; `SM81` if several differ, `SM82` if the thing has no orders, `SM26`/`SM8` if it is not there). For each quoted sentence it sets that sentence's words, makes the addressee the actor and runs its Orders (`CommandLookup`), framing the answer with `SM78` (the article is part of the message); an empty verb answers `SM6`, an unknown order `SM8`; the first failure ends the rest. Words and actor are restored afterwards. `SM79` without a quotation (so a Speak inside an order cannot recurse), `SM80` without a noun. |
+| *(the actor)* | While a character carries out an order, `GameContext.getActor()` is that character: Take, Drop, the Auto actions, Examine, Inventory and the Carried and Here conditions then use its contents and the place it is in (`getActorContainer` / `getActorPlace`). An actor that holds nothing or is nowhere gets `SM8` (Examine only needs it to be somewhere). Arrival Processes always run for the player. |
+| `MoveItemAction(item, dest, msgs)` | The primitive: add the item to `dest`, then remove it from its parent if any; an item `dest` refuses stays where it was. Emits `SM56` (moved) / `SM54` (full) / `SM65` (refused). |
 | `WearAction(wearable, msgs)` | If `isWearable && !isWorn`, set `isWorn=true`, `SUCCESS` + `SM37`; else `FAILURE` + `SM40`. Interpolates `thing.getStrippedBasicDescription()` (article-less — the `SMnn` texts already carry *"the %s"*). |
 | `RemoveAction(wearable, msgs)` | Inverse of `WearAction`; clears `isWorn`; `SUCCESS` + `SM38` / `FAILURE` + `SM41`. Also interpolates the *stripped* (article-less) description. |
 | `MovePlayerAction(destination, gameContext, variableProvider)` | Set `gameContext.currentLocation = destination`, run `DescribeAction` over `destination.getArrivalDescription()` (visit-aware: long on first visit, short thereafter), set `gameContext.currentPictureId` by the picture mode (DEFAULT: from that description; ON: `destination.getVisiblePictureId()`; OFF: none), record the `VISITED` variable, increment `timesVisited`, then append the Arrival Processes' output. |

@@ -18,6 +18,8 @@ import com.pdg.adventure.model.PictureOverlayData;
 import com.pdg.adventure.model.SoundInstruction;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.WorkflowData;
+import com.pdg.adventure.server.tangible.Item;
+import com.pdg.adventure.server.parser.GenericCommandDescription;
 import com.pdg.adventure.server.location.Location;
 
 @Component
@@ -36,6 +38,7 @@ public class GameContext {
 
     private Workflow workflow;
     private Location currentLocation;
+    private Item actor;
     private Container pocket;
     private WorkflowData workflowData = new WorkflowData();
     // The console has no fonts: strip the markers a message with its own font carries (see FontMarkup).
@@ -49,6 +52,7 @@ public class GameContext {
     private String currentVerb = VocabularyData.EMPTY_STRING;
     private String currentNoun = VocabularyData.EMPTY_STRING;
     private String currentAdjective = VocabularyData.EMPTY_STRING;
+    private List<GenericCommandDescription> quotedSentences = List.of();
     private String currentPictureId;
     private PictureMode pictureMode = PictureMode.DEFAULT;
     // Pictures laid over areas of the picture on show, keyed by their area, oldest first.
@@ -104,6 +108,41 @@ public class GameContext {
 
     public Container getPocket() {
         return pocket;
+    }
+
+    /** Who the actions act for while a character is carrying out an order; {@code null} means the player. */
+    public void setActor(Item anActor) {
+        actor = anActor;
+    }
+
+    public Item getActor() {
+        return actor;
+    }
+
+    /** What the actor carries things in: the pocket, or the character itself. Null if the actor holds nothing. */
+    public Container getActorContainer() {
+        if (actor == null) {
+            return pocket;
+        }
+        return actor instanceof Container holder ? holder : null;
+    }
+
+    /** The container of the place the actor is in; null for an actor that is nowhere. */
+    public Container getActorPlace() {
+        if (actor == null) {
+            return currentLocation.getItemContainer();
+        }
+        Container place = actor.getParentContainer();
+        while (place != null) {
+            if (place == pocket) {
+                return currentLocation.getItemContainer(); // carried by the player
+            }
+            if (!(place instanceof Item holder) || holder.getParentContainer() == null) {
+                return place;
+            }
+            place = holder.getParentContainer();
+        }
+        return null;
     }
 
     /**
@@ -266,7 +305,20 @@ public class GameContext {
         return timeout;
     }
 
+    /**
+     * What the player said in quotation marks in the sub-command currently being dispatched, parsed into sentences of
+     * their own - set fresh by GameLoop before each sub-command. Never null.
+     */
+    public void setQuotedSentences(List<GenericCommandDescription> someSentences) {
+        quotedSentences = someSentences == null ? List.of() : someSentences;
+    }
+
+    public List<GenericCommandDescription> getQuotedSentences() {
+        return quotedSentences;
+    }
+
     private void clearTypedWords() {
+        setQuotedSentences(null);
         setCurrentVerb(null);
         setCurrentAdjective(null);
         setCurrentNoun(null);
@@ -388,7 +440,14 @@ public class GameContext {
     }
 
     public ExecutionResult runArrivalProcesses() {
-        return workflow.runArrivalProcesses();
+        // Arriving and looking are the player's, even when a character's order brought them about.
+        Item acting = actor;
+        actor = null;
+        try {
+            return workflow.runArrivalProcesses();
+        } finally {
+            actor = acting;
+        }
     }
 
     public ExecutionResult respondTo(CommandDescription aCommand) {

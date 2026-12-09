@@ -2,11 +2,14 @@ package com.pdg.adventure.view.item;
 
 import lombok.Getter;
 
+import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.Word;
 
 @Getter
 public final class ItemViewModel {
+    private static final int DEFAULT_MAX_THINGS = 10;
+
     // "read-only" attributes
     private final ItemData data;
     private final String adventureId;
@@ -22,6 +25,10 @@ public final class ItemViewModel {
     private boolean isContainable;
     private boolean isWearable;
     private boolean isWorn;
+    // These three decide, on saving, which form the item takes; they are not written through to the data.
+    private boolean canHoldThings;
+    private Integer maxThings = DEFAULT_MAX_THINGS;
+    private Integer maxWeight;
     private final String locationId;
 
     public ItemViewModel(ItemData anItemData) {
@@ -38,6 +45,23 @@ public final class ItemViewModel {
         isContainable = data.isContainable();
         isWearable = data.isWearable();
         isWorn = data.isWorn();
+        if (data instanceof ItemContainerData holder) {
+            canHoldThings = true;
+            maxThings = holder.getMaxSize();
+            maxWeight = holder.getMaxWeight();
+        }
+    }
+
+    public void setCanHoldThings(boolean aValue) {
+        canHoldThings = aValue;
+    }
+
+    public void setMaxThings(Integer aValue) {
+        maxThings = aValue;
+    }
+
+    public void setMaxWeight(Integer aValue) {
+        maxWeight = aValue;
     }
 
     public void setId(String anId) {

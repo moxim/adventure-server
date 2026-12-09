@@ -32,8 +32,6 @@ public interface Container extends Actionable {
     /** The summed weight of the items in this container. */
     int getCarriedWeight();
 
-    boolean isHoldingDirections();
-
     Containable findItemByShortDescription(String anAdjective, String aNoun);
 
 }

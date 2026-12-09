@@ -21,7 +21,11 @@ public class InventoryAction extends AbstractAction {
 
     @Override
     public ExecutionResult execute() {
+        Container carried = pocket.get();
+        if (carried == null) { // a character that holds nothing
+            return new CommandExecutionResult(ExecutionResult.State.FAILURE, SystemMessageKey.SM8.defaultText());
+        }
         return new CommandExecutionResult(ExecutionResult.State.SUCCESS,
-                SystemMessageKey.SM9.defaultText() + System.lineSeparator() + pocket.get().listContents());
+                SystemMessageKey.SM9.defaultText() + System.lineSeparator() + carried.listContents());
     }
 }

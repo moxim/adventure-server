@@ -12,6 +12,7 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -61,45 +62,21 @@ public class ViewSupporter {
         return anIdedData.substring(0, Math.min(MAX_ID_LENGTH, anIdedData.length()));
     }
 
+    /** The items of the locations, each with the location it is in, whether it lies there or something holds it. */
     public static List<ItemLocationPair> getItemLocationPairs(final Collection<LocationData> aLocationDataCollection) {
-        // Collect all items from all locations
         List<ItemLocationPair> itemPairs = new ArrayList<>();
         for (LocationData location : aLocationDataCollection) {
-            if (location.getItemContainerData() != null) {
-                List<ItemData> items = location.getItemContainerData().getItems();
-                if (items != null) {
-                    for (ItemData item : items) {
-                        // Filter out null items (can occur if @DBRef fails to resolve)
-                        if (item != null) {
-                            itemPairs.add(new ItemLocationPair(item, location));
-                        }
-                    }
-                }
-            }
+            ItemTree.under(location.getItemContainerData())
+                    .forEach(placed -> itemPairs.add(new ItemLocationPair(placed.item(), location)));
         }
         return itemPairs;
     }
 
     public static List<ItemData> collectAllItems(AdventureData adventureData) {
-        List<ItemData> allItems = new ArrayList<>();
-        for (LocationData location : adventureData.getLocationData().values()) {
-            if (location.getItemContainerData() != null) {
-                List<ItemData> items = location.getItemContainerData().getItems();
-                if (items != null) {
-                    // Filter out null elements (can occur if @DBRef fails to resolve)
-                    items.stream().filter(item -> item != null).forEach(allItems::add);
-                }
-            }
-        }
-        if (adventureData.getPlayerPocket() != null) {
-            List<ItemData> pocketItems = adventureData.getPlayerPocket().getItems();
-            if (pocketItems != null) {
-                pocketItems.stream().filter(item -> item != null).forEach(allItems::add);
-            }
-        }
-        return allItems;
+        return ItemTree.all(adventureData).stream().map(ItemTree.Placed::item).collect(Collectors.toList());
     }
 
+    /** The pocket, the locations' containers and the items that hold things. */
     public static List<ItemContainerData> collectAllContainers(AdventureData adventureData) {
         List<ItemContainerData> allContainers = new ArrayList<>();
         if (adventureData.getPlayerPocket() != null) {
@@ -110,7 +87,30 @@ public class ViewSupporter {
                 allContainers.add(location.getItemContainerData());
             }
         }
+        for (ItemData item : collectAllItems(adventureData)) {
+            if (item instanceof ItemContainerData holder) {
+                allContainers.add(holder);
+            }
+        }
         return allContainers;
+    }
+
+    /** What the container pickers call a container: the pocket, a location, or what an item holds. */
+    public static String containerLabel(AdventureData adventureData, ItemContainerData container) {
+        if (container == null) {
+            return "";
+        }
+        if (adventureData.getPlayerPocket() != null
+            && container.getId().equals(adventureData.getPlayerPocket().getId())) {
+            return "your pocket";
+        }
+        for (LocationData location : adventureData.getLocationData().values()) {
+            if (location.getItemContainerData() != null
+                && location.getItemContainerData().getId().equals(container.getId())) {
+                return formatDescription(location);
+            }
+        }
+        return "Contents of " + getDescriptionText(container.getDescriptionData()).trim();
     }
 
     public static List<LocationData> collectAllLocations(AdventureData adventureData) {

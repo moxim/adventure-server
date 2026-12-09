@@ -14,6 +14,20 @@ public class DestroyActionEditor extends AbstractSingleItemActionEditor<DestroyA
     }
 
     @Override
+    protected boolean offersTypedItem() { return true; }
+
+    @Override
+    protected boolean currentTypedItem() { return typedAction.isTypedItem(); }
+
+    @Override
+    protected void applyTypedItem(boolean aTypedItem) {
+        typedAction.setTypedItem(aTypedItem);
+        if (aTypedItem) {
+            typedAction.setThingId(null);
+        }
+    }
+
+    @Override
     protected String currentThingId() { return typedAction.getThingId(); }
 
     @Override

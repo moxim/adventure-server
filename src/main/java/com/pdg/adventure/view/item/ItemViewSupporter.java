@@ -13,12 +13,12 @@ import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import lombok.Getter;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.VocabularyData;
@@ -31,6 +31,7 @@ public class ItemViewSupporter {
     private final AdventureService adventureService;
     private final AdventureData adventureData;
     private final LocationData locationData;
+    private final ItemContainerData listedContainer;
     private final Div gridContainer;
     private final Button edit;
 
@@ -38,10 +39,12 @@ public class ItemViewSupporter {
     private String targetItemId;
 
     public ItemViewSupporter(final AdventureService aAdventureService, final AdventureData aAdventureData,
-                             final LocationData aLocationData, final Div aGridContainer, final Button aEdit) {
+                             final LocationData aLocationData, final ItemContainerData aListedContainer,
+                             final Div aGridContainer, final Button aEdit) {
         adventureService = aAdventureService;
         adventureData = aAdventureData;
         locationData = aLocationData;
+        listedContainer = aListedContainer;
         gridContainer = aGridContainer;
         edit = aEdit;
     }
@@ -51,12 +54,21 @@ public class ItemViewSupporter {
     }
 
     /**
-     * Asks for confirmation, then removes the item from the location and saves the adventure.
+     * Asks for confirmation, then removes the item from the container it is in and saves the adventure.
      *
      * @param aAfterDelete refreshes the calling view's list once the item is gone
      */
-    public void confirmDeleteItem(LocationData aLocationData, ItemData anItem, Runnable aAfterDelete) {
+    public void confirmDeleteItem(ItemContainerData aParent, ItemData anItem, Runnable aAfterDelete) {
         String itemId = anItem.getId();
+        long held = anItem instanceof ItemContainerData holder
+                ? holder.getItems().stream().filter(Objects::nonNull).count() : 0;
+        if (held > 0) {
+            Notification notification = Notification.show(
+                    "Cannot delete item '" + itemId + "' because it still holds " + held + " thing(s).", 5000,
+                    Notification.Position.MIDDLE);
+            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            return;
+        }
         // Only count usages in commands and other non-container references
         List<ItemUsageTracker.ItemUsage> blockingUsages = ItemUsageTracker.findItemUsagesExcludingLocationContainers(
                 adventureData, itemId);
@@ -71,11 +83,7 @@ public class ItemViewSupporter {
             final var dialog = getConfirmDialog(anItem);
 
             dialog.addConfirmListener(_ -> {
-                // Remove item from location's ItemContainer
-                if (aLocationData.getItemContainerData() != null) {
-                    aLocationData.getItemContainerData().getItems()
-                                 .removeIf(i -> i != null && itemId.equals(i.getId()));
-                }
+                aParent.getItems().removeIf(i -> i != null && itemId.equals(i.getId()));
                 // Save adventure to update @DBRef references
                 adventureService.saveAdventureData(adventureData);
 
@@ -86,13 +94,10 @@ public class ItemViewSupporter {
         }
     }
 
-    Grid<ItemData> fillGUI(final LocationData aLocationData, final Div gridContainer) {
-        // Use items already loaded in memory from ItemContainerData
-        List<ItemData> allItems = aLocationData.getItemContainerData() != null ?
-                                  aLocationData.getItemContainerData().getItems() : new ArrayList<>();
-
-        // Filter out null items (can occur if @DBRef fails to resolve)
-        List<ItemData> items = allItems.stream().filter(Objects::nonNull).toList();
+    Grid<ItemData> fillGUI() {
+        // Use items already loaded in memory; leave out null items (can occur if @DBRef fails to resolve)
+        List<ItemData> items = listedContainer == null ? List.of()
+                : listedContainer.getItems().stream().filter(Objects::nonNull).toList();
 
         gridContainer.removeAll();
         // a new grid has no selection; without this, "Edit Item" would keep pointing at a deleted item
@@ -179,6 +184,6 @@ public class ItemViewSupporter {
 
     // package-private for tests: a GridContextMenu click cannot be driven reliably
     void confirmDeleteListedItem(ItemData anItem) {
-        confirmDeleteItem(locationData, anItem, () -> fillGUI(locationData, gridContainer));
+        confirmDeleteItem(listedContainer, anItem, this::fillGUI);
     }
 }

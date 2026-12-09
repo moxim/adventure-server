@@ -6,9 +6,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import com.pdg.adventure.server.parser.GenericCommandProvider;
+import com.pdg.adventure.model.basic.CommandDescriptionData;
+import com.pdg.adventure.model.CommandProviderData;
+import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.server.support.DescriptionProvider;
@@ -207,5 +213,25 @@ class ItemMapperTest {
         assertThat(result.isContainable()).isTrue();
         assertThat(result.isWearable()).isTrue();
         assertThat(result.isWorn()).isTrue();
+    }
+
+    @Test
+    void mapCommands_putsOrdersInTheirOwnTable() {
+        ItemData cat = new ItemData();
+        cat.setId("cat");
+        CommandProviderData orders = new CommandProviderData();
+        orders.add(new CommandData(new CommandDescriptionData()));
+        cat.setOrdersData(orders);
+        Item item = new Item(new DescriptionProvider("cat"), true);
+        GenericCommandProvider commands = new GenericCommandProvider();
+        GenericCommandProvider mappedOrders = new GenericCommandProvider();
+        when(mapperSupporter.getMappedItem("cat")).thenReturn(item);
+        when(commandProviderMapper.mapToBO(cat.getCommandProviderData())).thenReturn(commands);
+        when(commandProviderMapper.mapToBO(orders)).thenReturn(mappedOrders);
+
+        itemMapper.mapCommands(List.of(cat));
+
+        assertThat(item.getCommandProvider()).isSameAs(commands);
+        assertThat(item.getOrders()).isSameAs(mappedOrders);
     }
 }

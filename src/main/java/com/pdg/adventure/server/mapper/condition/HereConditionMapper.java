@@ -22,9 +22,10 @@ public class HereConditionMapper extends PreConditionMapper<HereConditionData, H
 
     @Override
     public HereCondition mapToBO(HereConditionData aHereConditionData) {
-        final Item item = getMapperSupporter().requireMappedItem(aHereConditionData.getThingId(),
-                                                                 aHereConditionData);
-        HereCondition result = new HereCondition(item, gameContext);
+        HereCondition result = aHereConditionData.isTypedItem()
+                ? HereCondition.typedItem(gameContext)
+                : new HereCondition(getMapperSupporter().requireMappedItem(aHereConditionData.getThingId(),
+                                                                           aHereConditionData), gameContext);
         result.setId(aHereConditionData.getId());
         return result;
     }
@@ -32,7 +33,8 @@ public class HereConditionMapper extends PreConditionMapper<HereConditionData, H
     @Override
     public HereConditionData mapToDO(HereCondition aHereCondition) {
         HereConditionData result = new HereConditionData();
-        result.setThingId(aHereCondition.getThing().getId());
+        result.setTypedItem(aHereCondition.isTypedItem());
+        result.setThingId(aHereCondition.isTypedItem() ? null : aHereCondition.getThing().getId());
         result.setId(aHereCondition.getId());
         return result;
     }

@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Scanner;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
@@ -18,6 +20,13 @@ public class Parser {
 
     /** Separates sentences like the full stop does ("s, w, s"); unlike that one, authors cannot reword it. */
     private static final String COMMA = ",";
+
+    // Any of these opens a quotation, and the next one closes it: " and the typographic, German and French forms.
+    private static final Pattern QUOTED_SPAN = Pattern.compile(
+            "[\"\u201C\u201D\u201E\u00AB\u00BB]([^\"\u201C\u201D\u201E\u00AB\u00BB]*)[\"\u201C\u201D\u201E\u00AB\u00BB]?");
+    // Stands for a quotation while the rest is tokenized; a control character no player can type.
+    private static final String QUOTE_MARKER = "\u0001";
+    private static final Pattern QUOTE_TOKEN = Pattern.compile(QUOTE_MARKER + "(\\d+)");
 
     private final Vocabulary vocabulary;
     private String lastVerb = VocabularyData.EMPTY_STRING;
@@ -33,9 +42,18 @@ public class Parser {
         SimpleSentence currentSentence = new SimpleSentence();
         boolean currentHasContent = false;
 
-        try (Scanner scanner = new Scanner(withSpacedTerminators(anInput))) {
+        List<String> quotations = new ArrayList<>();
+        String unquoted = takeOutQuotations(anInput, quotations);
+
+        try (Scanner scanner = new Scanner(withSpacedTerminators(unquoted))) {
             while (scanner.hasNext()) {
                 String token = scanner.next();
+                Matcher quotation = QUOTE_TOKEN.matcher(token);
+                if (quotation.matches()) {
+                    currentSentence.getQuoted().addAll(parseQuotation(quotations.get(Integer.parseInt(quotation.group(1)))));
+                    currentHasContent = true;
+                    continue;
+                }
                 Word resolved = null;
                 boolean isSeparator = SystemMessageKey.SM51.defaultText().equals(token) || COMMA.equals(token);
 
@@ -50,7 +68,8 @@ public class Parser {
                 }
 
                 if (isSeparator) {
-                    if (currentHasContent) {
+                    // "say to cat, 'get coin'": what is said still belongs to the sentence before the separator
+                    if (currentHasContent && !scanner.hasNext(QUOTE_TOKEN)) {
                         commands.add(closeSentence(currentSentence));
                         currentSentence = new SimpleSentence();
                         currentHasContent = false;
@@ -71,6 +90,20 @@ public class Parser {
         // single-command contract GameLoop's bare-verb check relies on.
         addFinalSegmentToCommands(currentHasContent, commands, currentSentence);
         return new CommandSequence(commands);
+    }
+
+    // Quotations are taken out first, as their full stops, commas and conjunctions must not split the outer sentence.
+    private static String takeOutQuotations(String anInput, List<String> someQuotations) {
+        Matcher matcher = QUOTED_SPAN.matcher(anInput.replace(QUOTE_MARKER, ""));
+        return matcher.replaceAll(span -> {
+            someQuotations.add(span.group(1));
+            return " " + QUOTE_MARKER + (someQuotations.size() - 1) + " ";
+        });
+    }
+
+    // A parser of its own: "it" and a left-out verb never reach into or out of a quotation.
+    private List<GenericCommandDescription> parseQuotation(String aQuotation) {
+        return aQuotation.isBlank() ? List.of() : new Parser(vocabulary).handle(aQuotation).commands();
     }
 
     private void addFinalSegmentToCommands(final boolean currentHasContent, final List<GenericCommandDescription> commands,
@@ -95,9 +128,11 @@ public class Parser {
     }
 
     private static GenericCommandDescription toDescription(SimpleSentence aSentence) {
-        return new GenericCommandDescription(aSentence.getVerb(), aSentence.getAdjective(), aSentence.getNoun(),
+        GenericCommandDescription description = new GenericCommandDescription(aSentence.getVerb(), aSentence.getAdjective(), aSentence.getNoun(),
                 aSentence.getPreposition(), aSentence.getAdverb(),
                 aSentence.getAdjective2(), aSentence.getNoun2());
+        description.setQuoted(aSentence.getQuoted());
+        return description;
     }
 
     // Closes one sub-command: infers a missing verb from the last one seen, builds the
@@ -173,4 +208,5 @@ class SimpleSentence {
     private String adverb = VocabularyData.EMPTY_STRING;
     private String adjective2 = VocabularyData.EMPTY_STRING;
     private String noun2 = VocabularyData.EMPTY_STRING;
+    private final List<GenericCommandDescription> quoted = new ArrayList<>();
 }

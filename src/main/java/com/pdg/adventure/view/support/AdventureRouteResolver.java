@@ -6,7 +6,6 @@ import com.vaadin.flow.router.RouteParameters;
 import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 import java.util.Optional;
 
 import com.pdg.adventure.model.AdventureData;
@@ -61,10 +60,9 @@ public final class AdventureRouteResolver {
         if (itemId.isEmpty()) {
             return Optional.empty();
         }
-        Optional<ItemData> item = location.getItemContainerData().getItems().stream()
-                .filter(Objects::nonNull) // a @DBRef that fails to resolve
-                .filter(candidate -> candidate.getId().equals(itemId.get()))
-                .findFirst();
+        // lying in the location, or held by something that does
+        Optional<ItemData> item = ItemTree.find(location.getItemContainerData(), itemId.get())
+                                          .map(ItemTree.Placed::item);
         if (item.isEmpty()) {
             showNotFound("Item", itemId.get());
         }

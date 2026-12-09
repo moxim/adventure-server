@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
@@ -16,6 +15,7 @@ import com.pdg.adventure.model.action.AddVariableActionData;
 import com.pdg.adventure.model.action.AutoDropActionData;
 import com.pdg.adventure.model.action.AutoRemoveActionData;
 import com.pdg.adventure.model.action.AutoTakeActionData;
+import com.pdg.adventure.model.action.SpeakActionData;
 import com.pdg.adventure.model.action.ExamineActionData;
 import com.pdg.adventure.model.action.LookActionData;
 import com.pdg.adventure.model.action.AutoWearActionData;
@@ -37,6 +37,7 @@ import com.pdg.adventure.model.action.MesActionData;
 import com.pdg.adventure.model.action.MoveItemActionData;
 import com.pdg.adventure.model.action.MovePlayerActionData;
 import com.pdg.adventure.model.PictureData;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.action.OverlayActionData;
 import com.pdg.adventure.model.action.PictureActionData;
@@ -110,9 +111,9 @@ public class PreconditionActionFormatter {
         return switch (c) {
             case null -> "?";
             case NotConditionData not -> "NOT_" + formatCondition(not.getPreCondition());
-            case HereConditionData here -> "HERE " + resolveName(here.getThingId());
-            case CarriedConditionData carried -> "CARRIED " + resolveName(carried.getItemId());
-            case WornConditionData worn -> "WORN " + resolveName(worn.getThingId());
+            case HereConditionData here -> "HERE " + itemName(here.isTypedItem(), here.getThingId());
+            case CarriedConditionData carried -> "CARRIED " + itemName(carried.isTypedItem(), carried.getItemId());
+            case WornConditionData worn -> "WORN " + itemName(worn.isTypedItem(), worn.getThingId());
             case PlayerAtConditionData playerAt -> "PLAYER AT " + resolveName(playerAt.getLocationId());
             case ItemAtConditionData itemAt -> "ITEM " + resolveName(itemAt.getThingId()) + " AT " + resolveName(itemAt.getLocationId());
             case EqualsConditionData eq -> "VAR " + txt(eq.getVariableName()) + " =? " + num(eq.getValue());
@@ -155,14 +156,14 @@ public class PreconditionActionFormatter {
             case ListAtActionData la -> "LISTAT " + resolveContainer(la.getContainerId());
             case SysMesActionData s -> "SYSMESS " + txt(s.getMessageKeyId());
             case CreateActionData cr -> "CREATE " + resolveName(cr.getThingId());
-            case DestroyActionData d -> "DESTROY " + resolveName(d.getThingId());
+            case DestroyActionData d -> "DESTROY " + itemName(d.isTypedItem(), d.getThingId());
             case DropActionData d -> "DROP " + resolveName(d.getThingId());
             case TakeActionData t -> "TAKE " + resolveName(t.getThingId());
             case WearActionData w -> "WEAR " + resolveName(w.getThingId());
             case RemoveActionData r -> "REMOVE " + resolveName(r.getThingId());
             case AbilityActionData ab -> "ABILITY " + num(ab.getMaxWeight()) + " " + num(ab.getMaxItems());
-            case LightActionData l -> "LIGHT " + resolveName(l.getThingId()) + " " + num(l.getLumen());
-            case MoveItemActionData mi -> "MOVE " + resolveName(mi.getThingId()) + " TO " + resolveContainer(mi.getDestinationId());
+            case LightActionData l -> "LIGHT " + itemName(l.isTypedItem(), l.getThingId()) + " " + num(l.getLumen());
+            case MoveItemActionData mi -> "MOVE " + itemName(mi.isTypedItem(), mi.getThingId()) + " TO " + resolveContainer(mi.getDestinationId());
             case MovePlayerActionData mp -> "MOVE PLAYER TO " + resolveName(mp.getLocationId());
             case DescribeActionData de -> "DESCRIBE " + resolveName(de.getTargetId());
             case PictureActionData p -> "PICTURE " + resolvePictureName(p.getPictureId());
@@ -174,6 +175,7 @@ public class PreconditionActionFormatter {
             case LookActionData _ -> "LOOK";
             case ExamineActionData _ -> "EXAMINE";
             case AutoTakeActionData _ -> "AUTOTAKE";
+            case SpeakActionData _ -> "SPEAK";
             case AutoDropActionData _ -> "AUTODROP";
             case AutoWearActionData _ -> "AUTOWEAR";
             case AutoRemoveActionData _ -> "AUTOREMOVE";
@@ -214,6 +216,11 @@ public class PreconditionActionFormatter {
         return txt(id);
     }
 
+    /** An item by name; "~" for the item the player typed. */
+    private String itemName(boolean aTypedItem, String anItemId) {
+        return aTypedItem ? VocabularyData.WILDCARD_NOUN : resolveName(anItemId);
+    }
+
     private String resolveName(String id) {
         if (id == null || id.isBlank()) {
             return "?";
@@ -244,7 +251,8 @@ public class PreconditionActionFormatter {
                             .filter(l -> l.getItemContainerData() != null && id.equals(l.getItemContainerData().getId()))
                             .findFirst()
                             .map(ViewSupporter::getLocationsShortedDescription)
-                            .orElseGet(() -> resolveName(id));
+                            .orElseGet(() -> itemsById.get(id) instanceof ItemContainerData
+                                    ? "Contents of " + resolveName(id) : resolveName(id));
     }
 
     private static String txt(String s) {
@@ -257,17 +265,7 @@ public class PreconditionActionFormatter {
 
     private static Map<String, ItemData> indexItems(AdventureData data) {
         Map<String, ItemData> map = new HashMap<>();
-        if (data.getLocationData() != null) {
-            for (LocationData loc : data.getLocationData().values()) {
-                ItemContainerData container = loc.getItemContainerData();
-                if (container != null && container.getItems() != null) {
-                    container.getItems().stream().filter(Objects::nonNull).forEach(i -> map.put(i.getId(), i));
-                }
-            }
-        }
-        if (data.getPlayerPocket() != null && data.getPlayerPocket().getItems() != null) {
-            data.getPlayerPocket().getItems().stream().filter(Objects::nonNull).forEach(i -> map.put(i.getId(), i));
-        }
+        ViewSupporter.collectAllItems(data).forEach(i -> map.put(i.getId(), i));
         return map;
     }
 }

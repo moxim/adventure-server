@@ -30,6 +30,7 @@ import com.pdg.adventure.view.component.AdventureFontSelect;
 import com.pdg.adventure.view.item.AllItemsMenuView;
 import com.pdg.adventure.view.location.LocationsMenuView;
 import com.pdg.adventure.view.message.MessagesMenuView;
+import com.pdg.adventure.view.variable.VariablesMenuView;
 import com.pdg.adventure.view.picture.PictureMenuView;
 import com.pdg.adventure.view.sound.SoundMenuView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
@@ -155,6 +156,7 @@ public class AdventureEditorView extends VerticalLayout
                                                           result.editItemsButton(),
                                                           result.editPicturesButton(),
                                                           result.editSoundsButton(),
+                                                          result.editVariablesButton(),
                                                           result.arrivalButton(), result.workflowButton(),
                                                           result.responsesButton(),
                                                           testSaveRow);
@@ -203,6 +205,14 @@ public class AdventureEditorView extends VerticalLayout
             }
         });
 
+        Button editVariablesButton = new Button("Variables", _ -> {
+            if (binder.writeBeanIfValid(adventureData)) {
+                UI.getCurrent().navigate(VariablesMenuView.class,
+                                         new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
+                                                                            adventureData.getId())));
+            }
+        });
+
         MessageButtons messageButtons = createMessageButtons();
         WorkflowButtons workFlowButtons = createWorkFlowButtons();
 
@@ -210,7 +220,7 @@ public class AdventureEditorView extends VerticalLayout
                                                    messageButtons.editMessagesButton(), editItemsButton,
                                                    editPicturesButton, editSoundsButton, messageButtons.editSystemMessagesButton(),
                                                    workFlowButtons.workflowButton(), workFlowButtons.responsesButton(),
-                                                   workFlowButtons.arrivalButton());
+                                                   workFlowButtons.arrivalButton(), editVariablesButton);
         return result;
     }
 
@@ -270,7 +280,7 @@ public class AdventureEditorView extends VerticalLayout
     private record WorkflowButtons(Button arrivalButton, Button workflowButton, Button responsesButton) {
     }
 
-    private record SubMenuButtons(Button editLocationsButton, Button editVocabularyButton, Button editMessagesButton, Button editItemsButton, Button editPicturesButton, Button editSoundsButton, Button editSystemMessagesButton, Button workflowButton, Button responsesButton, Button arrivalButton) {
+    private record SubMenuButtons(Button editLocationsButton, Button editVocabularyButton, Button editMessagesButton, Button editItemsButton, Button editPicturesButton, Button editSoundsButton, Button editSystemMessagesButton, Button workflowButton, Button responsesButton, Button arrivalButton, Button editVariablesButton) {
     }
 
     private void validateSave(AdventureData adventureData) {

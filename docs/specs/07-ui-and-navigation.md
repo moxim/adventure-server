@@ -87,6 +87,11 @@ primary route.
 | `author/adventures/:adventureId/locations/:locationId/items` | `ItemsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/items/:itemId/edit` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/locations/:locationId/items/new` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders` | `OrdersMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders/:commandId/edit` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders/new` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents` (`:itemId` = the holder) | `ItemContentsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents/new` (`:itemId` = the holder) | `HeldItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/directions` | `DirectionsMenuView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/direction/:directionId/edit` | `DirectionEditorView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/locations/:locationId/direction/new` | `DirectionEditorView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
@@ -99,6 +104,7 @@ primary route.
 | `author/adventures/:adventureId/messages` | `MessagesMenuView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/messages/:messageId/edit` | `MessageEditorView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/messages/new` | `MessageEditorView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/variables` | `VariablesMenuView` | `VariablesMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/pictures` | `PictureMenuView` | `PicturesMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/pictures/:pictureId/edit` | `PictureEditorView` | `PicturesMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/pictures/new` | `PictureEditorView` | `PicturesMainLayout` | `ROLE_AUTHOR` |
@@ -194,6 +200,12 @@ Authors move between views a lot, so views must not add a browser-history entry 
   back that is a new navigation. A history step restores them by itself, as only the path is compared. Leaving through
   the drawer drops them.
 
+- **Items that hold things.** `ItemContentsMenuView extends ItemsMenuView` lists a holder's items; a held item is
+  edited on the ordinary `items/:itemId/edit`, which finds it at any depth and returns to its holder's contents.
+  `ItemEditorView` and `HeldItemEditorView` both extend `AbstractItemEditorView`: `@RouteAlias` is inherited, so a
+  routed editor must not be subclassed. For the same reason `CommandsMenuView`/`OrdersMenuView` extend
+  `AbstractCommandsMenuView`, and `CommandEditorView`/`OrderEditorView` extend `AbstractCommandEditorView`.
+
 ## Editor template: `BaseEditorView<T>`
 
 Every authoring editor extends `BaseEditorView<T>` (in `view/component/`):
@@ -271,21 +283,26 @@ adventure and surfaces them via `ViewSupporter.showUsages(...)`.
 
 | Tracker | Tracks |
 |---------|--------|
-| `WordUsageTracker` (`view/vocabulary/`) | Commands, item descriptions, location descriptions, direction descriptions referencing a word. |
-| `LocationUsageTracker` (`view/location/`) | Directions targeting a location; commands using `MovePlayerAction` to it. |
-| `ItemUsageTracker` (`view/item/`) | Commands referencing an item by id. |
+| `WordUsageTracker` (`view/vocabulary/`) | Words that name this word as their synonym; commands (verb, adjective, noun) anywhere a command can live (see below); item, location and direction descriptions, including items in containers and in the pocket; and the Noun2, Adjective2, Preposition and Adverb conditions, which hold a word's text and count for the word with that text and type (case ignored). |
+| `LocationUsageTracker` (`view/location/`) | The starting location, directions leading to a location, and — anywhere a command can live (see below) — `MovePlayerAction`s to it, Move Item, List At and Create actions that name its item container, and Player At and Item At conditions. What lives in the location itself (its commands, exits, items) does not count: it is deleted with it. |
+| `ItemUsageTracker` (`view/item/`) | A location holding the item, and actions that name it (Take, Drop, Wear, Remove, Move Item, Create, Destroy, Light, Describe) anywhere a command can hold actions (see below). The item's own commands do not count: they are deleted with it. Preconditions that name an item (Carried, Here, Worn, Item At, also inside a Not) count as well. |
+| `VariableUsageTracker` (`view/variable/`) | Actions that name a variable (Set, Increment, Decrement, Add, Subtract, Random, Print, Diagnose) and Equals, Greater than, Less than and Same conditions (also inside a Not), anywhere a command can live (see below). `findAllUsages` does one pass for all variables. |
 | `PictureUsageTracker` (`view/picture/`) | A location's default picture, the adventure's world map, and `PictureAction`s and `OverlayAction`s anywhere a command can hold actions (see below). |
 | `MessageUsageTracker` (`view/message/`) | `MessageAction`s referencing a message by its id, anywhere a command can hold actions (see below). |
 
-`MessageUsageTracker` and `PictureUsageTracker` share one traversal,
-`view/support/ActionScanner`, which finds every action of a given type in the
-six places a command can live: a location's own commands, its exits, items lying
+`MessageUsageTracker`, `PictureUsageTracker`, `ItemUsageTracker`,
+`LocationUsageTracker`, `WordUsageTracker` and `VariableUsageTracker` share one traversal, `view/support/ActionScanner`, which
+finds every action (`scan`), precondition (`scanConditions`, also those inside
+a Not) or command (`scanCommands`) of a given type in the six places a command can live: a location's own commands, its exits, items lying
 in a location (including items nested in containers), items in the player's
 pocket, and the Workflow / Response / Arrival Process lists. An item reachable
 twice is visited once, and an unresolved (`null`) item is skipped. Each usage
 names its source, e.g. `Item 'brass key' in 'Hall'`, `Direction 'north' in
-'Hall'`, `Item 'torch' (in pocket)` or `Arrival Process`. (The word, location
-and item trackers still scan locations only.)
+'Hall'`, `Item 'torch' (in pocket)` or `Arrival Process`. It does not read what
+an action or condition says beyond its type: the tracker decides which fields name
+its object. The item and location trackers leave out what is deleted together
+with the object (an item's own commands; a location's commands, exits and
+items).
 
 A delete attempt that finds a non-empty usage list MUST refuse the delete
 and present the usages in a `Dialog`.
@@ -468,7 +485,7 @@ without `ConditionData`/`ActionData`, upper-cased.
 | PictureMode | `PICTUREMODE ON` / `PICTUREMODE OFF` / `PICTUREMODE DEFAULT` (`?` without a mode) |
 | Create / Destroy / Drop / Take / Wear / Remove | `CREATE x`, `DESTROY x`, `DROP x`, `TAKE x`, `WEAR x`, `REMOVE x` |
 | Light | `LIGHT x 50` |
-| Move Item | `MOVE x TO container` |
+| Move Item | `MOVE x TO container`, `MOVE ~ TO container` (the typed item) |
 | Move Player | `MOVE PLAYER TO location` |
 | Describe / Picture | `DESCRIBE x`, `PICTURE name` |
 | Time | `TIME 20`, `TIME 20 (nothing typed)` |
@@ -760,7 +777,7 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - `src/main/java/com/pdg/adventure/view/item/*.java`
 - `src/main/java/com/pdg/adventure/view/direction/*.java`
 - `src/main/java/com/pdg/adventure/view/command/*.java` (and `command/action/`, `command/condition/`)
-- `src/main/java/com/pdg/adventure/view/support/ActionScanner.java` — the shared traversal behind `MessageUsageTracker` and `PictureUsageTracker`.
+- `src/main/java/com/pdg/adventure/view/support/ActionScanner.java` — the shared traversal behind the message, picture, item, location and word trackers.
 - `src/main/java/com/pdg/adventure/view/picture/{PictureMenuView,PictureEditorView,PictureViewModel,PictureUsageTracker,PicturesMainLayout}.java`
 - `src/main/java/com/pdg/adventure/view/message/*.java`
 - `src/main/java/com/pdg/adventure/view/vocabulary/*.java`

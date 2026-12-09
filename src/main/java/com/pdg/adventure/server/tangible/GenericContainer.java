@@ -25,19 +25,23 @@ public class GenericContainer extends Item implements Container {
     @Setter
     private int maxWeight = Integer.MAX_VALUE;
 
-    private final boolean holdsDirections;
     private List<Containable> contents;
+    private final boolean holdingItem;
 
+    /** Storage that is not a thing of its own: a location's item container, the pocket. */
     public GenericContainer(DescriptionProvider aDescriptionProvider, int aMaxSize) {
-        this(aDescriptionProvider, false, aMaxSize);
-    }
-
-    public GenericContainer(DescriptionProvider aDescriptionProvider,
-                            boolean aFlagWhetherItHoldsDirections, int aMaxSize) {
         super(aDescriptionProvider, false);
         maxSize = aMaxSize;
-        holdsDirections = aFlagWhetherItHoldsDirections;
         contents = new LinkedList<>();
+        holdingItem = false;
+    }
+
+    /** An item that holds things, e.g. a bag or a character: it lies in a container like any other item. */
+    public GenericContainer(DescriptionProvider aDescriptionProvider, int aMaxSize, boolean isContainable) {
+        super(aDescriptionProvider, isContainable);
+        maxSize = aMaxSize;
+        contents = new LinkedList<>();
+        holdingItem = true;
     }
 
     @Override
@@ -53,6 +57,12 @@ public class GenericContainer extends Item implements Container {
     @Override
     public int getSize() {
         return contents.size();
+    }
+
+    /** A container weighs what it weighs itself plus what is in it, however deeply. */
+    @Override
+    public int getWeight() {
+        return super.getWeight() + getCarriedWeight();
     }
 
     @Override
@@ -108,15 +118,10 @@ public class GenericContainer extends Item implements Container {
         return sb.toString();
     }
 
-    @Override
-    public boolean isHoldingDirections() {
-        return holdsDirections;
-    }
-
     private String getDescription(Describable aThing) {
-        if (holdsDirections) {
-            return aThing.getShortDescription();
-        }
+//        if (holdsDirections) {
+//            return aThing.getShortDescription();
+//        }
         return aThing.getEnrichedShortDescription();
     }
 
@@ -128,8 +133,9 @@ public class GenericContainer extends Item implements Container {
 
         if (contents.contains(anItem)) {
             result.setResultMessage(SystemMessageKey.SM64.defaultText().formatted(itemDescription, containerDescription));
-        } else if (!anItem.isContainable()) {
-            result.setResultMessage(SystemMessageKey.SM65.defaultText().formatted(itemDescription, containerDescription));
+        } else if (!anItem.isContainable() || isOrIsInside(anItem)) {
+            result.setResultMessage(SystemMessageKey.SM65.defaultText().formatted(anItem.getStrippedBasicDescription(),
+                                                                                 getStrippedBasicDescription()));
         } else if (contents.size() >= maxSize) {
             result.setResultMessage(SystemMessageKey.SM54.defaultText().formatted(containerDescription));
         } else {
@@ -138,6 +144,18 @@ public class GenericContainer extends Item implements Container {
             result.setExecutionState(ExecutionResult.State.SUCCESS);
         }
         return result;
+    }
+
+    /** Whether the thing is this container or one this container is in: putting it in here would close a circle. */
+    private boolean isOrIsInside(Containable aThing) {
+        Item current = this;
+        while (current != null) {
+            if (current == aThing) {
+                return true;
+            }
+            current = current.getParentContainer() instanceof Item outer ? outer : null;
+        }
+        return false;
     }
 
     @Override
@@ -156,6 +174,12 @@ public class GenericContainer extends Item implements Container {
 
     @Override
     public List<CommandChain> getMatchingCommandChain(CommandDescription aCommandDescription) {
+        // TODO: Review needed — design call 11 speaks of "here" and "carried" only; that the commands of held things
+        //  do not run either was decided while building.
+        if (holdingItem) {
+            // What an item holds is out of the player's reach, and so are the commands of those things.
+            return super.getMatchingCommandChain(aCommandDescription);
+        }
         List<CommandChain> result = new ArrayList<>();
         final List<Containable> items = ItemIdentifier.findItems(this, aCommandDescription);
         result.addAll(CommandMatcher.getMatchingCommands(items, aCommandDescription));
@@ -172,7 +196,7 @@ public class GenericContainer extends Item implements Container {
         return "GenericContainer{" +
                "maxSize=" + maxSize +
                ", maxWeight=" + maxWeight +
-               ", holdsDirections=" + holdsDirections +
+//               ", holdsDirections=" + holdsDirections +
                ", contents=" + contents +
                ", " + super.toString() +
                '}';

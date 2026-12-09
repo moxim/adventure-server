@@ -37,6 +37,10 @@ public class ItemData extends ThingData {
     // items stored before weight existed: Spring Data leaves a missing field untouched.
     private int weight = 1;
 
+    // What the item does when told to (Speak runs these), apart from the commands the player can type. The initializer
+    // also applies to items stored before orders existed: Spring Data leaves a missing field untouched.
+    private CommandProviderData ordersData = new CommandProviderData();
+
 //    private boolean isOpenable;
 //    private boolean isOpen;
 //    private boolean isLockable;
@@ -45,6 +49,26 @@ public class ItemData extends ThingData {
 //    private double volume;
 //    private double capacity;
 //    private boolean isTransparent;
+
+    /**
+     * Copies what makes this the item it is onto another form of it: the plain item and the holding one
+     * ({@link ItemContainerData}) are different classes, and ticking "Can hold things" swaps one for the other.
+     */
+    public void copyAttributesTo(ItemData aTarget) {
+        aTarget.setId(getId());
+        aTarget.setDescriptionData(getDescriptionData());
+        aTarget.setCommandProviderData(getCommandProviderData());
+        aTarget.setOrdersData(ordersData);
+        aTarget.setCreatedAt(getCreatedAt());
+        aTarget.setAdventureId(adventureId);
+        aTarget.setLocationId(locationId);
+        aTarget.setParentContainerId(parentContainerId);
+        aTarget.setContainable(isContainable);
+        aTarget.setWearable(isWearable);
+        aTarget.setWorn(isWorn);
+        aTarget.setLumen(lumen);
+        aTarget.setWeight(weight);
+    }
 
     @Override
     public String toString() {
