@@ -343,8 +343,8 @@ class MessageUsageTrackerTest {
         WorkflowData workflow = new WorkflowData();
         workflow.getCommands().add(commandWithMessage("tick", "msg"));
         workflow.getInterceptorCommands().add(commandWithMessage("shiver", "msg"));
-        workflow.getArrivalProcesses().add(commandWithMessage("welcome", "msg"));
-        workflow.getArrivalProcesses().add(commandWithMessage("other", "different_msg"));
+        workflow.getWorkflowOne().add(commandWithMessage("welcome", "msg"));
+        workflow.getWorkflowOne().add(commandWithMessage("other", "different_msg"));
         adventureData.setWorkflowData(workflow);
 
         // When
@@ -352,8 +352,8 @@ class MessageUsageTrackerTest {
 
         // Then
         assertThat(usages).extracting(MessageUsageTracker.MessageUsage::source)
-                          .containsExactly("Workflow Process", "Response Process", "Arrival Process");
-        assertThat(usages.get(2).getDisplayText()).isEqualTo("Arrival Process | Command: welcome|| | Action #1");
+                          .containsExactly("Workflow II entry", "Response", "Workflow I entry");
+        assertThat(usages.get(2).getDisplayText()).isEqualTo("Workflow I entry | Command: welcome|| | Action #1");
     }
 
     @Test

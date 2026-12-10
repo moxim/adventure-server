@@ -10,7 +10,7 @@ import com.pdg.adventure.server.parser.CommandExecutionResult;
 
 /**
  * Describes the location the player is in, in full whatever the visit count, and shows its picture. The adventure's
- * Arrival Processes fire afterwards, so an explicit look re-triggers them like walking in does. For the description
+ * Workflow I runs afterwards, so an explicit look re-triggers them like walking in does. For the description
  * of one fixed item or location use {@link DescribeAction}; for the item the player named use {@link ExamineAction}.
  */
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
@@ -27,7 +27,7 @@ public class LookAction extends AbstractAction {
         Location.LocationDescription description = gameContext.getCurrentLocation().getLookDescription();
         gameContext.setCurrentPictureId(description.pictureId());
 
-        String arrivals = gameContext.runArrivalProcesses().getResultMessage();
+        String arrivals = gameContext.runWorkflowOne().getResultMessage();
         String message = VocabularyData.EMPTY_STRING.equals(arrivals)
                          ? description.text()
                          : description.text() + "\n" + arrivals;

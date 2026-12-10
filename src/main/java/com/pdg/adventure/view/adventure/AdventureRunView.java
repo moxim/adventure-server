@@ -313,7 +313,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         } catch (RuntimeException e) {
             reportGameplayError(e);
         }
-        // An Arrival Process of the opening room may already have set a time.
+        // A Workflow I entry of the opening room may already have set a time.
         armInputTimer();
     }
 
@@ -458,7 +458,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             render(session.submitTimeout());
         } catch (RuntimeException e) {
             // TODO: Review needed — after a timeout that failed the countdown stays off until the next input, so that a
-            //  broken Process does not report its error every few seconds.
+            //  broken Workflow II entry does not report its error every few seconds.
             disarmInputTimer();
             reportGameplayError(e);
         }

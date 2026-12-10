@@ -38,11 +38,11 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.support.RouteIds;
 
-class WorkflowCommandEditorViewTest extends BrowserlessTest {
+class WorkflowTwoEntryEditorViewTest extends BrowserlessTest {
 
     private AdventureService adventureService;
     private AdventureAccessService accessService;
-    private WorkflowCommandEditorView view;
+    private WorkflowTwoEntryEditorView view;
 
     @BeforeEach
     void setUp() {
@@ -53,7 +53,7 @@ class WorkflowCommandEditorViewTest extends BrowserlessTest {
         testUser.setRoles(Set.of());
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
-        view = new WorkflowCommandEditorView(adventureService, accessService);
+        view = new WorkflowTwoEntryEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
     }
 
@@ -86,7 +86,7 @@ class WorkflowCommandEditorViewTest extends BrowserlessTest {
 
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 
-        assertThat(view.getPageTitle()).isEqualTo("New Command");
+        assertThat(view.getPageTitle()).isEqualTo("New Workflow II entry");
     }
 
     @Test
@@ -99,7 +99,7 @@ class WorkflowCommandEditorViewTest extends BrowserlessTest {
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
                 new RouteParam(RouteIds.COMMAND_ID.getValue(), existing.getId())));
 
-        assertThat(view.getPageTitle()).isEqualTo("Edit Command: shiver");
+        assertThat(view.getPageTitle()).isEqualTo("Edit Workflow II entry: shiver");
     }
 
     @Test
@@ -111,7 +111,7 @@ class WorkflowCommandEditorViewTest extends BrowserlessTest {
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
                 new RouteParam(RouteIds.COMMAND_ID.getValue(), "does-not-exist")));
 
-        assertThat(view.getPageTitle()).isEqualTo("New Command");
+        assertThat(view.getPageTitle()).isEqualTo("New Workflow II entry");
     }
 
     @Test
@@ -140,7 +140,7 @@ class WorkflowCommandEditorViewTest extends BrowserlessTest {
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 
-        Button saveButton = find(Button.class, view).withText("Save Command").single();
+        Button saveButton = find(Button.class, view).withText("Save Workflow II entry").single();
         assertThat(saveButton.isEnabled()).isFalse();
     }
 
@@ -194,7 +194,7 @@ class WorkflowCommandEditorViewTest extends BrowserlessTest {
     }
 
     @Test
-    void conditionSelector_offersClicked_forProcesses() {
+    void conditionSelector_offersClicked_forWorkflowTwo() {
         AdventureData adventure = adventureWithOneWorkflowCommand();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 

@@ -43,7 +43,7 @@ public final class VariableUsageTracker {
      * @param context              the number of the action or condition in its command
      * @param commandSpecification the trigger of the command
      * @param source               what holds the command when that is not a location's own command list, e.g.
-     *                             {@code Item 'brass key'} or {@code Arrival Process}; {@code null} otherwise
+     *                             {@code Item 'brass key'} or {@code Workflow I entry}; {@code null} otherwise
      */
     public record VariableUsage(String usageType, String locationId, String locationDescription, String context,
                                 String commandSpecification, String source) implements TrackedUsage {

@@ -29,7 +29,7 @@ order, when that command fires.
 | **Inventory** | Lists everything the player carries | Nothing — fully automatic |
 | **Light** | Sets an item's light level (lumen), e.g. turning a lamp on or off | The item or **The item the player typed (~)**; a lumen value from 0 (dark) to 100 (full brightness) |
 | **Load Game** | Without a slot number lists the player's saved games; with one (`load 3`) restores that game and describes the place again | Nothing — use it in a Response with the verb `load` and the noun `~` |
-| **Look** | Describes the location the player is in, in full, shows its picture and fires your Arrival Processes | Nothing — use it in a Response with your look verb, not in an Arrival Process (Look already fires those) |
+| **Look** | Describes the location the player is in, in full, shows its picture and runs your Workflow I entries | Nothing — use it in a Response with your look verb, not in Workflow I (Look already runs that) |
 | **Message** | Prints a message from your [message catalog](10-messages.md) | The message (picked by its summary) |
 | **Msg** | Prints a message from your [message catalog](10-messages.md) like **Message**, but does **not** end the line: the text of the next action continues right after it (see below) | The message (picked by its summary) |
 | **SystemMsg** | Prints one of the built-in [system messages](10-messages.md), e.g. *15: OK.*, in your adventure's own wording of it, and, like **Msg**, does **not** end the line. Messages that need a name or number filled in (the ones with a `%s`) are not offered | The system message (picked by its number and text) |
@@ -52,7 +52,7 @@ order, when that command fires.
 | **Speak** | Gives what the player put in quotation marks to the item named by the noun, as orders: `say to cat "get coin"`. The character in the same place is addressed, else one the player carries. Each quoted sentence runs that item's **Orders** and is answered in its name: *The cat says: "I now have the coin."* The first order that fails ends the rest | Nothing — use it in a Response such as `say` with the noun `~` |
 | **Subtract Variable** | Subtracts the value of the first variable from the second one (*second = second - first*); the first stays as it is | The two variables, chosen from dropdowns |
 | **Take** | Player picks up an item into their pocket | The item |
-| **Time** | From now on, when the player does nothing for this many seconds, the game says *"Time passes..."* and runs your Processes again, over and over; **0** switches that off (see [When the player does nothing](09-workflow.md#when-the-player-does-nothing)). Shows no text | Seconds, from 0 to 999; **Only while nothing has been typed** (see below) |
+| **Time** | From now on, when the player does nothing for this many seconds, the game says *"Time passes..."* and runs Workflow II again, over and over; **0** switches that off (see [When the player does nothing](09-workflow.md#when-the-player-does-nothing)). Shows no text | Seconds, from 0 to 999; **Only while nothing has been typed** (see below) |
 | **Turns** | Tells the player how many turns they have taken: *"You have taken 1 turn."*, *"You have taken 5 turns."* | Nothing — it reads the standard `TURNS` variable (see below); its wording is system messages SM17 to SM20 |
 | **Wear** | Player puts on a wearable item | The item |
 
@@ -64,7 +64,7 @@ Message *" points."* gives *"You have 14 points."*. A **Message** ends the line
 after its own text. So if a Msg or Print is followed by an action with a text of
 its own, such as **Turns**, the two run together without a line break: finish the
 sequence with a **Message** (or put the break into the text). Joining works
-inside one command only, not across commands, Processes or turns.
+inside one command only, not across commands, Workflow entries or turns.
 
 **Add Variable**, **Subtract Variable** and **Print** need variables that already exist;
 naming an unknown one shows an error while you test the adventure. The result of an addition
@@ -131,7 +131,7 @@ which leaves the choice to chance. Set it with **Set Variable** to pick one:
 | 5 | *"What should I do next?"* (system message 5) |
 | 6 and above | Starts over: 6 is message 2, 7 is message 3, 8 is message 4, 9 is message 5, 10 is message 2 again, and so on |
 
-The change takes effect with the next question, so a Process that sets `PROMPT`
+The change takes effect with the next question, so a Workflow II entry that sets `PROMPT`
 changes the question of the very turn it runs in. Set it back to 0 to return to
 chance.
 
@@ -161,7 +161,7 @@ flipped with the **Negate** checkbox on its row.
 | **Adverb** | The player typed a specific adverb | The adverb, picked from your vocabulary |
 | **Carried** | The item is in the player's inventory | The item or **The item the player typed (~)** |
 | **Chance** | A random roll succeeds | A chance percentage (1–100) |
-| **Clicked** | The player clicked a cell of the picture (only offered for Processes) | X (column) and Y (row), each 0–19 |
+| **Clicked** | The player clicked a cell of the picture (only offered in Workflow II) | X (column) and Y (row), each 0–19 |
 | **Equals** | A variable equals a value | Variable name; value |
 | **Greater Than** | A variable is greater than a value | Variable name; value |
 | **Here** | The item is at the player's current location | The item or **The item the player typed (~)** |
@@ -171,7 +171,7 @@ flipped with the **Negate** checkbox on its row.
 | **Player At** | The player is at a given location | The location |
 | **Preposition** | The player typed a specific preposition | The preposition, picked from your vocabulary |
 | **Same** | Two variables hold equal values | Two variable names |
-| **Timeout** | The Processes are running because the player did nothing in time (only offered for Processes) | Nothing |
+| **Timeout** | Workflow II is running because the player did nothing in time (only offered in Workflow II) | Nothing |
 | **Worn** | The item is currently worn | The item or **The item the player typed (~)** |
 
 **Chance** is worth calling out for design: it re-rolls every time the
@@ -181,9 +181,9 @@ player can just try again.
 
 **Clicked** is the mouse as a second input. The picture in the running game is divided into a
 20 × 20 grid, like the world map: columns **X** from 0 at the left to 19 at the right, rows **Y** from
-0 at the top to 19 at the bottom. A Process with `Clicked 3, 4` and, say, a Move Player action
+0 at the top to 19 at the bottom. A Workflow II entry with `Clicked 3, 4` and, say, a Move Player action
 takes the player through the door that the picture shows in that cell. It is offered only when
-you edit a Process (see [Chapter 9](09-workflow.md)), because only Processes run on a click.
+you edit a Workflow II entry (see [Chapter 9](09-workflow.md)), because only Workflow II runs on a click.
 
 **Preposition / Adverb / Noun 2 / Adjective 2** check parts of the typed
 command beyond the command editor's own Verb/Adjective/Noun pickers — they

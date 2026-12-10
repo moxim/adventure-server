@@ -1,6 +1,8 @@
 package com.pdg.adventure.server.tangible;
 
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 
 import com.pdg.adventure.server.parser.GenericCommandProvider;
 import com.pdg.adventure.api.Containable;
@@ -11,12 +13,16 @@ import com.pdg.adventure.server.support.DescriptionProvider;
 
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class Item extends Thing implements Containable, Wearable {
-    private GenericCommandProvider orders = new GenericCommandProvider();
 
+    /** What the item/NPC does when told to; apart from its commands, which the player can type. Never null. */
+    @Getter
+    private GenericCommandProvider orders = new GenericCommandProvider();
     private final boolean isContainable;
     private Container parentContainer;
     private boolean isWearable;
     private boolean isWorn;
+    @Getter
+    @Setter
     private int weight = 1;
 
     public Item(DescriptionProvider aDescriptionProvider, boolean isContainable) {
@@ -24,14 +30,6 @@ public class Item extends Thing implements Containable, Wearable {
         this.isContainable = isContainable;
         this.isWearable = false;
         this.isWorn = false;
-    }
-
-    public int getWeight() {
-        return weight;
-    }
-
-    public void setWeight(int aWeight) {
-        weight = aWeight;
     }
 
     @Override
@@ -59,41 +57,28 @@ public class Item extends Thing implements Containable, Wearable {
 
     @Override
     public String getShortDescription() {
-        String result = super.getShortDescription();
-        if (isWorn) {
-            result = result + SystemMessageKey.SM10.defaultText();
-        }
-        int light = getLight();
-        if (light > 0) {
-            result = result + " " + SystemMessageKey.SM67.defaultText();;
-            result = result + "\n" + SystemMessageKey.SM66.defaultText().formatted(getStrippedBasicDescription(), light);
-        }
-        return result;
+        return withWornAndLight(super.getShortDescription());
     }
 
     @Override
     public String getLongDescription() {
-        String result = super.getLongDescription();
-        if (isWorn) {
-            result = result + SystemMessageKey.SM10.defaultText();
-        }
-        int light = getLight();
-        if (light > 0) {
-            result = result + " " + SystemMessageKey.SM67.defaultText();;
-            result = result + "\n" + SystemMessageKey.SM66.defaultText().formatted(getStrippedBasicDescription(), light);
-        }
-        return result;
+        return withWornAndLight(super.getLongDescription());
     }
 
     @Override
     public String getEnrichedShortDescription() {
-        String result = super.getEnrichedShortDescription();
+        return withWornAndLight(super.getEnrichedShortDescription());
+    }
+
+    /** Whatever the description, an item says when it is worn and how much light it gives. */
+    private String withWornAndLight(String aDescription) {
+        String result = aDescription;
         if (isWorn) {
             result = result + SystemMessageKey.SM10.defaultText();
         }
         int light = getLight();
         if (light > 0) {
-            result = result + " " + SystemMessageKey.SM67.defaultText();;
+            result = result + " " + SystemMessageKey.SM67.defaultText();
             result = result + "\n" + SystemMessageKey.SM66.defaultText().formatted(getStrippedBasicDescription(), light);
         }
         return result;
@@ -124,11 +109,6 @@ public class Item extends Thing implements Containable, Wearable {
                ", weight=" + weight +
                ", " + super.toString() +
                '}';
-    }
-
-    /** What the item does when told to; apart from its commands, which the player can type. Never null. */
-    public GenericCommandProvider getOrders() {
-        return orders;
     }
 
     public void setOrders(GenericCommandProvider someOrders) {

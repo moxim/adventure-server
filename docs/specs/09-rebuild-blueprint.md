@@ -114,9 +114,8 @@ the `UuidIdGenerationMongoEventListener` (HIGHEST_PRECEDENCE), the
    with cascade **delete** only — pictures are saved explicitly),
    `VocabularyData`, `Word`, `ThingData`,
    `WorkflowData` (a plain embedded field on `AdventureData` — no `@DBRef`,
-   no cascade annotations, unlike its siblings; holds `commands` (Processes),
-   `interceptorCommands` (Responses) and `arrivalProcesses` (Arrival
-   Processes); see
+   no cascade annotations, unlike its siblings; holds `commands` (Workflow II),
+   `interceptorCommands` (Responses) and `workflowOne` (Workflow I, stored as `arrivalProcesses`); see
    [`03-domain-model.md` § Workflow](03-domain-model.md#workflow)).
    Apply the cascade annotations exactly as documented.
 3. Add the `*ActionData` (incl. `BreakActionData`) and `*ConditionData`
@@ -206,9 +205,9 @@ Pay attention to:
    `GenericCommandProvider`, `GenericCommandChain`,
    `CommandExecutionResult`.
 2. Implement `server/engine/`:
-   `GameContext`, `Workflow` (the `processes` and `responses` tables as
+   `GameContext`, `Workflow` (the `workflowTwo` and `responses` tables as
    `TreeMap<CommandDescription, Command>`, iterated in alphabetical
-   verb/adjective/noun order; `runProcesses()` runs the first, `respondTo(cmd)`
+   verb/adjective/noun order; `runWorkflowTwo()` runs the first, `respondTo(cmd)`
    looks up the second), `GameLoop` (`processCommand(String)` runs each
    sub-command in order, stopping at the first failure), `ContainerSupplier`.
    Make `GameContext.tell()` route through an injectable
@@ -230,7 +229,7 @@ Pay attention to:
 4. Plant **no** global commands in the engine: `help`/`inventory`/`quit`/`describe`
    are Responses the author defines, using the `Message`, `Inventory`, `Quit`,
    `Look` and `Examine` actions (see
-   [`04-runtime-engine.md` § Workflow](04-runtime-engine.md#workflow-processes-and-responses)).
+   [`04-runtime-engine.md` § Workflow](04-runtime-engine.md#workflow-i-workflow-ii-and-responses)).
 
 ### Step 10 — AI integration (intentional placeholder)
 
@@ -271,9 +270,9 @@ and
      switch — see
      [`07-ui-and-navigation.md` § Action editor factory](07-ui-and-navigation.md#action-editor-factory)).
    - Workflow: `WorkflowMainLayout`, then `CommandListEditorView` and its
-     three subclasses `WorkflowEditorView` (`…/workflow`, Processes),
+     three subclasses `WorkflowTwoEditorView` (`…/workflow2`, Workflow II),
      `ResponsesEditorView` (`…/responses`, Responses) and
-     `ArrivalProcessesEditorView` (`…/arrival`, Arrival Processes) — they reuse the
+     `WorkflowOneEditorView` (`…/workflow1`, Workflow I) — they reuse the
      Command editor's `PreconditionActionEditor`, so build them after the
      Command views above, not in parallel with them.
    - Message: `MessagesMenuView`, `MessageEditorView`.

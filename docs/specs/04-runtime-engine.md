@@ -38,7 +38,7 @@ List<GenericCommandDescription>       ← one per conjunction/period-separated s
    │
    ▼  for each sub-command, in order (stop at the first that fails):
    │
-   ├─ GameContext.runProcesses()         ← Workflow Processes (the SM2 to SM5 prompt is added by `AdventureRunSession`, not here)
+   ├─ GameContext.runWorkflowTwo()         ← Workflow II (the SM2 to SM5 prompt is added by `AdventureRunSession`, not here)
    │                                        run once BEFORE each sub-command,
    │                                        not once per typed line
    ├─ empty-verb check → SM6 ("I was not able to understand any of that…"); stop the sequence
@@ -77,7 +77,7 @@ because no location or item normally defines those verbs; but an authored
 **location or item** command now *shadows* a Workflow Response that shares
 its `(verb, adjective, noun)` — previously the Response always pre-empted
 local dispatch. (Earlier revisions ran Responses before local dispatch, and
-the Process pass sat above `Parser.handle` and fired once per typed line.)
+the Workflow II pass sat above `Parser.handle` and fired once per typed line.)
 
 `QuitException`, `ReloadAdventureException` and `UnresolvedReferenceException`
 short-circuit:
@@ -98,27 +98,27 @@ short-circuit:
 
 `GameLoop.processCommand(String)` is the **only** per-line entry point for typed input (a click on the picture has its own, `processClick`, and so has a timeout, `processTimeout`, both below). The
 former `GameLoop.run(BufferedReader)` console read-loop has been deleted with
-the CLI runner; `processCommand` now calls `GameContext.runProcesses()`
+the CLI runner; `processCommand` now calls `GameContext.runWorkflowTwo()`
 itself — once for **each** parsed sub-command of the line — rather than
 relying on the caller to do it first. A conjunction-joined turn
-("take x and drop y") therefore runs every Workflow Process once per
+("take x and drop y") therefore runs every Workflow II entry once per
 sub-command.
 
 ### Clicks on the picture: `GameLoop.processClick`
 
 A click on the picture is a second input stream. `GameLoop.processClick(int column, int row)`
 (reached through `AdventureRunSession.submitClick`, with the same game-over and
-"ended in another tab" guards as `submit`) runs the Workflow **Processes** only: no
-parsing, no `CommandExecutor`, no Responses, no Arrival Processes of its own. (A MovePlayer
-or Look action inside a clicked Process describes the location and so runs the Arrival
-Processes as always, while the click is still recorded.)
+"ended in another tab" guards as `submit`) runs **Workflow II** only: no
+parsing, no `CommandExecutor`, no Responses, no Workflow I of its own. (A MovePlayer
+or Look action inside a clicked Workflow II entry describes the location and so runs
+Workflow I as always, while the click is still recorded.)
 
 1. `GameContext.beginClick(column, row)` records the cell (the 20 × 20 grid of the
    picture, counted from 0, column from the left, row from the top), empties the typed
    fields (verb, adjective, noun, preposition, adverb, noun 2, adjective 2) so that
    leftovers of the last typed command cannot satisfy a condition, and resets the
    "handled" flag.
-2. `runProcesses()` runs as always (every Process is tried, not only those with a
+2. `runWorkflowTwo()` runs as always (every Workflow II entry is tried, not only those with a
    CLICKED condition). `ClickedCondition.check()` is true only while a click at its
    cell is recorded, so it is never true on a typed turn.
 3. **Hit or miss.** `PreCondition.commandApplied()` is a default no-op that
@@ -126,10 +126,10 @@ Processes as always, while the click is still recorded.)
    before its actions run (a failing action does not undo the hit; its text is told
    instead of SM6). `ClickedCondition` reacts by `GameContext.markClickHandled()`.
    `NotCondition` does not pass the call on, so `NOT_CLICKED` never makes a hit. Every
-   click, hit or miss, increases `TURNS` by one before the Processes run (as a typed
-   phrase with a verb does, so a Turns action in the clicked Process shows the click);
+   click, hit or miss, increases `TURNS` by one before Workflow II runs (as a typed
+   phrase with a verb does, so a Turns action in the clicked Workflow II entry shows the click);
    a miss tells **SM6** first. The
-   Processes' messages follow. `AdventureRunSession` then adds the usual prompt.
+   Workflow II messages follow. `AdventureRunSession` then adds the usual prompt.
 4. `endClick()` runs in a `finally`. `QuitException` ends the game, as in
    `processCommand`. Nothing is parsed, so there is no `UnresolvedReferenceException` to catch.
 
@@ -139,10 +139,10 @@ The click is not part of a saved game: `GameStateSnapshotter` does not read it.
 
 PAW's TIME is the third input stream: the player did nothing. `GameLoop.processTimeout()`
 (reached through `AdventureRunSession.submitTimeout`, with the same game-over and "ended in
-another tab" guards as `submit`) runs the Workflow **Processes** only, like a click:
+another tab" guards as `submit`) runs **Workflow II** only, like a click:
 
 1. `GameContext.beginTimeout()` sets the timeout flag and empties the typed fields.
-2. **SM35** ("Time passes...") is told, then `runProcesses()` runs every Process;
+2. **SM35** ("Time passes...") is told, then `runWorkflowTwo()` runs every Workflow II entry;
    `TimeoutCondition.check()` is true only while the flag is set.
 3. `endTimeout()` runs in a `finally`. `QuitException` is handled as in `processCommand`.
    `AdventureRunSession` adds the usual prompt.
@@ -306,24 +306,23 @@ Every `Thing` and `GenericDirection` composes a `CommandHandler`
 The message templates are deliberately generic so the surrounding game text
 supplies most of the narrative.
 
-## Workflow: Processes and Responses
+## Workflow I, Workflow II and Responses
 
 The `Workflow` (`server/engine/Workflow.java`) holds three
 `TreeMap<CommandDescription, …>` tables. The domain names for the *authored*
-entries in them are **Processes**, **Arrival Processes** and **Responses**
+entries in them are **Workflow II**, **Workflow I** and **Responses**
 ([`03-domain-model.md` § Workflow](03-domain-model.md#workflow)); the engine
-names for the maps are `processes`, `arrivalProcesses` and `responses`.
+names for the maps are `workflowTwo`, `workflowOne` and `responses`.
 
-- **`processes` (Processes + the prompt)** — every entry executed once
-  *before each parsed sub-command* (`GameLoop.processCommand` calls
-  `GameContext.runProcesses()` at the top of its per-sub-command
-  loop), in a deterministic order: alphabetical by verb, then adjective,
+- **`workflowTwo` (Workflow II)** — every entry executed once
+  *after each parsed sub-command* (`GameLoop.processCommand` calls
+  `GameContext.runWorkflowTwo()` after dispatching it, successful or not), in a deterministic order: alphabetical by verb, then adjective,
   then noun (an explicit `Comparator`, not the `TreeMap`'s own key
-  ordering). The author's Processes are layered on by
+  ordering). The author's Workflow II entries are layered on by
   `WorkflowMapper.populate`.
-- **`arrivalProcesses` (Arrival Processes)** — run whenever the current
-  location's description is (re)shown, via `GameContext.runArrivalProcesses()` →
-  `Workflow.runArrivalProcesses()`, which **returns** the matched entries'
+- **`workflowOne` (Workflow I)** — run whenever the current
+  location's description is (re)shown, via `GameContext.runWorkflowOne()` →
+  `Workflow.runWorkflowOne()`, which **returns** the matched entries'
   joined message rather than telling it. Two callers append it *after* the
   description: `MovePlayerAction` (arrival by movement, after the arrival
   description) and `LookAction` (the action an author puts in their
@@ -333,8 +332,7 @@ names for the maps are `processes`, `arrivalProcesses` and `responses`.
   precondition. **Known limitation:** the explicit-look path is bypassed when
   a location / pocket command matches `describe` / `look` (it wins
   before the Response is consulted), or when a `DescribeAction` is attached to
-  a command instead of a `LookAction`; firing on arrival by movement is unaffected. The author's Arrival
-  Processes are layered on by `WorkflowMapper.populate`.
+  a command instead of a `LookAction`; firing on arrival by movement is unaffected. The author's Workflow I entries are layered on by `WorkflowMapper.populate`.
 - **`responses` (Responses)** — consulted only as a *fallback*,
   after `CommandExecutor` (pocket + current location) has been tried and
   returned `FAILURE` with the `SM8` sentinel text — i.e. only when nothing
@@ -350,7 +348,7 @@ names for the maps are `processes`, `arrivalProcesses` and `responses`.
 | `help` | `MessageAction` with the help text. |
 | `inventory` | `InventoryAction` listing the player's pocket. |
 | `quit` | `QuitAction` (raises `QuitException`), usually after a `MessageAction`. |
-| `describe` (and `describe here`) | `LookAction`: the current location's look description (`Location.getLookDescription()` — the full text), sets the current picture, then appends the Arrival Processes' output. |
+| `describe` (and `describe here`) | `LookAction`: the current location's look description (`Location.getLookDescription()` — the full text), sets the current picture, then appends the Workflow I output. |
 | `describe ~` | `ExamineAction`: the long description of the named item that is carried or here, else the `SM26` message. |
 
   There is no built-in `load` Response — cross-adventure loading is done only by
@@ -382,9 +380,9 @@ this order and takes the first hit:
 `~` also matches an **empty** input noun. That is deliberate: `Parser` silently
 drops words that are not in the vocabulary, so `take xyzzy` reaches the engine
 as a bare `take` — PAW's "unknown word" case, which likewise triggers `GET _`.
-An exact Response therefore always beats a wildcard one. (`Workflow.processes`
+An exact Response therefore always beats a wildcard one. (`Workflow.workflowTwo`
 also contains an unrelated sentinel keyed `("~", "~", "~")` — the turn prompt;
-Processes and Responses are separate tables, so they never collide.)
+Workflow II and Responses are separate tables, so they never collide.)
 
 `~` is a real, persisted NOUN `Word` in each adventure's vocabulary, because a
 command's noun is a `@DBRef` and `CommandDescriptionMapper` resolves it with
@@ -455,7 +453,7 @@ author-defined workflow Responses instead (see [§ Workflow](#workflow)):
 
 - `describe` / `describe here` (`LookAction`) emit the current `Location`'s
   `getLookDescription()` — the full `getLongDescription()` text plus the
-  location's picture — and then fire the Arrival Processes.
+  location's picture — and then run Workflow I.
 - `describe ~` (`ExamineAction`, see [§ Examining things](#examining-things)) emits the long description of the
   named item that is carried or here.
 
@@ -524,14 +522,14 @@ This lets one `give ~` Response, with a second-noun condition, serve every item.
 
 ### Workflow
 
-The engine adds nothing here: the author's Processes, Arrival Processes and Responses
+The engine adds nothing here: the author's Workflow I, Workflow II and Responses
 are layered on by `WorkflowMapper.populate` (see
-[§ Workflow: Processes and Responses](#workflow-processes-and-responses)).
+[§ Workflow I, Workflow II and Responses](#workflow-i-workflow-ii-and-responses)).
 
 A `describe` / `describe here` Response with a `LookAction` shows
 `gameContext.getCurrentLocation().getLookDescription()`, whose text is
 always the **full** description; the action also stores the description's
-picture id in `gameContext.currentPictureId` and appends the Arrival Processes.
+picture id in `gameContext.currentPictureId` and appends the Workflow I output.
 `Location` splits the concerns:
 
 - `getLongDescription()` — the full description (`super.getLongDescription()`
@@ -576,11 +574,11 @@ author-placeable:
 | `PictureAction(pictureId, gameContext)` | Set `gameContext.currentPictureId` so the play screen shows that picture; always SUCCESS with no text (informational-only). |
 | `OverlayAction(x, y, width, height, pictureId, gameContext)` | Call `gameContext.showOverlay` to lay the picture over that area of the picture on show; always SUCCESS with no text (informational-only) — see [§ Pictures](#pictures). |
 | `SpeakAction(gameContext, allItems)` | **Speak.** Finds the addressee by the typed noun among items with Orders (the actor's place first, then what it carries; `SM81` if several differ, `SM82` if the thing has no orders, `SM26`/`SM8` if it is not there). For each quoted sentence it sets that sentence's words, makes the addressee the actor and runs its Orders (`CommandLookup`), framing the answer with `SM78` (the article is part of the message); an empty verb answers `SM6`, an unknown order `SM8`; the first failure ends the rest. Words and actor are restored afterwards. `SM79` without a quotation (so a Speak inside an order cannot recurse), `SM80` without a noun. |
-| *(the actor)* | While a character carries out an order, `GameContext.getActor()` is that character: Take, Drop, the Auto actions, Examine, Inventory and the Carried and Here conditions then use its contents and the place it is in (`getActorContainer` / `getActorPlace`). An actor that holds nothing or is nowhere gets `SM8` (Examine only needs it to be somewhere). Arrival Processes always run for the player. |
+| *(the actor)* | While a character carries out an order, `GameContext.getActor()` is that character: Take, Drop, the Auto actions, Examine, Inventory and the Carried and Here conditions then use its contents and the place it is in (`getActorContainer` / `getActorPlace`). An actor that holds nothing or is nowhere gets `SM8` (Examine only needs it to be somewhere). Workflow I always run for the player. |
 | `MoveItemAction(item, dest, msgs)` | The primitive: add the item to `dest`, then remove it from its parent if any; an item `dest` refuses stays where it was. Emits `SM56` (moved) / `SM54` (full) / `SM65` (refused). |
 | `WearAction(wearable, msgs)` | If `isWearable && !isWorn`, set `isWorn=true`, `SUCCESS` + `SM37`; else `FAILURE` + `SM40`. Interpolates `thing.getStrippedBasicDescription()` (article-less — the `SMnn` texts already carry *"the %s"*). |
 | `RemoveAction(wearable, msgs)` | Inverse of `WearAction`; clears `isWorn`; `SUCCESS` + `SM38` / `FAILURE` + `SM41`. Also interpolates the *stripped* (article-less) description. |
-| `MovePlayerAction(destination, gameContext, variableProvider)` | Set `gameContext.currentLocation = destination`, run `DescribeAction` over `destination.getArrivalDescription()` (visit-aware: long on first visit, short thereafter), set `gameContext.currentPictureId` by the picture mode (DEFAULT: from that description; ON: `destination.getVisiblePictureId()`; OFF: none), record the `VISITED` variable, increment `timesVisited`, then append the Arrival Processes' output. |
+| `MovePlayerAction(destination, gameContext, variableProvider)` | Set `gameContext.currentLocation = destination`, run `DescribeAction` over `destination.getArrivalDescription()` (visit-aware: long on first visit, short thereafter), set `gameContext.currentPictureId` by the picture mode (DEFAULT: from that description; ON: `destination.getVisiblePictureId()`; OFF: none), record the `VISITED` variable, increment `timesVisited`, then append the Workflow I' output. |
 | `InventoryAction(pocketSupplier)` | Return the carried-items header (`SM9`) followed by `pocket.listContents()`, one per line, as its result message. |
 | `DiagnoseVariableAction(name, vars)` | **DIAGNOSE_VAR.** Return `name : value` as its result message, e.g. `VISITED : 14`, with the variable's current value. A variable that does not exist prints a hyphen (`ghost : -`) and is not created. Always `SUCCESS`. |
 | `DiagnoseVariablesAction(vars)` | **DIAGNOSE_VARS.** Return every variable currently in the shared provider as `name : value`, one per line in a single message, sorted by name ignoring case; a single hyphen if there are none. Always `SUCCESS`. |
@@ -620,7 +618,7 @@ PAW's flag 42 (which fixes the question asked for input) is one ordinary variabl
 - **Start.** `AdventureRunSessionFactory.startRun` sets it to 0, for every run, including a run that takes over
   from another; the factory also hands the shared provider to `AdventureRunSession`.
 - **Reading.** `AdventureRunSession.prompt()` reads it each time a question is needed (after the opening room and after
-  every turn, so a Process that set it already steers that turn's question). `promptKeyFor(value)`: below 2
+  every turn, so a Workflow II entry that set it already steers that turn's question). `promptKeyFor(value)`: below 2
   (0, the start value; 1; negatives) leaves the choice to a random pick of SM2 to SM5; 2 to 5 pick that system message;
   above 5 wraps around with `2 + (value - 2) % 4` (6 is SM2, 7 SM3, 8 SM4, 9 SM5, 10 SM2, ...). The text is read through
   `defaultText()`, so the adventure's overrides apply. A session built without a provider (tests) always picks at random.
@@ -763,7 +761,7 @@ conditions wrap others.
 | `ItemAtCondition(item, location, gc)` | The item is at the named location. |
 | `PlayerAtCondition(location, gc)` | `gc.currentLocation.equals(location)`. |
 | `ClickedCondition(x, y, gc)` | `gc.isClickAt(x, y)`: the click `GameLoop.processClick` is running is in that cell of the picture grid. Never true outside a click run; a missing or out-of-range coordinate never matches. No failure message. Its `commandApplied()` marks the click as handled (see [§ Clicks on the picture](#clicks-on-the-picture-gameloopprocessclick)). |
-| `TimeoutCondition(gc)` | `gc.isTimeout()`: `GameLoop.processTimeout` is running the Processes. Never true on a typed turn or a click. No failure message (see [§ Timeouts](#timeouts-gameloopprocesstimeout)). |
+| `TimeoutCondition(gc)` | `gc.isTimeout()`: `GameLoop.processTimeout` is running Workflow II. Never true on a typed turn or a click. No failure message (see [§ Timeouts](#timeouts-gameloopprocesstimeout)). |
 | `ChanceCondition(chance)` | A fresh random integer in `[1, 100]` (`new SecureRandom().nextInt(100) + 1`, injectable via a package-private constructor for testing) is `<= chance`. Re-rolled on every attempt — a 20% chance is "roughly one in five tries," not "one in five players." No failure message of its own. |
 
 ### Variable comparators
@@ -798,23 +796,23 @@ logic is expressed as separate Command Chain variants (see
 - `currentLocation: Location`
 - `pocket: Container`
 - `workflow: Workflow`
-- `workflowData: WorkflowData` — the author's Processes/Responses, awaiting `WorkflowMapper.populate`.
+- `workflowData: WorkflowData` — the author's Workflow entries, awaiting `WorkflowMapper.populate`.
 - `tell(String)` / `show(Describable)` — output sinks.
 - `setOutputSink(Consumer<String>)` — redirects `tell()`; default
   `java.lang.IO::println` (JDK 25's built-in `java.lang.IO`, implicitly
   imported). Passing `null` restores the default.
 - `setUpWorkflows()` — instantiates a fresh `Workflow`.
-- `runProcesses()` / `respondTo(cmd)` — delegate to the workflow.
+- `runWorkflowTwo()` / `respondTo(cmd)` — delegate to the workflow.
 
 - `beginClick(col, row)` / `endClick()` / `isClickAt(col, row)` / `markClickHandled()` / `isClickHandled()` — the click being run by `GameLoop.processClick`; see [§ Clicks on the picture](#clicks-on-the-picture-gameloopprocessclick).
 - `beginTimeout()` / `endTimeout()` / `isTimeout()` — the timeout being run by `GameLoop.processTimeout`; see [§ Timeouts](#timeouts-gameloopprocesstimeout).
 - `currentNoun` / `currentAdjective` — the primary noun and adjective of the sub-command being dispatched (`setCurrentNoun` / `setCurrentAdjective`), set fresh by `GameLoop.processCommand` before each sub-command alongside preposition, adverb, `noun2` and `adjective2`. Actions receive no arguments, so the AUTO* actions read the typed noun from here.
 
-`Workflow.runProcesses()` walks all `processes` **in alphabetical (verb,
+`Workflow.runWorkflowTwo()` walks all `workflowTwo` entries **in alphabetical (verb,
 adjective, noun) order** and tells each result; `GameLoop.processCommand`
-invokes it once per parsed sub-command. `Workflow.runArrivalProcesses()` walks
-`arrivalProcesses` the same way but returns the joined message instead of
-telling it (see [§ Workflow](#workflow-processes-and-responses)). `Workflow.respondTo(cmd)` looks up an
+invokes it once per parsed sub-command. `Workflow.runWorkflowOne()` walks
+`workflowOne` the same way but returns the joined message instead of
+telling it (see [§ Workflow](#workflow-i-workflow-ii-and-responses)). `Workflow.respondTo(cmd)` looks up an
 exact `CommandDescription` match in `responses` and returns its `execute()`
 result, or a default `FAILURE` `CommandExecutionResult` when nothing matches —
 `GameLoop` calls this only after `CommandExecutor` has failed with the `SM8`
@@ -879,7 +877,7 @@ engine, without touching `GameLoop`/`GameContext` directly:
      compound commands and pronoun back-references don't work. A run session is scoped to
      one adventure, so there is no adventure-switching / `load X` wiring.
    - Calls `workflowMapper.populate(gameContext.getWorkflowData(), workflow)` —
-     the author's own Processes and Responses
+     the author's own Workflow I, Workflow II and Responses
      (§ [Workflow](03-domain-model.md#workflow)); the engine plants none.
    - Returns an `AdventureRunSession` wrapping a fresh `GameLoop` and
      carrying the adventure's system-message overrides. The caller must
@@ -889,7 +887,7 @@ engine, without touching `GameLoop`/`GameContext` directly:
 2. `AdventureRunSession.submit(String input)`:
    - Installs a capturing `Consumer<String>` via `gameContext.setOutputSink(...)`,
      runs `gameLoop.processCommand(input)` (which now fires
-     `gameContext.runProcesses()` itself, once per parsed
+     `gameContext.runWorkflowTwo()` itself, once per parsed
      sub-command — `submit` no longer calls it), collects the
      non-blank/non-prompt lines, and **always** clears the sink
      (`setOutputSink(null)`) in a `finally` block before returning.

@@ -34,7 +34,7 @@ import com.pdg.adventure.server.support.VariableProvider;
 import com.pdg.adventure.server.tangible.GenericContainer;
 import com.pdg.adventure.server.vocabulary.Vocabulary;
 
-/** A click on the picture through the real Workflow and GameLoop: Processes only, hit or miss, SM6, turns. */
+/** A click on the picture through the real Workflow and GameLoop: Workflow II only, hit or miss, SM6, turns. */
 class ClickGameLoopTest {
 
     private final List<String> told = new ArrayList<>();
@@ -64,18 +64,18 @@ class ClickGameLoopTest {
         return variables.get(VariableProvider.TURNS_VARIABLE_NAME).orElseThrow().value();
     }
 
-    /** A Process (empty verb) with the given preconditions, telling the message when it applies. */
-    private void process(String aMessage, PreCondition... somePreconditions) {
-        process(new MessageAction(aMessage), somePreconditions);
+    /** A Workflow II entry (empty verb) with the given preconditions, telling the message when it applies. */
+    private void workflowTwoEntry(String aMessage, PreCondition... somePreconditions) {
+        workflowTwoEntry(new MessageAction(aMessage), somePreconditions);
     }
 
-    private void process(Action anAction, PreCondition... somePreconditions) {
+    private void workflowTwoEntry(Action anAction, PreCondition... somePreconditions) {
         GenericCommandDescription description = new GenericCommandDescription(VocabularyData.EMPTY_STRING);
         GenericCommand command = new GenericCommand(description, anAction);
         for (PreCondition precondition : somePreconditions) {
             command.addPreCondition(precondition);
         }
-        workflow.addProcess(description, command);
+        workflow.addWorkflowTwoEntry(description, command);
     }
 
     private ClickedCondition clicked(int x, int y) {
@@ -84,7 +84,7 @@ class ClickGameLoopTest {
 
     @Test
     void click_onTheCell_runsTheActionsAndCountsATurn() {
-        process("The door opens.", clicked(3, 4));
+        workflowTwoEntry("The door opens.", clicked(3, 4));
 
         GameLoop.CommandOutcome outcome = gameLoop.processClick(3, 4);
 
@@ -97,7 +97,7 @@ class ClickGameLoopTest {
     void click_onTheCell_whenAnActionFails_isStillAHit_andTellsTheFailureInsteadOfSm6() {
         Action failing = mock(Action.class);
         when(failing.execute()).thenReturn(new CommandExecutionResult(ExecutionResult.State.FAILURE, "The door is stuck."));
-        process(failing, clicked(3, 4));
+        workflowTwoEntry(failing, clicked(3, 4));
 
         gameLoop.processClick(3, 4);
 
@@ -106,8 +106,8 @@ class ClickGameLoopTest {
     }
 
     @Test
-    void click_countsTheTurnBeforeTheProcessesRun_soATurnsActionShowsIt() {
-        process(new TurnsAction(variables), clicked(3, 4));
+    void click_countsTheTurnBeforeTheWorkflowTwoRun_soATurnsActionShowsIt() {
+        workflowTwoEntry(new TurnsAction(variables), clicked(3, 4));
 
         gameLoop.processClick(3, 4);
 
@@ -116,7 +116,7 @@ class ClickGameLoopTest {
 
     @Test
     void click_everyClickCountsATurn_hitOrMiss() {
-        process("The door opens.", clicked(3, 4));
+        workflowTwoEntry("The door opens.", clicked(3, 4));
 
         gameLoop.processClick(3, 4);
         gameLoop.processClick(5, 5);
@@ -127,7 +127,7 @@ class ClickGameLoopTest {
 
     @Test
     void click_onAnotherCell_tellsSm6AndStillCountsATurn() {
-        process("The door opens.", clicked(3, 4));
+        workflowTwoEntry("The door opens.", clicked(3, 4));
 
         gameLoop.processClick(5, 5);
 
@@ -136,10 +136,10 @@ class ClickGameLoopTest {
     }
 
     @Test
-    void click_whenTheClickedProcessHasAFailingOtherGuard_isAMiss() {
+    void click_whenTheClickedWorkflowTwoEntryHasAFailingOtherGuard_isAMiss() {
         PreCondition failing = mock(PreCondition.class);
         when(failing.check()).thenReturn(new CommandExecutionResult(ExecutionResult.State.FAILURE));
-        process("The door opens.", clicked(3, 4), failing);
+        workflowTwoEntry("The door opens.", clicked(3, 4), failing);
 
         gameLoop.processClick(3, 4);
 
@@ -148,8 +148,8 @@ class ClickGameLoopTest {
     }
 
     @Test
-    void click_withOnlyANotClickedProcessMatching_isAMiss() {
-        process("Not there.", new NotCondition(clicked(0, 0)));
+    void click_withOnlyANotClickedWorkflowTwoEntryMatching_isAMiss() {
+        workflowTwoEntry("Not there.", new NotCondition(clicked(0, 0)));
 
         gameLoop.processClick(3, 4);
 
@@ -158,8 +158,8 @@ class ClickGameLoopTest {
     }
 
     @Test
-    void click_alsoRunsProcessesWithoutClicked_andTheirMessageFollowsSm6OnAMiss() {
-        process("Time passes.");
+    void click_alsoRunsWorkflowTwoWithoutClicked_andTheirMessageFollowsSm6OnAMiss() {
+        workflowTwoEntry("Time passes.");
 
         gameLoop.processClick(1, 1);
 
@@ -167,9 +167,9 @@ class ClickGameLoopTest {
     }
 
     @Test
-    void click_onAHit_tellsTheProcessMessagesAndNoSm6() {
-        process("Time passes.");
-        process("The door opens.", clicked(3, 4));
+    void click_onAHit_tellsTheWorkflowTwoEntryMessagesAndNoSm6() {
+        workflowTwoEntry("Time passes.");
+        workflowTwoEntry("The door opens.", clicked(3, 4));
 
         gameLoop.processClick(3, 4);
 
@@ -180,7 +180,7 @@ class ClickGameLoopTest {
     @Test
     void click_doesNotSeeTheLastTypedCommand() {
         gameContext.setCurrentPreposition("on");
-        process("Switched on.", new PrepositionCondition("on", gameContext));
+        workflowTwoEntry("Switched on.", new PrepositionCondition("on", gameContext));
 
         gameLoop.processClick(3, 4);
 
@@ -189,7 +189,7 @@ class ClickGameLoopTest {
 
     @Test
     void click_endsWithTheClickCleared_afterHitAndAfterMiss() {
-        process("The door opens.", clicked(3, 4));
+        workflowTwoEntry("The door opens.", clicked(3, 4));
 
         gameLoop.processClick(3, 4);
         assertThat(gameContext.isClickAt(3, 4)).isFalse();
@@ -201,7 +201,7 @@ class ClickGameLoopTest {
 
     @Test
     void typedTurnAfterAClick_neverSeesClickedAsTrue() {
-        process("The door opens.", clicked(3, 4));
+        workflowTwoEntry("The door opens.", clicked(3, 4));
         gameLoop.processClick(3, 4);
 
         assertThat(clicked(3, 4).check().getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
@@ -211,8 +211,8 @@ class ClickGameLoopTest {
     }
 
     @Test
-    void click_whenAProcessQuits_returnsQuitAndClearsTheClick() {
-        process(new QuitAction(), clicked(3, 4));
+    void click_whenAWorkflowTwoEntryQuits_returnsQuitAndClearsTheClick() {
+        workflowTwoEntry(new QuitAction(), clicked(3, 4));
 
         GameLoop.CommandOutcome outcome = gameLoop.processClick(3, 4);
 
@@ -221,10 +221,10 @@ class ClickGameLoopTest {
     }
 
     @Test
-    void click_whenAProcessThrows_letsTheExceptionThroughAndClearsTheClick() {
+    void click_whenAWorkflowTwoEntryThrows_letsTheExceptionThroughAndClearsTheClick() {
         Action broken = mock(Action.class);
         when(broken.execute()).thenThrow(new UnresolvedReferenceException("No such place."));
-        process(broken, clicked(3, 4));
+        workflowTwoEntry(broken, clicked(3, 4));
 
         assertThatThrownBy(() -> gameLoop.processClick(3, 4)).isInstanceOf(UnresolvedReferenceException.class);
 
@@ -237,7 +237,7 @@ class ClickGameLoopTest {
         DescriptionProvider cellarDescription = new DescriptionProvider("cellar", "room");
         cellarDescription.setLongDescription("A damp cellar.");
         Location cellar = new Location(cellarDescription, new GenericContainer(new DescriptionProvider("cellar items"), 10));
-        process(new MovePlayerAction(cellar, gameContext, variables), clicked(3, 4));
+        workflowTwoEntry(new MovePlayerAction(cellar, gameContext, variables), clicked(3, 4));
 
         gameLoop.processClick(5, 5);
         assertThat(gameContext.getCurrentLocation()).isSameAs(start);

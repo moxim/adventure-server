@@ -32,9 +32,9 @@ public class MovePlayerAction extends AbstractAction {
         gameContext.setCurrentPictureId(arrivalPictureId(description));
         variableProvider.set(VariableProvider.VISITED_VARIABLE_NAME, destination.getTimesVisited());
         destination.setTimesVisited(destination.getTimesVisited() + 1);
-        String arrivalMessage = gameContext.runArrivalProcesses().getResultMessage();
-        if (!arrivalMessage.isEmpty()) {
-            result.setResultMessage(result.getResultMessage() + "\n" + arrivalMessage);
+        String workflowOneMessage = gameContext.runWorkflowOne().getResultMessage();
+        if (!workflowOneMessage.isEmpty()) {
+            result.setResultMessage(result.getResultMessage() + "\n" + workflowOneMessage);
         }
         return result;
     }

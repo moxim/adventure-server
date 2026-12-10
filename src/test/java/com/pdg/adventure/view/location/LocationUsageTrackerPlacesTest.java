@@ -52,7 +52,7 @@ class LocationUsageTrackerPlacesTest {
 
         assertThat(blockingUsages()).singleElement().satisfies(usage -> {
             assertThat(usage.getUsageType()).isEqualTo("Move Action");
-            assertThat(usage.getDisplayText()).contains("Response Process", "Action #1").doesNotContain("null");
+            assertThat(usage.getDisplayText()).contains("Response", "Action #1").doesNotContain("null");
         });
     }
 
@@ -104,7 +104,7 @@ class LocationUsageTrackerPlacesTest {
 
         assertThat(blockingUsages()).singleElement().satisfies(usage -> {
             assertThat(usage.getUsageType()).isEqualTo("Player At Condition");
-            assertThat(usage.getDisplayText()).contains("Workflow Process", "Condition #1");
+            assertThat(usage.getDisplayText()).contains("Workflow II entry", "Condition #1");
         });
     }
 

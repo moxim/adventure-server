@@ -35,11 +35,11 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.support.RouteIds;
 
-class ArrivalProcessesEditorViewRoutingTest extends BrowserlessTest {
+class WorkflowOneEditorViewRoutingTest extends BrowserlessTest {
 
     private AdventureService adventureService;
     private AdventureAccessService accessService;
-    private ArrivalProcessesEditorView view;
+    private WorkflowOneEditorView view;
 
     @BeforeEach
     void setUp() {
@@ -50,7 +50,7 @@ class ArrivalProcessesEditorViewRoutingTest extends BrowserlessTest {
         testUser.setRoles(Set.of());
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
-        view = new ArrivalProcessesEditorView(adventureService, accessService);
+        view = new WorkflowOneEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
     }
 
@@ -66,37 +66,37 @@ class ArrivalProcessesEditorViewRoutingTest extends BrowserlessTest {
         return event;
     }
 
-    private static AdventureData adventureWithOneArrivalProcess() {
+    private static AdventureData adventureWithOneWorkflowOneEntry() {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
         adventure.setTitle("The Demo");
         adventure.setLocationData(new HashMap<>());
         WorkflowData workflowData = new WorkflowData();
-        workflowData.getArrivalProcesses().add(new CommandData(new CommandDescriptionData("welcome||")));
+        workflowData.getWorkflowOne().add(new CommandData(new CommandDescriptionData("welcome||")));
         adventure.setWorkflowData(workflowData);
         return adventure;
     }
 
     @SuppressWarnings("unchecked")
-    private Grid<CommandData> grid(ArrivalProcessesEditorView view) {
+    private Grid<CommandData> grid(WorkflowOneEditorView view) {
         return (Grid<CommandData>) (Grid<?>) find(Grid.class, view).single();
     }
 
     @Test
-    void beforeEnter_validAdventureId_populatesGridFromArrivalProcesses() {
-        AdventureData adventure = adventureWithOneArrivalProcess();
+    void beforeEnter_validAdventureId_populatesGridFromWorkflowOne() {
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
-        assertThat(view.getPageTitle()).isEqualTo("Arrival Processes for The Demo");
+        assertThat(view.getPageTitle()).isEqualTo("Workflow I for The Demo");
         assertThat(test(grid(view)).size()).isEqualTo(1);
     }
 
     @Test
     void newAndBackButtons_arePresent() {
-        AdventureData adventure = adventureWithOneArrivalProcess();
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -106,9 +106,9 @@ class ArrivalProcessesEditorViewRoutingTest extends BrowserlessTest {
     }
 
     @Test
-    void deleteConfirmDialog_showsTheProcessesDescriptionAndDoesNotDeleteUntilConfirmed() {
-        AdventureData adventure = adventureWithOneArrivalProcess();
-        CommandData existing = adventure.getWorkflowData().getArrivalProcesses().getFirst();
+    void deleteConfirmDialog_showsTheEntrysDescriptionAndDoesNotDeleteUntilConfirmed() {
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
+        CommandData existing = adventure.getWorkflowData().getWorkflowOne().getFirst();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -117,15 +117,15 @@ class ArrivalProcessesEditorViewRoutingTest extends BrowserlessTest {
         UI.getCurrent().add(dialog);
         dialog.open();
 
-        assertThat(test(dialog).getHeader()).isEqualTo("Delete Arrival Process");
-        assertThat(test(dialog).getText()).contains("welcome");
-        assertThat(adventure.getWorkflowData().getArrivalProcesses()).contains(existing);
+        assertThat(test(dialog).getHeader()).isEqualTo("Delete Workflow I entry");
+        assertThat(test(dialog).getText()).contains("delete Workflow I entry 'welcome");
+        assertThat(adventure.getWorkflowData().getWorkflowOne()).contains(existing);
     }
 
     @Test
-    void confirmingDeleteDialog_removesTheProcessAndPersistsAdventure() {
-        AdventureData adventure = adventureWithOneArrivalProcess();
-        CommandData existing = adventure.getWorkflowData().getArrivalProcesses().getFirst();
+    void confirmingDeleteDialog_removesTheEntryAndPersistsAdventure() {
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
+        CommandData existing = adventure.getWorkflowData().getWorkflowOne().getFirst();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -136,14 +136,14 @@ class ArrivalProcessesEditorViewRoutingTest extends BrowserlessTest {
 
         test(dialog).confirm();
 
-        assertThat(adventure.getWorkflowData().getArrivalProcesses()).isEmpty();
+        assertThat(adventure.getWorkflowData().getWorkflowOne()).isEmpty();
         verify(adventureService).saveAdventureData(adventure);
     }
 
     @Test
     void cancelingDeleteDialog_deletesNothing() {
-        AdventureData adventure = adventureWithOneArrivalProcess();
-        CommandData existing = adventure.getWorkflowData().getArrivalProcesses().getFirst();
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
+        CommandData existing = adventure.getWorkflowData().getWorkflowOne().getFirst();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -154,7 +154,7 @@ class ArrivalProcessesEditorViewRoutingTest extends BrowserlessTest {
 
         test(dialog).cancel();
 
-        assertThat(adventure.getWorkflowData().getArrivalProcesses()).contains(existing);
+        assertThat(adventure.getWorkflowData().getWorkflowOne()).contains(existing);
         verify(adventureService, never()).saveAdventureData(any());
     }
 }

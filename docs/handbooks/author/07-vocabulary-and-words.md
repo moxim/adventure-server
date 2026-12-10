@@ -71,7 +71,7 @@ verbs are ordinary Responses you write yourself. The engine adds no words
 of its own: your vocabulary has to contain `describe` (with synonyms such as
 `look`, `l`, `examine`, `x`), `inventory`, `help` and `quit` before the
 parser can recognise them, and what they *do* is up to your
-[Responses](09-workflow.md#responses) — the engine has no built-in
+[Responses](09-workflow.md#responses-a-fallback-for-a-typed-command) — the engine has no built-in
 behaviour behind any of them. A basic set is:
 
 | Verb | Noun | Actions |
@@ -84,7 +84,7 @@ behaviour behind any of them. A basic set is:
 | `quit` | *(none)* | **Message** with a farewell, then **Quit** |
 
 **Look** describes the player's location in full (with its picture) and
-fires your Arrival Processes. **Examine** shows the long description of the
+runs your Workflow I entries. **Examine** shows the long description of the
 item the player named, whether carried or in the room; with a noun that
 names nothing here it says "There isn't one of those here." (message 26 on
 the *System Messages* screen, which you can reword). Because Responses are

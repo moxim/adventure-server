@@ -11,7 +11,7 @@ import com.pdg.adventure.server.parser.CommandExecutionResult;
  * Gates a command on the adjective describing the second noun the player actually typed (e.g.
  * "use spanner on <b>ancient</b> machine"), read from {@link GameContext#getCurrentAdjective2()}
  * - set fresh per sub-command by GameLoop, not carried on the command's own identity, so two
- * Response/Process rows sharing the same verb+adjective+noun can each be gated on a different
+ * Response or Workflow II rows sharing the same verb+adjective+noun can each be gated on a different
  * second adjective and both be tried by their shared {@link com.pdg.adventure.api.CommandChain}.
  * <p>
  * // TODO: Review needed - see the same note on Noun2Condition: "check for their presence" was

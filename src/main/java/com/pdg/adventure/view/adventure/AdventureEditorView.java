@@ -39,9 +39,9 @@ import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.ViewSupporter;
 import com.pdg.adventure.view.systemmessage.SystemMessagesView;
 import com.pdg.adventure.view.vocabulary.VocabularyMenuView;
-import com.pdg.adventure.view.workflow.ArrivalProcessesEditorView;
+import com.pdg.adventure.view.workflow.WorkflowOneEditorView;
 import com.pdg.adventure.view.workflow.ResponsesEditorView;
-import com.pdg.adventure.view.workflow.WorkflowEditorView;
+import com.pdg.adventure.view.workflow.WorkflowTwoEditorView;
 
 @Route(value = "author/adventures/:adventureId/edit", layout = AdventuresMainLayout.class)
 @RouteAlias(value = "author/adventures/new", layout = AdventuresMainLayout.class)
@@ -157,7 +157,7 @@ public class AdventureEditorView extends VerticalLayout
                                                           result.editPicturesButton(),
                                                           result.editSoundsButton(),
                                                           result.editVariablesButton(),
-                                                          result.arrivalButton(), result.workflowButton(),
+                                                          result.workflowOneButton(), result.workflowTwoButton(),
                                                           result.responsesButton(),
                                                           testSaveRow);
         return menuRow;
@@ -219,8 +219,8 @@ public class AdventureEditorView extends VerticalLayout
         SubMenuButtons result = new SubMenuButtons(editLocationsButton, editVocabularyButton,
                                                    messageButtons.editMessagesButton(), editItemsButton,
                                                    editPicturesButton, editSoundsButton, messageButtons.editSystemMessagesButton(),
-                                                   workFlowButtons.workflowButton(), workFlowButtons.responsesButton(),
-                                                   workFlowButtons.arrivalButton(), editVariablesButton);
+                                                   workFlowButtons.workflowTwoButton(), workFlowButtons.responsesButton(),
+                                                   workFlowButtons.workflowOneButton(), editVariablesButton);
         return result;
     }
 
@@ -249,17 +249,17 @@ public class AdventureEditorView extends VerticalLayout
     }
 
     private WorkflowButtons createWorkFlowButtons() {
-        Button arrivalButton = new Button("Workflow I", _ -> {
+        Button workflowOneButton = new Button("Workflow I", _ -> {
             if (binder.writeBeanIfValid(adventureData)) {
-                UI.getCurrent().navigate(ArrivalProcessesEditorView.class,
+                UI.getCurrent().navigate(WorkflowOneEditorView.class,
                                          new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
                                                                             adventureData.getId())));
             }
         });
 
-        Button workflowButton = new Button("Workflow II", _ -> {
+        Button workflowTwoButton = new Button("Workflow II", _ -> {
             if (binder.writeBeanIfValid(adventureData)) {
-                UI.getCurrent().navigate(WorkflowEditorView.class,
+                UI.getCurrent().navigate(WorkflowTwoEditorView.class,
                                          new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
                                                                             adventureData.getId())));
             }
@@ -273,14 +273,14 @@ public class AdventureEditorView extends VerticalLayout
             }
         });
 
-        WorkflowButtons createWorkFlowButtons = new WorkflowButtons(arrivalButton, workflowButton, responsesButton);
+        WorkflowButtons createWorkFlowButtons = new WorkflowButtons(workflowOneButton, workflowTwoButton, responsesButton);
         return createWorkFlowButtons;
     }
 
-    private record WorkflowButtons(Button arrivalButton, Button workflowButton, Button responsesButton) {
+    private record WorkflowButtons(Button workflowOneButton, Button workflowTwoButton, Button responsesButton) {
     }
 
-    private record SubMenuButtons(Button editLocationsButton, Button editVocabularyButton, Button editMessagesButton, Button editItemsButton, Button editPicturesButton, Button editSoundsButton, Button editSystemMessagesButton, Button workflowButton, Button responsesButton, Button arrivalButton, Button editVariablesButton) {
+    private record SubMenuButtons(Button editLocationsButton, Button editVocabularyButton, Button editMessagesButton, Button editItemsButton, Button editPicturesButton, Button editSoundsButton, Button editSystemMessagesButton, Button workflowTwoButton, Button responsesButton, Button workflowOneButton, Button editVariablesButton) {
     }
 
     private void validateSave(AdventureData adventureData) {

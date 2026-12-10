@@ -24,30 +24,30 @@ class WorkflowTest {
     }
 
     @Test
-    void runProcesses_executesProcessesInAlphabeticalVerbOrder_regardlessOfInsertionOrder() {
-        addProcess(new GenericCommandDescription("zoo"), "Zoo message.");
-        addProcess(new GenericCommandDescription("apple"), "Apple message.");
-        addProcess(new GenericCommandDescription("middle"), "Middle message.");
+    void runWorkflowTwo_executesWorkflowTwoInAlphabeticalVerbOrder_regardlessOfInsertionOrder() {
+        addWorkflowTwoEntry(new GenericCommandDescription("zoo"), "Zoo message.");
+        addWorkflowTwoEntry(new GenericCommandDescription("apple"), "Apple message.");
+        addWorkflowTwoEntry(new GenericCommandDescription("middle"), "Middle message.");
 
-        String result = workflow.runProcesses().getResultMessage();
+        String result = workflow.runWorkflowTwo().getResultMessage();
 
         assertThat(result).contains("Apple message.", "Middle message.", "Zoo message.");
         assertThat(result.indexOf("Apple message.")).isLessThan(result.indexOf("Middle message."));
         assertThat(result.indexOf("Middle message.")).isLessThan(result.indexOf("Zoo message."));
     }
 
-    // a former Workflow set-up registered a sentinel Process keyed ("~", "~", "~")
+    // a former Workflow set-up registered a sentinel entry keyed ("~", "~", "~")
     // whose action prints the turn prompt ("What now? > "; SM2) - it must keep coming after every
     // author-authored ambient message each turn, the way the old TreeMap iteration (sorted by the
     // "verb|adjective|noun" description string, where '|' and '~' both sort above lowercase
     // letters) already guaranteed. String.CASE_INSENSITIVE_ORDER must preserve that.
     @Test
-    void runProcesses_stillOrdersTheTurnPromptSentinelLast() {
-        addProcess(new GenericCommandDescription("zebra"), "Zebra message.");
-        addProcess(new GenericCommandDescription("apple"), "Apple message.");
-        addProcess(new GenericCommandDescription("~", "~", "~"), SystemMessageKey.SM2.defaultText());
+    void runWorkflowTwo_stillOrdersTheTurnPromptSentinelLast() {
+        addWorkflowTwoEntry(new GenericCommandDescription("zebra"), "Zebra message.");
+        addWorkflowTwoEntry(new GenericCommandDescription("apple"), "Apple message.");
+        addWorkflowTwoEntry(new GenericCommandDescription("~", "~", "~"), SystemMessageKey.SM2.defaultText());
 
-        String result = workflow.runProcesses().getResultMessage();
+        String result = workflow.runWorkflowTwo().getResultMessage();
 
         assertThat(result).contains("Apple message.", "Zebra message.", SystemMessageKey.SM2.defaultText());
         assertThat(result.indexOf("Apple message.")).isLessThan(result.indexOf("Zebra message."));
@@ -55,12 +55,12 @@ class WorkflowTest {
     }
 
     @Test
-    void runProcesses_ordersSameVerbProcessesByAdjectiveThenNoun() {
-        addProcess(new GenericCommandDescription("look", "big", "door"), "Big door.");
-        addProcess(new GenericCommandDescription("look", "big", "chest"), "Big chest.");
-        addProcess(new GenericCommandDescription("look", "small", "box"), "Small box.");
+    void runWorkflowTwo_ordersSameVerbWorkflowTwoByAdjectiveThenNoun() {
+        addWorkflowTwoEntry(new GenericCommandDescription("look", "big", "door"), "Big door.");
+        addWorkflowTwoEntry(new GenericCommandDescription("look", "big", "chest"), "Big chest.");
+        addWorkflowTwoEntry(new GenericCommandDescription("look", "small", "box"), "Small box.");
 
-        String result = workflow.runProcesses().getResultMessage();
+        String result = workflow.runWorkflowTwo().getResultMessage();
 
         assertThat(result).contains("Big chest.", "Big door.", "Small box.");
         assertThat(result.indexOf("Big chest.")).isLessThan(result.indexOf("Big door."));
@@ -68,34 +68,34 @@ class WorkflowTest {
     }
 
     @Test
-    void runArrivalProcesses_executesArrivalProcessesInAlphabeticalVerbOrder_regardlessOfInsertionOrder() {
-        addArrivalProcess(new GenericCommandDescription("zoo"), "Zoo arrival message.");
-        addArrivalProcess(new GenericCommandDescription("apple"), "Apple arrival message.");
+    void runWorkflowOne_executesWorkflowOneInAlphabeticalVerbOrder_regardlessOfInsertionOrder() {
+        addWorkflowOneEntry(new GenericCommandDescription("zoo"), "Zoo arrival message.");
+        addWorkflowOneEntry(new GenericCommandDescription("apple"), "Apple arrival message.");
 
-        String result = workflow.runArrivalProcesses().getResultMessage();
+        String result = workflow.runWorkflowOne().getResultMessage();
 
         assertThat(result).contains("Apple arrival message.", "Zoo arrival message.");
         assertThat(result.indexOf("Apple arrival message.")).isLessThan(result.indexOf("Zoo arrival message."));
     }
 
     @Test
-    void runArrivalProcesses_doesNotExecuteRegularProcesses() {
-        addProcess(new GenericCommandDescription("regular"), "Regular process message.");
-        addArrivalProcess(new GenericCommandDescription("arrival"), "Arrival process message.");
+    void runWorkflowOne_doesNotExecuteWorkflowTwo() {
+        addWorkflowTwoEntry(new GenericCommandDescription("regular"), "Regular message.");
+        addWorkflowOneEntry(new GenericCommandDescription("arrival"), "Workflow I message.");
 
-        String result = workflow.runArrivalProcesses().getResultMessage();
+        String result = workflow.runWorkflowOne().getResultMessage();
 
-        assertThat(result).isEqualTo("Arrival process message.");
+        assertThat(result).isEqualTo("Workflow I message.");
     }
 
     @Test
-    void runProcesses_doesNotExecuteArrivalProcesses() {
-        addProcess(new GenericCommandDescription("regular"), "Regular process message.");
-        addArrivalProcess(new GenericCommandDescription("arrival"), "Arrival process message.");
+    void runWorkflowTwo_doesNotExecuteWorkflowOne() {
+        addWorkflowTwoEntry(new GenericCommandDescription("regular"), "Regular message.");
+        addWorkflowOneEntry(new GenericCommandDescription("arrival"), "Workflow I message.");
 
-        String result = workflow.runProcesses().getResultMessage();
+        String result = workflow.runWorkflowTwo().getResultMessage();
 
-        assertThat(result).isEqualTo("Regular process message.");
+        assertThat(result).isEqualTo("Regular message.");
     }
 
     @Test
@@ -139,15 +139,15 @@ class WorkflowTest {
         assertThat(result.getResultMessage()).isEqualTo("Still not that way.");
     }
 
-    private void addProcess(GenericCommandDescription aDescription, String aMessage) {
+    private void addWorkflowTwoEntry(GenericCommandDescription aDescription, String aMessage) {
         Command command = mock(Command.class);
         when(command.execute()).thenReturn(new CommandExecutionResult(ExecutionResult.State.SUCCESS, aMessage));
-        workflow.addProcess(aDescription, command);
+        workflow.addWorkflowTwoEntry(aDescription, command);
     }
 
-    private void addArrivalProcess(GenericCommandDescription aDescription, String aMessage) {
+    private void addWorkflowOneEntry(GenericCommandDescription aDescription, String aMessage) {
         Command command = mock(Command.class);
         when(command.execute()).thenReturn(new CommandExecutionResult(ExecutionResult.State.SUCCESS, aMessage));
-        workflow.addArrivalProcess(aDescription, command);
+        workflow.addWorkflowOneEntry(aDescription, command);
     }
 }

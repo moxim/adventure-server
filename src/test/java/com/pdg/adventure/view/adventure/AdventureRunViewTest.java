@@ -105,7 +105,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     // the session's current (start) location - not by submitting "look" through session.submit()
     // as before. Stubs that chain: session.getGameContext() -> a mocked GameContext whose
     // getCurrentLocation() returns a mocked Location with the given arrival description, and an
-    // empty-message runArrivalProcesses() so MovePlayerAction.execute() doesn't NPE or append
+    // empty-message runWorkflowOne() so MovePlayerAction.execute() doesn't NPE or append
     // anything extra.
     private void stubOpeningRoom(String description) {
         stubOpeningRoom(description, null);
@@ -117,7 +117,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         when(startLocation.getArrivalDescription())
                 .thenReturn(new com.pdg.adventure.server.location.Location.LocationDescription(description, pictureId));
         when(gameContext.getCurrentLocation()).thenReturn(startLocation);
-        when(gameContext.runArrivalProcesses()).thenReturn(new CommandExecutionResult(ExecutionResult.State.SUCCESS));
+        when(gameContext.runWorkflowOne()).thenReturn(new CommandExecutionResult(ExecutionResult.State.SUCCESS));
         when(gameContext.getCurrentPictureId()).thenReturn(pictureId);
         when(session.getGameContext()).thenReturn(gameContext);
         when(session.runBound(any())).thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(0)).get());

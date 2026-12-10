@@ -414,7 +414,7 @@ registration is performed by **one** `BeanPostProcessor`:
 | `CommandProviderMapper` | `CommandProviderData` ↔ `GenericCommandProvider` | |
 | `CommandDescriptionMapper` | `CommandDescriptionData` ↔ `GenericCommandDescription` | |
 | `DescriptionMapper` | `DescriptionData` ↔ runtime description |  |
-| `WorkflowMapper` | `WorkflowData` → `Workflow` (populate-only) | **Not** a `Mapper<DO,BO>` — `Workflow` needs its owning `GameContext`. `populate(WorkflowData, Workflow)` layers the author's `commands` (Processes) via `Workflow.addProcess`, `interceptorCommands` (Responses) via `Workflow.addResponse` and `arrivalProcesses` (Arrival Processes) via `Workflow.addArrivalProcess` onto an already-built runtime `Workflow`. |
+| `WorkflowMapper` | `WorkflowData` → `Workflow` (populate-only) | **Not** a `Mapper<DO,BO>` — `Workflow` needs its owning `GameContext`. `populate(WorkflowData, Workflow)` layers the author's `commands` (Workflow II) via `Workflow.addWorkflowTwoEntry`, `interceptorCommands` (Responses) via `Workflow.addResponse` and `workflowOne` (Workflow I, stored as `arrivalProcesses`) via `Workflow.addWorkflowOneEntry` onto an already-built runtime `Workflow`. |
 
 Plus `server/mapper/action/` and `server/mapper/condition/` with one mapper
 per concrete `*ActionData` / `*ConditionData` (incl. `BreakActionMapper`).

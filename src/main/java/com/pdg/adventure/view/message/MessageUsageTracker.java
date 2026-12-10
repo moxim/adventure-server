@@ -18,7 +18,7 @@ public class MessageUsageTracker {
      * Data class representing a single usage of a message.
      *
      * @param source where the command lives when that is not a location's own command list, e.g.
-     *               {@code Item 'brass key'} or {@code Arrival Process}; {@code null} for a location's own command
+     *               {@code Item 'brass key'} or {@code Workflow I entry}; {@code null} for a location's own command
      */
     public record MessageUsage(String locationId, String locationDescription, String commandSpecification,
                                String actionType, String context, String source) implements TrackedUsage {

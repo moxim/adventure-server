@@ -25,10 +25,10 @@ public class ConditionSelector extends HorizontalLayout {
         this(false);
     }
 
-    /** @param forProcesses whether CLICKED and TIMEOUT are offered; only the Processes are run by a click or a timeout */
-    public ConditionSelector(boolean forProcesses) {
+    /** @param forWorkflowTwo whether CLICKED and TIMEOUT are offered; only Workflow II is run by a click or a timeout */
+    public ConditionSelector(boolean forWorkflowTwo) {
         typeSelector = new ComboBox<>("Add Condition");
-        typeSelector.setItems(availableTypes(forProcesses));
+        typeSelector.setItems(availableTypes(forWorkflowTwo));
         typeSelector.setItemLabelGenerator(ConditionTypeDescriptor::displayName);
         typeSelector.setPlaceholder("Choose condition type…");
         typeSelector.setWidthFull();
@@ -55,12 +55,12 @@ public class ConditionSelector extends HorizontalLayout {
         expand(typeSelector);
     }
 
-    private List<ConditionTypeDescriptor> availableTypes(boolean forProcesses) {
-        Stream<ConditionTypeDescriptor> processOnly = forProcesses
+    private List<ConditionTypeDescriptor> availableTypes(boolean forWorkflowTwo) {
+        Stream<ConditionTypeDescriptor> workflowTwoOnly = forWorkflowTwo
             ? Stream.of(new ConditionTypeDescriptor("Clicked (matches a click on the picture)", ClickedConditionData::new),
                         new ConditionTypeDescriptor("Timeout (the player did nothing in time)", TimeoutConditionData::new))
             : Stream.empty();
-        return Stream.concat(processOnly, Stream.of(
+        return Stream.concat(workflowTwoOnly, Stream.of(
             new ConditionTypeDescriptor("Carried (item in inventory)", CarriedConditionData::new),
             new ConditionTypeDescriptor("Here (item at current location)", HereConditionData::new),
             new ConditionTypeDescriptor("Worn (item being worn)", WornConditionData::new),

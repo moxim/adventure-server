@@ -12,7 +12,7 @@ import com.pdg.adventure.server.storage.service.AdventureService;
 public class ResponsesEditorView extends CommandListEditorView {
 
     public ResponsesEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
-        super(anAdventureService, anAccessService, "Response Process", "Responses for ",
+        super(anAdventureService, anAccessService, "Response", "Responses for ",
               "Entries in this list are evaluated only if nothing in the current location and nothing in the " +
               "player's pocket handled that verb / adjective / noun combo already. The verb is required. " +
               "The game has no built-in verbs: commands such as help, inventory, quit, look / describe, save " +

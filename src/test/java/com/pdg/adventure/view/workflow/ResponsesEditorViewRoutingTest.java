@@ -130,7 +130,7 @@ class ResponsesEditorViewRoutingTest extends BrowserlessTest {
         UI.getCurrent().add(dialog);
         dialog.open();
 
-        assertThat(test(dialog).getHeader()).isEqualTo("Delete Response Process");
+        assertThat(test(dialog).getHeader()).isEqualTo("Delete Response");
         assertThat(test(dialog).getText()).contains("shiver");
         assertThat(adventure.getWorkflowData().getInterceptorCommands()).contains(existing);
     }

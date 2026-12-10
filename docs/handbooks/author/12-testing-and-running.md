@@ -56,7 +56,7 @@ alphabet (for example Cyrillic or Greek) are drawn in a system font instead.
 When the current location (or a **Picture** action) has a [picture](11-pictures.md)
 to show, a picture panel appears above the transcript, scaled to fit. It
 updates after every command and disappears when there's nothing to show.
-You can click the picture: the game then runs your Processes with the cell you hit, see
+You can click the picture: the game then runs Workflow II with the cell you hit, see
 [Clicking the picture](09-workflow.md#clicking-the-picture). If the adventure uses a
 **Time** action, the game also moves on when you do nothing for a while, see
 [When the player does nothing](09-workflow.md#when-the-player-does-nothing).
@@ -70,7 +70,7 @@ The engine adds no words of its own to the game (apart from the save/load
 slot numbers). `look`, `inventory`, `help`, `quit` and the rest are
 understood only if your [vocabulary](07-vocabulary-and-words.md) contains
 them, and what they do comes from the
-[Responses](09-workflow.md#responses) you've written for them — see
+[Responses](09-workflow.md#responses-a-fallback-for-a-typed-command) you've written for them — see
 [Looking, inventory, help and quit](07-vocabulary-and-words.md#looking-inventory-help-and-quit)
 for a basic set. A word without a Response answers *"I can't do that."*; an unknown word is simply ignored.
 

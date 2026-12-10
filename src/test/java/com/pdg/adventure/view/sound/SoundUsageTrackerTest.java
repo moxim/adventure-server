@@ -72,19 +72,19 @@ class SoundUsageTrackerTest {
     }
 
     @Test
-    void findSoundUsages_findsAPlayInEachOfTheWorkflowLists_arrivalProcessesAndResponsesIncluded() {
+    void findSoundUsages_findsAPlayInEachOfTheWorkflowLists_workflowOneAndResponsesIncluded() {
         WorkflowData workflow = new WorkflowData();
         workflow.getCommands().add(playCommand("tick", "s1"));
         workflow.getInterceptorCommands().add(playCommand("shiver", "s1"));
-        workflow.getArrivalProcesses().add(playCommand("welcome", "s1"));
-        workflow.getArrivalProcesses().add(playCommand("other", "s2"));
+        workflow.getWorkflowOne().add(playCommand("welcome", "s1"));
+        workflow.getWorkflowOne().add(playCommand("other", "s2"));
         adventureData.setWorkflowData(workflow);
 
         assertThat(SoundUsageTracker.findSoundUsages(adventureData, "s1"))
                 .extracting(SoundUsageTracker.SoundUsage::getDisplayText).containsExactly(
-                        "Play Action: from Workflow Process | Command 'tick||', Action #1",
-                        "Play Action: from Response Process | Command 'shiver||', Action #1",
-                        "Play Action: from Arrival Process | Command 'welcome||', Action #1");
+                        "Play Action: from Workflow II entry | Command 'tick||', Action #1",
+                        "Play Action: from Response | Command 'shiver||', Action #1",
+                        "Play Action: from Workflow I entry | Command 'welcome||', Action #1");
     }
 
     @Test

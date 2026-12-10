@@ -10,7 +10,7 @@ import com.pdg.adventure.server.parser.CommandExecutionResult;
 /**
  * Gates a command on the adverb word the player actually typed (e.g. "<b>slowly</b> open
  * chest"), read from {@link GameContext#getCurrentAdverb()} - set fresh per sub-command by
- * GameLoop, not carried on the command's own identity, so two Response/Process rows sharing the
+ * GameLoop, not carried on the command's own identity, so two Response or Workflow II rows sharing the
  * same verb+adjective+noun can each be gated on a different adverb and both be tried by their
  * shared {@link com.pdg.adventure.api.CommandChain}.
  */

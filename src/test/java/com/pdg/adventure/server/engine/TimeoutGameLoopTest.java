@@ -31,7 +31,7 @@ import com.pdg.adventure.server.support.VariableProvider;
 import com.pdg.adventure.server.tangible.GenericContainer;
 import com.pdg.adventure.server.vocabulary.Vocabulary;
 
-/** A timeout through the real Workflow and GameLoop: SM35, then the Processes only; no turn. */
+/** A timeout through the real Workflow and GameLoop: SM35, then Workflow II only; no turn. */
 class TimeoutGameLoopTest {
 
     private final List<String> told = new ArrayList<>();
@@ -63,18 +63,18 @@ class TimeoutGameLoopTest {
         return variables.get(VariableProvider.TURNS_VARIABLE_NAME).orElseThrow().value();
     }
 
-    /** A Process (empty verb) with the given preconditions, telling the message when it applies. */
-    private void process(String aMessage, PreCondition... somePreconditions) {
-        process(new MessageAction(aMessage), somePreconditions);
+    /** A Workflow II entry (empty verb) with the given preconditions, telling the message when it applies. */
+    private void workflowTwoEntry(String aMessage, PreCondition... somePreconditions) {
+        workflowTwoEntry(new MessageAction(aMessage), somePreconditions);
     }
 
-    private void process(Action anAction, PreCondition... somePreconditions) {
+    private void workflowTwoEntry(Action anAction, PreCondition... somePreconditions) {
         GenericCommandDescription description = new GenericCommandDescription(VocabularyData.EMPTY_STRING);
         GenericCommand command = new GenericCommand(description, anAction);
         for (PreCondition precondition : somePreconditions) {
             command.addPreCondition(precondition);
         }
-        workflow.addProcess(description, command);
+        workflow.addWorkflowTwoEntry(description, command);
     }
 
     private TimeoutCondition timeout() {
@@ -82,8 +82,8 @@ class TimeoutGameLoopTest {
     }
 
     @Test
-    void timeout_tellsSm35_thenWhatTheProcessesSay() {
-        process("The candle flickers.", timeout());
+    void timeout_tellsSm35_thenWhatTheWorkflowTwoSay() {
+        workflowTwoEntry("The candle flickers.", timeout());
 
         assertThat(gameLoop.processTimeout()).isEqualTo(GameLoop.CommandOutcome.CONTINUE);
 
@@ -92,7 +92,7 @@ class TimeoutGameLoopTest {
 
     @Test
     void timeout_countsNoTurn() {
-        process("The candle flickers.", timeout());
+        workflowTwoEntry("The candle flickers.", timeout());
 
         gameLoop.processTimeout();
 
@@ -102,7 +102,7 @@ class TimeoutGameLoopTest {
     @Test
     void timeout_doesNotSeeTheLastTypedCommand() {
         gameContext.setCurrentPreposition("on");
-        process("Switched on.", new PrepositionCondition("on", gameContext));
+        workflowTwoEntry("Switched on.", new PrepositionCondition("on", gameContext));
 
         gameLoop.processTimeout();
 
@@ -110,8 +110,8 @@ class TimeoutGameLoopTest {
     }
 
     @Test
-    void notTimeout_keepsAProcessToTypedTurns() {
-        process("Tick.", new NotCondition(timeout()));
+    void notTimeout_keepsAWorkflowTwoEntryToTypedTurns() {
+        workflowTwoEntry("Tick.", new NotCondition(timeout()));
 
         gameLoop.processTimeout();
         assertThat(told).doesNotContain("Tick.");
@@ -122,7 +122,7 @@ class TimeoutGameLoopTest {
 
     @Test
     void timeout_isOverAfterTheRun() {
-        process("The candle flickers.", timeout());
+        workflowTwoEntry("The candle flickers.", timeout());
 
         gameLoop.processTimeout();
 
@@ -130,8 +130,8 @@ class TimeoutGameLoopTest {
     }
 
     @Test
-    void timeout_whenAProcessQuits_returnsQuitAndEndsTheTimeout() {
-        process(new QuitAction(), timeout());
+    void timeout_whenAWorkflowTwoEntryQuits_returnsQuitAndEndsTheTimeout() {
+        workflowTwoEntry(new QuitAction(), timeout());
 
         GameLoop.CommandOutcome outcome = gameLoop.processTimeout();
 
@@ -140,10 +140,10 @@ class TimeoutGameLoopTest {
     }
 
     @Test
-    void timeout_whenAProcessThrows_letsTheExceptionThroughAndEndsTheTimeout() {
+    void timeout_whenAWorkflowTwoEntryThrows_letsTheExceptionThroughAndEndsTheTimeout() {
         Action broken = mock(Action.class);
         when(broken.execute()).thenThrow(new UnresolvedReferenceException("No such place."));
-        process(broken, timeout());
+        workflowTwoEntry(broken, timeout());
 
         assertThatThrownBy(gameLoop::processTimeout).isInstanceOf(UnresolvedReferenceException.class);
 

@@ -38,22 +38,22 @@ worth planning around.
   Save before you go.
 - **Taking and carrying have no weight limit.** The AutoTake action only checks
   how many things the player carries, not how heavy they are.
-- **Workflow *Processes* print their failure message every turn, not once
-  — and run once per command, not once per line.** If a Process's
+- **Workflow II entries print their failure message every turn, not once
+  — and run once per command, not once per line.** If an entry's
   precondition is unmet, and that precondition (or the command) is set up to
   say something about it, expect to see that message every turn until the
-  condition changes. Also note a Process runs once for *each* command in a
-  turn, so `take key and open door` runs every Process twice. If you want
+  condition changes. Also note an entry runs once for *each* command in a
+  turn, so `take key and open door` runs every entry twice. If you want
   "only speak up when a specific command is typed," build a Response, not a
-  Process. See [Chapter 9](09-workflow.md).
-- **Arrival Processes fire on every arrival and on every `look` — not once.**
+  Workflow II entry. See [Chapter 9](09-workflow.md).
+- **Workflow I runs on every arrival and on every `look` — not once.**
   If you want something to happen only the first time, guard it yourself with a
-  variable. Also, they apply to the whole adventure, so add a **Player At**
-  precondition to tie one to a location. See [Chapter 9](09-workflow.md#arrival-processes-run-when-a-location-is-described).
+  variable. Also, it applies to the whole adventure, so add a **Player At**
+  precondition to tie one to a location. See [Chapter 9](09-workflow.md#workflow-i-runs-when-a-location-is-described).
 - **A location's picture shows on the first arrival and on every `look`, but
   not on later arrivals.** Arriving again *clears* the picture; to bring it
   back each time, use the **PictureMode** action with **ON** (or, for one
-  location, an Arrival Process with a **Picture** action). A picture
+  location, a Workflow I entry with a **Picture** action). A picture
   also stays hidden in a location that's too dark (total light below 10).
   Uploads must be PNG, JPEG or WebP and under 2 MB. See
   [Chapter 11](11-pictures.md).

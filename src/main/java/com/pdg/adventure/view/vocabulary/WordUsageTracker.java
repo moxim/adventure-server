@@ -109,9 +109,7 @@ public class WordUsageTracker {
             return "Item";
         }
         return switch (origin.source()) {
-            case "Workflow Process" -> "Process";
-            case "Response Process" -> "Response";
-            case "Arrival Process" -> "Arrival Process";
+            case "Workflow I entry", "Workflow II entry", "Response" -> origin.source();
             default -> DIRECTION_TEXT;
         };
     }
@@ -181,9 +179,9 @@ public class WordUsageTracker {
         }
     }
 
-    /** "Location" becomes "Locations", "Arrival Process" becomes "Arrival Processes". */
+    /** "Location" becomes "Locations", "Workflow I entry" becomes "Workflow I entries". */
     static String plural(final String type) {
-        return type.endsWith("s") ? type + "es" : type + "s";
+        return type.endsWith("y") ? type.substring(0, type.length() - 1) + "ies" : type + "s";
     }
 
     // Build the message with grouped usages

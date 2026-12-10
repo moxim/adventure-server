@@ -91,7 +91,7 @@ every kind alphabetically. Each row:
   condition can be negated in place instead.
 
 The **Clicked** condition (a click on a cell of the picture) appears in the dropdown only when
-you edit a Process, see [Chapter 9](09-workflow.md#clicking-the-picture).
+you edit a Workflow II entry, see [Chapter 9](09-workflow.md#clicking-the-picture).
 
 All the preconditions on one command variant are combined with **AND** —
 every one of them must pass. There's no OR; if you need "either of these
@@ -157,4 +157,4 @@ before it removes that one variant.
 Commands you build in a location only fire while the player is in that
 location. For rules that apply *everywhere* — an ambient event that ticks
 every turn, or an adventure-wide override of a typed command — see
-[Chapter 9: Workflow — Processes & Responses](09-workflow.md).
+[Chapter 9: Workflow I, Workflow II & Responses](09-workflow.md).

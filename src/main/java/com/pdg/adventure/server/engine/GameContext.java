@@ -59,11 +59,11 @@ public class GameContext {
     private final Map<OverlayArea, PictureOverlayData> overlays = new LinkedHashMap<>();
     // What PLAY actions asked of the browser since it was last told, oldest first (see drainSoundInstructions).
     private final List<SoundInstruction> soundInstructions = new ArrayList<>();
-    // The grid cell of the click GameLoop is running the Processes for; null outside such a run.
+    // The grid cell of the click GameLoop is running Workflow II for; null outside such a run.
     private Integer clickedColumn;
     private Integer clickedRow;
     private boolean clickHandled;
-    // Set while GameLoop runs the Processes because the player did nothing in time.
+    // Set while GameLoop runs Workflow II because the player did nothing in time.
     private boolean timeout;
 
     /** Who is playing which adventure, and the builder version the adventure carried; set when a run starts. */
@@ -300,7 +300,7 @@ public class GameContext {
         timeout = false;
     }
 
-    /** Whether the Processes are being run because of a timeout. */
+    /** Whether Workflow II is being run because of a timeout. */
     public boolean isTimeout() {
         return timeout;
     }
@@ -435,16 +435,16 @@ public class GameContext {
         return workflow;
     }
 
-    public ExecutionResult runProcesses() {
-        return workflow.runProcesses();
+    public ExecutionResult runWorkflowTwo() {
+        return workflow.runWorkflowTwo();
     }
 
-    public ExecutionResult runArrivalProcesses() {
+    public ExecutionResult runWorkflowOne() {
         // Arriving and looking are the player's, even when a character's order brought them about.
         Item acting = actor;
         actor = null;
         try {
-            return workflow.runArrivalProcesses();
+            return workflow.runWorkflowOne();
         } finally {
             actor = acting;
         }

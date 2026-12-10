@@ -33,9 +33,8 @@ class SystemMessageKeyTest {
     }
 
     @Test
-    void everyKeyHasNonBlankSourceAndDescription() {
+    void everyKeyHasNonBlankDescriptionAndText() {
         for (SystemMessageKey key : SystemMessageKey.values()) {
-            assertThat(key.sourceLocation()).as(key.name()).isNotBlank();
             assertThat(key.description()).as(key.name()).isNotBlank();
             assertThat(key.defaultText()).as(key.name()).isNotBlank();
         }

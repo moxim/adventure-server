@@ -36,7 +36,7 @@ public class PictureUsageTracker {
 
         /**
          * @param source what holds the command when that is not a location's own command list, e.g.
-         *               {@code Item 'brass key'} or {@code Arrival Process}; {@code null} otherwise
+         *               {@code Item 'brass key'} or {@code Workflow I entry}; {@code null} otherwise
          */
         public PictureUsage(String usageType, String sourceLocationId, String sourceLocationDescription,
                             String context, String source) {

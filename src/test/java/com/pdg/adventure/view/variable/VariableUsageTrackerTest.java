@@ -59,7 +59,7 @@ class VariableUsageTrackerTest {
 
         assertThat(usagesOf("score")).singleElement().satisfies(usage -> {
             assertThat(usage.usageType()).isEqualTo(anExpectedType);
-            assertThat(usage.getDisplayText()).contains("Response Process", "Action #1").doesNotContain("null");
+            assertThat(usage.getDisplayText()).contains("Response", "Action #1").doesNotContain("null");
         });
     }
 
@@ -71,7 +71,7 @@ class VariableUsageTrackerTest {
 
         assertThat(usagesOf("score")).singleElement().satisfies(usage -> {
             assertThat(usage.usageType()).isEqualTo(anExpectedType);
-            assertThat(usage.getDisplayText()).contains("Workflow Process", "Condition #1");
+            assertThat(usage.getDisplayText()).contains("Workflow II entry", "Condition #1");
         });
     }
 

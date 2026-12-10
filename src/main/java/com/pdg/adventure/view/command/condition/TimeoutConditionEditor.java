@@ -13,7 +13,7 @@ public class TimeoutConditionEditor extends ConditionEditorComponent<TimeoutCond
 
     @Override
     protected void buildUI() {
-        Span description = new Span("Succeeds only while the Processes run because the player did nothing in time "
+        Span description = new Span("Succeeds only while Workflow II runs because the player did nothing in time "
                                     + "(see the Time action).");
         description.getStyle().set("color", "var(--lumo-secondary-text-color)");
         add(description);

@@ -25,9 +25,9 @@ class MovePlayerActionTest {
 
     @BeforeEach
     void setUp() {
-        // execute() always calls gameContext.runArrivalProcesses().getResultMessage() now - stub a
-        // no-op (empty message) result so tests that don't care about arrival processes don't NPE.
-        when(gameContext.runArrivalProcesses()).thenReturn(new CommandExecutionResult(ExecutionResult.State.SUCCESS));
+        // execute() always calls gameContext.runWorkflowOne().getResultMessage() now - stub a
+        // no-op (empty message) result so tests that don't care about Workflow I don't NPE.
+        when(gameContext.runWorkflowOne()).thenReturn(new CommandExecutionResult(ExecutionResult.State.SUCCESS));
     }
 
     @Test
@@ -94,7 +94,7 @@ class MovePlayerActionTest {
     }
 
     @Test
-    void execute_runsArrivalProcesses_afterSettingTheNewLocation() {
+    void execute_runsWorkflowOne_afterSettingTheNewLocation() {
         when(destination.getArrivalDescription()).thenReturn(new Location.LocationDescription("A dark cave.", null));
         when(destination.getTimesVisited()).thenReturn(0);
 
@@ -102,7 +102,7 @@ class MovePlayerActionTest {
 
         org.mockito.InOrder inOrder = inOrder(gameContext);
         inOrder.verify(gameContext).setCurrentLocation(destination);
-        inOrder.verify(gameContext).runArrivalProcesses();
+        inOrder.verify(gameContext).runWorkflowOne();
     }
 
     @Test

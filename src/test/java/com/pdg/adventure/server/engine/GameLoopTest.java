@@ -428,9 +428,9 @@ class GameLoopTest {
     }
 
     @Test
-    void movingAway_doesNotFireAProcessGatedOnTheLocationJustLeft() {
-        // Before this fix, GameLoop evaluated Processes BEFORE the sub-command (the move) executed,
-        // so a Process gated on the room the player is leaving would still see them "there" and
+    void movingAway_doesNotFireAWorkflowTwoEntryGatedOnTheLocationJustLeft() {
+        // Before this fix, GameLoop evaluated Workflow II BEFORE the sub-command (the move) executed,
+        // so an entry gated on the room the player is leaving would still see them "there" and
         // wrongly fire on the very turn they left.
         MessagesHolder messages = new MessagesHolder();
         Location room = gameContext.getCurrentLocation();
@@ -440,10 +440,10 @@ class GameLoopTest {
                                        new GenericContainer(new DescriptionProvider("cellar items"), 10));
 
         GenericCommandDescription roomOnlyDescription = new GenericCommandDescription("throne-room-only");
-        GenericCommand roomOnlyProcess = new GenericCommand(roomOnlyDescription,
+        GenericCommand roomOnlyWorkflowTwoEntry = new GenericCommand(roomOnlyDescription,
                 new MessageAction("Welcome to the throne room."));
-        roomOnlyProcess.addPreCondition(new PlayerAtCondition(room, gameContext));
-        workflow.addProcess(roomOnlyDescription, roomOnlyProcess);
+        roomOnlyWorkflowTwoEntry.addPreCondition(new PlayerAtCondition(room, gameContext));
+        workflow.addWorkflowTwoEntry(roomOnlyDescription, roomOnlyWorkflowTwoEntry);
 
         GenericCommandDescription descendDescription = new GenericCommandDescription("descend");
         workflow.addResponse(descendDescription,
@@ -459,8 +459,8 @@ class GameLoopTest {
     }
 
     @Test
-    void movingInto_firesAProcessGatedOnTheDestination_onTheSameTurnAsTheMove() {
-        // Mirror image of the above: a Process gated on the destination must fire on the very turn
+    void movingInto_firesAWorkflowTwoEntryGatedOnTheDestination_onTheSameTurnAsTheMove() {
+        // Mirror image of the above: an entry gated on the destination must fire on the very turn
         // that arrives, not one turn later.
         MessagesHolder messages = new MessagesHolder();
         DescriptionProvider cellarDescription = new DescriptionProvider("cellar", "cellar");
@@ -469,10 +469,10 @@ class GameLoopTest {
                                        new GenericContainer(new DescriptionProvider("cellar items"), 10));
 
         GenericCommandDescription cellarOnlyDescription = new GenericCommandDescription("cellar-only");
-        GenericCommand cellarOnlyProcess = new GenericCommand(cellarOnlyDescription,
+        GenericCommand cellarOnlyWorkflowTwoEntry = new GenericCommand(cellarOnlyDescription,
                 new MessageAction("You shiver in the cold."));
-        cellarOnlyProcess.addPreCondition(new PlayerAtCondition(cellar, gameContext));
-        workflow.addProcess(cellarOnlyDescription, cellarOnlyProcess);
+        cellarOnlyWorkflowTwoEntry.addPreCondition(new PlayerAtCondition(cellar, gameContext));
+        workflow.addWorkflowTwoEntry(cellarOnlyDescription, cellarOnlyWorkflowTwoEntry);
 
         GenericCommandDescription descendDescription = new GenericCommandDescription("descend");
         workflow.addResponse(descendDescription,
@@ -486,12 +486,12 @@ class GameLoopTest {
     }
 
     @Test
-    void movingInto_arrivalProcessMessage_nowPrintsAfterTheArrivalDescription() {
+    void movingInto_workflowOneMessage_nowPrintsAfterTheArrivalDescription() {
         // Documents current, intentional behavior: MovePlayerAction.execute() now appends the
-        // arrival process's message onto the destination's own arrival description (via
-        // gameContext.runArrivalProcesses().getResultMessage()) rather than having
-        // Workflow.runArrivalProcesses() tell it immediately mid-execution - so the description
-        // prints first and the arrival process's message follows it. This is the fix for the
+        // Workflow I message onto the destination's own arrival description (via
+        // gameContext.runWorkflowOne().getResultMessage()) rather than having
+        // Workflow.runWorkflowOne() tell it immediately mid-execution - so the description
+        // prints first and the Workflow I message follows it. This is the fix for the
         // ordering inconsistency the final review flagged; pinned here so a future change to this
         // ordering is a deliberate decision, not an untested accident.
         MessagesHolder messages = new MessagesHolder();
@@ -504,7 +504,7 @@ class GameLoopTest {
         GenericCommand cellarChill = new GenericCommand(cellarChillDescription,
                 new MessageAction("You shiver in the cold."));
         cellarChill.addPreCondition(new PlayerAtCondition(cellar, gameContext));
-        workflow.addArrivalProcess(cellarChillDescription, cellarChill);
+        workflow.addWorkflowOneEntry(cellarChillDescription, cellarChill);
 
         GenericCommandDescription descendDescription = new GenericCommandDescription("descend");
         workflow.addResponse(descendDescription,
@@ -520,15 +520,15 @@ class GameLoopTest {
     }
 
     @Test
-    void aFailingCommand_stillRunsProcessesThatTurn() {
-        // Processes must fire once per sub-command attempted regardless of whether it succeeds or
-        // fails - the arrival-timing fix only changes WHEN within the turn Processes evaluate state,
+    void aFailingCommand_stillRunsWorkflowTwoThatTurn() {
+        // Workflow II must run once per sub-command attempted regardless of whether it succeeds or
+        // fails - the arrival-timing fix only changes WHEN within the turn Workflow II evaluates state,
         // not whether they run at all. "take" is a recognised verb wired to nothing (see setUp()),
         // so it fails with SM8.
         GenericCommandDescription alwaysDescription = new GenericCommandDescription("always-fires");
-        GenericCommand alwaysProcess = new GenericCommand(alwaysDescription,
+        GenericCommand alwaysWorkflowTwoEntry = new GenericCommand(alwaysDescription,
                 new MessageAction("The wind stirs."));
-        workflow.addProcess(alwaysDescription, alwaysProcess);
+        workflow.addWorkflowTwoEntry(alwaysDescription, alwaysWorkflowTwoEntry);
 
         GameLoop.CommandOutcome outcome = gameLoop.processCommand("take");
 
@@ -538,12 +538,12 @@ class GameLoopTest {
     }
 
     @Test
-    void describingCurrentLocation_firesAnArrivalProcessGatedOnIt() {
+    void describingCurrentLocation_firesAWorkflowOneEntryGatedOnIt() {
         GenericCommandDescription hereDescription = new GenericCommandDescription("hush");
-        GenericCommand hereProcess = new GenericCommand(hereDescription,
+        GenericCommand hereWorkflowTwoEntry = new GenericCommand(hereDescription,
                 new MessageAction("The room is silent."));
-        hereProcess.addPreCondition(new PlayerAtCondition(gameContext.getCurrentLocation(), gameContext));
-        workflow.addArrivalProcess(hereDescription, hereProcess);
+        hereWorkflowTwoEntry.addPreCondition(new PlayerAtCondition(gameContext.getCurrentLocation(), gameContext));
+        workflow.addWorkflowOneEntry(hereDescription, hereWorkflowTwoEntry);
 
         GameLoop.CommandOutcome outcome = gameLoop.processCommand("describe");
 
@@ -552,11 +552,11 @@ class GameLoopTest {
     }
 
     @Test
-    void anArrivalProcessThatItselfLooks_doesNotLoopForever() {
-        // An author who puts a Look action into an Arrival Process: Look fires the Arrival Processes, which
+    void aWorkflowOneEntryThatItselfLooks_doesNotLoopForever() {
+        // An author who puts a Look action into a Workflow I entry: Look runs Workflow I, which
         // contain Look, which fires them... This used to end in a StackOverflowError.
         GenericCommandDescription lookDescription = new GenericCommandDescription("hush");
-        workflow.addArrivalProcess(lookDescription, new GenericCommand(lookDescription, new LookAction(gameContext)));
+        workflow.addWorkflowOneEntry(lookDescription, new GenericCommand(lookDescription, new LookAction(gameContext)));
 
         GameLoop.CommandOutcome outcome = gameLoop.processCommand("describe");
 
@@ -565,16 +565,16 @@ class GameLoopTest {
     }
 
     @Test
-    void describingAgain_reFiresTheArrivalProcess_matchingTheOriginalPawDesign() {
+    void describingAgain_reFiresTheWorkflowOneEntry_matchingTheOriginalPawDesign() {
         // Documented, intended behaviour (docs/superpowers/specs/2026-09-11-process-arrival-timing-design.md,
-        // resolved question 4): an arrival Process re-fires on every redescribe of its location,
+        // resolved question 4): a Workflow I entry re-fires on every redescribe of its location,
         // including an explicit "describe"/"look" - not just the initial move. An author who wants
         // "only once" adds their own guard; the engine does not de-duplicate.
         GenericCommandDescription hereDescription = new GenericCommandDescription("hush");
-        GenericCommand hereProcess = new GenericCommand(hereDescription,
+        GenericCommand hereWorkflowTwoEntry = new GenericCommand(hereDescription,
                 new MessageAction("The room is silent."));
-        hereProcess.addPreCondition(new PlayerAtCondition(gameContext.getCurrentLocation(), gameContext));
-        workflow.addArrivalProcess(hereDescription, hereProcess);
+        hereWorkflowTwoEntry.addPreCondition(new PlayerAtCondition(gameContext.getCurrentLocation(), gameContext));
+        workflow.addWorkflowOneEntry(hereDescription, hereWorkflowTwoEntry);
 
         GameLoop.CommandOutcome outcome = gameLoop.processCommand("describe and describe");
 

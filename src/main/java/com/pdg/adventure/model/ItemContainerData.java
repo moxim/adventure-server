@@ -32,11 +32,9 @@ public class ItemContainerData extends ItemData {
     private int maxSize;
     /** The most weight an item that holds things takes in; {@code null} means unlimited. */
     private Integer maxWeight;
-    private boolean holdingDirections;
 
     public ItemContainerData(String locationId) {
         maxSize = 10; // default max size
-        holdingDirections = false;
         getDescriptionData().setShortDescription("Items of %s".formatted(locationId));
     }
 

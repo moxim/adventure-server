@@ -54,10 +54,10 @@ class WordUsageTrackerPlacesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"PROCESS, Process", "ARRIVAL, Arrival Process"})
+    @CsvSource({"WORKFLOW_TWO, Workflow II entry", "WORKFLOW_ONE, Workflow I entry"})
     void otherWorkflowListsAreChecked(String aTable, String anExpectedType) {
-        List<CommandData> table = aTable.equals("PROCESS") ? adventure.getWorkflowData().getCommands()
-                                                          : adventure.getWorkflowData().getArrivalProcesses();
+        List<CommandData> table = aTable.equals("WORKFLOW_TWO") ? adventure.getWorkflowData().getCommands()
+                                                          : adventure.getWorkflowData().getWorkflowOne();
         table.add(commandUsing(sword));
 
         assertThat(usages()).singleElement().satisfies(usage -> assertThat(usage.itemType).isEqualTo(anExpectedType));
@@ -112,7 +112,7 @@ class WordUsageTrackerPlacesTest {
         assertThat(new WordUsageTracker(adventure, vocabulary).getAllWordUsages(word)).singleElement()
                 .satisfies(usage -> {
                     assertThat(usage.usageType).isEqualTo(anExpectedType);
-                    assertThat(usage.itemType).isEqualTo("Process");
+                    assertThat(usage.itemType).isEqualTo("Workflow II entry");
                 });
     }
 
@@ -191,4 +191,11 @@ class WordUsageTrackerPlacesTest {
 
         assertThat(usages()).hasSize(1);
     }
+    @ParameterizedTest
+    @CsvSource({"Location, Locations", "Item, Items", "Response, Responses", "Workflow I entry, Workflow I entries",
+                "Workflow II entry, Workflow II entries"})
+    void aKindOfPlace_hasAPlural(String aType, String anExpectedPlural) {
+        assertThat(WordUsageTracker.plural(aType)).isEqualTo(anExpectedPlural);
+    }
+
 }

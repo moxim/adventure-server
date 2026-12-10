@@ -97,7 +97,7 @@ class ResponseCommandEditorViewTest extends BrowserlessTest {
 
     @Test
     void persistCommand_newResponseWithNoVerb_isRejected() {
-        // Unlike Process/Arrival, a Response is matched by its trigger - a verb is mandatory.
+        // Unlike Workflow I and II entries, a Response is matched by its trigger - a verb is mandatory.
         AdventureData adventure = adventureWithOneResponse();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));

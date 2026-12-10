@@ -17,7 +17,7 @@ Double-click a row to edit it, or right-click for **Edit**, **Find Usage** and *
 **Delete** is refused while a Play action still uses the sound: instead of the confirmation dialog you're shown the
 list of places that use it, so you can clear them first. It counts wherever a command can hold actions — a location's
 commands or exits, an item's commands (lying in a location or carried in the pocket) and the three
-[workflow](09-workflow.md) lists, Arrival Processes included. An unused sound asks for confirmation and is then removed
+[workflow](09-workflow.md) lists, Workflow I included. An unused sound asks for confirmation and is then removed
 for good.
 
 ## The sound editor
@@ -51,7 +51,7 @@ action (see [Chapter 8](08-commands-actions-and-conditions.md)).
 - A Play never interrupts anything: a second sound is heard together with the first, and playing a sound that is
   already playing starts another copy on top of it.
 - **Sounds keep playing when the player moves to another location.** That's what `PLAY … 0` is for — add it to the
-  commands or Arrival Processes of the place where the sound should end.
+  commands or Workflow I entries of the place where the sound should end.
 - When the game ends or the player quits, the sounds that are playing stop; a sound started by the very command that
   ends the game (a closing fanfare) is still heard, and ends when the player leaves the play screen. Leaving the play
   screen or restarting the adventure stops everything.

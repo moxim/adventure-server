@@ -168,7 +168,7 @@ public class AdventureRunSession {
             gameOver = outcome != GameLoop.CommandOutcome.CONTINUE;
         } catch (ReloadAdventureException unexpected) {
             // A run session never registers the cross-adventure "load X" command, so this
-            // should be unreachable — guarded so a surprise author workflow command can't leak
+            // should be unreachable — guarded so a surprise author workflow entry can't leak
             // an uncaught exception into the Vaadin listener.
             lines.add("Something interrupted the game unexpectedly. Ending this session.");
             gameOver = true;

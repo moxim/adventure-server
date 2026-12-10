@@ -109,7 +109,7 @@ public class SystemMessagesView extends VerticalLayout implements HasDynamicTitl
         dialog.setWidth("600px");
 
         Span originalSpan = new Span("Original (English): " + aRow.defaultText());
-        Span contextSpan = new Span(aRow.description() + " — used in " + aRow.sourceLocation());
+        Span contextSpan = new Span(aRow.description());
         contextSpan.getStyle().set("color", "var(--lumo-secondary-text-color)").set("font-size", "0.9em");
 
         TextArea textArea = new TextArea("Text");
