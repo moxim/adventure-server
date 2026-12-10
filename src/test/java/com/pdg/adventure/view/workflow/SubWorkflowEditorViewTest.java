@@ -9,6 +9,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
+import org.apache.commons.lang3.SerializationUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -190,6 +191,18 @@ class SubWorkflowEditorViewTest extends BrowserlessTest {
         assertThat(button("Move up").isEnabled()).isFalse();
         assertThat(button("Move down").isEnabled()).isFalse();
         verify(adventureService).saveAdventureData(adventure);
+    }
+
+    @Test
+    void afterTheSessionIsRestored_theScreenStillKnowsItsTable() {
+        enter(wizard.getId());
+        view.removeFromParent();
+
+        SubWorkflowEditorView restored = SerializationUtils.roundtrip(view);
+
+        assertThat(restored.commands()).containsExactly(b, a);
+        assertThat(restored.routeParameters(null)).isEqualTo(
+                SubWorkflowEditorView.tableParameters("adv-1", wizard.getId(), null));
     }
 
     @Test

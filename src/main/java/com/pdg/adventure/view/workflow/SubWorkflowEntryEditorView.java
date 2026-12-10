@@ -24,7 +24,7 @@ import com.pdg.adventure.server.storage.service.AdventureService;
 public class SubWorkflowEntryEditorView extends SingleCommandEditorView {
 
     private String adventureId;
-    private transient SubWorkflowData subWorkflow;
+    private SubWorkflowData subWorkflow;
 
     public SubWorkflowEntryEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         super(anAdventureService, anAccessService, "Sub-workflow entry", CommandListType.SUB_WORKFLOW,

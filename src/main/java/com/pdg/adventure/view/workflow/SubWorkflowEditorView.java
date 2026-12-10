@@ -34,7 +34,7 @@ public class SubWorkflowEditorView extends CommandListEditorView {
     private final Button moveDownButton = new Button("Move down", _ -> moveSelected(1));
 
     private String adventureId;
-    private transient SubWorkflowData subWorkflow;
+    private SubWorkflowData subWorkflow;
 
     public SubWorkflowEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         super(anAdventureService, anAccessService, "Sub-workflow entry",

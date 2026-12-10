@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
@@ -155,6 +156,16 @@ class SubWorkflowEntryEditorViewTest extends BrowserlessTest {
 
         ConditionSelector selector = find(ConditionSelector.class, view).single();
         assertThat(ConditionSelectorProbe.labels(selector)).contains(ConditionSelectorProbe.CLICKED_LABEL);
+    }
+
+    // A restored session must still know the table. The whole editor cannot be serialized here to show it: the
+    // condition selector of the shared entry editor holds a type that is not serializable. So this pins the fields.
+    @Test
+    void noFieldOfItsOwn_isLostWithTheSession() {
+        assertThat(SubWorkflowEntryEditorView.class.getDeclaredFields())
+                .filteredOn(field -> !Modifier.isStatic(field.getModifiers()))
+                .isNotEmpty()
+                .noneMatch(field -> Modifier.isTransient(field.getModifiers()));
     }
 
     @Test
