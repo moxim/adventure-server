@@ -91,7 +91,7 @@ every kind alphabetically. Each row:
   condition can be negated in place instead.
 
 The **Clicked** condition (a click on a cell of the picture) appears in the dropdown only when
-you edit a Workflow II entry, see [Chapter 9](09-workflow.md#clicking-the-picture).
+you edit a Workflow II entry or a sub-workflow entry, see [Chapter 9](09-workflow.md#clicking-the-picture).
 
 All the preconditions on one command variant are combined with **AND** —
 every one of them must pass. There's no OR; if you need "either of these
