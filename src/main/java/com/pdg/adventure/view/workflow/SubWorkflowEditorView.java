@@ -137,10 +137,11 @@ public class SubWorkflowEditorView extends CommandListEditorView {
     }
 
     private void updateMoveButtons() {
-        // TODO: Review needed — only "disabled with no row selected" is specified: on the first and the last entry both
-        //  buttons stay enabled, and the one pointing beyond the end does nothing
-        boolean selected = !grid().getSelectedItems().isEmpty();
-        moveUpButton.setEnabled(selected);
-        moveDownButton.setEnabled(selected);
+        // -1 without a selection - and then the table may not be known yet, as in the constructor
+        int index = grid().getSelectedItems().stream().findFirst()
+                          .map(entry -> commands().indexOf(entry))
+                          .orElse(-1);
+        moveUpButton.setEnabled(index > 0);
+        moveDownButton.setEnabled(index >= 0 && index < commands().size() - 1);
     }
 }

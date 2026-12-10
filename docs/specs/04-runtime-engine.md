@@ -169,7 +169,7 @@ The engine talks in terms of small interfaces in `com.pdg.adventure.api`:
 |-----------|---------|
 | `Action` | `ExecutionResult execute()`, `String getActionName()`, `default boolean continuesLine()` (false), `default boolean isExit()` (false; true for `ExitAction`). The unit of side effect. Always returns a non-null result. |
 | `PreCondition` | `ExecutionResult check()`, `String getName()`. Returns `SUCCESS`/`FAILURE` and a message. |
-| `Command` | A `CommandDescription` + an ordered `List<PreCondition>` + an ordered `List<Action>` (`GenericCommand`, the sole implementation). `execute()` runs preconditions in order and stops at the first failure (returning that failure); if all pass, it runs every action in order — a single failing action aborts the rest and returns that action's failure immediately (marked `actionFailed`), an `isExit()` action ends the list and marks the result `exit`, otherwise all non-blank action result messages are joined into one SUCCESS result — with a line separator between two texts unless the earlier action `continuesLine()` (see [§ Joining action texts](#joining-action-texts)). There is no separate "follow-up actions" concept; every action is just the next entry in the same list. |
+| `Command` | A `CommandDescription` + an ordered `List<PreCondition>` + an ordered `List<Action>` (`GenericCommand`, the sole implementation). `execute()` runs preconditions in order and stops at the first failure (returning that failure); if all pass, it runs every action in order — a single failing action aborts the rest and returns that action's failure immediately (marked `actionFailed`), an `isExit()` action ends the list and marks the result `exit`. Unless an action failed, all non-blank action result messages (up to an Exit, if there is one) are joined into one SUCCESS result — with a line separator between two texts unless the earlier action `continuesLine()` (see [§ Joining action texts](#joining-action-texts)). There is no separate "follow-up actions" concept; every action is just the next entry in the same list. |
 | `CommandDescription` | A 3-slot key `(verb, adjective, noun)`; equality is by joined-string spec. |
 | `CommandChain` | An ordered list of `Command`s sharing one description; `execute()` runs, in order, every command whose preconditions pass, and stops after the first one that contains a `BreakAction` or whose result is marked `exit` (the chain's result is then marked too). |
 | `HasCommands` | Implemented by anything that can match command descriptions: `Thing`, `GenericDirection`. Wraps a `GenericCommandProvider` via `CommandHandler`. |
@@ -413,7 +413,7 @@ dispatched.
 - An entry whose result is marked `exit` ends the table. One marked `actionFailed` ends it too, after its
   message is taken. A successful entry that contains a `BreakAction` skips later entries with the same
   words.
-- **`call` returns a fresh `SUCCESS` result**, so neither the exit mark nor a failure reaches the caller,
+- **For a table that ran, `call` returns a fresh `SUCCESS` result**, so neither the exit mark nor a failure reaches the caller,
   which carries on with its next action.
 - **Depth:** at most `Workflow.MAX_CALL_DEPTH` (10) calls inside one another, as in PAW. An 11th does not
   run: it returns `FAILURE` with `SM83` and logs a warning, so for the table that made it this is a failing
@@ -909,7 +909,7 @@ engine, without touching `GameLoop`/`GameContext` directly:
      compound commands and pronoun back-references don't work. A run session is scoped to
      one adventure, so there is no adventure-switching / `load X` wiring.
    - Calls `workflowMapper.populate(gameContext.getWorkflowData(), workflow)` —
-     the author's own Workflow I, Workflow II and Responses
+     the author's own Workflow I, Workflow II, Responses and Sub-workflows
      (§ [Workflow](03-domain-model.md#workflow)); the engine plants none.
    - Returns an `AdventureRunSession` wrapping a fresh `GameLoop` and
      carrying the adventure's system-message overrides. The caller must

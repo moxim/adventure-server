@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import static com.pdg.adventure.server.engine.ExitActionWorkflowTest.entry;
@@ -137,10 +139,12 @@ class SubWorkflowTest {
 
     @Test
     void aSelfCall_stopsAtTheDepthLimit() {
-        table("", "", callingTable("a", ""));
+        Action callingItself = callingTable("a", "");
+        table("", "", callingItself);
         workflowTwo(callingTable("a", ""));
 
         assertThat(workflow.runWorkflowTwo().getResultMessage()).isEqualTo(SystemMessageKey.SM83.defaultText());
+        verify(callingItself, times(10)).execute();
     }
 
     @Test

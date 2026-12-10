@@ -68,9 +68,7 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
 
         configureGrid();
 
-        // TODO: Review needed — the hint of the other menus is not asked for here, and a double-click opens the table
-        //  rather than editing the row
-        VerticalLayout rightSide = new VerticalLayout(ViewSupporter.doubleClickEditHint(), grid);
+        VerticalLayout rightSide = new VerticalLayout(ViewSupporter.doubleClickHint("open the table"), grid);
         rightSide.setSizeFull();
         HorizontalLayout mainLayout = new HorizontalLayout(leftSide, rightSide);
         mainLayout.setSizeFull();

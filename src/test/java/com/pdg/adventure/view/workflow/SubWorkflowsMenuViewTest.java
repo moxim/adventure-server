@@ -34,6 +34,7 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.SubWorkflowData;
 import com.pdg.adventure.model.action.CallActionData;
+import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
@@ -136,6 +137,32 @@ class SubWorkflowsMenuViewTest extends BrowserlessTest {
         assertThat(gridTester.getCellText(1, 1)).isEqualTo("2");
         assertThat(gridTester.getCellText(1, 2))
                 .isEqualTo("Workflow II entry | Command: rest||; Workflow II entry | Command: sing||");
+    }
+
+    @Test
+    void theList_showsCallersWithoutWords_apartWhenTheirActionsDiffer() {
+        SubWorkflowData wizard = table("wizard");
+        adventure.getWorkflowData().getCommands().add(calling("", wizard));
+        CommandData greeting = calling("", wizard);
+        MessageActionData message = new MessageActionData();
+        message.setMessageId("greeting");
+        greeting.getActions().addFirst(message);
+        adventure.getWorkflowData().getCommands().add(greeting);
+
+        enter();
+
+        assertThat(test(grid()).getCellText(0, 2))
+                .isEqualTo("Workflow II entry | Command: (no words): CALL wizard; "
+                           + "Workflow II entry | Command: (no words): MESSAGE greeting, CALL wizard");
+    }
+
+    @Test
+    void theHint_saysThatADoubleClickOpensTheTable() {
+        enter();
+
+        assertThat(find(Span.class, view).all()).extracting(Span::getText)
+                                                .contains("Double-click a row to open the table")
+                                                .doesNotContain("Double-click a row to edit");
     }
 
     @Test

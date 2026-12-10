@@ -33,6 +33,8 @@ import static org.mockito.Mockito.when;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.SubWorkflowData;
+import com.pdg.adventure.model.action.ExitActionData;
+import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
@@ -147,19 +149,47 @@ class SubWorkflowEditorViewTest extends BrowserlessTest {
     }
 
     @Test
-    void moveButtons_areEnabledOnlyWithASelectedRow() {
+    void moveButtons_areDisabledWithoutASelectedRow() {
         enter(wizard.getId());
 
-        assertThat(button("Move up").isEnabled()).isFalse();
-        assertThat(button("Move down").isEnabled()).isFalse();
+        assertMoveButtons(false, false);
 
         grid().select(b);
-        assertThat(button("Move up").isEnabled()).isTrue();
-        assertThat(button("Move down").isEnabled()).isTrue();
-
         grid().deselectAll();
-        assertThat(button("Move up").isEnabled()).isFalse();
-        assertThat(button("Move down").isEnabled()).isFalse();
+        assertMoveButtons(false, false);
+    }
+
+    @Test
+    void moveButtons_areDisabledAtTheEndTheyPointBeyond() {
+        CommandData c = new CommandData(new CommandDescriptionData("c||"));
+        wizard.getCommands().add(c);
+        enter(wizard.getId());
+
+        grid().select(b);
+        assertMoveButtons(false, true);
+
+        grid().select(a);
+        assertMoveButtons(true, true);
+
+        grid().select(c);
+        assertMoveButtons(true, false);
+    }
+
+    @Test
+    void moveButtons_followTheSelectedEntryAfterAMove() {
+        enter(wizard.getId());
+        grid().select(b);
+
+        test(button("Move down")).click();
+        assertMoveButtons(true, false);
+
+        test(button("Move up")).click();
+        assertMoveButtons(false, true);
+    }
+
+    private void assertMoveButtons(boolean anUpEnabled, boolean aDownEnabled) {
+        assertThat(button("Move up").isEnabled()).as("Move up").isEqualTo(anUpEnabled);
+        assertThat(button("Move down").isEnabled()).as("Move down").isEqualTo(aDownEnabled);
     }
 
     @Test
@@ -191,6 +221,36 @@ class SubWorkflowEditorViewTest extends BrowserlessTest {
         assertThat(button("Move up").isEnabled()).isFalse();
         assertThat(button("Move down").isEnabled()).isFalse();
         verify(adventureService).saveAdventureData(adventure);
+    }
+
+    @Test
+    void theDeletePrompt_namesAnEntryWithoutWordsByItsActions() {
+        CommandData wordless = new CommandData();
+        MessageActionData message = new MessageActionData();
+        message.setMessageId("greeting");
+        wordless.addAction(message);
+        wordless.addAction(new ExitActionData());
+        wizard.getCommands().add(wordless);
+        enter(wizard.getId());
+
+        assertThat(deletePrompt(wordless))
+                .contains("sub-workflow entry '(no words): MESSAGE greeting, EXIT'");
+    }
+
+    @Test
+    void theDeletePrompt_namesAnEntryWithoutWordsOrActions() {
+        CommandData empty = new CommandData();
+        wizard.getCommands().add(empty);
+        enter(wizard.getId());
+
+        assertThat(deletePrompt(empty)).contains("sub-workflow entry '(no words)'");
+    }
+
+    private String deletePrompt(CommandData anEntry) {
+        ConfirmDialog dialog = view.buildDeleteConfirmDialog(anEntry);
+        UI.getCurrent().add(dialog);
+        dialog.open();
+        return test(dialog).getText();
     }
 
     @Test

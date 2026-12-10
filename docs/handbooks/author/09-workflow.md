@@ -300,9 +300,9 @@ The caller decides:
 | a Response, a location or item command, or a character's order | The entries whose words match the typed ones |
 | Workflow I or Workflow II | Every entry; the words are only your notes |
 
-A table called by another table does what its caller does. A character's order always matches words,
-here the words of the order, even if Workflow I or II made the character speak, and the character is
-the one acting in the called table too.
+A table called by another table does what its caller does. A character's order always matches the
+words of the order, even if Workflow I or II made the character speak, and the character is the one
+acting in the called table too.
 
 Either way the entries run **from top to bottom**, each one whose preconditions pass.
 
@@ -338,6 +338,9 @@ A few things to know:
 - If an action inside a sub-workflow fails (say, a **Take** that cannot be done), the table ends
   there, its failure text is shown, and the caller carries on as if the call had worked. In Workflow
   I and II a failing action stops only its own entry.
+- When a later action of an entry fails, the text that entry had already produced is not shown,
+  including what a **Call** in it printed; only the failure text appears. This holds in every table,
+  not only in sub-workflows.
 - Calls can be nested 10 deep. An 11th call does not run; the game says *"Sub-workflows call each
   other too deeply."* (system message 83, which you can reword). A table that calls itself needs a
   precondition that ends the repetition.

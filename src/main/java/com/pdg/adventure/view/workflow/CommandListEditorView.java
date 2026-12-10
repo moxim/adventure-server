@@ -198,7 +198,7 @@ public class CommandListEditorView extends VerticalLayout
      */
     ConfirmDialog buildDeleteConfirmDialog(CommandData aCommand) {
         ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete " + itemLabel, inSentence(itemLabel),
-                ViewSupporter.formatDescription(aCommand.getCommandDescription()));
+                                                              nameOf(aCommand));
         dialog.addConfirmListener(_ -> {
             commands().remove(aCommand);
             saveAdventure();
@@ -206,6 +206,15 @@ public class CommandListEditorView extends VerticalLayout
         });
         return dialog;
     }
+
+    /** The entry's words, or what it does when it has none. */
+    private String nameOf(CommandData aCommand) {
+        String words = ViewSupporter.formatDescription(aCommand.getCommandDescription());
+        return words.isEmpty()
+               ? new PreconditionActionFormatter(adventureData).formatEntryWithoutWords(aCommand.getActions())
+               : words;
+    }
+
     // "Workflow I" is a name and stays as it is; "Response" is an ordinary word in a sentence
     private static String inSentence(String aLabel) {
         return aLabel.startsWith("Workflow") ? aLabel : aLabel.toLowerCase();

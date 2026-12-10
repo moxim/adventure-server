@@ -142,6 +142,12 @@ public class PreconditionActionFormatter {
         return actions.stream().map(this::formatAction).toList();
     }
 
+    /** Names an entry that has no words by what it does, e.g. {@code (no words): MESSAGE greeting, EXIT}. */
+    public String formatEntryWithoutWords(List<ActionData> actions) {
+        List<String> lines = formatActions(actions);
+        return lines.isEmpty() ? "(no words)" : "(no words): " + String.join(", ", lines);
+    }
+
     public String formatAction(ActionData a) {
         return switch (a) {
             case null -> "?";

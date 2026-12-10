@@ -61,17 +61,17 @@ Unsaved-change handling is implemented in `BaseEditorView.beforeLeave(...)` and
 ### Confirmation dialogs
 
 - Deleting a `Location`, `Item`, `Word`, `Command`, `Message`, or a workflow
-  entry (Workflow I, Workflow II or Response) MUST require explicit confirmation. Deleting an
+  entry (Workflow I, Workflow II, Response or sub-workflow) MUST require explicit confirmation. Deleting an
   `Adventure` or a `Direction` (exit) currently does **not** — see
   [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps).
 - Deleting a `Word` that is referenced by any `Command` (wherever it lives,
-  also in a Workflow I entry, Workflow II entry or Response), `Item`, `Location` or
+  also in a Workflow I entry, Workflow II entry, Response or sub-workflow entry), `Item`, `Location` or
   `Direction`, or named by a Noun2, Adjective2, Preposition or Adverb condition,
   MUST be refused with a list of usages (see `WordUsageTracker`,
   `LocationUsageTracker`, `ItemUsageTracker`, `MessageUsageTracker`).
 - Deleting an `Item` that an action or precondition names MUST be refused,
   wherever the command lives (location, exit, another item, pocket, Workflow I
-  entry, Workflow II entry, Response). The item's own commands do not count.
+  entry, Workflow II entry, Response, sub-workflow entry). The item's own commands do not count.
 - Likewise for a `Location`: refused while an action (Move Player, or Move Item,
   List At, Create naming its item container) or a precondition (Player At, Item At)
   or an exit elsewhere names it, or it is the starting location. What lives in the
@@ -469,7 +469,7 @@ below.
     of the confirmation dialog. An unreferenced picture asks for confirmation,
     then is removed from the adventure and from the database. "Referenced"
     covers every place a command can hold actions: location commands, exits,
-    items (in locations or in the player's pocket) and the workflow lists.
+    items (in locations or in the player's pocket), the workflow lists and the sub-workflows.
   - The **Picture** action ("Show a picture to the player until the next move,
     look, or picture action") picks one picture of the adventure from a
     required combo box.

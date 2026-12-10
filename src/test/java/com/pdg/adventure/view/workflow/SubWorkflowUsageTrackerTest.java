@@ -89,6 +89,20 @@ class SubWorkflowUsageTrackerTest {
     }
 
     @Test
+    void aCallerWithoutWords_isNamedByItsActions() {
+        CommandData wordless = new CommandData();
+        MessageActionData message = new MessageActionData();
+        message.setMessageId("greeting");
+        wordless.addAction(message);
+        wordless.addAction(call("wizard"));
+        adventure.getWorkflowData().getCommands().add(wordless);
+
+        assertThat(SubWorkflowUsageTracker.findCallers(adventure, "wizard"))
+                .extracting(SubWorkflowUsageTracker.SubWorkflowUsage::getDisplayText)
+                .containsExactly("Workflow II entry | Command: (no words): MESSAGE greeting, CALL wizard");
+    }
+
+    @Test
     void aCallerThatBelongsToALocation_namesIt() {
         ItemData lever = TestSupporter.createItem("lever", "lever", vocabulary);
         lever.setCommandProviderData(TestSupporter.createCommandProvider("chain", calling("pull", "wizard")));
