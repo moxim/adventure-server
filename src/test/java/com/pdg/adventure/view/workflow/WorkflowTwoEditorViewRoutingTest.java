@@ -39,11 +39,11 @@ import com.pdg.adventure.view.adventure.AdventuresMenuView;
 import com.pdg.adventure.view.support.FlashNotifier;
 import com.pdg.adventure.view.support.RouteIds;
 
-class WorkflowEditorViewRoutingTest extends BrowserlessTest {
+class WorkflowTwoEditorViewRoutingTest extends BrowserlessTest {
 
     private AdventureService adventureService;
     private AdventureAccessService accessService;
-    private WorkflowEditorView view;
+    private WorkflowTwoEditorView view;
 
     @BeforeEach
     void setUp() {
@@ -54,7 +54,7 @@ class WorkflowEditorViewRoutingTest extends BrowserlessTest {
         testUser.setRoles(Set.of());
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
-        view = new WorkflowEditorView(adventureService, accessService);
+        view = new WorkflowTwoEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
     }
 
@@ -82,7 +82,7 @@ class WorkflowEditorViewRoutingTest extends BrowserlessTest {
     }
 
     @SuppressWarnings("unchecked")
-    private Grid<CommandData> grid(WorkflowEditorView view) {
+    private Grid<CommandData> grid(WorkflowTwoEditorView view) {
         return (Grid<CommandData>) (Grid<?>) find(Grid.class, view).single();
     }
 
@@ -94,7 +94,7 @@ class WorkflowEditorViewRoutingTest extends BrowserlessTest {
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
-        assertThat(view.getPageTitle()).isEqualTo("Workflow for The Demo");
+        assertThat(view.getPageTitle()).isEqualTo("Workflow II for The Demo");
         assertThat(test(grid(view)).size()).isEqualTo(1);
     }
 
@@ -155,7 +155,7 @@ class WorkflowEditorViewRoutingTest extends BrowserlessTest {
         UI.getCurrent().add(dialog);
         dialog.open();
 
-        assertThat(test(dialog).getHeader()).isEqualTo("Delete Workflow Process");
+        assertThat(test(dialog).getHeader()).isEqualTo("Delete Workflow II entry");
         assertThat(test(dialog).getText()).contains("shiver");
         assertThat(adventure.getWorkflowData().getCommands()).contains(existing);
     }

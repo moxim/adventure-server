@@ -28,9 +28,9 @@ import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.ViewSupporter;
 
 /**
- * Lists all commands of one type, shared by {@link WorkflowEditorView} (pre-commands),
- * {@link ArrivalProcessesEditorView} (arrival-triggered commands), and {@link ResponsesEditorView}
- * (interceptor commands) — the three collections on {@code Workflow} that authors browse the same
+ * Lists all commands of one type, shared by {@link WorkflowTwoEditorView} (Workflow II),
+ * {@link WorkflowOneEditorView} (Workflow I), and {@link ResponsesEditorView}
+ * (Responses) — the three collections on {@code Workflow} that authors browse the same
  * way, differing only in which list they read/write and how that's described to the author. Kept
  * as a single concrete class (constructor-parameterized) rather than an abstract base since every
  * difference between the three screens is a fixed piece of data, not behaviour. Editing one
@@ -148,7 +148,7 @@ public class CommandListEditorView extends VerticalLayout
      * listener) in isolation from the context-menu click that triggers it.
      */
     ConfirmDialog buildDeleteConfirmDialog(CommandData aCommand) {
-        ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete " + itemLabel, itemLabel.toLowerCase(),
+        ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete " + itemLabel, inSentence(itemLabel),
                 ViewSupporter.formatDescription(aCommand.getCommandDescription()));
         dialog.addConfirmListener(_ -> {
             commands().remove(aCommand);
@@ -157,4 +157,9 @@ public class CommandListEditorView extends VerticalLayout
         });
         return dialog;
     }
+    // "Workflow I" is a name and stays as it is; "Response" is an ordinary word in a sentence
+    private static String inSentence(String aLabel) {
+        return aLabel.startsWith("Workflow") ? aLabel : aLabel.toLowerCase();
+    }
+
 }

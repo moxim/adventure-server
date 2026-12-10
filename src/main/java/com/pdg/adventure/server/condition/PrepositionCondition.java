@@ -11,7 +11,7 @@ import com.pdg.adventure.server.parser.CommandExecutionResult;
  * Gates a command on the preposition word the player actually typed (e.g. "switch lamp
  * <b>on</b>" vs "switch lamp <b>off</b>"), read from {@link GameContext#getCurrentPreposition()}
  * - set fresh per sub-command by GameLoop, not carried on the command's own identity, so two
- * Response/Process rows sharing the same verb+adjective+noun can each be gated on a different
+ * Response or Workflow II rows sharing the same verb+adjective+noun can each be gated on a different
  * preposition and both be tried by their shared {@link com.pdg.adventure.api.CommandChain}.
  */
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)

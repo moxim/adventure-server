@@ -36,7 +36,7 @@ public final class ActionScanner {
      * Where the command holding an action lives.
      *
      * @param source              what holds the command when that is not a location's own command list, e.g.
-     *                            {@code Item 'brass key'} or {@code Arrival Process}; {@code null} for a
+     *                            {@code Item 'brass key'} or {@code Workflow I entry}; {@code null} for a
      *                            location's own command
      * @param locationId          the location the command belongs to or lies in; {@code null} when it has none
      * @param locationDescription that location's short description; may be {@code null}
@@ -247,9 +247,9 @@ public final class ActionScanner {
         if (workflow == null) {
             return;
         }
-        scanCommandList(workflow.getCommands(), "Workflow Process", visitor);
-        scanCommandList(workflow.getInterceptorCommands(), "Response Process", visitor);
-        scanCommandList(workflow.getArrivalProcesses(), "Arrival Process", visitor);
+        scanCommandList(workflow.getCommands(), "Workflow II entry", visitor);
+        scanCommandList(workflow.getInterceptorCommands(), "Response", visitor);
+        scanCommandList(workflow.getWorkflowOne(), "Workflow I entry", visitor);
     }
 
     private static void scanCommandList(List<CommandData> commands, String source, CommandVisitor visitor) {

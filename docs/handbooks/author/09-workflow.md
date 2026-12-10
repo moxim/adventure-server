@@ -1,90 +1,125 @@
-# 9. Workflow: Processes, Arrival Processes & Responses
+# 9. Workflow I, Workflow II & Responses
 
 Everything in [Chapter 8](08-commands-actions-and-conditions.md) is scoped
-to one location or item. **Workflow** commands are the opposite: they apply
+to one location or item. **Workflow** entries are the opposite: they apply
 no matter where the player is. There are three kinds, and they behave
 differently:
 
 | Kind | When it runs | If its preconditions aren't met |
 |------|--------------|--------------------------------|
-| **Process** | Automatically, before **every command** the engine handles — and each part of an `and` / `then` sentence counts as its own command | Still runs — and any message it's set up to show appears **every time** |
-| **Arrival Process** | Automatically, right after a location's description is shown — when the player arrives there by moving, and again on every `look` | Does nothing that time — no error (unless a precondition carries its own failure message, which is then shown) |
+| **Workflow I** | Automatically, right after a location's description is shown — when the player arrives there by moving, and again on every `look` | Does nothing that time — no error (unless a precondition carries its own failure message, which is then shown) |
+| **Workflow II** | Automatically, after **every input** the engine handles — and each part of an `and` / `then` sentence counts as its own command - and when a timeout fires| Still runs — and any message it's set up to show appears **every time** |
 | **Response** | Only when the player types a command that **matches it exactly** *and* nothing in the current location or the player's pocket already handles that verb | The turn just fails for that verb (*"I can't do that"*, unless a precondition supplies its own message) |
 
-All three are reached from the [Adventure Editor](04-the-adventure-editor.md):
-**Workflow I** (Arrival Processes), **Workflow II** (Processes) and
-**Responses**. All three screens look and work
-the same way. The list page shows a grid of commands with **Create** and
-**Back** buttons; double-click a row, or right-click it for **Edit**, to open
-that command on its own page, and right-click → **Delete** to remove it (a
-dialog asks for confirmation first). The command's page is the exact same
-**Verb / Adjective / Noun** pickers and **Preconditions & Actions** editor from
-[Chapter 8](08-commands-actions-and-conditions.md) — same Add/Up/Down/Remove
-controls, same **Negate** checkbox, same rules — with **Reset**, **Back** and
-a **Save** button named after the kind of command (for example **Save Response
-Process**). Saving takes you back to the list.
+All three are reached from the [Adventure Editor](04-the-adventure-editor.md)
+with the buttons **Workflow I**, **Workflow II** and **Responses**. All three
+screens look and work the same way. The list page shows a grid of entries with
+**Create** and **Back** buttons; double-click a row, or right-click it for
+**Edit**, to open that entry on its own page, and right-click → **Delete** to
+remove it (a dialog asks for confirmation first). The entry's page is the exact
+same **Verb / Adjective / Noun** pickers and **Preconditions & Actions** editor
+from [Chapter 8](08-commands-actions-and-conditions.md) — same
+Add/Up/Down/Remove controls, same **Negate** checkbox, same rules — with
+**Reset**, **Back** and a **Save** button named after the kind of entry
+(**Save Workflow I entry**, **Save Workflow II entry** or **Save Response**).
+Saving takes you back to the list.
 
-There's no Command Chain concept in any of these screens — a Workflow command
+There's no Command Chain concept in any of these screens — a Workflow entry
 doesn't share a verb/adjective/noun with variants the way a location command
 can. Each one stands alone.
 
-## Processes: run every turn
+## Workflow I: runs when a location is described
 
-**Workflow II** opens the screen headed *"Workflow for {your title}"*,
+**Workflow I** opens the screen headed *"Workflow I for {your title}"*.
+Its own reminder says that *"a Workflow I entry runs automatically after a
+location's description is shown"* — and that the **Verb / Adjective / Noun**
+are *not* matched against what the player types, they only label the entry for
+you. The **Verb** is not required here either.
+
+Use Workflow I for anything that belongs to *being in a place* rather
+than to a typed command: an ambient line ("Waves slap against the jetty."), an
+event the first time someone enters, or a [picture](11-pictures.md) you want on
+every visit.
+
+- **When it runs.** After the description of the location is printed, so the
+  description comes first and the output of your Workflow I entries follows
+  it. That happens when the player **arrives by moving** (including the
+  automatic arrival when the play screen opens) and again on every explicit
+  **`look`**.
+- **It fires every time.** Looking around again fires it again; arriving a
+  second time fires it again. If you want something to happen only once,
+  guard it yourself — for example, an action that sets a variable the first
+  time, plus a variable condition that checks it.
+- **It applies to the whole adventure, not one location.** Add a **Player At**
+  precondition to limit an entry to a particular location. A precondition that
+  isn't met just means nothing happens that time; as with Workflow II, though,
+  if the precondition is set up to show a message on failure, you'll see it.
+
+> **Note:** Arrival by moving always fires it. The *explicit `look`* path can
+> be bypassed in three cases: you've defined your own Response for the verb
+> `describe`; a location or item command matches `describe` / `look`; or you've
+> attached a **Describe** action to one of your commands. In those cases a
+> `look` runs your version instead and Workflow I isn't triggered by
+> it.
+
+## Workflow II: runs every turn
+
+**Workflow II** opens the screen headed *"Workflow II for {your title}"*,
 with its own reminder:
 
-> *"Workflow commands run automatically every turn. Add preconditions to
-> control when it fires; an unmet precondition still shows its message
-> every turn, it does not silently skip."*
+> *"Workflow II entries run automatically every turn. The verb / adjective /
+> noun combos are not evaluated against the player's input and serve only as a
+> hint for you. Therefore, you must add preconditions to control when they
+> fire."*
 
-Use Processes for anything that should tick along in the background — a
+Use Workflow II for anything that should tick along in the background — a
 recurring hazard, a running score or turn check, a condition that ends the
-game the moment it becomes true. The **Verb** is *not* required here (a
-Process doesn't need to match typed input — it just runs).
+game the moment it becomes true. The **Verb** is *not* required here (an
+entry doesn't need to match typed input — it just runs).
 
-> **One turn, several runs.** Processes run once *per command*, not once per
+> **One turn, several runs.** Workflow II runs once *per command*, not once per
 > line typed. If the player types `take key and open door`, that's two
-> commands, so every Process runs twice that turn. Keep that in mind for a
-> Process that counts turns or changes a score.
+> commands, so every entry runs twice that turn. Keep that in mind for an
+> entry that counts turns or changes a score.
 
-That second sentence of the reminder is the single most common surprise:
+The most common surprise:
 
-> **Note:** A Process whose preconditions **fail** is not silent. If one of
-> its preconditions is set up to show a message on failure (or you've built
-> it to always print something), that message appears **every single turn**
-> the precondition doesn't hold — not just once. Keep Processes narrow, and
-> check what happens on the *failing* path, not just the passing one. If you
-> want "only say something when a specific command is typed," you want a
-> **Response**, not a Process.
+> **Note:** A Workflow II entry whose preconditions **fail** is not silent. If
+> one of its preconditions is set up to show a message on failure (or you've
+> built it to always print something), that message appears **every single
+> turn** the precondition doesn't hold — not just once. Keep these entries
+> narrow, and check what happens on the *failing* path, not just the passing
+> one. If you want "only say something when a specific command is typed," you
+> want a **Response**, not a Workflow II entry.
 
 ### Clicking the picture
 
-A player can also **click the picture** in the running game. Then the game runs your
-Processes, and nothing else: it reads no words, so Responses and the commands of locations and
-items do not take part. A Process reacts to the click with the **Clicked** condition, which
+A player can also **click the picture** in the running game. Then the game runs
+Workflow II, and nothing else: it reads no words, so Responses and the commands of locations and
+items do not take part. A Workflow II entry reacts to the click with the **Clicked** condition, which
 takes the cell: the picture is divided into a 20 × 20 grid like the world map, **X** is the
 column (0 at the left to 19 at the right) and **Y** the row (0 at the top to 19 at the bottom).
 
-For example, the picture shows a door in the cell at column 3, row 4: add a Process with the
+For example, the picture shows a door in the cell at column 3, row 4: add a Workflow II entry with the
 precondition `Clicked 3, 4` and a Move Player action to the room behind the door. Clicking the
 door moves the player, clicking elsewhere does not. To show the door open instead, lay a picture
 over the door with an [Overlay action](11-pictures.md#laying-a-picture-over-another-the-overlay-action).
 
-- Every click on the picture is a turn (the `TURNS` variable goes up by one, before your Processes
-  run, like a typed command), whether or not a Process answers it.
-- A click is answered when a Process with a `Clicked` condition for that cell applied (its other
+- Every click on the picture is a turn (the `TURNS` variable goes up by one, before Workflow II
+  runs, like a typed command), whether or not an entry answers it.
+- A click is answered when an entry with a `Clicked` condition for that cell applied (its other
   preconditions held), whether or not it printed anything and even if one of its actions then
   fails (the game then tells the failure instead of "not understood").
 - Any other click is not understood. The game answers "I was not able to understand any of that.
   Please try again." (system message 6), then the usual "What now?" question.
-  Processes without a `Clicked` condition run on every click, as they do after every typed command.
+  Entries without a `Clicked` condition run on every click, as they do after every typed command.
 - While a click is handled the words of the last typed command are forgotten, so a leftover
-  preposition cannot make a Process fire. A Process with a negated `Clicked` never counts as a
+  preposition cannot make an entry fire. An entry with a negated `Clicked` never counts as a
   click that was understood.
-- A click does not run Arrival Processes by itself. A Move Player or Look action inside a clicked
-  Process describes the location as usual and so runs its Arrival Processes.
+- A click does not run Workflow I by itself. A Move Player or Look action inside a clicked
+  entry describes the location as usual and so runs Workflow I.
 - Clicks in the empty margin around a picture that is shown smaller than its frame are ignored.
-- `Clicked` is offered only here, not in Responses, Arrival Processes and location or item commands:
+- `Clicked` is offered only here, not in Responses, Workflow I and location or item commands:
   a click does not run those by itself.
 - Once the game is over the picture can no longer be clicked.
 
@@ -92,18 +127,18 @@ over the door with an [Overlay action](11-pictures.md#laying-a-picture-over-anot
 
 Normally the game waits for the player as long as it takes. The **Time** action lets it
 move on by itself: after the given number of seconds without input it says *"Time passes..."*
-(system message 35), runs your **Processes** and asks its usual question again. As with a
+(system message 35), runs **Workflow II** and asks its usual question again. As with a
 click, it reads no words, so Responses and the commands of locations and items do not take
-part. A Process reacts to it with the **Timeout** condition.
+part. A Workflow II entry reacts to it with the **Timeout** condition.
 
 For example, a troll that grows impatient:
 
-1. Switch the timeout on. Processes run only after input, so do it in an **Arrival Process**
-   (or a Response): `Player At` the troll's bridge, action `Time 20`. Arrival Processes fire on
+1. Switch the timeout on. Workflow II runs only after input, so do it in a **Workflow I** entry
+   (or a Response): `Player At` the troll's bridge, action `Time 20`. Workflow I fires on
    every arrival and every `look`, which here only sets the same time again.
-2. Add a Process with the preconditions `Player At` the bridge and `Timeout`, and a Message
+2. Add a Workflow II entry with the preconditions `Player At` the bridge and `Timeout`, and a Message
    *"The troll taps its foot."*
-3. Switch it off where the player leaves the troll behind: an Arrival Process there with
+3. Switch it off where the player leaves the troll behind: a Workflow I entry there with
    `Time 0`.
 
 - The countdown **repeats**: every 20 seconds of waiting brings another round, until a
@@ -116,48 +151,14 @@ For example, a troll that grows impatient:
 - The countdown pauses while the browser tab is hidden and starts afresh when the player
   comes back.
 - A timeout is **not a turn**: the `TURNS` variable stays.
-- **Every** Process runs on a timeout, not only those with a `Timeout` condition. Add a negated
-  `Timeout` to a Process that should run only after the player did something, for example one
-  that counts moves in a variable of your own.
+- **Every** Workflow II entry runs on a timeout, not only those with a `Timeout` condition. Add a
+  negated `Timeout` to an entry that should run only after the player did something, for example
+  one that counts moves in a variable of your own.
 - A precondition with a failure message shows it on every timeout too.
 - The words of the last typed command are forgotten during a timeout.
-- A timeout does not run Arrival Processes by itself. A Move Player or Look action inside the
-  Process describes the location as usual and so runs them.
+- A timeout does not run Workflow I by itself. A Move Player or Look action inside a
+  Workflow II entry describes the location as usual and so runs it.
 - To word *"Time passes..."* differently, change system message 35.
-
-## Arrival Processes: run when a location is described
-
-**Workflow I** opens the screen headed *"Arrival Processes for {your title}"*.
-Its own reminder says that *"an arrival process runs automatically after a
-location's description is shown"* — and that the **Verb / Adjective / Noun**
-are *not* matched against what the player types, they only label the entry for
-you. The **Verb** is not required here either.
-
-Use Arrival Processes for anything that belongs to *being in a place* rather
-than to a typed command: an ambient line ("Waves slap against the jetty."), an
-event the first time someone enters, or a [picture](11-pictures.md) you want on
-every visit.
-
-- **When they run.** After the description of the location is printed, so the
-  description comes first and the output of your Arrival Processes follows
-  it. That happens when the player **arrives by moving** (including the
-  automatic arrival when the play screen opens) and again on every explicit
-  **`look`**.
-- **They fire every time.** Looking around again fires them again; arriving a
-  second time fires them again. If you want something to happen only once,
-  guard it yourself — for example, an action that sets a variable the first
-  time, plus a variable condition that checks it.
-- **They apply to the whole adventure, not one location.** Add a **Player At**
-  precondition to limit an entry to a particular location. A precondition that
-  isn't met just means nothing happens that time; as with Processes, though, if
-  the precondition is set up to show a message on failure, you'll see it.
-
-> **Note:** Arrival by moving always fires them. The *explicit `look`* path can
-> be bypassed in three cases: you've defined your own Response for the verb
-> `describe`; a location or item command matches `describe` / `look`; or you've
-> attached a **Describe** action to one of your commands. In those cases a
-> `look` runs your version instead and the Arrival Processes aren't triggered by
-> it.
 
 ## Responses: a fallback for a typed command
 
@@ -265,7 +266,7 @@ Things to know:
 
 ## What's next
 
-Workflow commands often want to print text — [Chapter 10:
+Workflow entries often want to print text — [Chapter 10:
 Messages](10-messages.md) covers building a reusable library of it, and
 editing the engine's own built-in messages — or show an image;
 [Chapter 11: Pictures](11-pictures.md) covers that.

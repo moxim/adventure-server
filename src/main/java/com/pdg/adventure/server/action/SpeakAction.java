@@ -81,7 +81,7 @@ public class SpeakAction extends AbstractNounItemAction {
                 }
             }
         } finally {
-            // Processes run after this command and must see what the player typed, and the player as the actor
+            // Workflow II runs after this command and must see what the player typed, and the player as the actor
             typed.putInto(context);
             context.setActor(actor);
         }

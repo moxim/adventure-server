@@ -41,7 +41,7 @@ public class ItemUsageTracker {
 
         /**
          * @param source where the command lives when that is not a location's own command list, e.g.
-         *               {@code Item 'brass key'} or {@code Arrival Process}; {@code null} for a location's own command
+         *               {@code Item 'brass key'} or {@code Workflow I entry}; {@code null} for a location's own command
          */
         ItemUsage(String usageType, String sourceLocationId, String sourceLocationDescription,
                   String context, String commandSpecification, String source) {

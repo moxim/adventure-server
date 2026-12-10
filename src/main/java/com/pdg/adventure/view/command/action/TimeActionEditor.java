@@ -24,7 +24,7 @@ public class TimeActionEditor extends ActionEditorComponent<TimeActionData> {
     protected void buildUI() {
         H4 title = new H4("Time Action");
         Span description = new Span("When the player does nothing for this many seconds, the game says "
-                                    + "\"Time passes...\" and runs the Processes again.");
+                                    + "\"Time passes...\" and runs Workflow II again.");
         description.getStyle().set("color", "var(--lumo-secondary-text-color)");
 
         secondsField = new IntegerField("Seconds");

@@ -37,7 +37,7 @@ itself is one you'll share with players.
 | 6 | [Items](author/06-items.md) | Things players can see, carry, and wear |
 | 7 | [Vocabulary & Words](author/07-vocabulary-and-words.md) | Teaching your adventure the words it understands |
 | 8 | [Commands, Actions & Conditions](author/08-commands-actions-and-conditions.md) | The heart of gameplay: what happens when a player types something |
-| 9 | [Workflow: Processes, Arrival Processes & Responses](author/09-workflow.md) | Global rules that apply no matter where the player is — every-turn Processes, Arrival Processes that run when a location is described, and command-intercepting Responses |
+| 9 | [Workflow I, Workflow II & Responses](author/09-workflow.md) | Global rules that apply no matter where the player is — Workflow I, which runs when a location is described, Workflow II, which runs every turn, and command-intercepting Responses |
 | 10 | [Messages](author/10-messages.md) | Reusable text snippets your commands can print, plus editing the built-in engine messages |
 | 11 | [Pictures](author/11-pictures.md) | Uploading images and showing them — a location's default picture, or on demand with a Picture action |
 | 11a | [Sounds](author/11a-sounds.md) | Uploading mp3 sounds and playing or stopping them with a Play action |

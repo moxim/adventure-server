@@ -10,7 +10,7 @@ import com.pdg.adventure.server.parser.CommandExecutionResult;
 /**
  * Gates a command on the cell of the picture grid the player clicked, read from
  * {@link GameContext#isClickAt(Integer, Integer)} - the click is recorded there only while GameLoop runs the
- * Processes for it, for the same reason {@link PrepositionCondition} reads what the player typed from the context:
+ * Workflow II for it, for the same reason {@link PrepositionCondition} reads what the player typed from the context:
  * the command itself carries no input. A typed turn never has a click, so there this is never true. A missing or
  * out-of-range coordinate (half-filled or imported data) simply never matches.
  */
@@ -35,7 +35,7 @@ public class ClickedCondition extends AbstractCondition {
         if (gameContext.isClickAt(x, y)) {
             result.setExecutionState(ExecutionResult.State.SUCCESS);
         }
-        // No failure message: a click elsewhere just means another Process (or none) is meant.
+        // No failure message: a click elsewhere just means another Workflow II entry (or none) is meant.
         return result;
     }
 

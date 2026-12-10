@@ -44,9 +44,9 @@ import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.ViewSupporter;
 
 /**
- * Single-command editor page, shared by {@link WorkflowCommandEditorView} (pre-commands),
- * {@link ArrivalCommandEditorView} (arrival-triggered commands), and
- * {@link ResponseCommandEditorView} (interceptor commands) - the page-nav counterpart to
+ * Single-command editor page, shared by {@link WorkflowTwoEntryEditorView} (Workflow II),
+ * {@link WorkflowOneEntryEditorView} (Workflow I), and
+ * {@link ResponseCommandEditorView} (Responses) - the page-nav counterpart to
  * {@link CommandListEditorView}, which lists all commands of one type. Unlike
  * {@code com.pdg.adventure.view.command.CommandEditorView}, there is no command-chain concept
  * here: each of the three {@code WorkflowData} lists this edits is flat, so a command is looked
@@ -70,8 +70,8 @@ public class SingleCommandEditorView extends VerticalLayout
     private final boolean offersWildcardNoun;
     private final Span preconditionAndActionHolder;
     private PreconditionActionEditor preconditionActionEditor;
-    // Only a Process can be run by a click on the picture or by a timeout, so only there CLICKED and TIMEOUT are offered.
-    private final boolean forProcesses;
+    // Only Workflow II is run by a click on the picture or by a timeout, so only there CLICKED and TIMEOUT are offered.
+    private final boolean forWorkflowTwo;
     private Button saveButton;
     private Button resetButton;
 
@@ -94,7 +94,7 @@ public class SingleCommandEditorView extends VerticalLayout
         listViewClass = aListViewClass;
         binder = new Binder<>(CommandViewModel.class);
         offersWildcardNoun = aCommandListType == CommandListType.RESPONSE;
-        forProcesses = aCommandListType == CommandListType.PROCESS;
+        forWorkflowTwo = aCommandListType == CommandListType.WORKFLOW_TWO;
 
         Span helpText = new Span("Entering verb / adjective / noun combos here is optional " +
                         "and serves only as a hint for you. They are not evaluated against the player's input.");
@@ -104,7 +104,7 @@ public class SingleCommandEditorView extends VerticalLayout
         adjectiveSelector = new VocabularyPickerField("Adjective", "You may filter on adjectives.");
         nounSelector = new VocabularyPickerField("Noun", "You may filter on nouns.");
         setUpBinding();
-        if (aCommandListType == CommandListType.PROCESS || aCommandListType == CommandListType.ARRIVAL) {
+        if (aCommandListType == CommandListType.WORKFLOW_TWO || aCommandListType == CommandListType.WORKFLOW_ONE) {
             verbSelector.setRequired(false);
         }
 
@@ -231,7 +231,7 @@ public class SingleCommandEditorView extends VerticalLayout
         workflowData = adventureData.getWorkflowData();
 
         if (preconditionActionEditor == null) {
-            preconditionActionEditor = new PreconditionActionEditor(adventureData, forProcesses);
+            preconditionActionEditor = new PreconditionActionEditor(adventureData, forWorkflowTwo);
             preconditionActionEditor.setOnChange(() -> {
                 editorHasChanges = true;
                 updateSaveButtonState();

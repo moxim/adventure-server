@@ -89,9 +89,9 @@ BasicData            (Ided; has @Id String id assigned to ULID)
     └── CommandData       (+commandDescription, preConditions, actions: List<ActionData>)
 └── BasicData
     └── CommandChainData  (+commands: List<CommandData>)
-   (WorkflowData           +commands: List<CommandData> (Processes)
+   (WorkflowData           +commands: List<CommandData> (Workflow II)
                            +interceptorCommands: List<CommandData> (Responses)
-                           +arrivalProcesses: List<CommandData> (Arrival Processes)
+                           +workflowOne: List<CommandData> (Workflow I)
                             — a plain embedded field on AdventureData, not part of
                             the BasicData hierarchy; see "Workflow" below)
 └── BasicData
@@ -139,7 +139,7 @@ Fields:
 | `worldMapPictureId` | `String`, default `null` | The id (a key of `pictureData`) of the picture the author shows as the adventure's world map, or `null` while none is chosen. A plain id like `LocationData.pictureId`, not a DBRef; a missing picture is treated as none. Edited with the "World Map" `ComboBox` in `AdventureEditorView`, shown by `LocationMapView`; `PictureUsageTracker` reports it as a usage so the picture cannot be deleted while it is the map. |
 | `notes` | `String` | Free-text outline; not used at runtime. Surfaced as a quick preview in `AdventuresMenuView`'s right-click context menu. |
 | `variables` | `List<VariableData>`, default empty | The variables the author has defined — embedded (owned 1:1 by the adventure, like `messages`), as a list rather than a map because variable names are free text and may be illegal as Mongo field names. `defineVariable(name)` adds one (trimmed, case-sensitive, idempotent); `variableNames()` lists them. Created when a Set Variable action names a variable, see [`07-ui-and-navigation.md`](07-ui-and-navigation.md). |
-| `workflowData` | `WorkflowData`, default `new WorkflowData()` | The adventure's global commands — **Processes** (`commands`), **Responses** (`interceptorCommands`) and **Arrival Processes** (`arrivalProcesses`). Plain embedded field — no `@DBRef`, no cascade annotations (unlike every other nested collection above); it round-trips as part of the `AdventureData` document itself. See [§ Workflow](#workflow) below. |
+| `workflowData` | `WorkflowData`, default `new WorkflowData()` | The adventure's global commands — **Workflow II** (`commands`), **Responses** (`interceptorCommands`) and **Workflow I** (`workflowOne`, stored as `arrivalProcesses`). Plain embedded field — no `@DBRef`, no cascade annotations (unlike every other nested collection above); it round-trips as part of the `AdventureData` document itself. See [§ Workflow](#workflow) below. |
 | `builderVersion` | `String`, default `null` | The version of the adventure builder that last wrote this adventure, stamped by `AdventureService.saveAdventureData` from Spring Boot build info (the pom version). `null` means unknown. Saved games record it so `load` can warn when the adventure changed version since the save. |
 
 Constructors initialise empty maps (including `systemMessages`) and an empty
@@ -333,9 +333,10 @@ subclass and not its own MongoDB collection:
 
 ```java
 public class WorkflowData {
-    private List<CommandData> commands = new ArrayList<>();             // Processes
+    private List<CommandData> commands = new ArrayList<>();             // Workflow II
     private List<CommandData> interceptorCommands = new ArrayList<>();  // Responses
-    private List<CommandData> arrivalProcesses = new ArrayList<>();     // Arrival Processes
+    @Field("arrivalProcesses")                                          // the stored name
+    private List<CommandData> workflowOne = new ArrayList<>();          // Workflow I
 }
 ```
 
@@ -344,8 +345,8 @@ field table above) and holds the adventure's *global* commands — built from
 the identical `CommandData` shape as location/item commands, but not scoped
 to one `Thing`. Three independent lists:
 
-- **`commands` — Processes.** Run automatically before **each parsed
-  sub-command** of a turn, before that sub-command is dispatched. The verb
+- **`commands` — Workflow II.** Run automatically after **each parsed
+  sub-command** of a turn, once that sub-command has been dispatched. The verb
   is not required.
 - **`interceptorCommands` — Responses.** Tried only as a **fallback**, after
   pocket/location dispatch has failed to match the verb at all. An exact
@@ -356,7 +357,7 @@ to one `Thing`. Three independent lists:
   or none — see [`04-runtime-engine.md` § Wildcard noun](04-runtime-engine.md#wildcard-noun-). (This
   *persisted* field name predates the engine rename — the runtime table is
   now `Workflow.responses`.)
-- **`arrivalProcesses` — Arrival Processes.** Run automatically whenever the
+- **`workflowOne` (stored as `arrivalProcesses`) — Workflow I.** Run automatically whenever the
   current location's description is (re)shown: after a `MovePlayerAction`
   walk-in (their output follows the destination's arrival description) and on
   an explicit look / describe (`LookAction`, in the author's
@@ -365,19 +366,18 @@ to one `Thing`. Three independent lists:
   adventure-wide, not per location: gate an entry with a *player is at*
   precondition. The verb is not required — verb / adjective / noun are not
   matched against the player's input and only label the entry. See
-  [`04-runtime-engine.md` § Workflow](04-runtime-engine.md#workflow-processes-and-responses).
+  [`04-runtime-engine.md` § Workflow](04-runtime-engine.md#workflow-i-workflow-ii-and-responses).
 
 At runtime, `WorkflowMapper.populate(WorkflowData, Workflow)` layers `commands`
-onto the engine `Workflow` (`server/engine/Workflow.java`) via `addProcess`,
-`interceptorCommands` via `addResponse` and `arrivalProcesses` via
-`addArrivalProcess`, after
+onto the engine `Workflow` (`server/engine/Workflow.java`) via `addWorkflowTwoEntry`,
+`interceptorCommands` via `addResponse` and `workflowOne` via
+`addWorkflowOneEntry`, after
 `GameContext.setUpWorkflows()`; the engine plants no built-in entries — see
-[`04-runtime-engine.md` § Workflow](04-runtime-engine.md#workflow-processes-and-responses).
-Authored via `WorkflowEditorView` (`author/adventures/:adventureId/workflow`,
-Processes) and `ResponsesEditorView`
+[`04-runtime-engine.md` § Workflow](04-runtime-engine.md#workflow-i-workflow-ii-and-responses).
+Authored via `WorkflowTwoEditorView` (`author/adventures/:adventureId/workflow2`,
+Workflow II) and `ResponsesEditorView`
 (`author/adventures/:adventureId/responses`, Responses) and
-`ArrivalProcessesEditorView` (`author/adventures/:adventureId/arrival`, Arrival
-Processes), all built on the shared `CommandListEditorView`.
+`WorkflowOneEditorView` (`author/adventures/:adventureId/workflow1`, Workflow I), all built on the shared `CommandListEditorView`.
 
 ## Pictures
 
@@ -518,7 +518,7 @@ Plus a runtime-only `LoadAdventureAction` (no DO; engine-managed).
 |------------------|---------|
 | `CarriedConditionData`, `WornConditionData`, `HereConditionData`, `ItemAtConditionData`, `PlayerAtConditionData` | item / location predicates |
 | `ChanceConditionData` | random-roll gate (`ChanceCondition`) |
-| `ClickedConditionData` | a click on the picture (`ClickedCondition`); fields `x` (column) and `y` (row), each 0 to 19 on the picture's 20 × 20 grid; true only while a click at that cell is handled, offered for Processes only |
+| `ClickedConditionData` | a click on the picture (`ClickedCondition`); fields `x` (column) and `y` (row), each 0 to 19 on the picture's 20 × 20 grid; true only while a click at that cell is handled, offered in Workflow II only |
 | `EqualsConditionData`, `GreaterThanConditionData`, `LessThanConditionData`, `SameConditionData` | variable comparisons |
 | `NotConditionData` | composite — wraps another `PreConditionData` and inverts its result. Applied in the UI via a per-condition **Negate** checkbox (`ConditionRow.toConditionData()`) rather than being one of the directly-selectable condition kinds. |
 
@@ -545,7 +545,7 @@ Adventure (BO)
 ├── MessagesHolder       (runtime cache of MessageData)
 ├── VariableProvider     (named runtime variables)
 ├── pocket: Container    (the player's GenericContainer)
-├── Workflow             (Processes + Responses, from AdventureData.workflowData)
+├── Workflow             (Workflow II + Responses, from AdventureData.workflowData)
 ├── (system messages)    (SystemMessageData overrides of the SystemMessageKey catalog)
 └── locationMap: Map<String, Location>
      └── Location  (Thing + directions + items + lumen)

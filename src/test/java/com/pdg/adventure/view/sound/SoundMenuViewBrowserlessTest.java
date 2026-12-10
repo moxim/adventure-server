@@ -100,7 +100,7 @@ class SoundMenuViewBrowserlessTest extends BrowserlessTest {
         play.setTimes(1);
         CommandData command = new CommandData(new CommandDescriptionData(new Word("tick", Word.Type.VERB), null, null));
         command.addAction(play);
-        workflow.getArrivalProcesses().add(command);
+        workflow.getWorkflowOne().add(command);
         adventureData.setWorkflowData(workflow);
     }
 
@@ -177,7 +177,7 @@ class SoundMenuViewBrowserlessTest extends BrowserlessTest {
     }
 
     @Test
-    void delete_ofASoundUsedByAPlayInAnArrivalProcess_isRefusedAndShowsUsage() {
+    void delete_ofASoundUsedByAPlayInAWorkflowOneEntry_isRefusedAndShowsUsage() {
         usedByAPlayInTheWorkflow("snd-1");
         enter();
 

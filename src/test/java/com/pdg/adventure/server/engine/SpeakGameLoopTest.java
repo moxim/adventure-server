@@ -223,7 +223,7 @@ class SpeakGameLoopTest {
     void afterwards_thePlayerIsTheActorAgain_andTheTypedWordsAreBack() {
         List<String> seen = new ArrayList<>();
         GenericCommandDescription any = new GenericCommandDescription("*");
-        workflow.addProcess(any, new GenericCommand(any, new AbstractAction() {
+        workflow.addWorkflowTwoEntry(any, new GenericCommand(any, new AbstractAction() {
             @Override
             public ExecutionResult execute() {
                 seen.add(gameContext.getCurrentVerb() + " " + gameContext.getCurrentNoun() + " "
@@ -302,10 +302,10 @@ class SpeakGameLoopTest {
     }
 
     @Test
-    void arrivalProcesses_areThePlayers_evenWhenAnOrderBringsThemAbout() {
+    void workflowOne_areThePlayers_evenWhenAnOrderBringsThemAbout() {
         List<Object> actors = new ArrayList<>();
         GenericCommandDescription arrival = new GenericCommandDescription("arrival");
-        workflow.addArrivalProcess(arrival, new GenericCommand(arrival, new AbstractAction() {
+        workflow.addWorkflowOneEntry(arrival, new GenericCommand(arrival, new AbstractAction() {
             @Override
             public ExecutionResult execute() {
                 actors.add(gameContext.getActor());
@@ -317,7 +317,7 @@ class SpeakGameLoopTest {
         order(cat, dance, new AbstractAction() {
             @Override
             public ExecutionResult execute() {
-                gameContext.runArrivalProcesses();
+                gameContext.runWorkflowOne();
                 actors.add(gameContext.getActor());
                 return new CommandExecutionResult(ExecutionResult.State.SUCCESS);
             }

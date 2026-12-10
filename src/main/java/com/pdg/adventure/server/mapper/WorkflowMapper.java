@@ -26,17 +26,17 @@ public class WorkflowMapper {
         for (CommandData commandData : aWorkflowData.getCommands()) {
             Command command = commandMapper.mapToBO(commandData);
             CommandDescription description = command.getDescription();
-            aWorkflow.addProcess((GenericCommandDescription) description, command);
+            aWorkflow.addWorkflowTwoEntry((GenericCommandDescription) description, command);
         }
         for (CommandData commandData : aWorkflowData.getInterceptorCommands()) {
             Command command = commandMapper.mapToBO(commandData);
             CommandDescription description = command.getDescription();
             aWorkflow.addResponse((GenericCommandDescription) description, command);
         }
-        for (CommandData commandData : aWorkflowData.getArrivalProcesses()) {
+        for (CommandData commandData : aWorkflowData.getWorkflowOne()) {
             Command command = commandMapper.mapToBO(commandData);
             CommandDescription description = command.getDescription();
-            aWorkflow.addArrivalProcess((GenericCommandDescription) description, command);
+            aWorkflow.addWorkflowOneEntry((GenericCommandDescription) description, command);
         }
     }
 }

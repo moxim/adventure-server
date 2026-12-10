@@ -35,14 +35,14 @@ class ConditionSelectorTest {
     }
 
     @Test
-    void timeout_isOfferedForProcessesOnly() {
+    void timeout_isOfferedForWorkflowTwoOnly() {
         assertThat(labels(new ConditionSelector(true))).contains(TIMEOUT_LABEL);
         assertThat(labels(new ConditionSelector(false))).doesNotContain(TIMEOUT_LABEL);
         assertThat(labels(new ConditionSelector())).doesNotContain(TIMEOUT_LABEL);
     }
 
     @Test
-    void offeringTheProcessConditions_addsExactlyTwoEntries() {
+    void offeringTheWorkflowTwoEntryConditions_addsExactlyTwoEntries() {
         assertThat(labels(new ConditionSelector(true))).hasSize(labels(new ConditionSelector(false)).size() + 2);
     }
 

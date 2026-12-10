@@ -35,7 +35,7 @@ AppShell: AdventureBuilderServer (@PWA Adventure Builder)
         ├── CommandMainLayout    — alternative for commands menu (see route table)
         ├── MessagesMainLayout   — used by message editors
         ├── VocabularyMainLayout — used by vocabulary editors
-        └── WorkflowMainLayout   — used by WorkflowEditorView and ResponsesEditorView
+        └── WorkflowMainLayout   — used by WorkflowOneEditorView, WorkflowTwoEditorView and ResponsesEditorView
 ```
 
 The drawer always carries: **About** (all users), **Dashboard** (ADMIN /
@@ -74,9 +74,9 @@ primary route.
 | ↳ alias `author/adventures/new` | `AdventureEditorView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/test` | `AdventureRunView` | `AdventuresMainLayout` | `ROLE_AUTHOR`, `ROLE_PLAYER` |
 | ↳ alias `player/library/:adventureId/run` | `AdventureRunView` | `AdventuresMainLayout` | `ROLE_AUTHOR`, `ROLE_PLAYER` |
-| `author/adventures/:adventureId/workflow` | `WorkflowEditorView` (Processes) | `WorkflowMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/workflow2` | `WorkflowTwoEditorView` (Workflow II) | `WorkflowMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/responses` | `ResponsesEditorView` | `WorkflowMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/arrival` | `ArrivalProcessesEditorView` (Arrival Processes) | `WorkflowMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/workflow1` | `WorkflowOneEditorView` (Workflow I) | `WorkflowMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/system-messages` | `SystemMessagesView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations` | `LocationsMenuView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/locations` | `LocationsMenuView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
@@ -161,7 +161,7 @@ themed image:
 | `MessagesMainLayout` | `icons/scroll-with-quill.gif` | (none) |
 | `PicturesMainLayout` | (none — drawer titled "Pictures" only) | (none) |
 | `VocabularyMainLayout` | `icons/grammar.gif` | (none) |
-| `WorkflowMainLayout` | `icons/to-do-list.gif` | (none) — used by `WorkflowEditorView` (Processes) and `ResponsesEditorView` |
+| `WorkflowMainLayout` | `icons/to-do-list.gif` | (none) — used by `WorkflowTwoEditorView` (Workflow II) and `ResponsesEditorView` |
 
 `AdventuresMainLayout.checkIfUserWantsToLeavePage(event, hasChanges)` is the
 shared unsaved-change guard called by every editor's `beforeLeave(...)`.
@@ -295,10 +295,10 @@ adventure and surfaces them via `ViewSupporter.showUsages(...)`.
 finds every action (`scan`), precondition (`scanConditions`, also those inside
 a Not) or command (`scanCommands`) of a given type in the six places a command can live: a location's own commands, its exits, items lying
 in a location (including items nested in containers), items in the player's
-pocket, and the Workflow / Response / Arrival Process lists. An item reachable
+pocket, and the Workflow I, Workflow II and Response lists. An item reachable
 twice is visited once, and an unresolved (`null`) item is skipped. Each usage
 names its source, e.g. `Item 'brass key' in 'Hall'`, `Direction 'north' in
-'Hall'`, `Item 'torch' (in pocket)` or `Arrival Process`. It does not read what
+'Hall'`, `Item 'torch' (in pocket)` or `Workflow I entry`. It does not read what
 an action or condition says beyond its type: the tracker decides which fields name
 its object. The item and location trackers leave out what is deleted together
 with the object (an item's own commands; a location's commands, exits and
@@ -505,9 +505,9 @@ text, `CommandListType`, and which `WorkflowData` list they read/write):
 
 | Subclass | `@Route` | Edits | Verb required? |
 |----------|----------|-------|----------------|
-| `WorkflowEditorView` | `…/workflow` | `WorkflowData.commands` (Processes) | no |
+| `WorkflowTwoEditorView` | `…/workflow2` | `WorkflowData.commands` (Workflow II) | no |
 | `ResponsesEditorView` | `…/responses` | `WorkflowData.interceptorCommands` (Responses) | yes |
-| `ArrivalProcessesEditorView` | `…/arrival` | `WorkflowData.arrivalProcesses` (Arrival Processes) | no |
+| `WorkflowOneEditorView` | `…/workflow1` | `WorkflowData.workflowOne` (Workflow I, stored as `arrivalProcesses`) | no |
 
 Both reuse `PreconditionActionEditor` / `PreconditionActionFormatter` from
 `view/command/`.
@@ -711,7 +711,7 @@ it needs two fields). Sets an item's light level. |
 | `AbstractSingleItemConditionEditor` | Abstract mid-layer for the 3 item-presence conditions (Carried / Here / Worn) that share one `ItemData` selector. |
 | `AbstractNumericComparisonConditionEditor` | Abstract mid-layer for the 2 numeric-comparison conditions (GreaterThan / LessThan) that share a variable-name field and a numeric value field. |
 | `AbstractSingleWordConditionEditor<T extends PreConditionData>` | Generic abstract mid-layer for the 4 conditions that pick one `Word` of a fixed `Word.Type` via a `VocabularyPickerField` (Preposition, Adverb, Noun 2, Adjective 2). |
-| `ConditionSelector` | A combo-box of the 14 selectable `PreCondition` kinds (16 with "Clicked (matches a click on the picture)" and "Timeout (the player did nothing in time)", which `new ConditionSelector(true)` adds and only the Processes editor asks for: `SingleCommandEditorView` passes `PreconditionActionEditor(adventureData, forProcesses)` down through `ConditionListEditor`; Responses, Arrival Processes and location/item commands use the one-argument forms, which leave it out), sorted alphabetically by display name; `NotCondition` is not among them (see below). Picking one and clicking **Add** calls `ConditionSelectedListener.onConditionSelected(PreConditionData)` with a freshly-constructed, empty data object — the listener (`ConditionListEditor`) builds the matching editor via `ConditionEditorFactory`. |
+| `ConditionSelector` | A combo-box of the 14 selectable `PreCondition` kinds (16 with "Clicked (matches a click on the picture)" and "Timeout (the player did nothing in time)", which `new ConditionSelector(true)` adds and only the Workflow II editor asks for: `SingleCommandEditorView` passes `PreconditionActionEditor(adventureData, forWorkflowTwo)` down through `ConditionListEditor`; Responses, Workflow I and location/item commands use the one-argument forms, which leave it out), sorted alphabetically by display name; `NotCondition` is not among them (see below). Picking one and clicking **Add** calls `ConditionSelectedListener.onConditionSelected(PreConditionData)` with a freshly-constructed, empty data object — the listener (`ConditionListEditor`) builds the matching editor via `ConditionEditorFactory`. |
 | `ConditionEditorFactory` | Entry point for condition editors, mirroring `ActionEditorFactory`'s shape. Delegates to `ConditionEditorRegistry`; covers all 14 selectable condition types. |
 | `ConditionEditorRegistry` | Classpath scan for `@AutoRegisterConditionEditor`-annotated `ConditionEditorComponent`s, the condition-side twin of `ActionEditorRegistry` above — same replaced-the-switch-statement story. |
 | `CarriedConditionEditor` | Item selector (via `AbstractSingleItemConditionEditor`). |
@@ -719,7 +719,7 @@ it needs two fields). Sets an item's light level. |
 | `WornConditionEditor` | Item selector (via `AbstractSingleItemConditionEditor`). |
 | `ChanceConditionEditor` | A single numeric field for the 1–100 chance percentage. |
 | `ClickedConditionEditor` | Two required integer fields, "X (column, 0–19)" and "Y (row, 0–19)", validated against `PictureGrid.SIZE`. Matches a click on that cell of the picture grid (see [`04-runtime-engine.md` § Clicks on the picture](04-runtime-engine.md#clicks-on-the-picture-gameloopprocessclick)). |
-| `TimeoutConditionEditor` | No extra input — a short note. Matches a run of the Processes caused by a timeout. |
+| `TimeoutConditionEditor` | No extra input — a short note. Matches a run of Workflow II caused by a timeout. |
 | `EqualsConditionEditor` | Variable name + value text fields. |
 | `GreaterThanConditionEditor` | Variable name + numeric threshold (via `AbstractNumericComparisonConditionEditor`). |
 | `LessThanConditionEditor` | Variable name + numeric threshold (via `AbstractNumericComparisonConditionEditor`). |
@@ -771,7 +771,7 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - `src/main/java/com/pdg/adventure/view/author/AuthorDashboardView.java`
 - `src/main/java/com/pdg/adventure/view/player/PlayerLibraryView.java`
 - `src/main/java/com/pdg/adventure/view/adventure/{AdventuresMainLayout,AdventuresMenuView,AdventureEditorView,AdventureRunView}.java`
-- `src/main/java/com/pdg/adventure/view/workflow/{WorkflowMainLayout,CommandListEditorView,WorkflowEditorView,ResponsesEditorView,ArrivalProcessesEditorView}.java`
+- `src/main/java/com/pdg/adventure/view/workflow/{WorkflowMainLayout,CommandListEditorView,WorkflowOneEditorView,WorkflowTwoEditorView,ResponsesEditorView}.java`
 - `src/main/java/com/pdg/adventure/view/systemmessage/{SystemMessagesView,SystemMessageEntry}.java`
 - `src/main/java/com/pdg/adventure/view/location/{LocationsMainLayout,LocationsMenuView,LocationEditorView,LocationMapView,LocationCreator,LocationMapPlacement,LocationMapSaver,PlaceLocationDialog,ReplaceLocationDialog,ConnectLocationsDialog,RemoveLocationDialog,LocationViewModel,LocationDescriptionAdapter,LocationProvider,LocationUsageTracker}.java`
 - `src/main/java/com/pdg/adventure/view/item/*.java`

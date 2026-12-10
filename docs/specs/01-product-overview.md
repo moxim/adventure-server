@@ -87,12 +87,12 @@ and into UI structure in [`07-ui-and-navigation.md`](07-ui-and-navigation.md).
   - **Workflow** — the adventure's *global* commands, built from the same
     CommandDescription + PreConditions + Actions shape as location commands,
     in three kinds:
-    - **Processes** (`WorkflowEditorView`, button "Workflow II") run
-      automatically before every parsed sub-command, regardless of the
+    - **Workflow II** (`WorkflowTwoEditorView`, button "Workflow II") runs
+      automatically after every parsed sub-command, regardless of the
       player's location.
-    - **Arrival Processes** (`ArrivalProcessesEditorView`, button "Workflow I") run automatically
+    - **Workflow I** (`WorkflowOneEditorView`, button "Workflow I") runs automatically
       whenever a location's description is shown — on arrival by movement and
-      on an explicit look / describe. They apply to the whole adventure; a
+      on an explicit look / describe. It applies to the whole adventure; a
       *player is at* precondition scopes one to a location.
     - **Responses** (`ResponsesEditorView`, button "Responses") are a
       *fallback*: one fires only when the player's verb (and adjective/noun,
@@ -186,7 +186,7 @@ This is the canonical list. Other chapters reference it.
 | **Action** | A side-effect executed when a Command's PreConditions all pass. Returns an `ExecutionResult`. 23 concrete kinds, 22 of them directly authorable — `LoadAdventureAction` is engine-managed (see [`04-runtime-engine.md`](04-runtime-engine.md#action-catalog)). |
 | **PreCondition** | A boolean predicate evaluated in the current `GameContext`; gates an Action. 11 concrete kinds, 10 of them directly selectable — `NotCondition` is applied via a per-row Negate toggle instead (see [`04-runtime-engine.md`](04-runtime-engine.md#precondition-catalog)). |
 | **GameContext** | The runtime carrier: current location, player pocket, message holder, workflow, variable provider, and an injectable output sink (default `java.lang.IO::println`). |
-| **Workflow** | The engine's holder of an adventure's *global* commands: **Processes** (the `processes` table, run before every parsed sub-command) and **Responses** (the `responses` table, tried as a *fallback* only when no location/pocket command matched the typed verb). The engine plants none of them: help / inventory / quit / look and every other Response, Process and Arrival Process is the author's, layered on by `WorkflowMapper.populate`. |
+| **Workflow** | The engine's holder of an adventure's *global* commands: **Workflow I** (the `workflowOne` table, run when a location is described), **Workflow II** (the `workflowTwo` table, run after every parsed sub-command) and **Responses** (the `responses` table, tried as a *fallback* only when no location/pocket command matched the typed verb). The engine plants none of them: help / inventory / quit / look and every other Response, Process and Workflow I entry is the author's, layered on by `WorkflowMapper.populate`. |
 | **Variable** | A named integer/value tracked in the `VariableProvider`; readable/writable by Actions and PreConditions. |
 | **Message** | A reusable text snippet with a generated id and a free-text summary; referenced by id from `MessageAction`. |
 | **Picture** | An uploaded image (`PictureData`) owned by one adventure. A location may name one as its default picture; a `PictureAction` shows one on demand. |

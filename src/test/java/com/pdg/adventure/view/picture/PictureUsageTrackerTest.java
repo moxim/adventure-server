@@ -158,16 +158,16 @@ class PictureUsageTrackerTest {
         WorkflowData workflow = new WorkflowData();
         workflow.getCommands().add(pictureCommand("tick", "pic-1"));
         workflow.getInterceptorCommands().add(pictureCommand("shiver", "pic-1"));
-        workflow.getArrivalProcesses().add(pictureCommand("welcome", "pic-1"));
-        workflow.getArrivalProcesses().add(pictureCommand("other", "pic-2"));
+        workflow.getWorkflowOne().add(pictureCommand("welcome", "pic-1"));
+        workflow.getWorkflowOne().add(pictureCommand("other", "pic-2"));
         adventureData.setWorkflowData(workflow);
 
         List<PictureUsageTracker.PictureUsage> usages = PictureUsageTracker.findPictureUsages(adventureData, "pic-1");
 
         assertThat(usages).extracting(PictureUsageTracker.PictureUsage::getDisplayText).containsExactly(
-                "Picture Action: from Workflow Process | Command 'tick||', Action #1",
-                "Picture Action: from Response Process | Command 'shiver||', Action #1",
-                "Picture Action: from Arrival Process | Command 'welcome||', Action #1");
+                "Picture Action: from Workflow II entry | Command 'tick||', Action #1",
+                "Picture Action: from Response | Command 'shiver||', Action #1",
+                "Picture Action: from Workflow I entry | Command 'welcome||', Action #1");
     }
 
     @Test

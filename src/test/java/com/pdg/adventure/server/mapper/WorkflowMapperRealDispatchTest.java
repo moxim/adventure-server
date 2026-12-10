@@ -22,7 +22,7 @@ import com.pdg.adventure.support.FakeSessionScopeConfig;
  * Exercises the full, real mapper-dispatch chain that WorkflowMapperTest and LoadAdventureActionTest
  * each mock away: authored WorkflowData -> real CommandMapper.mapToBO -> real
  * MapperSupporter.getMapper(MessageActionData.class) -> the auto-registered MessageActionMapper ->
- * a runtime Command executed by gameContext.runProcesses(), the exact call
+ * a runtime Command executed by gameContext.runWorkflowTwo(), the exact call
  * GameLoop.processCommand() makes after each parsed sub-command.
  */
 class WorkflowMapperRealDispatchTest {
@@ -60,7 +60,7 @@ class WorkflowMapperRealDispatchTest {
         Workflow workflow = gameContext.setUpWorkflows();
         workflowMapper.populate(gameContext.getWorkflowData(), workflow);
 
-        String resultMessage = gameContext.runProcesses().getResultMessage();
+        String resultMessage = gameContext.runWorkflowTwo().getResultMessage();
 
         assertThat(resultMessage).contains("THE_ROOM_GROWS_COLD");
     }

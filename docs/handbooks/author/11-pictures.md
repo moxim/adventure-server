@@ -89,18 +89,18 @@ A **Picture** action ("Show a picture to the player until the next move, look,
 or picture action") shows one picture of your choice at that moment. Add it to
 any command's list of actions like any other action (see
 [Chapter 8](08-commands-actions-and-conditions.md)) — in a location or item
-command, an exit, or a [Workflow](09-workflow.md) Process, Arrival Process or
-Response. Pick the picture from the required **Picture** drop-down; in the
+command, an exit, or a [Workflow I, Workflow II or Response](09-workflow.md)
+entry. Pick the picture from the required **Picture** drop-down; in the
 command's action list it appears as `PICTURE <name>`.
 
 The picture stays up until the player moves to another location, looks, or a
 different Picture action runs.
 
 > **Tip: show a picture on every arrival, not just the first.** Set the
-> picture mode to **ON** (see below). For one location only, add an
-> **Arrival Process** ([Workflow I](09-workflow.md#arrival-processes-run-when-a-location-is-described))
+> picture mode to **ON** (see below). For one location only, add a
+> **Workflow I** entry ([Workflow I](09-workflow.md#workflow-i-runs-when-a-location-is-described))
 > with a **Player At** precondition for the location and a **Picture** action.
-> Arrival Processes run *after* the location's own picture has been set, so
+> Workflow I runs *after* the location's own picture has been set, so
 > yours wins — and it comes back on every visit.
 
 ### The PictureMode action

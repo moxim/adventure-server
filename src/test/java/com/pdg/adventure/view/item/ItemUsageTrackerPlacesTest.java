@@ -70,13 +70,13 @@ class ItemUsageTrackerPlacesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"PROCESS, Workflow Process", "RESPONSE, Response Process", "ARRIVAL, Arrival Process"})
+    @CsvSource({"WORKFLOW_TWO, Workflow II entry", "RESPONSE, Response", "WORKFLOW_ONE, Workflow I entry"})
     void aWorkflowCommand_isAUsage(String aTable, String anExpectedSource) {
         WorkflowData workflow = adventure.getWorkflowData();
         List<CommandData> table = switch (aTable) {
-            case "PROCESS" -> workflow.getCommands();
+            case "WORKFLOW_TWO" -> workflow.getCommands();
             case "RESPONSE" -> workflow.getInterceptorCommands();
-            default -> workflow.getArrivalProcesses();
+            default -> workflow.getWorkflowOne();
         };
         table.add(commandWith(moveLamp()));
 

@@ -39,9 +39,9 @@ These are your doors into the rest of the adventure:
 | **Pictures** | [Pictures](11-pictures.md) |
 | **Sounds** | [Sounds](11a-sounds.md) |
 | **Variables** | [Commands → Variables](08-commands-actions-and-conditions.md#variables) |
-| **Workflow I** | [Workflow → Arrival Processes](09-workflow.md#arrival-processes-run-when-a-location-is-described) |
-| **Workflow II** | [Workflow → Processes](09-workflow.md#processes-run-every-turn) |
-| **Responses** | [Workflow → Responses](09-workflow.md#responses-a-fallback-for-a-typed-command) |
+| **Workflow I** | [Workflow I](09-workflow.md#workflow-i-runs-when-a-location-is-described) |
+| **Workflow II** | [Workflow II](09-workflow.md#workflow-ii-runs-every-turn) |
+| **Responses** | [Responses](09-workflow.md#responses-a-fallback-for-a-typed-command) |
 
 > **Note:** Clicking any of these silently saves valid changes to the fields
 > above first (if your title etc. currently pass validation), so you won't

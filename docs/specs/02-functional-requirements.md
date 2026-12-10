@@ -61,17 +61,17 @@ Unsaved-change handling is implemented in `BaseEditorView.beforeLeave(...)` and
 ### Confirmation dialogs
 
 - Deleting a `Location`, `Item`, `Word`, `Command`, `Message`, or a workflow
-  Process / Response MUST require explicit confirmation. Deleting an
+  entry (Workflow I, Workflow II or Response) MUST require explicit confirmation. Deleting an
   `Adventure` or a `Direction` (exit) currently does **not** — see
   [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps).
 - Deleting a `Word` that is referenced by any `Command` (wherever it lives,
-  also in a Process, Response or Arrival Process), `Item`, `Location` or
+  also in a Workflow I entry, Workflow II entry or Response), `Item`, `Location` or
   `Direction`, or named by a Noun2, Adjective2, Preposition or Adverb condition,
   MUST be refused with a list of usages (see `WordUsageTracker`,
   `LocationUsageTracker`, `ItemUsageTracker`, `MessageUsageTracker`).
 - Deleting an `Item` that an action or precondition names MUST be refused,
-  wherever the command lives (location, exit, another item, pocket, Process,
-  Response, Arrival Process). The item's own commands do not count.
+  wherever the command lives (location, exit, another item, pocket, Workflow I
+  entry, Workflow II entry, Response). The item's own commands do not count.
 - Likewise for a `Location`: refused while an action (Move Player, or Move Item,
   List At, Create naming its item container) or a precondition (Player At, Item At)
   or an exit elsewhere names it, or it is the starting location. What lives in the
@@ -211,8 +211,8 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     launches `AdventureRunView` in place (route `…/test`) and is gated on the
     adventure being saved, unchanged since save, and having at least one
     location. Its own body carries ten "Manage" buttons — Locations,
-    Vocabulary, Messages, Items, Pictures, Sounds, System Messages, **Workflow I**
-    (Arrival Processes), **Workflow II** (Processes) and **Responses**.
+    Vocabulary, Messages, Items, Pictures, Sounds, System Messages, **Workflow I**,
+    **Workflow II** and **Responses**.
   - Deleting an adventure (right-click a row → **Delete** on
     `/author/adventures`) removes the `AdventureData` and all owned
     documents (locations, items, vocabulary) via the
@@ -317,7 +317,7 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     `ConditionSelector`; all 14 selectable condition types have editors,
     including `ChanceCondition` (a random-roll gate) and the four
     ambient-state conditions `PrepositionCondition`, `AdverbCondition`,
-    `Noun2Condition`, `Adjective2Condition`, and, for Processes only,
+    `Noun2Condition`, `Adjective2Condition`, and, in Workflow II only,
     `ClickedCondition` (a click on a cell of the picture grid, a second input
     stream) and `TimeoutCondition` (the player did nothing in time, see
     B15); see
@@ -367,7 +367,7 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
   - Deleting a word is refused if any command, item, location, or direction
     references it; the dialog enumerates usages.
 
-### B10. Manage workflow: Processes and Responses
+### B10. Manage workflow: Workflow I, Workflow II and Responses
 
 - **As** an AUTHOR
 - **I want** to define commands that apply no matter where the player is —
@@ -384,12 +384,12 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     command: `CommandDescription` + ordered PreConditions + ordered
     Actions, using the same sub-editor components. None of the lists has a
     Command Chain concept; each command stands alone.
-  - **Processes** — `/author/adventures/:adventureId/workflow`
-    (`WorkflowEditorView`), reached via **Workflow II** on
+  - **Workflow II** — `/author/adventures/:adventureId/workflow2`
+    (`WorkflowTwoEditorView`), reached via **Workflow II** on
     `AdventureEditorView`, edits `WorkflowData.commands`. These run
-    automatically before **each parsed sub-command** (so a conjunction-joined
-    turn runs them more than once), before that sub-command is dispatched.
-    The verb is **not** required here. **A Process with an unmet
+    automatically after **each parsed sub-command** (so a conjunction-joined
+    turn runs them more than once), once that sub-command has been dispatched.
+    The verb is **not** required here. **A Workflow II entry with an unmet
     precondition is not silent:** if a precondition (or the command) reports
     a message on failure, that message is shown **every time** the
     precondition is unmet. The editor's own help text warns of this
@@ -404,9 +404,9 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     the Response. The verb **is** required. The help, inventory, quit and
     look/describe verbs are ordinary Responses (Message, Inventory, Quit, Look and Examine
     actions) that the author defines.
-  - **Arrival Processes** — `/author/adventures/:adventureId/arrival`
-    (`ArrivalProcessesEditorView`), reached via **Workflow I** on
-    `AdventureEditorView`, edits `WorkflowData.arrivalProcesses`. These run
+  - **Workflow I** — `/author/adventures/:adventureId/workflow1`
+    (`WorkflowOneEditorView`), reached via **Workflow I** on
+    `AdventureEditorView`, edits `WorkflowData.workflowOne` (stored as `arrivalProcesses`). These run
     automatically whenever a location's description is shown — on arrival by
     movement and again on every explicit look / describe — after the
     description itself. The list is adventure-wide, so an entry needs a
@@ -526,9 +526,9 @@ below.
     typed** (off in a new action). 0 switches the timeout off. Every game starts with it off, and it stays set until
     another Time action changes it. The action is silent.
   - When the player does nothing for that long, the game tells system message 35 ("Time passes..."), runs the
-    Processes (no Responses, location or item commands, or Arrival Processes of its own) and asks its usual question.
+    Workflow II (no Responses, location or item commands, or Workflow I of its own) and asks its usual question.
     This repeats until the timeout is switched off or the game ends. A timeout is not a turn.
-  - The **Timeout** condition, offered only for Processes, is true only during such a run.
+  - The **Timeout** condition, offered only in Workflow II, is true only during such a run.
   - Checkbox off: every key press in the input starts the countdown again, so it can run out in the middle of a line;
     the typed text stays. Checkbox on: the countdown runs only while the input is empty, and starts anew when it is
     cleared.
@@ -580,7 +580,7 @@ author origins) differ by origin.
     `CommandExecutor` (pocket/location dispatch first; Workflow Responses
     only as a fallback for a verb nothing local handled). `Parser` splits
     the line into a `CommandSequence` of sub-commands on `and` / `then` /
-    `.`; `GameLoop` runs them in order — firing the Workflow Processes
+    `.`; `GameLoop` runs them in order — running Workflow II
     before each — and stops at the first that fails or can't be understood.
     A missing verb is inferred
     from the previous sub-command, and `it` resolves to the last-mentioned
@@ -672,7 +672,7 @@ should be enforced by the implementation, not just by the UI:
 - `src/main/java/com/pdg/adventure/view/vocabulary/*`
 - `src/main/java/com/pdg/adventure/view/player/PlayerLibraryView.java`
 - `src/main/java/com/pdg/adventure/view/adventure/AdventureRunView.java`
-- `src/main/java/com/pdg/adventure/view/workflow/{WorkflowMainLayout,CommandListEditorView,WorkflowEditorView,ResponsesEditorView}.java`
+- `src/main/java/com/pdg/adventure/view/workflow/{WorkflowMainLayout,CommandListEditorView,WorkflowTwoEditorView,ResponsesEditorView}.java`
 - `src/main/java/com/pdg/adventure/view/systemmessage/{SystemMessagesView,SystemMessageEntry}.java`
 - `src/main/java/com/pdg/adventure/server/engine/{AdventureRunSession,AdventureRunSessionFactory}.java`
 - `src/main/java/com/pdg/adventure/server/parser/{Parser,CommandSequence}.java`

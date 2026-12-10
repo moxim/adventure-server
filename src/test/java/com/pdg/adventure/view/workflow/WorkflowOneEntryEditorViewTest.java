@@ -35,11 +35,11 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.support.RouteIds;
 
-class ArrivalCommandEditorViewTest extends BrowserlessTest {
+class WorkflowOneEntryEditorViewTest extends BrowserlessTest {
 
     private AdventureService adventureService;
     private AdventureAccessService accessService;
-    private ArrivalCommandEditorView view;
+    private WorkflowOneEntryEditorView view;
 
     @BeforeEach
     void setUp() {
@@ -50,7 +50,7 @@ class ArrivalCommandEditorViewTest extends BrowserlessTest {
         testUser.setRoles(Set.of());
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
-        view = new ArrivalCommandEditorView(adventureService, accessService);
+        view = new WorkflowOneEntryEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
     }
 
@@ -59,13 +59,13 @@ class ArrivalCommandEditorViewTest extends BrowserlessTest {
         SecurityContextHolder.clearContext();
     }
 
-    private static AdventureData adventureWithOneArrivalProcess() {
+    private static AdventureData adventureWithOneWorkflowOneEntry() {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
         adventure.setTitle("The Demo");
         adventure.setLocationData(new HashMap<>());
         WorkflowData workflowData = new WorkflowData();
-        workflowData.getArrivalProcesses().add(new CommandData(new CommandDescriptionData("welcome||")));
+        workflowData.getWorkflowOne().add(new CommandData(new CommandDescriptionData("welcome||")));
         adventure.setWorkflowData(workflowData);
         return adventure;
     }
@@ -77,40 +77,40 @@ class ArrivalCommandEditorViewTest extends BrowserlessTest {
     }
 
     @Test
-    void beforeEnter_noCommandId_startsANewArrivalProcess() {
-        AdventureData adventure = adventureWithOneArrivalProcess();
+    void beforeEnter_noCommandId_startsANewWorkflowOneEntry() {
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 
-        assertThat(view.getPageTitle()).isEqualTo("New Arrival Process");
+        assertThat(view.getPageTitle()).isEqualTo("New Workflow I entry");
     }
 
     @Test
     void beforeEnter_existingCommandId_loadsItForEditing() {
-        AdventureData adventure = adventureWithOneArrivalProcess();
-        CommandData existing = adventure.getWorkflowData().getArrivalProcesses().getFirst();
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
+        CommandData existing = adventure.getWorkflowData().getWorkflowOne().getFirst();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
                 new RouteParam(RouteIds.COMMAND_ID.getValue(), existing.getId())));
 
-        assertThat(view.getPageTitle()).isEqualTo("Edit Arrival Process: welcome");
+        assertThat(view.getPageTitle()).isEqualTo("Edit Workflow I entry: welcome");
     }
 
     @Test
-    void verbSelector_notRequired_forAnArrivalProcess() {
+    void verbSelector_notRequired_forAWorkflowOneEntry() {
         assertThat(view.getVerbSelector().isRequired()).isFalse();
     }
 
     @Test
-    void persistCommand_newArrivalProcess_addsItToWorkflowDataAndPersists() {
+    void persistCommand_newWorkflowOneEntry_addsItToWorkflowDataAndPersists() {
         // NB: verbSelector.isRequired() is false for Arrival (previous test), but a pre-existing
         // bug (present before this refactor too, carried forward as-is - see docs/ux-audit-
         // 2026-09-14.md) means a genuinely blank verb still fails binder validation, so this
         // still needs one selected. Not a regression from this change; tracked separately.
-        AdventureData adventure = adventureWithOneArrivalProcess();
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
         VocabularyData vocabulary = new VocabularyData();
         vocabulary.createWord("arrive", Word.Type.VERB);
         adventure.setVocabularyData(vocabulary);
@@ -123,13 +123,13 @@ class ArrivalCommandEditorViewTest extends BrowserlessTest {
         boolean saved = view.persistCommand();
 
         assertThat(saved).isTrue();
-        assertThat(adventure.getWorkflowData().getArrivalProcesses()).hasSize(2);
+        assertThat(adventure.getWorkflowData().getWorkflowOne()).hasSize(2);
         verify(adventureService).saveAdventureData(adventure);
     }
 
     @Test
     void persistCommand_doesNotTouchOtherWorkflowLists() {
-        AdventureData adventure = adventureWithOneArrivalProcess();
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
         adventure.getWorkflowData().getCommands().add(new CommandData(new CommandDescriptionData("wait||")));
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
@@ -140,8 +140,8 @@ class ArrivalCommandEditorViewTest extends BrowserlessTest {
     }
 
     @Test
-    void conditionSelector_doesNotOfferClicked_forArrivalProcesses() {
-        AdventureData adventure = adventureWithOneArrivalProcess();
+    void conditionSelector_doesNotOfferClicked_forWorkflowOne() {
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));

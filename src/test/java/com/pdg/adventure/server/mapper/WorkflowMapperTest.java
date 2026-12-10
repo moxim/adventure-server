@@ -38,7 +38,7 @@ class WorkflowMapperTest {
     }
 
     @Test
-    void populate_addsMappedCommandsAsWorkflowProcesses_soRunProcessesExecutesThem() {
+    void populate_addsMappedCommandsAsWorkflowTwo_soRunWorkflowTwoExecutesThem() {
         // Given: an authored CommandData in a WorkflowData
         CommandData commandData = new CommandData(new CommandDescriptionData("shiver||"));
         WorkflowData workflowData = new WorkflowData();
@@ -56,9 +56,9 @@ class WorkflowMapperTest {
         // When: populating the runtime workflow from the authored data
         workflowMapper.populate(workflowData, workflow);
 
-        // Then: gameContext.runProcesses() - the call GameLoop.processCommand() makes before
+        // Then: gameContext.runWorkflowTwo() - the call GameLoop.processCommand() makes before
         // each parsed sub-command - now executes the authored command.
-        gameContext.runProcesses();
+        gameContext.runWorkflowTwo();
 
         verify(commandMapper).mapToBO(commandData);
         verify(command).execute();
@@ -124,10 +124,10 @@ class WorkflowMapperTest {
     }
 
     @Test
-    void populate_addsMappedCommandsAsWorkflowArrivalProcesses_soRunArrivalProcessesExecutesThem() {
+    void populate_addsMappedCommandsAsWorkflowOne_soRunWorkflowOneExecutesThem() {
         CommandData commandData = new CommandData(new CommandDescriptionData("arrive||"));
         WorkflowData workflowData = new WorkflowData();
-        workflowData.getArrivalProcesses().add(commandData);
+        workflowData.getWorkflowOne().add(commandData);
 
         GenericCommandDescription runtimeDescription = new GenericCommandDescription("arrive", "", "");
         when(commandMapper.mapToBO(commandData)).thenReturn(command);
@@ -140,7 +140,7 @@ class WorkflowMapperTest {
 
         workflowMapper.populate(workflowData, workflow);
 
-        gameContext.runArrivalProcesses();
+        gameContext.runWorkflowOne();
 
         verify(commandMapper).mapToBO(commandData);
         verify(command).execute();

@@ -10,7 +10,7 @@ import com.pdg.adventure.server.parser.CommandExecutionResult;
 /**
  * Gates a command on the second noun the player actually typed (e.g. "use spanner on ancient
  * <b>machine</b>"), read from {@link GameContext#getCurrentNoun2()} - set fresh per sub-command
- * by GameLoop, not carried on the command's own identity, so two Response/Process rows sharing
+ * by GameLoop, not carried on the command's own identity, so two Response or Workflow II rows sharing
  * the same verb+adjective+noun can each be gated on a different second noun and both be tried by
  * their shared {@link com.pdg.adventure.api.CommandChain}.
  * <p>

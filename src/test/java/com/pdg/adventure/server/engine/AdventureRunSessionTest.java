@@ -172,9 +172,9 @@ class AdventureRunSessionTest {
         return variables;
     }
 
-    private void everyTurnProcess(Action anAction) {
+    private void everyTurnWorkflowTwoEntry(Action anAction) {
         GenericCommandDescription description = new GenericCommandDescription(VocabularyData.EMPTY_STRING);
-        gameContext.getWorkflow().addProcess(description, new GenericCommand(description, anAction));
+        gameContext.getWorkflow().addWorkflowTwoEntry(description, new GenericCommand(description, anAction));
     }
 
     @Test
@@ -206,8 +206,8 @@ class AdventureRunSessionTest {
     }
 
     @Test
-    void submitTimeout_returnsSm35AndTheProcessText_withAPrompt() {
-        everyTurnProcess(new MessageAction("The candle flickers."));
+    void submitTimeout_returnsSm35AndTheWorkflowTwoEntryText_withAPrompt() {
+        everyTurnWorkflowTwoEntry(new MessageAction("The candle flickers."));
 
         RunResult result = session.submitTimeout();
 
@@ -235,9 +235,9 @@ class AdventureRunSessionTest {
     }
 
     @Test
-    void submitTimeout_afterGameOver_runsNoProcess() {
+    void submitTimeout_afterGameOver_runsNoWorkflowTwoEntry() {
         session.submit("quit");
-        everyTurnProcess(new MessageAction("The candle flickers."));
+        everyTurnWorkflowTwoEntry(new MessageAction("The candle flickers."));
 
         RunResult result = session.submitTimeout();
 
@@ -245,16 +245,16 @@ class AdventureRunSessionTest {
         assertThat(result.gameOver()).isTrue();
     }
 
-    private void clickProcess(Action anAction) {
+    private void clickWorkflowTwoEntry(Action anAction) {
         GenericCommandDescription description = new GenericCommandDescription(VocabularyData.EMPTY_STRING);
         GenericCommand command = new GenericCommand(description, anAction);
         command.addPreCondition(new ClickedCondition(3, 4, gameContext));
-        gameContext.getWorkflow().addProcess(description, command);
+        gameContext.getWorkflow().addWorkflowTwoEntry(description, command);
     }
 
     @Test
-    void submitClick_runsTheProcessForTheCell_andReturnsItsLinesAndThePrompt() {
-        clickProcess(new MessageAction("The door opens."));
+    void submitClick_runsWorkflowTwoForTheCell_andReturnsItsLinesAndThePrompt() {
+        clickWorkflowTwoEntry(new MessageAction("The door opens."));
 
         RunResult result = session.submitClick(3, 4);
 
@@ -265,7 +265,7 @@ class AdventureRunSessionTest {
 
     @Test
     void submitClick_onAMiss_returnsSm6() {
-        clickProcess(new MessageAction("The door opens."));
+        clickWorkflowTwoEntry(new MessageAction("The door opens."));
 
         RunResult result = session.submitClick(0, 0);
 
@@ -273,8 +273,8 @@ class AdventureRunSessionTest {
     }
 
     @Test
-    void submitClick_whenAProcessQuits_setsGameOverAndAsksForNothing() {
-        clickProcess(new QuitAction());
+    void submitClick_whenAWorkflowTwoEntryQuits_setsGameOverAndAsksForNothing() {
+        clickWorkflowTwoEntry(new QuitAction());
 
         RunResult result = session.submitClick(3, 4);
 
@@ -284,8 +284,8 @@ class AdventureRunSessionTest {
     }
 
     @Test
-    void submitClick_afterGameOver_doesNotRunTheProcesses() {
-        clickProcess(new MessageAction("The door opens."));
+    void submitClick_afterGameOver_doesNotRunTheWorkflowTwo() {
+        clickWorkflowTwoEntry(new MessageAction("The door opens."));
         session.submit("quit");
 
         RunResult result = session.submitClick(3, 4);
@@ -295,8 +295,8 @@ class AdventureRunSessionTest {
     }
 
     @Test
-    void submitClick_afterSupersede_answersEndedElsewhere_andDoesNotRunTheProcesses() {
-        clickProcess(new MessageAction("The door opens."));
+    void submitClick_afterSupersede_answersEndedElsewhere_andDoesNotRunTheWorkflowTwo() {
+        clickWorkflowTwoEntry(new MessageAction("The door opens."));
         session.supersede();
 
         RunResult result = session.submitClick(3, 4);
