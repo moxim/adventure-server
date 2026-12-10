@@ -23,9 +23,9 @@ import com.pdg.adventure.view.support.ViewSupporter;
  * The overview grid of commands shared by {@link CommandsMenuView} (location/item commands) and
  * {@code com.pdg.adventure.view.workflow.CommandListEditorView} (workflow, arrival and response
  * commands): Verb / Adjective / Noun / Preconditions / Actions columns, rows presented
- * alphabetically, and the double-click-to-edit plus Edit/Delete context menu behaviour. What an
- * edit or a delete actually does differs per screen, so the owning view hands those in via
- * {@link #setEditAndDeleteHandlers}.
+ * alphabetically (a sub-workflow keeps the author's order instead), and the double-click-to-edit plus
+ * Edit/Delete context menu behaviour. What an edit or a delete actually does differs per screen, so the
+ * owning view hands those in via {@link #setEditAndDeleteHandlers}.
  */
 public class CommandGrid extends Grid<CommandData> {
 
@@ -75,6 +75,11 @@ public class CommandGrid extends Grid<CommandData> {
         List<CommandData> sorted = new ArrayList<>(aCommands);
         sorted.sort(ALPHABETICAL);
         return setItems(sorted);
+    }
+
+    /** Shows the given commands as they come, for a list whose order is the author's. */
+    public GridListDataView<CommandData> showInGivenOrder(Collection<CommandData> aCommands) {
+        return setItems(new ArrayList<>(aCommands));
     }
 
     /** Double-click and the context menu's "Edit" run {@code anEditHandler}; "Delete" runs {@code aDeleteHandler}. */

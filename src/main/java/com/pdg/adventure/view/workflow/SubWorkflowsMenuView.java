@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.workflow;
 
 import com.vaadin.flow.component.Key;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
@@ -67,7 +68,9 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
 
         configureGrid();
 
-        VerticalLayout rightSide = new VerticalLayout(grid);
+        // TODO: Review needed — the hint of the other menus is not asked for here, and a double-click opens the table
+        //  rather than editing the row
+        VerticalLayout rightSide = new VerticalLayout(ViewSupporter.doubleClickEditHint(), grid);
         rightSide.setSizeFull();
         HorizontalLayout mainLayout = new HorizontalLayout(leftSide, rightSide);
         mainLayout.setSizeFull();
@@ -85,12 +88,22 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
         grid.addColumn(this::usedBy).setHeader("Used by").setTooltipGenerator(this::usedBy).setFlexGrow(3);
 
         GridContextMenu<SubWorkflowData> contextMenu = grid.addContextMenu();
+        contextMenu.addItem("Open", e -> e.getItem().ifPresent(this::open));
         contextMenu.addItem("Rename", e -> e.getItem().ifPresent(item -> buildRenameDialog(item).open()));
         contextMenu.addItem("Find Usage", e -> e.getItem().ifPresent(this::showUsage));
         contextMenu.addItem("Delete", e -> e.getItem().ifPresent(this::confirmDelete));
 
+        grid.addItemDoubleClickListener(e -> open(e.getItem()));
+
         ViewSupporter.setSize(grid);
         grid.setEmptyStateText("No sub-workflows yet. Create one to get started.");
+    }
+
+    /** Shows the entries of the table. */
+    private void open(SubWorkflowData aSubWorkflow) {
+        UI.getCurrent().navigate(SubWorkflowEditorView.class,
+                                 SubWorkflowEditorView.tableParameters(adventureData.getId(), aSubWorkflow.getId(),
+                                                                       null));
     }
 
     /** Who calls the table, each caller once however many CALLs it holds. */

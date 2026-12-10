@@ -46,11 +46,12 @@ import com.pdg.adventure.view.support.ViewSupporter;
 
 /**
  * Single-command editor page, shared by {@link WorkflowTwoEntryEditorView} (Workflow II),
- * {@link WorkflowOneEntryEditorView} (Workflow I), and
- * {@link ResponseCommandEditorView} (Responses) - the page-nav counterpart to
+ * {@link WorkflowOneEntryEditorView} (Workflow I),
+ * {@link ResponseCommandEditorView} (Responses) and {@link SubWorkflowEntryEditorView}
+ * (sub-workflows) - the page-nav counterpart to
  * {@link CommandListEditorView}, which lists all commands of one type. Unlike
  * {@code com.pdg.adventure.view.command.CommandEditorView}, there is no command-chain concept
- * here: each of the three {@code WorkflowData} lists this edits is flat, so a command is looked
+ * here: each of the {@code WorkflowData} lists this edits is flat, so a command is looked
  * up directly by its own stable id, no chain indirection needed.
  */
 public class SingleCommandEditorView extends VerticalLayout
@@ -71,8 +72,9 @@ public class SingleCommandEditorView extends VerticalLayout
     private final boolean offersWildcardNoun;
     private final Span preconditionAndActionHolder;
     private PreconditionActionEditor preconditionActionEditor;
-    // Only Workflow II is run by a click on the picture or by a timeout, so only there CLICKED and TIMEOUT are offered.
-    private final boolean forWorkflowTwo;
+    // Only Workflow II is run by a click on the picture or by a timeout, so CLICKED and TIMEOUT are offered only there
+    // and in a sub-workflow, which Workflow II may call.
+    private final boolean offersClickedAndTimeout;
     private Button saveButton;
     private Button resetButton;
 
@@ -94,11 +96,12 @@ public class SingleCommandEditorView extends VerticalLayout
         listAccessor = aListAccessor;
         listViewClass = aListViewClass;
         binder = new Binder<>(CommandViewModel.class);
-        offersWildcardNoun = aCommandListType == CommandListType.RESPONSE;
-        forWorkflowTwo = aCommandListType == CommandListType.WORKFLOW_TWO;
+        offersWildcardNoun = aCommandListType == CommandListType.RESPONSE
+                             || aCommandListType == CommandListType.SUB_WORKFLOW;
+        offersClickedAndTimeout = aCommandListType == CommandListType.WORKFLOW_TWO
+                                  || aCommandListType == CommandListType.SUB_WORKFLOW;
 
-        Span helpText = new Span("Entering verb / adjective / noun combos here is optional " +
-                        "and serves only as a hint for you. They are not evaluated against the player's input.");
+        Span helpText = new Span(helpTextFor(aCommandListType));
         helpText.getStyle().set("font-style", "italic").set("color", "var(--lumo-secondary-text-color)");
 
         verbSelector = new VocabularyPickerField("Verb", "You may filter on verbs.");
@@ -119,6 +122,22 @@ public class SingleCommandEditorView extends VerticalLayout
         setMargin(true);
         setPadding(true);
         add(helpText, commandFieldsRow, editorSection, resetBackSaveView);
+    }
+
+    /** For a list that is not one of {@code WorkflowData}'s own: the subclass overrides {@link #commands()}. */
+    protected SingleCommandEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService,
+                                      String anItemLabel, CommandListType aCommandListType,
+                                      Class<? extends Component> aListViewClass) {
+        this(anAdventureService, anAccessService, anItemLabel, aCommandListType, null, aListViewClass);
+    }
+
+    private static String helpTextFor(CommandListType aCommandListType) {
+        if (aCommandListType == CommandListType.SUB_WORKFLOW) {
+            return "The words are matched when the table is called from a typed command, and ignored when it is " +
+                   "called from Workflow I or II. All three are optional.";
+        }
+        return "Entering verb / adjective / noun combos here is optional " +
+               "and serves only as a hint for you. They are not evaluated against the player's input.";
     }
 
     private void setUpBinding(boolean aVerbIsRequired) {
@@ -162,9 +181,25 @@ public class SingleCommandEditorView extends VerticalLayout
     }
 
     private void navigateBack() {
-        HistoryNavigation.navigateUp(listViewClass, new RouteParameters(
-                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())),
+        HistoryNavigation.navigateUp(listViewClass, routeParameters(null),
                 binder.hasChanges() || editorHasChanges);
+    }
+
+    /** The route parameters of this screen, or of the list it came from for {@code null}. */
+    protected RouteParameters routeParameters(String aCommandIdOrNull) {
+        RouteParam adventure = new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId());
+        return aCommandIdOrNull == null
+                ? new RouteParameters(adventure)
+                : new RouteParameters(adventure, new RouteParam(RouteIds.COMMAND_ID.getValue(), aCommandIdOrNull));
+    }
+
+    /**
+     * Reads further route parameters before the entry is shown.
+     *
+     * @return {@code false} if the event was forwarded elsewhere and there is nothing to show
+     */
+    protected boolean readFurtherRouteParameters(BeforeEnterEvent anEvent, AdventureData anAdventureData) {
+        return true;
     }
 
     private void updateSaveButtonState() {
@@ -209,7 +244,8 @@ public class SingleCommandEditorView extends VerticalLayout
         }
     }
 
-    private List<CommandData> commands() {
+    /** The list the edited entry belongs to; a new entry is added to its end. */
+    protected List<CommandData> commands() {
         return listAccessor.apply(workflowData);
     }
 
@@ -221,7 +257,7 @@ public class SingleCommandEditorView extends VerticalLayout
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         Optional<AdventureData> resolvedAdventure = AdventureRouteResolver.resolveAdventureOrForward(event, accessService);
-        if (resolvedAdventure.isEmpty()) {
+        if (resolvedAdventure.isEmpty() || !readFurtherRouteParameters(event, resolvedAdventure.get())) {
             return;
         }
         Optional<String> optionalCommandId = event.getRouteParameters().get(RouteIds.COMMAND_ID.getValue());
@@ -234,7 +270,7 @@ public class SingleCommandEditorView extends VerticalLayout
         workflowData = adventureData.getWorkflowData();
 
         if (preconditionActionEditor == null) {
-            preconditionActionEditor = new PreconditionActionEditor(adventureData, forWorkflowTwo);
+            preconditionActionEditor = new PreconditionActionEditor(adventureData, offersClickedAndTimeout);
             preconditionActionEditor.setOnChange(() -> {
                 editorHasChanges = true;
                 updateSaveButtonState();
@@ -250,7 +286,8 @@ public class SingleCommandEditorView extends VerticalLayout
         CommandDescriptionData commandDescriptionData;
         if (commandData != null) {
             commandDescriptionData = commandData.getCommandDescription();
-            pageTitle = "Edit " + itemLabel + ": " + ViewSupporter.getDescriptionText(commandDescriptionData);
+            String words = ViewSupporter.getDescriptionText(commandDescriptionData);
+            pageTitle = "Edit " + itemLabel + (words.isEmpty() ? "" : ": " + words);
         } else {
             commandData = new CommandData();
             commandDescriptionData = commandData.getCommandDescription();
@@ -284,5 +321,10 @@ public class SingleCommandEditorView extends VerticalLayout
      * under BrowserlessTest. */
     VocabularyPicker getVerbSelector() {
         return verbSelector;
+    }
+
+    /** Test seam: exposes the noun picker so tests can assert which words it offers. */
+    VocabularyPicker getNounSelector() {
+        return nounSelector;
     }
 }

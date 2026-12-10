@@ -25,7 +25,7 @@ public class ConditionSelector extends HorizontalLayout {
         this(false);
     }
 
-    /** @param forWorkflowTwo whether CLICKED and TIMEOUT are offered; only Workflow II is run by a click or a timeout */
+    /** @param forWorkflowTwo whether CLICKED and TIMEOUT are offered: for Workflow II, and sub-workflows it may call */
     public ConditionSelector(boolean forWorkflowTwo) {
         typeSelector = new ComboBox<>("Add Condition");
         typeSelector.setItems(availableTypes(forWorkflowTwo));
