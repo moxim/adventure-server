@@ -446,8 +446,8 @@ Two collaborating types back the "Manage System Messages" screen:
   fixed catalog of built-in engine text. Each constant carries an id (kept
   verbatim for entries that already used `MessagesHolder`'s
   negative-id convention, so a future engine rewiring needs no id remap), a
-  default English `text`, a source location, and a translator-facing
-  description. Helpers: `defaultText()`, `id()`, `sourceLocation()`,
+  default English `text`, and a translator-facing
+  description. Helpers: `defaultText()`, `id()`,
   `description()`, `fromId(String)`. Engine code that used to hold raw
   literals now calls `SystemMessageKey.SMnn.defaultText().formatted(...)` —
   see [`04-runtime-engine.md`](04-runtime-engine.md#action-catalog).

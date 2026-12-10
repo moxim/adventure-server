@@ -9,7 +9,7 @@ import com.pdg.adventure.server.support.PlaceholderSpec;
 /**
  * The fixed catalog of built-in, engine-level messages available for translation/wording edits
  * under "Manage System Messages". This enum is the single source of truth for each message's
- * default (English) text, source location, and translator-facing description.
+ * default (English) text and translator-facing description.
  * <p>
  * Storage is sparse per adventure: an adventure only has a persisted {@link
  * com.pdg.adventure.model.SystemMessageData} row for a key once an author has actually edited it
@@ -20,9 +20,8 @@ import com.pdg.adventure.server.support.PlaceholderSpec;
  * <p>
  * Ids for entries that already exist in {@code MessagesHolder}'s negative-ID convention are kept
  * verbatim, so a future engine-rewiring phase can swap {@code MessagesHolder.getMessage(id)} for a
- * lookup against this store with no id remapping. New entries (today's raw literals scattered
- * across GameLoop, CommandExecutor, Location, Parser, Conditions, Container and Actions) get a
- * descriptive key instead.
+ * lookup against this store with no id remapping. Every entry has a numeric id; new entries take the next
+ * free number.
  */
 public enum SystemMessageKey {
 
@@ -108,8 +107,6 @@ public enum SystemMessageKey {
     SM66(66, "The %1$s's light level is now %2$s.",
          "is printed when LightAction changes an item's lumen value. (The %1$s's light level is now %2$s.)"),
     SM67(67, " (lit)", "is printed when an item is lit. ( (lit))"),
-
-    // Saving and loading a game (SaveGameAction / LoadGameAction); descriptive ids, no PAW counterpart.
     SM68(68, "Game saved in slot %s.",
          "is printed after a game was saved. (Game saved in slot %s.)"),
     SM69(69, "All %s slots are taken. Use SAVE with a slot number (1-%s) to replace one.",
@@ -130,20 +127,11 @@ public enum SystemMessageKey {
          "is printed when a saved game refers to a location that no longer exists. (That saved game can no longer be loaded.)"),
     SM77(77, "(This game was saved with version %s; the adventure is now at version %s.)",
          "is printed after a restore when the adventure changed version since the save. ((This game was saved with version %s; the adventure is now at version %s.))"),
-
-    // The Speak action; no PAW counterpart.
-    // TODO: Review needed — labelled "Adventure Builder" while SM68-SM77, which have no PAW counterpart either, still
-    //  say "PAW".
-    SM78("78", "The %1$s says: \"%2$s\"", "Adventure Builder",
-         "frames what a character answers to an order of the Speak action: its name, then its words. (The %1$s says: \"%2$s\")"),
-    SM79("79", "Say what?", "Adventure Builder",
-         "is printed by the Speak action when nothing was put in quotation marks. (Say what?)"),
-    SM80("80", "Whom should I talk to?", "Adventure Builder",
-         "is printed by the Speak action when the player names nobody. (Whom should I talk to?)"),
-    SM81("81", "Which %s do you mean?", "Adventure Builder",
-         "is printed by the Speak action when several different characters fit the noun. (Which %s do you mean?)"),
-    SM82("82", "Nothing happens.", "Adventure Builder",
-         "is printed by the Speak action when the thing named has no orders. (Nothing happens.)")
+    SM78(78, "The %1$s says: \"%2$s\"", "frames what a character answers to an order of the Speak action: its name, then its words. (The %1$s says: \"%2$s\")"),
+    SM79(79, "Say what?", "is printed by the Speak action when nothing was put in quotation marks. (Say what?)"),
+    SM80(80, "Whom should I talk to?", "is printed by the Speak action when the player names nobody. (Whom should I talk to?)"),
+    SM81(81, "Which %s do you mean?", "is printed by the Speak action when several different characters fit the noun. (Which %s do you mean?)"),
+    SM82(82, "Nothing happens.", "is printed by the Speak action when the thing named has no orders. (Nothing happens.)")
     ;
 
     /**
@@ -156,21 +144,11 @@ public enum SystemMessageKey {
 
     private final String id;
     private final String defaultText;
-    private final String sourceLocation;
     private final String description;
 
     SystemMessageKey(int anId, String aDefaultText, String aDescription) {
-        this(Integer.toString(anId), aDefaultText, "PAW", aDescription);
-    }
-
-    SystemMessageKey(String aDefaultText, String aSourceLocation, String aDescription) {
-        this(null, aDefaultText, aSourceLocation, aDescription);
-    }
-
-    SystemMessageKey(String anId, String aDefaultText, String aSourceLocation, String aDescription) {
-        id = anId != null ? anId : name();
+        id = Integer.toString(anId);
         defaultText = aDefaultText;
-        sourceLocation = aSourceLocation;
         description = aDescription;
         PlaceholderSpec.of(aDefaultText); // fail fast at class-load if a seed literal is malformed
     }
@@ -182,10 +160,6 @@ public enum SystemMessageKey {
     public String defaultText() {
         Map<String, String> bound = BOUND_OVERRIDES.get();
         return bound == null ? defaultText : bound.getOrDefault(id, defaultText);
-    }
-
-    public String sourceLocation() {
-        return sourceLocation;
     }
 
     public String description() {

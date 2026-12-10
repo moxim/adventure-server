@@ -639,7 +639,7 @@ The countdown runs in the browser: `view/adventure/InputTimer` runs a script on 
 grid (Key / Current Text) synthesized from the enum plus this adventure's
 sparse `SystemMessageData` overrides. Double-click opens an edit `Dialog`
 (`ModalityMode.STRICT`) showing the English original, the translator
-description + source location, and an editable text area. Save validates
+description, and an editable text area. Save validates
 placeholder parity via `PlaceholderSpec` and writes an override row on first
 edit only. No create / delete / rename. `SystemMessageEntry` is the
 grid/dialog read-model record.
