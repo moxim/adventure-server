@@ -15,6 +15,7 @@ import com.pdg.adventure.model.MessageData;
 import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.model.PictureMode;
 import com.pdg.adventure.model.SoundData;
+import com.pdg.adventure.model.SubWorkflowData;
 import com.pdg.adventure.model.action.AbilityActionData;
 import com.pdg.adventure.model.action.*;
 
@@ -31,6 +32,27 @@ class PreconditionActionFormatterActionsTest {
     @Test
     void loadGame() {
         assertThat(formatter.formatAction(new LoadGameActionData())).isEqualTo("LOAD");
+    }
+
+    @Test
+    void call_namesTheTable() {
+        SubWorkflowData table = new SubWorkflowData();
+        table.setId("table-1");
+        table.setName("wizard moves");
+        adventureData.getWorkflowData().getSubWorkflows().add(table);
+        CallActionData a = new CallActionData();
+        a.setSubWorkflowId("table-1");
+
+        assertThat(new PreconditionActionFormatter(adventureData).formatAction(a)).isEqualTo("CALL wizard moves");
+    }
+
+    @Test
+    void call_withoutATable_orWithAnUnknownOne_showsAQuestionMark() {
+        CallActionData unknown = new CallActionData();
+        unknown.setSubWorkflowId("gone");
+
+        assertThat(formatter.formatAction(new CallActionData())).isEqualTo("CALL ?");
+        assertThat(formatter.formatAction(unknown)).isEqualTo("CALL ?");
     }
 
     @Test

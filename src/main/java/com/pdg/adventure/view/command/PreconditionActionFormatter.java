@@ -20,6 +20,7 @@ import com.pdg.adventure.model.action.ExamineActionData;
 import com.pdg.adventure.model.action.LookActionData;
 import com.pdg.adventure.model.action.AutoWearActionData;
 import com.pdg.adventure.model.action.BreakActionData;
+import com.pdg.adventure.model.action.CallActionData;
 import com.pdg.adventure.model.action.ExitActionData;
 import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.model.action.DecrementVariableActionData;
@@ -40,6 +41,7 @@ import com.pdg.adventure.model.action.MovePlayerActionData;
 import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.SoundData;
+import com.pdg.adventure.model.SubWorkflowData;
 import com.pdg.adventure.model.action.OverlayActionData;
 import com.pdg.adventure.model.action.PictureActionData;
 import com.pdg.adventure.model.action.PlayActionData;
@@ -90,6 +92,7 @@ public class PreconditionActionFormatter {
     private final Map<String, PictureData> picturesById;
     private final Map<String, SoundData> soundsById;
     private final Map<String, MessageData> messagesById;
+    private final Map<String, SubWorkflowData> subWorkflowsById;
     private final String pocketId;
 
     public PreconditionActionFormatter(AdventureData adventureData) {
@@ -98,6 +101,7 @@ public class PreconditionActionFormatter {
         picturesById = adventureData.getPictureData() == null ? Map.of() : adventureData.getPictureData();
         soundsById = adventureData.getSoundData() == null ? Map.of() : adventureData.getSoundData();
         messagesById = adventureData.getMessages() == null ? Map.of() : adventureData.getMessages();
+        subWorkflowsById = indexSubWorkflows(adventureData);
         pocketId = adventureData.getPlayerPocket() == null ? null : adventureData.getPlayerPocket().getId();
     }
 
@@ -186,6 +190,7 @@ public class PreconditionActionFormatter {
             case QuitActionData _ -> "QUIT";
             case BreakActionData _ -> "BREAK";
             case ExitActionData _ -> "EXIT";
+            case CallActionData c -> "CALL " + resolveSubWorkflowName(c.getSubWorkflowId());
             default -> a.getActionName().replace("ActionData", "").toUpperCase(Locale.ROOT);
         };
     }
@@ -204,6 +209,11 @@ public class PreconditionActionFormatter {
         }
         PictureData picture = picturesById.get(pictureId);
         return picture == null ? "?" : picture.getName();
+    }
+
+    private String resolveSubWorkflowName(String subWorkflowId) {
+        SubWorkflowData subWorkflow = subWorkflowsById.get(subWorkflowId);
+        return subWorkflow == null ? "?" : txt(subWorkflow.getName());
     }
 
     /**
@@ -263,6 +273,14 @@ public class PreconditionActionFormatter {
 
     private static String num(Number n) {
         return n == null ? "?" : String.valueOf(n);
+    }
+
+    private static Map<String, SubWorkflowData> indexSubWorkflows(AdventureData data) {
+        Map<String, SubWorkflowData> map = new HashMap<>();
+        if (data.getWorkflowData() != null) {
+            data.getWorkflowData().getSubWorkflows().forEach(s -> map.put(s.getId(), s));
+        }
+        return map;
     }
 
     private static Map<String, ItemData> indexItems(AdventureData data) {
