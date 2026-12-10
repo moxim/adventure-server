@@ -6,7 +6,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.RouteParam;
@@ -190,18 +190,21 @@ class SubWorkflowsMenuViewTest extends BrowserlessTest {
     }
 
     @Test
-    void confirmDelete_ofACalledTable_namesTheCallersAndOpensNoDialog() {
+    void confirmDelete_ofACalledTable_showsTheCallersInsteadOfAskingToDelete() {
         SubWorkflowData wizard = table("wizard");
         adventure.getWorkflowData().getCommands().add(calling("rest||", wizard, wizard));
         enter();
 
         view.confirmDelete(wizard);
 
-        assertThat(find(ConfirmDialog.class).all()).isEmpty();
-        Notification notification = find(Notification.class).single();
-        assertThat(test(notification).getText()).isEqualTo(
-                "Cannot delete sub-workflow 'wizard' because it is still called by: "
-                + "Workflow II entry | Command: rest||. Please remove those calls first.");
+        ConfirmDialog dialog = find(ConfirmDialog.class).single();
+        assertThat(test(dialog).getHeader()).isEqualTo("Cannot delete sub-workflow: wizard");
+        assertThat(find(Span.class, dialog).single().getText())
+                .isEqualTo("This sub-workflow is referenced 1 time(s):\n\n"
+                           + "• Workflow II entry | Command: rest||\n");
+
+        test(dialog).confirm();
+
         assertThat(tables()).containsExactly(wizard);
         verify(adventureService, never()).saveAdventureData(any());
     }

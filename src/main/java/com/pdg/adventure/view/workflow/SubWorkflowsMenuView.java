@@ -7,8 +7,6 @@ import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.contextmenu.GridContextMenu;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
@@ -102,11 +100,9 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
 
     private String usedBy(SubWorkflowData aSubWorkflow) {
         List<SubWorkflowUsage> callers = callers(aSubWorkflow);
-        return callers.isEmpty() ? "–" : joinCallers(callers);
-    }
-
-    private static String joinCallers(List<SubWorkflowUsage> someCallers) {
-        return someCallers.stream().map(SubWorkflowUsage::getDisplayText).collect(Collectors.joining("; "));
+        return callers.isEmpty()
+               ? "–"
+               : callers.stream().map(SubWorkflowUsage::getDisplayText).collect(Collectors.joining("; "));
     }
 
     private List<SubWorkflowData> subWorkflows() {
@@ -203,17 +199,11 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
         ViewSupporter.showUsages("Sub-workflow Usage", "sub-workflow", aSubWorkflow.getName(), callers(aSubWorkflow));
     }
 
-    /** Asks before deleting a table; a table that is called from elsewhere is refused, naming the callers. */
+    /** Asks before deleting a table; a table that is called from elsewhere is refused, listing the callers. */
     void confirmDelete(SubWorkflowData aSubWorkflow) {
         List<SubWorkflowUsage> callers = callers(aSubWorkflow);
         if (!callers.isEmpty()) {
-            // TODO: Review needed — AGENTS-views.md asks for a Dialog when an action is blocked; this is a
-            //  notification, as for variables
-            Notification notification = Notification.show(
-                    "Cannot delete sub-workflow '" + aSubWorkflow.getName() + "' because it is still called by: "
-                    + joinCallers(callers) + ". Please remove those calls first.", 5000,
-                    Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            ViewSupporter.showUsages("Cannot delete sub-workflow", "sub-workflow", aSubWorkflow.getName(), callers);
             return;
         }
         buildDeleteConfirmDialog(aSubWorkflow).open();
