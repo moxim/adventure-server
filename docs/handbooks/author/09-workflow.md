@@ -28,6 +28,9 @@ There's no Command Chain concept in any of these screens — a Workflow entry
 doesn't share a verb/adjective/noun with variants the way a location command
 can. Each one stands alone.
 
+A fourth button, **Sub-workflows**, holds tables of your own that run only
+when an action calls them; see [Sub-workflows](#sub-workflows).
+
 ## Workflow I: runs when a location is described
 
 **Workflow I** opens the screen headed *"Workflow I for {your title}"*.
@@ -119,8 +122,9 @@ over the door with an [Overlay action](11-pictures.md#laying-a-picture-over-anot
 - A click does not run Workflow I by itself. A Move Player or Look action inside a clicked
   entry describes the location as usual and so runs Workflow I.
 - Clicks in the empty margin around a picture that is shown smaller than its frame are ignored.
-- `Clicked` is offered only here, not in Responses, Workflow I and location or item commands:
-  a click does not run those by itself.
+- `Clicked` is offered here and in [sub-workflow](#sub-workflows) entries, which Workflow II may
+  call, but not in Responses, Workflow I and location or item commands: a click does not run those
+  by itself.
 - Once the game is over the picture can no longer be clicked.
 
 ### When the player does nothing
@@ -263,6 +267,97 @@ Things to know:
 - Players can't delete a save, only overwrite it. A save is private to the player and the adventure.
 - The wording of all these messages (*game saved*, *no free slot*, ...) can be changed in [Chapter 10:
   Messages](10-messages.md).
+
+## Sub-workflows
+
+A **sub-workflow** is a table of entries with a name, which runs only when a **Call** action calls
+it. It lets you keep one check, or one character's behaviour, in one place and use it from several
+commands. It is the counterpart of PAW's extra process tables.
+
+### Making one
+
+The **Sub-workflows** button of the Adventure Editor opens *"Sub-workflows for {your title}"*. The
+list shows each table's **Name**, its number of **Entries** and who it is **Used by**. **Create**
+asks for a name, which must be unique in the adventure (upper and lower case count as the same).
+Double-click a table, or right-click it for **Open**, to see its entries. The right-click menu also
+has **Rename** (the calls keep working), **Find Usage** and **Delete**. A table that is still called
+from somewhere else cannot be deleted: the *"Cannot delete sub-workflow"* dialog lists the callers.
+Calls from the table's own entries don't count.
+
+A table's entry list works like the Workflow II list, with one difference: **the order matters**.
+The entries stand in the order you made them, the list cannot be sorted by a column, and **Move up**
+and **Move down** move the selected entry (saved at once). A new entry goes to the end; editing an
+entry keeps its place. In an entry, verb, adjective and noun are all optional, the noun `~` is
+offered, and so are the **Clicked** and **Timeout** conditions. Save it with
+**Save Sub-workflow entry**.
+
+### Which entries run
+
+The caller decides:
+
+| The table is called from | What runs |
+|--------------------------|-----------|
+| a Response, a location or item command, or a character's order | The entries whose words match the typed ones |
+| Workflow I or Workflow II | Every entry; the words are only your notes |
+
+A table called by another table does what its caller does. A character's order always matches words,
+here the words of the order, even if Workflow I or II made the character speak, and the character is
+the one acting in the called table too.
+
+Either way the entries run **from top to bottom**, each one whose preconditions pass.
+
+An entry matches when its verb, adjective and noun are the typed ones. With the noun `~` it matches
+any noun, or none; its adjective must then be the typed one or be left empty. Without `~`, an empty
+adjective does not stand for any adjective: a `turn dial` entry does not answer `turn brass dial`. Unlike in Responses,
+`~` is **not just a fallback**: such an entry runs wherever it stands in the list, also after an
+exact one has run. An entry without a verb never matches typed words, so it only runs when Workflow I
+or II calls the table.
+
+> **Note:** Inside a sub-workflow an entry whose preconditions are not met is skipped **without a
+> word**. This also holds for **Carried**, **Here** and **Worn**, which do print their message in
+> Responses and Workflow II. If the player should hear *"You don't have the lamp."*, give that its
+> own entry above the one that does the work: the negated condition, a **Message** and **Exit**.
+
+### Call and Exit
+
+**Call** runs the table you pick. When the table is done, the calling command carries on with its
+next action, even if no entry applied. A command that does nothing but call a table in which nothing
+applies therefore says nothing at all, so a catch-all entry at the end is often worth having.
+
+**Exit** (PAW's `DONE`) leaves the table at once: no later action of its entry and no further entry
+runs. In a sub-workflow the caller then carries on. In Workflow I and Workflow II it skips the
+entries that would still have run (those two run in alphabetical order of verb, adjective and noun).
+In a Response, a location or item command or an order it does what **Break** does.
+
+**Break** stops only later entries *with the same words* (all entries without words count as having
+the same words). `turn dial` and `turn ~` are different words, so only **Exit** keeps the second one
+from running.
+
+A few things to know:
+
+- If an action inside a sub-workflow fails (say, a **Take** that cannot be done), the table ends
+  there, its failure text is shown, and the caller carries on as if the call had worked. In Workflow
+  I and II a failing action stops only its own entry.
+- Calls can be nested 10 deep. An 11th call does not run; the game says *"Sub-workflows call each
+  other too deeply."* (system message 83, which you can reword). A table that calls itself needs a
+  precondition that ends the repetition.
+- Deleting words, items, locations, messages, pictures, sounds and variables is refused while a
+  sub-workflow entry still uses them, as for any other command.
+
+### Example: turning things
+
+The player can turn a dial; turning anything else leads nowhere. Add the Response `turn ~` with one
+action, **Call** `turn things`, and give the sub-workflow *turn things* two entries, in this order:
+
+| Verb + noun | Preconditions | Actions |
+|-------------|---------------|---------|
+| `turn dial` | Here: dial | Message *"The dial clicks round."*, **Exit** |
+| `turn ~` | none | Message *"Nothing to turn."* |
+
+`turn dial` next to the dial answers *"The dial clicks round."*. Without the **Exit**, the second
+entry would run as well and add *"Nothing to turn."*; a **Break** would not help, because the words
+differ. `turn dial` with no dial there skips the first entry silently and answers *"Nothing to
+turn."*.
 
 ## What's next
 

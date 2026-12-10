@@ -302,6 +302,9 @@ classes, so it follows the model without per-type code.
   assignments) is exported. A test fails when a new `@Document` collection
   appears without a decision on it.
 - `formatVersion` is bumped only when the envelope changes incompatibly.
+- Sub-workflows are embedded in the adventure document (`workflowData.subWorkflows`), so they travel with it.
+  Import and duplication renumber document ids only: a Sub-workflow keeps its id and the Call actions that
+  name it stay valid.
 
 **Import validation.** Nothing is inserted unless the whole file passes; each
 failure is an `AdventureImportException` with a message fit to show:
@@ -414,7 +417,7 @@ registration is performed by **one** `BeanPostProcessor`:
 | `CommandProviderMapper` | `CommandProviderData` ↔ `GenericCommandProvider` | |
 | `CommandDescriptionMapper` | `CommandDescriptionData` ↔ `GenericCommandDescription` | |
 | `DescriptionMapper` | `DescriptionData` ↔ runtime description |  |
-| `WorkflowMapper` | `WorkflowData` → `Workflow` (populate-only) | **Not** a `Mapper<DO,BO>` — `Workflow` needs its owning `GameContext`. `populate(WorkflowData, Workflow)` layers the author's `commands` (Workflow II) via `Workflow.addWorkflowTwoEntry`, `interceptorCommands` (Responses) via `Workflow.addResponse` and `workflowOne` (Workflow I, stored as `arrivalProcesses`) via `Workflow.addWorkflowOneEntry` onto an already-built runtime `Workflow`. |
+| `WorkflowMapper` | `WorkflowData` → `Workflow` (populate-only) | **Not** a `Mapper<DO,BO>` — `Workflow` needs its owning `GameContext`. `populate(WorkflowData, Workflow)` layers the author's `commands` (Workflow II) via `Workflow.addWorkflowTwoEntry`, `interceptorCommands` (Responses) via `Workflow.addResponse` and `workflowOne` (Workflow I, stored as `arrivalProcesses`) via `Workflow.addWorkflowOneEntry` and the Sub-workflows (`subWorkflows`) via `Workflow.addSubWorkflow` / `addSubWorkflowEntry`, in list order, onto an already-built runtime `Workflow`. |
 
 Plus `server/mapper/action/` and `server/mapper/condition/` with one mapper
 per concrete `*ActionData` / `*ConditionData` (incl. `BreakActionMapper`).
