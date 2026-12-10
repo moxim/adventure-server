@@ -194,6 +194,16 @@ class WorkflowTwoEntryEditorViewTest extends BrowserlessTest {
     }
 
     @Test
+    void saveCommand_withoutVerb_savesTheEntry() {
+        AdventureData adventure = adventureWithOneWorkflowCommand();
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
+
+        assertThat(view.persistCommand()).isTrue();
+        assertThat(adventure.getWorkflowData().getCommands()).hasSize(2);
+    }
+
+    @Test
     void conditionSelector_offersClicked_forWorkflowTwo() {
         AdventureData adventure = adventureWithOneWorkflowCommand();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));

@@ -64,4 +64,33 @@ class WorkflowMapperRealDispatchTest {
 
         assertThat(resultMessage).contains("THE_ROOM_GROWS_COLD");
     }
+
+    @Test
+    void authoredWorkflowCommandWithoutAVerb_tellsItsMessage_whenWorkflowTwoRuns() {
+        context = new AnnotationConfigApplicationContext();
+        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
+                         MapperSupporter.class,
+                         AutoMapperRegistrationProcessor.class, CommandDescriptionMapper.class,
+                         CommandMapper.class, MessageActionMapper.class, WorkflowMapper.class);
+        context.refresh();
+
+        GameContext gameContext = context.getBean(GameContext.class);
+        WorkflowMapper workflowMapper = context.getBean(WorkflowMapper.class);
+
+        CommandData commandData = new CommandData(new CommandDescriptionData("||"));
+        MessageActionData messageAction = new MessageActionData();
+        messageAction.setMessageId("A_BELL_TOLLS");
+        commandData.addAction(messageAction);
+
+        WorkflowData workflowData = new WorkflowData();
+        workflowData.getCommands().add(commandData);
+        gameContext.setWorkflowData(workflowData);
+
+        Workflow workflow = gameContext.setUpWorkflows();
+        workflowMapper.populate(gameContext.getWorkflowData(), workflow);
+
+        String resultMessage = gameContext.runWorkflowTwo().getResultMessage();
+
+        assertThat(resultMessage).contains("A_BELL_TOLLS");
+    }
 }

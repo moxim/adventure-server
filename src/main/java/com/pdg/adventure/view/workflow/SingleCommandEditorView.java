@@ -28,6 +28,7 @@ import static com.pdg.adventure.model.Word.Type.*;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.VocabularyData;
+import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.WorkflowData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
@@ -103,10 +104,8 @@ public class SingleCommandEditorView extends VerticalLayout
         verbSelector = new VocabularyPickerField("Verb", "You may filter on verbs.");
         adjectiveSelector = new VocabularyPickerField("Adjective", "You may filter on adjectives.");
         nounSelector = new VocabularyPickerField("Noun", "You may filter on nouns.");
-        setUpBinding();
-        if (aCommandListType == CommandListType.WORKFLOW_TWO || aCommandListType == CommandListType.WORKFLOW_ONE) {
-            verbSelector.setRequired(false);
-        }
+        // A Response is matched against what the player typed, so only there a verb is mandatory.
+        setUpBinding(aCommandListType == CommandListType.RESPONSE);
 
         HorizontalLayout commandFieldsRow = new HorizontalLayout(verbSelector, adjectiveSelector, nounSelector);
 
@@ -122,10 +121,14 @@ public class SingleCommandEditorView extends VerticalLayout
         add(helpText, commandFieldsRow, editorSection, resetBackSaveView);
     }
 
-    private void setUpBinding() {
-        binder.forField(verbSelector).asRequired("Verb is required")
-              .withValidator(word -> word != null && !word.getText().isEmpty(), "Please select a verb with text")
-              .bind(CommandViewModel::getVerb, CommandViewModel::setVerb);
+    private void setUpBinding(boolean aVerbIsRequired) {
+        Binder.BindingBuilder<CommandViewModel, Word> verbBinding = binder.forField(verbSelector);
+        if (aVerbIsRequired) {
+            verbBinding = verbBinding.asRequired("Verb is required")
+                                     .withValidator(word -> word != null && !word.getText().isEmpty(),
+                                                    "Please select a verb with text");
+        }
+        verbBinding.bind(CommandViewModel::getVerb, CommandViewModel::setVerb);
         binder.forField(adjectiveSelector).bind(CommandViewModel::getAdjective, CommandViewModel::setAdjective);
         binder.forField(nounSelector).bind(CommandViewModel::getNoun, CommandViewModel::setNoun);
 
