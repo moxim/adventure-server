@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.adventure;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.notification.Notification;
@@ -169,6 +170,18 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
                 .as("saving should rebase Binder.hasChanges() so Test re-enables")
                 .isTrue();
         verify(accessService).saveAdventureData(eq(adventure), any(UserData.class));
+    }
+
+    @Test
+    void subWorkflowsButton_followsTheResponsesButton() {
+        Button responses = find(Button.class, view).withText("Responses").single();
+        Button subWorkflows = find(Button.class, view).withText("Sub-workflows").single();
+
+        Component menu = responses.getParent().orElseThrow();
+
+        assertThat(subWorkflows.getParent()).contains(menu);
+        assertThat(menu.getElement().indexOfChild(subWorkflows.getElement()))
+                .isEqualTo(menu.getElement().indexOfChild(responses.getElement()) + 1);
     }
 
     private static AdventureData adventureWithOneLocation(String anAdventureId, String aTitle) {
