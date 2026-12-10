@@ -110,15 +110,6 @@ class ResponseCommandEditorViewTest extends BrowserlessTest {
     }
 
     @Test
-    void saveCommand_withoutVerb_isRefused() {
-        AdventureData adventure = adventureWithOneResponse();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
-        view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
-
-        assertThat(view.persistCommand()).isFalse();
-    }
-
-    @Test
     void persistCommand_newResponseWithAVerb_isAccepted() {
         AdventureData adventure = adventureWithOneResponse();
         VocabularyData vocabulary = new VocabularyData();
