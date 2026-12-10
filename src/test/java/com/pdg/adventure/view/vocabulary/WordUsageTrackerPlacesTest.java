@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
@@ -15,6 +16,7 @@ import com.pdg.adventure.model.DirectionData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.SubWorkflowData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
@@ -61,6 +63,35 @@ class WordUsageTrackerPlacesTest {
         table.add(commandUsing(sword));
 
         assertThat(usages()).singleElement().satisfies(usage -> assertThat(usage.itemType).isEqualTo(anExpectedType));
+    }
+
+    @Test
+    void aSubWorkflowEntrysWord_isAUsage() {
+        SubWorkflowData wizard = new SubWorkflowData();
+        wizard.setName("wizard");
+        wizard.getCommands().add(commandUsing(sword));
+        wizard.getCommands().add(commandWithCondition(conditionNaming("NOUN2", "sword")));
+        adventure.getWorkflowData().getSubWorkflows().add(wizard);
+
+        assertThat(usages()).extracting(usage -> usage.usageType, usage -> usage.itemType)
+                            .containsExactly(tuple("Noun in Command", "Sub-workflow 'wizard' entry"),
+                                             tuple("Noun2 Condition", "Sub-workflow 'wizard' entry"));
+    }
+
+    @Test
+    void aSubWorkflowEntrysVerb_isAUsage() {
+        Word wave = new Word("wave", Word.Type.VERB);
+        SubWorkflowData wizard = new SubWorkflowData();
+        wizard.setName("wizard");
+        wizard.getCommands().add(new CommandData(new CommandDescriptionData(wave, null, null)));
+        adventure.getWorkflowData().getSubWorkflows().add(wizard);
+
+        assertThat(new WordUsageTracker(adventure, vocabulary).getAllWordUsages(wave)).singleElement()
+                .satisfies(usage -> {
+                    assertThat(usage.usageType).isEqualTo("Verb in Command");
+                    assertThat(usage.itemType).isEqualTo("Sub-workflow 'wizard' entry");
+                    assertThat(usage.itemId).isEqualTo("wave||");
+                });
     }
 
     @Test
@@ -193,7 +224,8 @@ class WordUsageTrackerPlacesTest {
     }
     @ParameterizedTest
     @CsvSource({"Location, Locations", "Item, Items", "Response, Responses", "Workflow I entry, Workflow I entries",
-                "Workflow II entry, Workflow II entries"})
+                "Workflow II entry, Workflow II entries",
+                "Sub-workflow 'wizard' entry, Sub-workflow 'wizard' entries"})
     void aKindOfPlace_hasAPlural(String aType, String anExpectedPlural) {
         assertThat(WordUsageTracker.plural(aType)).isEqualTo(anExpectedPlural);
     }
