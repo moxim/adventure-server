@@ -3,6 +3,7 @@ package com.pdg.adventure.server.engine;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -119,17 +120,21 @@ public class Workflow {
     @NonNull
     private ExecutionResult getExecutionResult(final Map<CommandDescription, CommandChain> someEntries) {
         ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS);
-        someEntries.entrySet().stream()
-                         .sorted(Map.Entry.comparingByKey(ALPHABETICAL))
-                         .forEach(commandEntry -> {
-                    ExecutionResult innerResult = commandEntry.getValue().execute();
-                    String innerMessage = innerResult.getResultMessage();
-                    if (!innerMessage.isEmpty()) {
-                        result.setResultMessage((result.getResultMessage() +
-                                                " " +
-                                                innerMessage).trim());
-                    }
-                });
+        List<Map.Entry<CommandDescription, CommandChain>> sortedEntries = someEntries.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(ALPHABETICAL))
+                .toList();
+        for (Map.Entry<CommandDescription, CommandChain> commandEntry : sortedEntries) {
+            ExecutionResult innerResult = commandEntry.getValue().execute();
+            String innerMessage = innerResult.getResultMessage();
+            if (!innerMessage.isEmpty()) {
+                result.setResultMessage((result.getResultMessage() +
+                                         " " +
+                                         innerMessage).trim());
+            }
+            if (innerResult.isExit()) {
+                break;      // EXIT ends the table; the flag is not passed to the table's result, so the caller carries on
+            }
+        }
         return result;
     }
 

@@ -92,6 +92,7 @@ public class ActionSelector extends HorizontalLayout {
         new ActionTypeDescriptor("Save Game", "Save the running game into one of the player's 10 slots", SaveGameActionData::new),
         new ActionTypeDescriptor("Load Game", "List the player's saved games, or restore the one in the typed slot", LoadGameActionData::new),
         new ActionTypeDescriptor("Break", "Stop processing this command chain; other chains are unaffected", BreakActionData::new),
+        new ActionTypeDescriptor("Exit", "Leave this table; no further entries run", ExitActionData::new),
         new ActionTypeDescriptor("Picture", "Show a picture to the player", PictureActionData::new),
         new ActionTypeDescriptor("Overlay", "Lay a picture over an area of the picture on show", OverlayActionData::new),
         new ActionTypeDescriptor("Play", "Play a sound, or stop it with 0", PlayActionData::new),

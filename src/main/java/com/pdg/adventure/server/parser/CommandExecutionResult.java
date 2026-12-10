@@ -11,6 +11,8 @@ public class CommandExecutionResult implements ExecutionResult {
     @Setter
     private String resultMessage;
     private boolean commandHasMatched;
+    private boolean exit;
+    private boolean actionFailed;
 
     // TODO
     //  check where these c'tors are used, replace with c'tor (state, msg), e.g. c'tor(FAILURE, "I don't understand")
@@ -35,6 +37,26 @@ public class CommandExecutionResult implements ExecutionResult {
     @Override
     public boolean hasCommandMatched() {
         return commandHasMatched;
+    }
+
+    @Override
+    public boolean isExit() {
+        return exit;
+    }
+
+    @Override
+    public void setExit() {
+        exit = true;
+    }
+
+    @Override
+    public boolean isActionFailed() {
+        return actionFailed;
+    }
+
+    @Override
+    public void setActionFailed() {
+        actionFailed = true;
     }
 
     @Override

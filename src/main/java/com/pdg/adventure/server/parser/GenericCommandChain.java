@@ -42,6 +42,7 @@ public class GenericCommandChain implements CommandChain {
     public ExecutionResult execute() {
         List<String> messages = new ArrayList<>();
         boolean anyApplied = false;
+        boolean exit = false;
         ExecutionResult last = new CommandExecutionResult();   // FAILURE / empty default
         for (Command command : commands) {
             ExecutionResult fromCommand = command.execute();
@@ -52,7 +53,9 @@ public class GenericCommandChain implements CommandChain {
                 if (msg != null && !msg.isBlank()) {
                     messages.add(msg);
                 }
-                if (containsBreak(command)) {
+                // an EXIT counts only if it ran, so ask the result rather than the command's action list
+                exit = fromCommand.isExit();
+                if (exit || containsBreak(command)) {
                     break;          // stop this chain here; other chains are unaffected
                 }
             }
@@ -64,6 +67,11 @@ public class GenericCommandChain implements CommandChain {
         } else {
             result.setExecutionState(ExecutionResult.State.FAILURE);
             result.setResultMessage(last.getResultMessage());  // surface last failure; empty → SM8 ("I can't do that.")
+        }
+        // TODO: Review needed — unlike exit, actionFailed is not passed up to the chain's result; sub-workflows read it
+        //  from a command's result
+        if (exit) {
+            result.setExit();       // the table running this chain has to stop as well
         }
         return result;
     }

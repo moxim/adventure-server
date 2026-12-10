@@ -20,6 +20,7 @@ import com.pdg.adventure.model.action.ExamineActionData;
 import com.pdg.adventure.model.action.LookActionData;
 import com.pdg.adventure.model.action.AutoWearActionData;
 import com.pdg.adventure.model.action.BreakActionData;
+import com.pdg.adventure.model.action.ExitActionData;
 import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.model.action.DecrementVariableActionData;
 import com.pdg.adventure.model.action.DescribeActionData;
@@ -184,6 +185,7 @@ public class PreconditionActionFormatter {
             case InventoryActionData _ -> "INVENTORY";
             case QuitActionData _ -> "QUIT";
             case BreakActionData _ -> "BREAK";
+            case ExitActionData _ -> "EXIT";
             default -> a.getActionName().replace("ActionData", "").toUpperCase(Locale.ROOT);
         };
     }

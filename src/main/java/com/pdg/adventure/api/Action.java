@@ -21,6 +21,12 @@ public interface Action extends Serializable {
         return false;
     }
 
+    // true only for ExitAction - marks an action that leaves the table being run: neither later actions of its
+    // command nor further entries of the table run. EXIT is carried on to the table by ExecutionResult.setExit().
+    default boolean isExit() {
+        return false;
+    }
+
     // true only for MesAction (PAW's MES) and PrintAction (PAW's PRINT) - marks an action whose text is not followed
     // by a line break, so the text of the next action in the same command continues on the same line.
     default boolean continuesLine() {
