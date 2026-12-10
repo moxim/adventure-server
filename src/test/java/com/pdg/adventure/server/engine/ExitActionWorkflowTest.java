@@ -17,7 +17,7 @@ import com.pdg.adventure.server.parser.GenericCommandDescription;
 class ExitActionWorkflowTest {
     private final Workflow workflow = new Workflow();
 
-    private static GenericCommand entry(GenericCommandDescription someWords, Action... someActions) {
+    static GenericCommand entry(GenericCommandDescription someWords, Action... someActions) {
         GenericCommand command = new GenericCommand(someWords);
         for (Action action : someActions) {
             command.addAction(action);
@@ -30,7 +30,7 @@ class ExitActionWorkflowTest {
         workflow.addWorkflowTwoEntry(words, entry(words, someActions));
     }
 
-    private static Action failing(String aMessage) {
+    static Action failing(String aMessage) {
         Action action = mock(Action.class);
         when(action.execute()).thenReturn(new CommandExecutionResult(ExecutionResult.State.FAILURE, aMessage));
         return action;
