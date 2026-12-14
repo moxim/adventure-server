@@ -23,9 +23,4 @@ public class ExamineActionMapper extends ActionMapper<ExamineActionData, Examine
     public ExamineAction mapToBO(ExamineActionData data) {
         return new ExamineAction(gameContext);
     }
-
-    @Override
-    public ExamineActionData mapToDO(ExamineAction action) {
-        return new ExamineActionData();
-    }
 }

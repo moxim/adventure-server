@@ -23,12 +23,4 @@ public class PlayActionMapper extends ActionMapper<PlayActionData, PlayAction> {
     public PlayAction mapToBO(PlayActionData actionData) {
         return new PlayAction(actionData.getSoundId(), actionData.getTimes(), gameContext);
     }
-
-    @Override
-    public PlayActionData mapToDO(PlayAction action) {
-        PlayActionData data = new PlayActionData();
-        data.setSoundId(action.getSoundId());
-        data.setTimes(action.getTimes());
-        return data;
-    }
 }

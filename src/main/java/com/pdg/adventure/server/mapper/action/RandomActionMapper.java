@@ -21,12 +21,4 @@ public class RandomActionMapper extends ActionMapper<RandomActionData, RandomAct
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public RandomActionData mapToDO(RandomAction from) {
-        RandomActionData actionData = new RandomActionData();
-        actionData.setName(from.getName());
-        actionData.setId(from.getId());
-        return actionData;
-    }
 }

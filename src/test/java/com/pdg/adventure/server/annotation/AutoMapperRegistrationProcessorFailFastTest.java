@@ -37,10 +37,5 @@ class AutoMapperRegistrationProcessorFailFastTest {
         public Integer mapToBO(String from) {
             return 0;
         }
-
-        @Override
-        public String mapToDO(Integer from) {
-            return "";
-        }
     }
 }

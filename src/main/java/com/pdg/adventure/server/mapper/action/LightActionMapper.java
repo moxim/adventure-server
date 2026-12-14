@@ -33,13 +33,4 @@ public class LightActionMapper extends ActionMapper<LightActionData, LightAction
         Item item = getMapperSupporter().requireMappedItem(actionData.getThingId(), actionData);
         return new LightAction(item, actionData.getLumen());
     }
-
-    @Override
-    public LightActionData mapToDO(LightAction action) {
-        LightActionData data = new LightActionData();
-        data.setTypedItem(action.isTypedItem());
-        data.setThingId(action.isTypedItem() ? null : action.getItem().getId());
-        data.setLumen(action.getLumen());
-        return data;
-    }
 }

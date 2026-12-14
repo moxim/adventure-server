@@ -19,9 +19,4 @@ public class DecrementVariableActionMapper extends ActionMapper<DecrementVariabl
     public DecrementVariableAction mapToBO(DecrementVariableActionData from) {
         return new DecrementVariableAction(from.getName(), from.getValue(), getMapperSupporter().getVariableProvider());
     }
-
-    @Override
-    public DecrementVariableActionData mapToDO(DecrementVariableAction from) {
-        return new DecrementVariableActionData(from.getVariableName(), from.getValue());
-    }
 }

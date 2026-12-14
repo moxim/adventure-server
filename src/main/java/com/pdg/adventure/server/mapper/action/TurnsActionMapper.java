@@ -19,9 +19,4 @@ public class TurnsActionMapper extends ActionMapper<TurnsActionData, TurnsAction
     public TurnsAction mapToBO(TurnsActionData actionData) {
         return new TurnsAction(getMapperSupporter().getVariableProvider());
     }
-
-    @Override
-    public TurnsActionData mapToDO(TurnsAction action) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
 }

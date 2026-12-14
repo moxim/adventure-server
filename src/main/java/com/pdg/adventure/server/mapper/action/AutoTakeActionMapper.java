@@ -28,9 +28,4 @@ public class AutoTakeActionMapper extends ActionMapper<AutoTakeActionData, AutoT
     public AutoTakeAction mapToBO(AutoTakeActionData data) {
         return new AutoTakeAction(gameContext, adventureConfig.allItems());
     }
-
-    @Override
-    public AutoTakeActionData mapToDO(AutoTakeAction action) {
-        return new AutoTakeActionData();
-    }
 }

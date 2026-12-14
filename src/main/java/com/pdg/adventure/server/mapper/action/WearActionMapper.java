@@ -20,13 +20,6 @@ public class WearActionMapper extends ActionMapper<WearActionData, WearAction> {
     }
 
     @Override
-    public WearActionData mapToDO(WearAction action) {
-        WearActionData data = new WearActionData();
-        data.setThingId(action.getThing().getId());
-        return data;
-    }
-
-    @Override
     public WearAction mapToBO(WearActionData actionData) {
         return new WearAction(
                 getMapperSupporter().requireMappedItem(actionData.getThingId(), actionData));

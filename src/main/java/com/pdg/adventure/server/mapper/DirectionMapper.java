@@ -34,16 +34,4 @@ public class DirectionMapper implements Mapper<DirectionData, GenericDirection> 
         return direction;
     }
 
-    @Override
-    public DirectionData mapToDO(GenericDirection aDirection) {
-        DirectionData directionData = new DirectionData();
-        directionData.setId(aDirection.getId());
-        String destinationId = aDirection.getDestinationId();
-        directionData.setDestinationId(destinationId);
-        directionData.setDestinationMustBeMentioned(aDirection.isDestinationMustBeMentioned());
-        // TODO: getFirst() ? Really?
-        directionData.setCommandData(commandMapper.mapToDO(aDirection.getCommands().getFirst()));
-        return directionData;
-    }
-
 }

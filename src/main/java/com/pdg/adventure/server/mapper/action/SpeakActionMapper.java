@@ -28,9 +28,4 @@ public class SpeakActionMapper extends ActionMapper<SpeakActionData, SpeakAction
     public SpeakAction mapToBO(SpeakActionData data) {
         return new SpeakAction(gameContext, adventureConfig.allItems());
     }
-
-    @Override
-    public SpeakActionData mapToDO(SpeakAction action) {
-        return new SpeakActionData();
-    }
 }

@@ -22,13 +22,4 @@ public class GreaterThanConditionMapper extends PreConditionMapper<GreaterThanCo
         result.setId(data.getId());
         return result;
     }
-
-    @Override
-    public GreaterThanConditionData mapToDO(GreaterThanCondition condition) {
-        GreaterThanConditionData result = new GreaterThanConditionData();
-        result.setVariableName(condition.getVariableName());
-        result.setValue(condition.getValue());
-        result.setId(condition.getId());
-        return result;
-    }
 }

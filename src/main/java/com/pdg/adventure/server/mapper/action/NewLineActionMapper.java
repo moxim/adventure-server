@@ -21,11 +21,4 @@ public class NewLineActionMapper extends ActionMapper<NewLineActionData, NewLine
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public NewLineActionData mapToDO(NewLineAction from) {
-        NewLineActionData data = new NewLineActionData();
-        data.setId(from.getId());
-        return data;
-    }
 }

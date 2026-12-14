@@ -23,12 +23,4 @@ public class AbilityActionMapper extends ActionMapper<AbilityActionData, Ability
     public AbilityAction mapToBO(AbilityActionData actionData) {
         return new AbilityAction(actionData.getMaxWeight(), actionData.getMaxItems(), gameContext);
     }
-
-    @Override
-    public AbilityActionData mapToDO(AbilityAction action) {
-        AbilityActionData data = new AbilityActionData();
-        data.setMaxWeight(action.getMaxWeight());
-        data.setMaxItems(action.getMaxItems());
-        return data;
-    }
 }

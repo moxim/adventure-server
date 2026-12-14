@@ -29,9 +29,4 @@ public class InventoryActionMapper extends ActionMapper<InventoryActionData, Inv
     public InventoryAction mapToBO(InventoryActionData actionData) {
         return new InventoryAction(new ContainerSupplier(gameContext::getActorContainer));
     }
-
-    @Override
-    public InventoryActionData mapToDO(InventoryAction action) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
 }

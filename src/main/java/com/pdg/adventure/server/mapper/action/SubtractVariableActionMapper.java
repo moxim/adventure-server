@@ -22,13 +22,4 @@ public class SubtractVariableActionMapper extends ActionMapper<SubtractVariableA
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public SubtractVariableActionData mapToDO(SubtractVariableAction from) {
-        SubtractVariableActionData actionData = new SubtractVariableActionData();
-        actionData.setFirstName(from.getFirstName());
-        actionData.setSecondName(from.getSecondName());
-        actionData.setId(from.getId());
-        return actionData;
-    }
 }

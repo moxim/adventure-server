@@ -89,27 +89,4 @@ public class ItemMapper implements Mapper<ItemData, Item> {
         }
     }
 
-    public ItemData mapToDO(Item anItem) {
-        ItemData itemData = new ItemData();
-        itemData.setId(anItem.getId());
-        itemData.setDescriptionData(descriptionMapper.mapToDO(anItem.getDescriptionProvider()));
-        itemData.setContainable(anItem.isContainable());
-        itemData.setWearable(anItem.isWearable());
-        itemData.setWorn(anItem.isWorn());
-        itemData.setLumen(anItem.getLight());
-        itemData.setWeight(anItem.getWeight());
-//        DirectionContainerMapper directionContainerMapper = mapperProvider.getMapper(DirectionContainerMapper.class);
-//        itemData.setParentContainer(anItem.getParentContainer());
-        return itemData;
-    }
-
-//    @Override
-//    public List<ItemData> mapToDOs(List<Containable> aContainableList) {
-//        List<ItemData> itemDataList = new ArrayList<>(aContainableList.size());
-//        for (Containable containable : aContainableList) {
-//            itemDataList.add(mapToDO((Item)containable));
-//        }
-//        return itemDataList;
-//    }
-
 }

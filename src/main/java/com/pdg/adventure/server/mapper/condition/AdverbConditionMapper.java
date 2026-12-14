@@ -25,12 +25,4 @@ public class AdverbConditionMapper extends PreConditionMapper<AdverbConditionDat
         result.setId(aConditionData.getId());
         return result;
     }
-
-    @Override
-    public AdverbConditionData mapToDO(AdverbCondition aCondition) {
-        AdverbConditionData result = new AdverbConditionData();
-        result.setAdverbText(aCondition.getAdverb());
-        result.setId(aCondition.getId());
-        return result;
-    }
 }

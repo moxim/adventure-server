@@ -19,7 +19,6 @@ import com.pdg.adventure.server.location.Location;
 import com.pdg.adventure.server.parser.GenericCommandProvider;
 import com.pdg.adventure.server.support.DescriptionProvider;
 import com.pdg.adventure.server.support.MapperSupporter;
-import com.pdg.adventure.server.tangible.GenericContainer;
 
 @Service
 @AutoRegisterMapper(priority = 60, description = "Location mapping with complex dependencies")
@@ -61,19 +60,6 @@ public class LocationMapper implements Mapper<LocationData, Location> {
         location.setTimesVisited(aLocationData.getTimesVisited());
         location.setPictureId(aLocationData.getPictureId());
         return location;
-    }
-
-    public LocationData mapToDO(Location aLocation) {
-        LocationData result = new LocationData();
-        result.setId(aLocation.getId());
-        result.setLumen(aLocation.getLight());
-        result.setPictureId(aLocation.getPictureId());
-        result.setDescriptionData(descriptionMapper.mapToDO(aLocation.getDescriptionProvider()));
-        result.setItemContainerData(itemContainerMapper.mapToDO(aLocation.getItemContainer()));
-//        for (DirectionData directionData : directionMapper.mapToDOs(aLocation.getDirections())) {
-//            result.getDirectionsData().add(directionData);
-//        }
-        return result;
     }
 
     public List<Location> mapToBOs(List<LocationData> aDataObjectList) {
@@ -137,21 +123,5 @@ public class LocationMapper implements Mapper<LocationData, Location> {
             final GenericDirection direction = directionMapper.mapToBO(directionData);
             location.addDirection(direction);
         }
-    }
-
-    public List<LocationData> mapToDOs(List<Location> aBusinessObjectList) {
-        List<LocationData> result = new ArrayList<>(aBusinessObjectList.size());
-        for (Location location : aBusinessObjectList) {
-            result.add(mapToDO(location));
-        }
-
-        for (Location location : aBusinessObjectList) {
-            LocationData locationData;
-            for (DirectionData _ : directionMapper.mapToDOs(location.getDirections())) {
-                // TODO: find locationData, maybe by using a local Map<>
-                // locationData.add(directionData);
-            }
-        }
-        return result;
     }
 }

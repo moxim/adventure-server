@@ -23,11 +23,4 @@ public class PictureActionMapper extends ActionMapper<PictureActionData, Picture
     public PictureAction mapToBO(PictureActionData actionData) {
         return new PictureAction(actionData.getPictureId(), gameContext);
     }
-
-    @Override
-    public PictureActionData mapToDO(PictureAction action) {
-        PictureActionData data = new PictureActionData();
-        data.setPictureId(action.getPictureId());
-        return data;
-    }
 }

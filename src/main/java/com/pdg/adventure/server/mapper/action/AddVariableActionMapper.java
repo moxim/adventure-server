@@ -22,13 +22,4 @@ public class AddVariableActionMapper extends ActionMapper<AddVariableActionData,
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public AddVariableActionData mapToDO(AddVariableAction from) {
-        AddVariableActionData actionData = new AddVariableActionData();
-        actionData.setFirstName(from.getFirstName());
-        actionData.setSecondName(from.getSecondName());
-        actionData.setId(from.getId());
-        return actionData;
-    }
 }

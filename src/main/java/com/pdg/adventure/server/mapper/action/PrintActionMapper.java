@@ -21,12 +21,4 @@ public class PrintActionMapper extends ActionMapper<PrintActionData, PrintAction
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public PrintActionData mapToDO(PrintAction from) {
-        PrintActionData actionData = new PrintActionData();
-        actionData.setName(from.getName());
-        actionData.setId(from.getId());
-        return actionData;
-    }
 }

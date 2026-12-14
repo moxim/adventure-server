@@ -28,9 +28,4 @@ public class AutoRemoveActionMapper extends ActionMapper<AutoRemoveActionData, A
     public AutoRemoveAction mapToBO(AutoRemoveActionData data) {
         return new AutoRemoveAction(gameContext, adventureConfig.allItems());
     }
-
-    @Override
-    public AutoRemoveActionData mapToDO(AutoRemoveAction action) {
-        return new AutoRemoveActionData();
-    }
 }

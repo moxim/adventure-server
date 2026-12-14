@@ -25,12 +25,4 @@ public class Noun2ConditionMapper extends PreConditionMapper<Noun2ConditionData,
         result.setId(aConditionData.getId());
         return result;
     }
-
-    @Override
-    public Noun2ConditionData mapToDO(Noun2Condition aCondition) {
-        Noun2ConditionData result = new Noun2ConditionData();
-        result.setNoun2Text(aCondition.getNoun2());
-        result.setId(aCondition.getId());
-        return result;
-    }
 }

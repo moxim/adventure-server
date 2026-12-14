@@ -25,13 +25,4 @@ public class ItemAtConditionMapper extends PreConditionMapper<ItemAtConditionDat
         result.setId(data.getId());
         return result;
     }
-
-    @Override
-    public ItemAtConditionData mapToDO(ItemAtCondition condition) {
-        ItemAtConditionData result = new ItemAtConditionData();
-        result.setThingId(condition.getThing().getId());
-        result.setLocationId(condition.getLocation().getId());
-        result.setId(condition.getId());
-        return result;
-    }
 }

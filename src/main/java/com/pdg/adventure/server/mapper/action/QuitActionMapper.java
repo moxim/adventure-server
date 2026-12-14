@@ -19,9 +19,4 @@ public class QuitActionMapper extends ActionMapper<QuitActionData, QuitAction> {
     public QuitAction mapToBO(QuitActionData data) {
         return new QuitAction();
     }
-
-    @Override
-    public QuitActionData mapToDO(QuitAction action) {
-        return new QuitActionData();
-    }
 }

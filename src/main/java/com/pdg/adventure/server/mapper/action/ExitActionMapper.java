@@ -19,9 +19,4 @@ public class ExitActionMapper extends ActionMapper<ExitActionData, ExitAction> {
     public ExitAction mapToBO(ExitActionData data) {
         return new ExitAction();
     }
-
-    @Override
-    public ExitActionData mapToDO(ExitAction action) {
-        return new ExitActionData();
-    }
 }

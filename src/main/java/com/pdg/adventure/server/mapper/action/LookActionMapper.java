@@ -23,9 +23,4 @@ public class LookActionMapper extends ActionMapper<LookActionData, LookAction> {
     public LookAction mapToBO(LookActionData data) {
         return new LookAction(gameContext);
     }
-
-    @Override
-    public LookActionData mapToDO(LookAction action) {
-        return new LookActionData();
-    }
 }

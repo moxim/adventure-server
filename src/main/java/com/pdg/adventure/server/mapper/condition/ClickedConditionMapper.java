@@ -25,13 +25,4 @@ public class ClickedConditionMapper extends PreConditionMapper<ClickedConditionD
         result.setId(aConditionData.getId());
         return result;
     }
-
-    @Override
-    public ClickedConditionData mapToDO(ClickedCondition aCondition) {
-        ClickedConditionData result = new ClickedConditionData();
-        result.setX(aCondition.getX());
-        result.setY(aCondition.getY());
-        result.setId(aCondition.getId());
-        return result;
-    }
 }

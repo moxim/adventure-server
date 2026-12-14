@@ -2,8 +2,6 @@ package com.pdg.adventure.server.mapper;
 
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
 
 import com.pdg.adventure.api.*;
 import com.pdg.adventure.model.CommandData;
@@ -39,21 +37,6 @@ public class CommandMapper implements Mapper<CommandData, Command> {
             Mapper<PreConditionData, PreCondition> conditionMapper = mapperSupporter.getMapper(condition.getClass());
             result.addPreCondition(conditionMapper.mapToBO(condition));
         }
-        return result;
-    }
-
-    // TODO: round-trip preconditions/actions fully. Currently maps actions only (compile-safe analog of the old getAction mapping).
-    public CommandData mapToDO(Command aCommand) {
-        CommandData result = new CommandData();
-        result.setId(aCommand.getId());
-        result.setCommandDescription(commandDescriptionMapper.mapToDO(aCommand.getDescription()));
-        result.setPreConditions(null);
-        List<ActionData> actions = new ArrayList<>();
-        for (Action action : aCommand.getActions()) {
-            Mapper<ActionData, Action> actionMapper = mapperSupporter.getMapper(action.getClass());
-            actions.add(actionMapper.mapToDO(action));
-        }
-        result.setActions(actions);
         return result;
     }
 }

@@ -357,8 +357,7 @@ table with severity and pointer:
 |----------|-----|--------|
 | **Critical** | Hardcoded admin password | [`06-security-and-access-control.md`](06-security-and-access-control.md#known-gaps) — replace with secret-sourced bootstrap. |
 | **Critical** | Hardcoded remember-me key | Same — override via env / secret. |
-| **High** | `CommandMapper.mapToDO` incomplete | [`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#known-gaps) — `mapToBO` is done; finish the DO direction (preconditions). |
-| **High** | `LocationMapper` destination resolution & `ItemContainerMapper` contents | Same. |
+| **High** | `LocationMapper` destination resolution & `ItemContainerMapper` contents | [`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#known-gaps) |
 | **Low** | Engine state is per Vaadin session, not per tab; no session persistence | [`04-runtime-engine.md` § Known gaps](04-runtime-engine.md#known-gaps) |
 | **Medium** | NLP parser: no prepositions / multi-noun / articles (compound `and`/`then`/`.` and pronoun `it` are now handled) | [`04-runtime-engine.md` § Known gaps](04-runtime-engine.md#known-gaps). |
 | **Medium** | Spring AI / Ollama integration commented out, base URL hardcoded | Same. |

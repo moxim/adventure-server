@@ -27,12 +27,4 @@ public class PlayerAtConditionMapper extends PreConditionMapper<PlayerAtConditio
         result.setId(data.getId());
         return result;
     }
-
-    @Override
-    public PlayerAtConditionData mapToDO(PlayerAtCondition condition) {
-        PlayerAtConditionData result = new PlayerAtConditionData();
-        result.setLocationId(condition.getLocation().getId());
-        result.setId(condition.getId());
-        return result;
-    }
 }

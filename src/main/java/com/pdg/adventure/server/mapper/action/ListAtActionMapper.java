@@ -22,12 +22,4 @@ public class ListAtActionMapper extends ActionMapper<ListAtActionData, ListAtAct
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public ListAtActionData mapToDO(ListAtAction from) {
-        ListAtActionData data = new ListAtActionData();
-        data.setContainerId(from.getContainer().getId());
-        data.setId(from.getId());
-        return data;
-    }
 }

@@ -21,12 +21,4 @@ public class ChanceConditionMapper extends PreConditionMapper<ChanceConditionDat
         result.setId(data.getId());
         return result;
     }
-
-    @Override
-    public ChanceConditionData mapToDO(ChanceCondition condition) {
-        ChanceConditionData result = new ChanceConditionData();
-        result.setValue(condition.getChance());
-        result.setId(condition.getId());
-        return result;
-    }
 }

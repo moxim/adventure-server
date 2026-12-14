@@ -26,16 +26,4 @@ public class OverlayActionMapper extends ActionMapper<OverlayActionData, Overlay
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public OverlayActionData mapToDO(OverlayAction from) {
-        OverlayActionData data = new OverlayActionData();
-        data.setX(from.getX());
-        data.setY(from.getY());
-        data.setWidth(from.getWidth());
-        data.setHeight(from.getHeight());
-        data.setPictureId(from.getPictureId());
-        data.setId(from.getId());
-        return data;
-    }
 }

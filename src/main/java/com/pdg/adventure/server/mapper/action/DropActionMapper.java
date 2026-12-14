@@ -36,9 +36,4 @@ public class DropActionMapper extends ActionMapper<DropActionData, DropAction> {
                         ? null : gameContext.getActorPlace()));
         return action;
     }
-
-    @Override
-    public DropActionData mapToDO(final DropAction from) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
 }

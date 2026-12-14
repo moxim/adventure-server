@@ -22,13 +22,4 @@ public class LessThanConditionMapper extends PreConditionMapper<LessThanConditio
         result.setId(data.getId());
         return result;
     }
-
-    @Override
-    public LessThanConditionData mapToDO(LessThanCondition condition) {
-        LessThanConditionData result = new LessThanConditionData();
-        result.setVariableName(condition.getVariableName());
-        result.setValue(condition.getValue());
-        result.setId(condition.getId());
-        return result;
-    }
 }

@@ -26,15 +26,6 @@ public class MoveItemActionMapper extends ActionMapper<MoveItemActionData, MoveI
     }
 
     @Override
-    public MoveItemActionData mapToDO(MoveItemAction action) {
-        MoveItemActionData data = new MoveItemActionData(
-                action.isTypedItem() ? null : action.getTarget().getId(),
-                action.getDestination().getId());
-        data.setTypedItem(action.isTypedItem());
-        return data;
-    }
-
-    @Override
     public MoveItemAction mapToBO(MoveItemActionData actionData) {
         Container container = getMapperSupporter().requireMappedContainer(actionData.getDestinationId(), actionData);
         if (actionData.isTypedItem()) {

@@ -20,12 +20,4 @@ public class TimeActionMapper extends ActionMapper<TimeActionData, TimeAction> {
         return new TimeAction(actionData.getSeconds(), actionData.isOnlyWhileNothingTyped(),
                               getMapperSupporter().getVariableProvider());
     }
-
-    @Override
-    public TimeActionData mapToDO(TimeAction action) {
-        TimeActionData data = new TimeActionData();
-        data.setSeconds(action.getSeconds());
-        data.setOnlyWhileNothingTyped(action.isOnlyWhileNothingTyped());
-        return data;
-    }
 }

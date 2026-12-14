@@ -26,12 +26,4 @@ public class SysMesActionMapper extends ActionMapper<SysMesActionData, SysMesAct
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public SysMesActionData mapToDO(SysMesAction from) {
-        SysMesActionData data = new SysMesActionData();
-        data.setMessageKeyId(from.getMessageKey().id());
-        data.setId(from.getId());
-        return data;
-    }
 }

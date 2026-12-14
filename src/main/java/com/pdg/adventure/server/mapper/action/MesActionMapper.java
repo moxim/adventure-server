@@ -20,15 +20,6 @@ public class MesActionMapper extends ActionMapper<MesActionData, MesAction> {
     }
 
     @Override
-    public MesActionData mapToDO(MesAction action) {
-        MesActionData data = new MesActionData();
-        // TODO: Review needed — as in MessageActionMapper, a MesAction only holds the resolved text, so this
-        //  stores the text instead of the message id; no production code maps BO -> DO.
-        data.setMessageId(action.getMessage());
-        return data;
-    }
-
-    @Override
     public MesAction mapToBO(MesActionData actionData) {
         String message = adventureConfig.allMessages().getMessage(actionData.getMessageId());
         if (message == null) {

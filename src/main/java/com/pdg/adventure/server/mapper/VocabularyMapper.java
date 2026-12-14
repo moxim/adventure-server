@@ -29,11 +29,4 @@ public class VocabularyMapper implements Mapper<VocabularyData, Vocabulary> {
 
         return vocabulary;
     }
-
-    @Override
-    public VocabularyData mapToDO(Vocabulary from) {
-        VocabularyData vocabularyData = new VocabularyData();
-        vocabularyData.setWords(from.getWords());
-        return vocabularyData;
-    }
 }

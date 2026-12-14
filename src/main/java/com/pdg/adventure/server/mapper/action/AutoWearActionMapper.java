@@ -28,9 +28,4 @@ public class AutoWearActionMapper extends ActionMapper<AutoWearActionData, AutoW
     public AutoWearAction mapToBO(AutoWearActionData data) {
         return new AutoWearAction(gameContext, adventureConfig.allItems());
     }
-
-    @Override
-    public AutoWearActionData mapToDO(AutoWearAction action) {
-        return new AutoWearActionData();
-    }
 }

@@ -22,11 +22,4 @@ public class EqualsConditionMapper extends PreConditionMapper<EqualsConditionDat
         result.setId(data.getId());
         return result;
     }
-
-    @Override
-    public EqualsConditionData mapToDO(EqualsCondition condition) {
-        EqualsConditionData result = new EqualsConditionData(condition.getVariableName(), condition.getValue());
-        result.setId(condition.getId());
-        return result;
-    }
 }

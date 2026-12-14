@@ -89,19 +89,5 @@ public class ItemContainerMapper implements Mapper<ItemContainerData, GenericCon
         }
     }
 
-    @Override
-    public ItemContainerData mapToDO(GenericContainer aContainer) {
-        ItemContainerData itemContainerData = new ItemContainerData(aContainer.getParentContainer().getId());
-        itemContainerData.setId(aContainer.getId());
-        DescriptionData descriptionData = descriptionMapper.mapToDO(aContainer.getDescriptionProvider());
-        itemContainerData.setDescriptionData(descriptionData);
-        // TODO: map this
-//        for (Containable containable : aContainer.getContents()) {
-//            itemContainerData.getContents().add(containable);
-//        }
-        itemContainerData.setMaxSize(aContainer.getMaxSize());
-        return itemContainerData;
-    }
-
 
 }

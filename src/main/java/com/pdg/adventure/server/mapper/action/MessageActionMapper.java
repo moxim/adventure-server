@@ -20,13 +20,6 @@ public class MessageActionMapper extends ActionMapper<MessageActionData, Message
     }
 
     @Override
-    public MessageActionData mapToDO(MessageAction action) {
-        MessageActionData data = new MessageActionData();
-        data.setMessageId(action.getMessage());
-        return data;
-    }
-
-    @Override
     public MessageAction mapToBO(MessageActionData actionData) {
         String message = adventureConfig.allMessages().getMessage(actionData.getMessageId());
         if (message == null) {

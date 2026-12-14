@@ -27,8 +27,7 @@ public class CommandProviderMapper implements Mapper<CommandProviderData, Generi
 
     // mapToBO reads only chain VALUES, never the DO map's key - so a legacy document (keyed by
     // the old "verb|adjective|noun" spec string, from before commands were re-keyed by stable
-    // chain id) loads correctly with no special-case handling, and mapToDO always re-keys by
-    // the chain's own id on save. That's the whole migration: load, then save, once.
+    // chain id) loads correctly with no special-case handling.
     @Override
     public GenericCommandProvider mapToBO(CommandProviderData aData) {
         GenericCommandProvider result = new GenericCommandProvider();
@@ -39,17 +38,6 @@ public class CommandProviderMapper implements Mapper<CommandProviderData, Generi
                     ? new GenericCommandDescription(VocabularyData.EMPTY_STRING)
                     : commandChain.getCommands().getFirst().getDescription();
             result.getAvailableCommands().put(description, commandChain);
-        }
-        return result;
-    }
-
-    @Override
-    public CommandProviderData mapToDO(GenericCommandProvider aData) {
-        CommandProviderData result = new CommandProviderData();
-        result.setId(aData.getId());
-        for (CommandChain chain : aData.getAvailableCommands().values()) {
-            final CommandChainData chainData = commandChainMapper.mapToDO(chain);
-            result.getAvailableCommands().put(chainData.getId(), chainData);
         }
         return result;
     }

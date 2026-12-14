@@ -21,11 +21,4 @@ public class SetVariableActionMapper extends ActionMapper<SetVariableActionData,
                                                                     getMapperSupporter().getVariableProvider());
         return setVariableAction;
     }
-
-    @Override
-    public SetVariableActionData mapToDO(SetVariableAction from) {
-        SetVariableActionData setVariableActionData = new SetVariableActionData(from.getVariableName(),
-                                                                                from.getVariableValue());
-        return setVariableActionData;
-    }
 }

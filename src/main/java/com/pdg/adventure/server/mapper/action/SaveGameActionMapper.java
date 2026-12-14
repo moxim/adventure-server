@@ -30,9 +30,4 @@ public class SaveGameActionMapper extends ActionMapper<SaveGameActionData, SaveG
     public SaveGameAction mapToBO(SaveGameActionData data) {
         return new SaveGameAction(gameContext, snapshotter, savedGameService);
     }
-
-    @Override
-    public SaveGameActionData mapToDO(SaveGameAction action) {
-        return new SaveGameActionData();
-    }
 }

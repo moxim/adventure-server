@@ -25,12 +25,4 @@ public class Adjective2ConditionMapper extends PreConditionMapper<Adjective2Cond
         result.setId(aConditionData.getId());
         return result;
     }
-
-    @Override
-    public Adjective2ConditionData mapToDO(Adjective2Condition aCondition) {
-        Adjective2ConditionData result = new Adjective2ConditionData();
-        result.setAdjective2Text(aCondition.getAdjective2());
-        result.setId(aCondition.getId());
-        return result;
-    }
 }

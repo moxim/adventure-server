@@ -30,9 +30,4 @@ public class LoadGameActionMapper extends ActionMapper<LoadGameActionData, LoadG
     public LoadGameAction mapToBO(LoadGameActionData data) {
         return new LoadGameAction(gameContext, snapshotter, savedGameService);
     }
-
-    @Override
-    public LoadGameActionData mapToDO(LoadGameAction action) {
-        return new LoadGameActionData();
-    }
 }

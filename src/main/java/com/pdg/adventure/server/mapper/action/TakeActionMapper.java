@@ -32,11 +32,4 @@ public class TakeActionMapper extends ActionMapper<TakeActionData, TakeAction> {
                 new ContainerSupplier(gameContext::getActorContainer));
         return action;
     }
-
-    @Override
-    public TakeActionData mapToDO(final TakeAction from) {
-        TakeActionData result = new TakeActionData();
-        result.setThingId(from.getItem().getId());
-        return result;
-    }
 }

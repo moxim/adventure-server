@@ -22,13 +22,4 @@ public class IncrementVariableActionMapper extends ActionMapper<IncrementVariabl
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public IncrementVariableActionData mapToDO(IncrementVariableAction from) {
-        IncrementVariableActionData actionData = new IncrementVariableActionData();
-        actionData.setName(from.getVariableName());
-        actionData.setValue(from.getValue());
-        actionData.setId(from.getId());
-        return actionData;
-    }
 }

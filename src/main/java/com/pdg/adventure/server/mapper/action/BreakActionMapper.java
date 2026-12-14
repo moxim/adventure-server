@@ -19,9 +19,4 @@ public class BreakActionMapper extends ActionMapper<BreakActionData, BreakAction
     public BreakAction mapToBO(BreakActionData data) {
         return new BreakAction();
     }
-
-    @Override
-    public BreakActionData mapToDO(BreakAction action) {
-        return new BreakActionData();
-    }
 }

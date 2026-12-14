@@ -339,16 +339,14 @@ current pattern; either way, document the trade-off.
 
 ## Mapper subsystem
 
-The mapper subsystem translates between `*Data` documents and runtime BOs.
+The mapper subsystem translates `*Data` documents into runtime BOs — one way only. Nothing maps a BO back to a document: the authoring views edit and save `*Data` directly, saved games are built by `GameStateSnapshotter`, and export/import/duplicate copy the raw documents. `MapperTest` guards the interface.
 
 ### `Mapper<DO, BO>` interface
 
 ```java
 public interface Mapper<DO, BO> {
     BO mapToBO(DO from);
-    DO mapToDO(BO from);
     default List<BO> mapToBOs(List<DO> dataObjectList) { … }
-    default List<DO> mapToDOs(List<BO> businessObjectList) { … }
 }
 ```
 
@@ -405,18 +403,18 @@ registration is performed by **one** `BeanPostProcessor`:
 
 | Mapper | Translates | Notes |
 |--------|-----------|-------|
-| `AdventureMapper` | `AdventureData` ↔ `Adventure` | Top-level. Priority 100. Composes the vocabulary, location, container mappers. Manually registers itself in its constructor (a belt-and-braces alongside the auto-registration). |
-| `VocabularyMapper` | `VocabularyData` ↔ `Vocabulary` | Wraps the data and exposes BO methods. |
-| `LocationMapper` | `LocationData` ↔ `Location` | Builds directions, item containers, command map. |
-| `DirectionMapper` | `DirectionData` ↔ `Direction` (BO `GenericDirection`) | |
-| `ItemMapper` | `ItemData` ↔ `Item` | |
-| `ItemContainerMapper` | `ItemContainerData` ↔ `GenericContainer` | |
-| `ThingMapper` | `ThingData` ↔ `Thing` | Description + command provider. |
-| `CommandMapper` | `CommandData` ↔ `Command` | `mapToBO` maps description + actions + preconditions (used by play and by `WorkflowMapper`); `mapToDO` still maps actions only — TODO in source (see Known gaps). |
-| `CommandChainMapper` | `CommandChainData` ↔ `CommandChain` | |
-| `CommandProviderMapper` | `CommandProviderData` ↔ `GenericCommandProvider` | |
-| `CommandDescriptionMapper` | `CommandDescriptionData` ↔ `GenericCommandDescription` | |
-| `DescriptionMapper` | `DescriptionData` ↔ runtime description |  |
+| `AdventureMapper` | `AdventureData` → `Adventure` | Top-level. Priority 100. Composes the vocabulary, location, container mappers. Manually registers itself in its constructor (a belt-and-braces alongside the auto-registration). |
+| `VocabularyMapper` | `VocabularyData` → `Vocabulary` | Wraps the data and exposes BO methods. |
+| `LocationMapper` | `LocationData` → `Location` | Builds directions, item containers, command map. |
+| `DirectionMapper` | `DirectionData` → `Direction` (BO `GenericDirection`) | |
+| `ItemMapper` | `ItemData` → `Item` | |
+| `ItemContainerMapper` | `ItemContainerData` → `GenericContainer` | |
+| `ThingMapper` | `ThingData` → `Thing` | Description + command provider. |
+| `CommandMapper` | `CommandData` → `Command` | Maps description + actions + preconditions (used by play and by `WorkflowMapper`). |
+| `CommandChainMapper` | `CommandChainData` → `CommandChain` | |
+| `CommandProviderMapper` | `CommandProviderData` → `GenericCommandProvider` | |
+| `CommandDescriptionMapper` | `CommandDescriptionData` → `GenericCommandDescription` | |
+| `DescriptionMapper` | `DescriptionData` → runtime description |  |
 | `WorkflowMapper` | `WorkflowData` → `Workflow` (populate-only) | **Not** a `Mapper<DO,BO>` — `Workflow` needs its owning `GameContext`. `populate(WorkflowData, Workflow)` layers the author's `commands` (Workflow II) via `Workflow.addWorkflowTwoEntry`, `interceptorCommands` (Responses) via `Workflow.addResponse` and `workflowOne` (Workflow I, stored as `arrivalProcesses`) via `Workflow.addWorkflowOneEntry` and the Sub-workflows (`subWorkflows`) via `Workflow.addSubWorkflow` / `addSubWorkflowEntry`, in list order, onto an already-built runtime `Workflow`. |
 
 Plus `server/mapper/action/` and `server/mapper/condition/` with one mapper
@@ -440,7 +438,7 @@ per concrete `*ActionData` / `*ConditionData` (incl. `BreakActionMapper`).
 3. **Priority** defaults to 100; lower numbers run earlier. Adjust only when
    ordering matters (e.g., `AdventureMapper` is 100; child mappers can use
    100 too because they are looked up by class, not by index).
-4. **Immutability** — both directions return a new object; no in-place mutation
+4. **Immutability** — `mapToBO` returns a new object; no in-place mutation
    of the input. The `MapperSupporter` mapped-* registries cache outputs to
    preserve identity within a single mapping pass.
 
@@ -506,14 +504,11 @@ AdventureAccessService deletes AdventureAuthor + AdventurePlayer rows
 
 ## Known gaps
 
-- **`CommandMapper.mapToDO` is incomplete.** `mapToBO` now maps
-  description + actions + preconditions; the reverse (`mapToDO`) still maps
-  actions only (TODO in source). A rebuild MUST finish the DO direction.
 - **`LocationMapper` destination resolution.** Following a direction by id at
   mapping time depends on a shared `MapperSupporter.mappedLocations` cache;
   the intermediate code path is partial (see TODO in `LocationMapper`).
 - **`ItemContainerMapper` contents mapping.** The `items` list translation is
-  partial; some round-trips lose item references.
+  partial; some mappings lose item references.
 - **No Flyway.** Schema is generated by Hibernate `update`. A rebuild SHOULD
   introduce Flyway with `V1__create_users_table.sql`,
   `V2__create_adventure_authors_table.sql`,

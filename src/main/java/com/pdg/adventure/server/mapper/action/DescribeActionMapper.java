@@ -32,14 +32,6 @@ public class DescribeActionMapper extends ActionMapper<DescribeActionData, Descr
         return new DescribeAction(target);
     }
 
-    @Override
-    public DescribeActionData mapToDO(DescribeAction action) {
-        DescribeActionData actionData = new DescribeActionData();
-        actionData.setId(action.getId());
-        actionData.setTargetId(null); // TODO: Not possible to get targetId from DescribeAction, as it only has a Supplier<String> for the description
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
-
     private String describe(String targetId) {
         Item item = adventureConfig.allItems().get(targetId);
         if (item != null) {

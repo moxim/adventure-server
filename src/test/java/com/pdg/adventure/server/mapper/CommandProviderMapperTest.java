@@ -35,7 +35,7 @@ class CommandProviderMapperTest {
         when(actionMapper.mapToBO(any())).thenReturn(new MessageAction("hi"));
         when(mapperSupporter.getMapper(any())).thenReturn((Mapper) actionMapper);
 
-        CommandDescriptionMapper descriptionMapper = new CommandDescriptionMapper(mapperSupporter);
+        CommandDescriptionMapper descriptionMapper = new CommandDescriptionMapper();
         CommandMapper commandMapper = new CommandMapper(mapperSupporter, descriptionMapper);
         CommandChainMapper chainMapper = new CommandChainMapper(mapperSupporter, commandMapper);
         return new CommandProviderMapper(mapperSupporter, chainMapper);

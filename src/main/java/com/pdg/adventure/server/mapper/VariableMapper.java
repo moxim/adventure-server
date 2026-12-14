@@ -21,9 +21,4 @@ public class VariableMapper implements Mapper<VariableData, VariableProvider> {
     public VariableProvider mapToBO(VariableData from) {
         return new VariableProvider(from.getVariables());
     }
-
-    @Override
-    public VariableData mapToDO(VariableProvider from) {
-        return new VariableData(from.getAllAsMap());
-    }
 }

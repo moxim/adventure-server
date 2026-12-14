@@ -140,10 +140,6 @@ public class Thing implements Actionable, HasLight {
         commandHandler.setCommandProvider(aCommandProvider);
     }
 
-    public DescriptionProvider getDescriptionProvider() {
-        return descriptionProvider;
-    }
-
     @Override
     public boolean equals(Object aO) {
         if (this == aO) return true;

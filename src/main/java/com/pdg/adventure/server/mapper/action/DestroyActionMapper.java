@@ -33,12 +33,4 @@ public class DestroyActionMapper extends ActionMapper<DestroyActionData, Destroy
                 getMapperSupporter().requireMappedItem(actionData.getThingId(), actionData),
                 gameContext);
     }
-
-    @Override
-    public DestroyActionData mapToDO(DestroyAction action) {
-        DestroyActionData data = new DestroyActionData();
-        data.setTypedItem(action.isTypedItem());
-        data.setThingId(action.isTypedItem() ? null : action.getThing().getId());
-        return data;
-    }
 }

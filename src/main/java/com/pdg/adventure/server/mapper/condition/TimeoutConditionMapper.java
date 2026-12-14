@@ -25,11 +25,4 @@ public class TimeoutConditionMapper extends PreConditionMapper<TimeoutConditionD
         result.setId(aConditionData.getId());
         return result;
     }
-
-    @Override
-    public TimeoutConditionData mapToDO(TimeoutCondition aCondition) {
-        TimeoutConditionData result = new TimeoutConditionData();
-        result.setId(aCondition.getId());
-        return result;
-    }
 }

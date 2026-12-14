@@ -22,13 +22,4 @@ public class SameConditionMapper extends PreConditionMapper<SameConditionData, S
         result.setId(data.getId());
         return result;
     }
-
-    @Override
-    public SameConditionData mapToDO(SameCondition condition) {
-        SameConditionData result = new SameConditionData();
-        result.setVariableNameOne(condition.getVariableNameOne());
-        result.setVariableNameTwo(condition.getVariableNameTwo());
-        result.setId(condition.getId());
-        return result;
-    }
 }

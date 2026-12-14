@@ -28,11 +28,4 @@ public class MovePlayerActionMapper extends ActionMapper<MovePlayerActionData, M
                                                                   getMapperSupporter().getVariableProvider());
         return movePlayerAction;
     }
-
-    @Override
-    public MovePlayerActionData mapToDO(MovePlayerAction from) {
-        MovePlayerActionData movePlayerActionData = new MovePlayerActionData();
-        movePlayerActionData.setLocationId(from.getDestination().getId());
-        return movePlayerActionData;
-    }
 }

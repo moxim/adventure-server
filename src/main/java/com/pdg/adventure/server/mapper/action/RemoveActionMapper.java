@@ -25,11 +25,4 @@ public class RemoveActionMapper extends ActionMapper<RemoveActionData, RemoveAct
         return new RemoveAction(
                 getMapperSupporter().requireMappedItem(actionData.getThingId(), actionData));
     }
-
-    @Override
-    public RemoveActionData mapToDO(RemoveAction action) {
-        RemoveActionData data = new RemoveActionData();
-        data.setThingId(action.getThing().getId());
-        return data;
-    }
 }

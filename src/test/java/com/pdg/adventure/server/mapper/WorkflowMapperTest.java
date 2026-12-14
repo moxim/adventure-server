@@ -102,7 +102,7 @@ class WorkflowMapperTest {
     // (see SimpleSentence's EMPTY_STRING defaults in Parser.java), not verb + null + null.
     @Test
     void populate_authoredVerbOnlyResponse_matchesParserStyleDescriptionAtRuntime() {
-        CommandDescriptionMapper realDescriptionMapper = new CommandDescriptionMapper(null);
+        CommandDescriptionMapper realDescriptionMapper = new CommandDescriptionMapper();
         CommandMapper realCommandMapper = new CommandMapper(null, realDescriptionMapper);
         WorkflowMapper realWorkflowMapper = new WorkflowMapper(realCommandMapper);
 

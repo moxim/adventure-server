@@ -192,7 +192,7 @@ This is the canonical list. Other chapters reference it.
 | **Variable** | A named integer/value tracked in the `VariableProvider`; readable/writable by Actions and PreConditions. |
 | **Message** | A reusable text snippet with a generated id and a free-text summary; referenced by id from `MessageAction`. |
 | **Picture** | An uploaded image (`PictureData`) owned by one adventure. A location may name one as its default picture; a `PictureAction` shows one on demand. |
-| **Mapper** | A `Mapper<DO, BO>` bidirectional translator. Auto-registered into `MapperSupporter` by an `@AutoRegisterMapper` annotation processed by a `BeanPostProcessor`. |
+| **Mapper** | A `Mapper<DO, BO>` one-way translator (data → business object). Auto-registered into `MapperSupporter` by an `@AutoRegisterMapper` annotation processed by a `BeanPostProcessor`. |
 | **MapperSupporter** | The central registry of mappers and shared collections (locations, items, containers, vocabulary, messages, variables) used during BO ↔ DO conversion. |
 | **AdventureAuthor / AdventurePlayer** | JPA rows linking a `UserData` (MySQL) to an `AdventureData` (MongoDB) by adventure ID. Implements ownership and access rights respectively. |
 

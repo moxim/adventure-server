@@ -64,21 +64,4 @@ public class AdventureMapper implements Mapper<AdventureData, Adventure> {
         return adventure;
     }
 
-    public AdventureData mapToDO(Adventure anAdventure) {
-        final Vocabulary vocabulary = anAdventure.getVocabulary();
-        final VocabularyData vocabularyData = vocabularyMapper.mapToDO(vocabulary);
-        AdventureData adventureData = new AdventureData();
-        adventureData.setVocabularyData(vocabularyData);
-        adventureData.setId(anAdventure.getId());
-        adventureData.setTitle(anAdventure.getTitle());
-        adventureData.setCurrentLocationId(anAdventure.getCurrentLocationId());
-        List<LocationData> locationDataList = locationMapper.mapToDOs(anAdventure.getLocations());
-        Map<String, LocationData> adventureDataLocations = new HashMap<>();
-        locationDataList.forEach(locationData -> adventureDataLocations.put(locationData.getId(), locationData));
-        adventureData.setLocationData(adventureDataLocations);
-        adventureData.setPlayerPocket(containerMapper.mapToDO(anAdventure.getPocket()));
-//        adventureData.setVariableData(variableMapper.mapToDOs()
-        return adventureData;
-    }
-
 }

@@ -25,12 +25,4 @@ public class PrepositionConditionMapper extends PreConditionMapper<PrepositionCo
         result.setId(aConditionData.getId());
         return result;
     }
-
-    @Override
-    public PrepositionConditionData mapToDO(PrepositionCondition aCondition) {
-        PrepositionConditionData result = new PrepositionConditionData();
-        result.setPrepositionText(aCondition.getPreposition());
-        result.setId(aCondition.getId());
-        return result;
-    }
 }

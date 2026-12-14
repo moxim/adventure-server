@@ -28,9 +28,4 @@ public class AutoDropActionMapper extends ActionMapper<AutoDropActionData, AutoD
     public AutoDropAction mapToBO(AutoDropActionData data) {
         return new AutoDropAction(gameContext, adventureConfig.allItems());
     }
-
-    @Override
-    public AutoDropActionData mapToDO(AutoDropAction action) {
-        return new AutoDropActionData();
-    }
 }

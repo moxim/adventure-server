@@ -34,12 +34,4 @@ public class ThingMapper implements Mapper<ThingData, Thing> {
         result.setCommandProvider(commandProviderMapper.mapToBO(aThingData.getCommandProviderData()));
         return result;
     }
-
-    public ThingData mapToDO(Thing aThing) {
-        ThingData result = new ThingData();
-        result.setId(aThing.getId());
-        result.setDescriptionData(descriptionMapper.mapToDO(aThing.getDescriptionProvider()));
-        result.setCommandProviderData(commandProviderMapper.mapToDO(aThing.getCommandProvider()));
-        return result;
-    }
 }

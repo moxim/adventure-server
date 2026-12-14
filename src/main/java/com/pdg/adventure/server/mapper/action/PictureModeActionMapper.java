@@ -28,12 +28,4 @@ public class PictureModeActionMapper extends ActionMapper<PictureModeActionData,
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public PictureModeActionData mapToDO(PictureModeAction from) {
-        PictureModeActionData data = new PictureModeActionData();
-        data.setMode(from.getMode());
-        data.setId(from.getId());
-        return data;
-    }
 }

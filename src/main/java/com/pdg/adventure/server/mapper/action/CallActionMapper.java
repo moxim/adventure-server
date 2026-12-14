@@ -23,11 +23,4 @@ public class CallActionMapper extends ActionMapper<CallActionData, CallAction> {
     public CallAction mapToBO(CallActionData data) {
         return new CallAction(data.getSubWorkflowId(), gameContext);
     }
-
-    @Override
-    public CallActionData mapToDO(CallAction action) {
-        CallActionData data = new CallActionData();
-        data.setSubWorkflowId(action.getSubWorkflowId());
-        return data;
-    }
 }

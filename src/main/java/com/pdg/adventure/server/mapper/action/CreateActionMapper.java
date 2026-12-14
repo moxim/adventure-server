@@ -35,11 +35,6 @@ public class CreateActionMapper extends ActionMapper<CreateActionData, CreateAct
                 gameContext);
     }
 
-    @Override
-    public CreateActionData mapToDO(CreateAction action) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
-
     private Container resolveContainer(String containerProviderId) {
         Container container = adventureConfig.allContainers().get(containerProviderId);
         if (container != null) {

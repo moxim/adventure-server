@@ -21,12 +21,4 @@ public class DiagnoseVariableActionMapper extends ActionMapper<DiagnoseVariableA
         action.setId(from.getId());
         return action;
     }
-
-    @Override
-    public DiagnoseVariableActionData mapToDO(DiagnoseVariableAction from) {
-        DiagnoseVariableActionData actionData = new DiagnoseVariableActionData();
-        actionData.setName(from.getName());
-        actionData.setId(from.getId());
-        return actionData;
-    }
 }

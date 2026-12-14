@@ -2,8 +2,6 @@ package com.pdg.adventure.server.mapper;
 
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
 
 import com.pdg.adventure.api.Command;
 import com.pdg.adventure.api.CommandChain;
@@ -34,18 +32,6 @@ public class CommandChainMapper implements Mapper<CommandChainData, CommandChain
             final Command command = commandMapper.mapToBO(commandData);
             result.addCommand(command);
         }
-        return result;
-    }
-
-    public CommandChainData mapToDO(CommandChain aData) {
-        CommandChainData result = new CommandChainData();
-        result.setId(aData.getId());
-        List<CommandData> commandList = new ArrayList<>(aData.getCommands().size());
-        for (Command command : aData.getCommands()) {
-            final CommandData commandData = commandMapper.mapToDO(command);
-            commandList.add(commandData);
-        }
-        result.setCommands(commandList);
         return result;
     }
 }

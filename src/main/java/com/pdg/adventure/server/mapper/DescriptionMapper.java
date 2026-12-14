@@ -8,29 +8,15 @@ import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.server.annotation.AutoRegisterMapper;
 import com.pdg.adventure.server.support.DescriptionProvider;
 import com.pdg.adventure.server.support.MapperSupporter;
-import com.pdg.adventure.server.vocabulary.Vocabulary;
 
 @Service
 @AutoRegisterMapper(priority = 15, description = "Core description mapping")
 public class DescriptionMapper implements Mapper<DescriptionData, DescriptionProvider> {
 
     private final MapperSupporter mapperSupporter;
-    private final Vocabulary vocabulary;
 
-    public DescriptionMapper(Vocabulary aVocabulary, MapperSupporter aMapperSupporter) {
-        vocabulary = aVocabulary;
+    public DescriptionMapper(MapperSupporter aMapperSupporter) {
         mapperSupporter = aMapperSupporter;
-    }
-
-    @Override
-    public DescriptionData mapToDO(DescriptionProvider aDescriptionProvider) {
-        DescriptionData result = new DescriptionData();
-        result.setId(aDescriptionProvider.getId());
-        result.setNoun(vocabulary.findSynonym(aDescriptionProvider.getNoun()));
-        result.setAdjective(vocabulary.findSynonym(aDescriptionProvider.getAdjective()));
-        result.setShortDescription(aDescriptionProvider.getShortDescription());
-        result.setLongDescription(aDescriptionProvider.getLongDescription());
-        return result;
     }
 
     @Override
