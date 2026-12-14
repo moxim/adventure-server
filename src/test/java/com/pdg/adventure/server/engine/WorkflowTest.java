@@ -170,6 +170,18 @@ class WorkflowTest {
         assertThat(workflow.runWorkflowTwo().getResultMessage()).isEqualTo("It is too heavy.");
     }
 
+    /** Entries with the same words share one chain: a later entry's failing condition must not hide the reason. */
+    @Test
+    void runWorkflowTwo_aFailingActionStillTellsWhy_whenALaterEntryWithTheSameWordsFailsItsCondition() {
+        GenericCommandDescription takeCoin = new GenericCommandDescription("take", "coin");
+        Action failing = mock(Action.class);
+        when(failing.execute()).thenReturn(new CommandExecutionResult(ExecutionResult.State.FAILURE, "It is too heavy."));
+        workflow.addWorkflowTwoEntry(takeCoin, new GenericCommand(takeCoin, failing));
+        workflow.addWorkflowTwoEntry(takeCoin, entryWithUnmetCondition(takeCoin, "There isn't one of those here."));
+
+        assertThat(workflow.runWorkflowTwo().getResultMessage()).isEqualTo("It is too heavy.");
+    }
+
     private static GenericCommand entryWithUnmetCondition(GenericCommandDescription aDescription, String aFailureText) {
         PreCondition unmet = mock(PreCondition.class);
         when(unmet.check()).thenReturn(new CommandExecutionResult(ExecutionResult.State.FAILURE, aFailureText));

@@ -44,9 +44,13 @@ public class GenericCommandChain implements CommandChain {
         boolean anyApplied = false;
         boolean exit = false;
         ExecutionResult last = new CommandExecutionResult();   // FAILURE / empty default
+        ExecutionResult actionFailure = null;                  // the last command whose action, not condition, failed
         for (Command command : commands) {
             ExecutionResult fromCommand = command.execute();
             last = fromCommand;
+            if (fromCommand.isActionFailed()) {
+                actionFailure = fromCommand;
+            }
             if (fromCommand.getExecutionState() == ExecutionResult.State.SUCCESS) {
                 anyApplied = true;
                 String msg = fromCommand.getResultMessage();
@@ -66,10 +70,12 @@ public class GenericCommandChain implements CommandChain {
             result.setResultMessage(String.join(System.lineSeparator(), messages));
         } else {
             result.setExecutionState(ExecutionResult.State.FAILURE);
-            result.setResultMessage(last.getResultMessage());  // surface last failure; empty → SM8 ("I can't do that.")
+            // A failing action tells why, even when a later command of the chain only failed its condition;
+            // otherwise the last failure's text. Empty → SM8 ("I can't do that.")
+            result.setResultMessage((actionFailure != null ? actionFailure : last).getResultMessage());
         }
         // Workflow I and II show a failed chain's text only when an action failed, not when a condition did
-        if (!anyApplied && last.isActionFailed()) {
+        if (!anyApplied && actionFailure != null) {
             result.setActionFailed();
         }
         if (exit) {
