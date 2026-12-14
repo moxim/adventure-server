@@ -3,7 +3,6 @@ package com.pdg.adventure.view.command.condition;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.condition.HereConditionData;
 
-@AutoRegisterConditionEditor
 public class HereConditionEditor extends AbstractSingleItemConditionEditor<HereConditionData> {
 
     public HereConditionEditor(HereConditionData conditionData, AdventureData adventureData) {

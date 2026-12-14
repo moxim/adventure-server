@@ -5,7 +5,6 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 
 import com.pdg.adventure.model.condition.ChanceConditionData;
 
-@AutoRegisterConditionEditor
 public class ChanceConditionEditor extends ConditionEditorComponent<ChanceConditionData> {
 
     private static final int MIN_CHANCE = 1;

@@ -8,7 +8,6 @@ import com.pdg.adventure.model.condition.SameConditionData;
 import com.pdg.adventure.view.command.VariableNameSelector;
 import com.pdg.adventure.view.support.VariableChoices;
 
-@AutoRegisterConditionEditor
 public class SameConditionEditor extends ConditionEditorComponent<SameConditionData> {
     private final SameConditionData sameData;
     private VariableNameSelector varOneField;

@@ -6,7 +6,6 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.pdg.adventure.model.condition.ClickedConditionData;
 import com.pdg.adventure.view.support.PictureGrid;
 
-@AutoRegisterConditionEditor
 public class ClickedConditionEditor extends ConditionEditorComponent<ClickedConditionData> {
 
     private static final int MIN_CELL = 0;

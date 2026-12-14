@@ -312,9 +312,9 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     — the caller (`ActionListEditor`) creates the matching editor via
     `ActionEditorFactory`, mirroring how `ConditionSelector` /
     `ConditionListEditor` already worked.
-  - Condition sub-editors are pluggable the same way
-    (`@AutoRegisterConditionEditor` / `ConditionEditorRegistry`) /
-    `ConditionSelector`; all 14 selectable condition types have editors,
+  - Condition sub-editors are listed the same way, in
+    `ConditionEditorRegistry` (catalogue `ConditionEditors`), which also feeds
+    `ConditionSelector` and the command grids' text; all 14 selectable condition types have editors,
     including `ChanceCondition` (a random-roll gate) and the four
     ambient-state conditions `PrepositionCondition`, `AdverbCondition`,
     `Noun2Condition`, `Adjective2Condition`, and, in Workflow II and sub-workflow entries only,

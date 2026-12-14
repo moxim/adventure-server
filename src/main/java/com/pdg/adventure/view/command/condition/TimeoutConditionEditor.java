@@ -4,7 +4,6 @@ import com.vaadin.flow.component.html.Span;
 
 import com.pdg.adventure.model.condition.TimeoutConditionData;
 
-@AutoRegisterConditionEditor
 public class TimeoutConditionEditor extends ConditionEditorComponent<TimeoutConditionData> {
 
     public TimeoutConditionEditor(TimeoutConditionData conditionData) {

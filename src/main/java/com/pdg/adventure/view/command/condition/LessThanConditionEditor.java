@@ -3,7 +3,6 @@ package com.pdg.adventure.view.command.condition;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.condition.LessThanConditionData;
 
-@AutoRegisterConditionEditor
 public class LessThanConditionEditor extends AbstractNumericComparisonConditionEditor<LessThanConditionData> {
 
     public LessThanConditionEditor(LessThanConditionData conditionData) {
