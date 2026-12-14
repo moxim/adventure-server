@@ -61,17 +61,17 @@ Unsaved-change handling is implemented in `BaseEditorView.beforeLeave(...)` and
 ### Confirmation dialogs
 
 - Deleting a `Location`, `Item`, `Word`, `Command`, `Message`, or a workflow
-  entry (Workflow I, Workflow II or Response) MUST require explicit confirmation. Deleting an
+  entry (Workflow I, Workflow II, Response or sub-workflow) MUST require explicit confirmation. Deleting an
   `Adventure` or a `Direction` (exit) currently does **not** — see
   [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps).
 - Deleting a `Word` that is referenced by any `Command` (wherever it lives,
-  also in a Workflow I entry, Workflow II entry or Response), `Item`, `Location` or
+  also in a Workflow I entry, Workflow II entry, Response or sub-workflow entry), `Item`, `Location` or
   `Direction`, or named by a Noun2, Adjective2, Preposition or Adverb condition,
   MUST be refused with a list of usages (see `WordUsageTracker`,
   `LocationUsageTracker`, `ItemUsageTracker`, `MessageUsageTracker`).
 - Deleting an `Item` that an action or precondition names MUST be refused,
   wherever the command lives (location, exit, another item, pocket, Workflow I
-  entry, Workflow II entry, Response). The item's own commands do not count.
+  entry, Workflow II entry, Response, sub-workflow entry). The item's own commands do not count.
 - Likewise for a `Location`: refused while an action (Move Player, or Move Item,
   List At, Create naming its item container) or a precondition (Player At, Item At)
   or an exit elsewhere names it, or it is the starting location. What lives in the
@@ -210,9 +210,9 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     [§ Editor navigation contract](#editor-navigation-contract)); **Test**
     launches `AdventureRunView` in place (route `…/test`) and is gated on the
     adventure being saved, unchanged since save, and having at least one
-    location. Its own body carries ten "Manage" buttons — Locations,
-    Vocabulary, Messages, Items, Pictures, Sounds, System Messages, **Workflow I**,
-    **Workflow II** and **Responses**.
+    location. Its own body carries twelve "Manage" buttons — Locations,
+    Vocabulary, Messages, Items, Pictures, Sounds, System Messages, Variables, **Workflow I**,
+    **Workflow II**, **Responses** and **Sub-workflows**.
   - Deleting an adventure (right-click a row → **Delete** on
     `/author/adventures`) removes the `AdventureData` and all owned
     documents (locations, items, vocabulary) via the
@@ -317,7 +317,7 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     `ConditionSelector`; all 14 selectable condition types have editors,
     including `ChanceCondition` (a random-roll gate) and the four
     ambient-state conditions `PrepositionCondition`, `AdverbCondition`,
-    `Noun2Condition`, `Adjective2Condition`, and, in Workflow II only,
+    `Noun2Condition`, `Adjective2Condition`, and, in Workflow II and sub-workflow entries only,
     `ClickedCondition` (a click on a cell of the picture grid, a second input
     stream) and `TimeoutCondition` (the player did nothing in time, see
     B15); see
@@ -469,7 +469,7 @@ below.
     of the confirmation dialog. An unreferenced picture asks for confirmation,
     then is removed from the adventure and from the database. "Referenced"
     covers every place a command can hold actions: location commands, exits,
-    items (in locations or in the player's pocket) and the workflow lists.
+    items (in locations or in the player's pocket), the workflow lists and the sub-workflows.
   - The **Picture** action ("Show a picture to the player until the next move,
     look, or picture action") picks one picture of the adventure from a
     required combo box.
@@ -528,7 +528,7 @@ below.
   - When the player does nothing for that long, the game tells system message 35 ("Time passes..."), runs the
     Workflow II (no Responses, location or item commands, or Workflow I of its own) and asks its usual question.
     This repeats until the timeout is switched off or the game ends. A timeout is not a turn.
-  - The **Timeout** condition, offered only in Workflow II, is true only during such a run.
+  - The **Timeout** condition, offered only in Workflow II and sub-workflow entries, is true only during such a run.
   - Checkbox off: every key press in the input starts the countdown again, so it can run out in the middle of a line;
     the typed text stays. Checkbox on: the countdown runs only while the input is empty, and starts anew when it is
     cleared.
@@ -539,6 +539,26 @@ below.
   - The settings are the variables `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`, saved with a saved game; a value set by
     hand of 0 or less is off, above 999 counts as 999.
   - PAW's timeouts on "More." and ANYKEY are not offered; the game has neither.
+
+### B16. Manage sub-workflows
+
+- **As** an AUTHOR
+- **I want** named tables of entries that my other tables can call
+- **So that** one check or one character's behaviour lives in one place (PAW's `PROCESS`)
+- **Acceptance:**
+  - **Sub-workflows** on `AdventureEditorView` opens `/author/adventures/:adventureId/subworkflows`: name,
+    number of entries and "Used by", with create, rename, find usage and delete. A name MUST be given and
+    be unique within the adventure, ignoring case.
+  - Deleting a table that is called from somewhere else MUST be refused with the list of callers; calls from
+    its own entries do not count.
+  - A table's entries are listed in the author's order, cannot be sorted by column, and can be moved up and
+    down. A new entry goes to the end; editing keeps the place. All three words are optional, the noun `~`
+    and the Clicked and Timeout conditions are offered.
+  - The **Call** action, offered in every action list, runs a table and then carries on with the next action.
+    Called from Workflow I or II every entry runs; from a Response, a location or item command or an order,
+    only those matching the typed words. A table called from a table behaves like its caller.
+  - The **Exit** action leaves the table being run.
+  - The run-time rules are in [`04-runtime-engine.md` § Sub-workflows](04-runtime-engine.md#sub-workflows).
 
 ## Role: PLAYER
 

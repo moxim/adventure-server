@@ -70,7 +70,8 @@ public class SpeakAction extends AbstractNounItemAction {
             for (GenericCommandDescription order : someOrders) {
                 Words.of(order).putInto(context);
                 context.setActor(aCharacter);
-                ExecutionResult result = carryOut(order, aCharacter);
+                // an order picks its entries by its words, even when Workflow I or II is what makes the character speak
+                ExecutionResult result = context.whileMatchingWords(() -> carryOut(order, aCharacter));
                 String reply = result.getResultMessage();
                 if (reply != null && !reply.isBlank()) {
                     replies.add(framed(aCharacter, reply));

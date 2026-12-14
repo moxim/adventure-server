@@ -1,11 +1,20 @@
 package com.pdg.adventure.server.engine;
 
 import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 
+import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.Command;
 import com.pdg.adventure.api.CommandChain;
 import com.pdg.adventure.api.CommandDescription;
@@ -14,9 +23,10 @@ import com.pdg.adventure.server.parser.CommandLookup;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.parser.GenericCommandChain;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
+import com.pdg.adventure.server.storage.message.SystemMessageKey;
 
 /**
- * An adventure's global commands, held as three tables:
+ * An adventure's global commands, held as three tables and any number of sub-workflows:
  * <ul>
  *   <li><b>Workflow II</b> ({@code workflowTwo}) — run automatically after every parsed sub-command,
  *       regardless of what the player typed ({@link #runWorkflowTwo()}).</li>
@@ -32,6 +42,9 @@ import com.pdg.adventure.server.parser.GenericCommandDescription;
  *   <li><b>{@code responses}</b> — a fallback table, consulted by {@link #respondTo} only
  *       when no location/pocket command matched the typed verb. Keyed by exact
  *       {@link CommandDescription}.</li>
+ *   <li><b>Sub-workflows</b> - run only when called ({@link #call}), their entries top to bottom in the author's
+ *       order. Whoever started the table that calls decides which entries run: Workflow I and II run every entry,
+ *       otherwise (the default, and {@link #whileMatchingWords}) the typed words have to match.</li>
  * </ul>
  * The domain terms are <i>Workflow I</i>, <i>Workflow II</i> and <i>Responses</i> (see the
  * authoring UI). Each table key maps to a {@link CommandChain} rather than a single {@link
@@ -43,6 +56,11 @@ import com.pdg.adventure.server.parser.GenericCommandDescription;
  */
 public class Workflow {
 
+    /** The most sub-workflow calls that can be running inside one another, as in PAW. */
+    public static final int MAX_CALL_DEPTH = 10;
+
+    private static final Logger LOG = LoggerFactory.getLogger(Workflow.class);
+
     private static final Comparator<CommandDescription> ALPHABETICAL = Comparator
             .comparing(CommandDescription::getVerb, String.CASE_INSENSITIVE_ORDER)
             .thenComparing(CommandDescription::getAdjective, String.CASE_INSENSITIVE_ORDER)
@@ -51,7 +69,14 @@ public class Workflow {
     private final Map<CommandDescription, CommandChain> workflowTwo;
     private final Map<CommandDescription, CommandChain> responses;
     private final Map<CommandDescription, CommandChain> workflowOne;
+    private final Map<String, List<TableEntry>> subWorkflows = new HashMap<>();
     private boolean runningWorkflowOne;
+    /** Whether a sub-workflow called now runs every entry instead of those matching the typed words. */
+    private boolean runsEveryEntry;
+    private int callDepth;
+
+    private record TableEntry(CommandDescription words, Command command) {
+    }
 
     public Workflow() {
         workflowTwo = new TreeMap<>();
@@ -69,6 +94,18 @@ public class Workflow {
 
     public void addWorkflowOneEntry(GenericCommandDescription aCommandDescription, Command aCommand) {
         chainFor(workflowOne, aCommandDescription).addCommand(aCommand);
+    }
+
+    public void addSubWorkflow(String anId) {
+        entriesOf(anId);
+    }
+
+    public void addSubWorkflowEntry(String anId, GenericCommandDescription aCommandDescription, Command aCommand) {
+        entriesOf(anId).add(new TableEntry(aCommandDescription, aCommand));
+    }
+
+    private List<TableEntry> entriesOf(String anId) {
+        return subWorkflows.computeIfAbsent(anId, _ -> new ArrayList<>());
     }
 
     public void removeWorkflowTwoEntry(GenericCommandDescription aCommandDescription, Command aCommand) {
@@ -97,7 +134,74 @@ public class Workflow {
     }
 
     public ExecutionResult runWorkflowTwo() {
-        return getExecutionResult(workflowTwo);
+        return runWith(true, () -> getExecutionResult(workflowTwo));
+    }
+
+    /** Runs something that matches words, such as a character's order, even in the middle of Workflow I or II. */
+    public ExecutionResult whileMatchingWords(Supplier<ExecutionResult> aRun) {
+        return runWith(false, aRun);
+    }
+
+    private ExecutionResult runWith(boolean isEveryEntry, Supplier<ExecutionResult> aRun) {
+        boolean previous = runsEveryEntry;
+        runsEveryEntry = isEveryEntry;
+        try {
+            return aRun.get();
+        } finally {
+            runsEveryEntry = previous;
+        }
+    }
+
+    /**
+     * Runs a sub-workflow and returns what its entries said. The entries run in the order they were added, until one
+     * exits or has a failing action; the call succeeds all the same, so the caller carries on. The result never
+     * carries an EXIT. A call nested more than {@link #MAX_CALL_DEPTH} deep does not run and fails with
+     * {@link SystemMessageKey#SM83}; a table that does not exist does nothing.
+     *
+     * @param aTypedWords what an entry has to match, unless Workflow I or II is the caller
+     */
+    public ExecutionResult call(String anId, CommandDescription aTypedWords) {
+        if (callDepth >= MAX_CALL_DEPTH) {
+            LOG.warn("Sub-workflow {} not run: more than {} calls inside one another", anId, MAX_CALL_DEPTH);
+            return new CommandExecutionResult(ExecutionResult.State.FAILURE, SystemMessageKey.SM83.defaultText());
+        }
+        List<TableEntry> entries = subWorkflows.get(anId);
+        if (entries == null) {
+            LOG.warn("There is no sub-workflow {}", anId);
+            entries = List.of();
+        }
+        callDepth++;
+        try {
+            return runEntries(entries, aTypedWords);
+        } finally {
+            callDepth--;
+        }
+    }
+
+    private ExecutionResult runEntries(List<TableEntry> someEntries, CommandDescription aTypedWords) {
+        List<String> messages = new ArrayList<>();
+        Set<CommandDescription> brokenWords = new HashSet<>();
+        for (TableEntry entry : someEntries) {
+            boolean due = (runsEveryEntry || CommandLookup.matches(entry.words(), aTypedWords))
+                          && !brokenWords.contains(entry.words());
+            if (due) {
+                ExecutionResult fromEntry = entry.command().execute();
+                boolean succeeded = fromEntry.getExecutionState() == ExecutionResult.State.SUCCESS;
+                // TODO: Review needed — an entry with unmet preconditions is skipped silently, although a precondition
+                //  may have a text of its own ("You don't have it.") that Workflow I and II show
+                if ((succeeded || fromEntry.isActionFailed()) && !fromEntry.getResultMessage().isBlank()) {
+                    messages.add(fromEntry.getResultMessage());
+                }
+                if (fromEntry.isExit() || fromEntry.isActionFailed()) {
+                    break;
+                }
+                if (succeeded && entry.command().getActions().stream().anyMatch(Action::isBreak)) {
+                    brokenWords.add(entry.words());
+                }
+            }
+        }
+        return new CommandExecutionResult(ExecutionResult.State.SUCCESS,
+                                          String.join(System.lineSeparator(), messages));
     }
 
     /**
@@ -110,7 +214,7 @@ public class Workflow {
         }
         runningWorkflowOne = true;
         try {
-            return getExecutionResult(workflowOne);
+            return runWith(true, () -> getExecutionResult(workflowOne));
         } finally {
             runningWorkflowOne = false;
         }
@@ -119,17 +223,21 @@ public class Workflow {
     @NonNull
     private ExecutionResult getExecutionResult(final Map<CommandDescription, CommandChain> someEntries) {
         ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS);
-        someEntries.entrySet().stream()
-                         .sorted(Map.Entry.comparingByKey(ALPHABETICAL))
-                         .forEach(commandEntry -> {
-                    ExecutionResult innerResult = commandEntry.getValue().execute();
-                    String innerMessage = innerResult.getResultMessage();
-                    if (!innerMessage.isEmpty()) {
-                        result.setResultMessage((result.getResultMessage() +
-                                                " " +
-                                                innerMessage).trim());
-                    }
-                });
+        List<Map.Entry<CommandDescription, CommandChain>> sortedEntries = someEntries.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey(ALPHABETICAL))
+                .toList();
+        for (Map.Entry<CommandDescription, CommandChain> commandEntry : sortedEntries) {
+            ExecutionResult innerResult = commandEntry.getValue().execute();
+            String innerMessage = innerResult.getResultMessage();
+            if (!innerMessage.isEmpty()) {
+                result.setResultMessage((result.getResultMessage() +
+                                         " " +
+                                         innerMessage).trim());
+            }
+            if (innerResult.isExit()) {
+                break;      // EXIT ends the table; the flag is not passed to the table's result, so the caller carries on
+            }
+        }
         return result;
     }
 

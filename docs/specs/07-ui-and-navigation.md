@@ -77,6 +77,10 @@ primary route.
 | `author/adventures/:adventureId/workflow2` | `WorkflowTwoEditorView` (Workflow II) | `WorkflowMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/responses` | `ResponsesEditorView` | `WorkflowMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/workflow1` | `WorkflowOneEditorView` (Workflow I) | `WorkflowMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/subworkflows` | `SubWorkflowsMenuView` (Sub-workflows) | `WorkflowMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/subworkflows/:subWorkflowId` | `SubWorkflowEditorView` | `WorkflowMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/subworkflows/:subWorkflowId/:commandId/edit` | `SubWorkflowEntryEditorView` | `WorkflowMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/subworkflows/:subWorkflowId/new` | `SubWorkflowEntryEditorView` | `WorkflowMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/system-messages` | `SystemMessagesView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations` | `LocationsMenuView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/locations` | `LocationsMenuView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
@@ -289,16 +293,17 @@ adventure and surfaces them via `ViewSupporter.showUsages(...)`.
 | `VariableUsageTracker` (`view/variable/`) | Actions that name a variable (Set, Increment, Decrement, Add, Subtract, Random, Print, Diagnose) and Equals, Greater than, Less than and Same conditions (also inside a Not), anywhere a command can live (see below). `findAllUsages` does one pass for all variables. |
 | `PictureUsageTracker` (`view/picture/`) | A location's default picture, the adventure's world map, and `PictureAction`s and `OverlayAction`s anywhere a command can hold actions (see below). |
 | `MessageUsageTracker` (`view/message/`) | `MessageAction`s referencing a message by its id, anywhere a command can hold actions (see below). |
+| `SubWorkflowUsageTracker` (`view/workflow/`) | The Call actions that name a Sub-workflow, anywhere a command can hold actions (see below). Calls from the table's own entries do not count: they are deleted with it. |
 
 `MessageUsageTracker`, `PictureUsageTracker`, `ItemUsageTracker`,
-`LocationUsageTracker`, `WordUsageTracker` and `VariableUsageTracker` share one traversal, `view/support/ActionScanner`, which
+`LocationUsageTracker`, `WordUsageTracker`, `VariableUsageTracker` and `SubWorkflowUsageTracker` share one traversal, `view/support/ActionScanner`, which
 finds every action (`scan`), precondition (`scanConditions`, also those inside
-a Not) or command (`scanCommands`) of a given type in the six places a command can live: a location's own commands, its exits, items lying
+a Not) or command (`scanCommands`) of a given type in the seven places a command can live: a location's own commands, its exits, items lying
 in a location (including items nested in containers), items in the player's
-pocket, and the Workflow I, Workflow II and Response lists. An item reachable
+pocket, the Workflow I, Workflow II and Response lists, and the Sub-workflows. An item reachable
 twice is visited once, and an unresolved (`null`) item is skipped. Each usage
 names its source, e.g. `Item 'brass key' in 'Hall'`, `Direction 'north' in
-'Hall'`, `Item 'torch' (in pocket)` or `Workflow I entry`. It does not read what
+'Hall'`, `Item 'torch' (in pocket)`, `Workflow I entry` or `Sub-workflow 'wizard moves' entry`. It does not read what
 an action or condition says beyond its type: the tracker decides which fields name
 its object. The item and location trackers leave out what is deleted together
 with the object (an item's own commands; a location's commands, exits and
@@ -445,7 +450,8 @@ double-click or a right-click **Edit** into `CommandEditorView`; right-click
 "Delete Command"; the view has no Save/Reset buttons — a delete persists
 immediately). The grid itself (columns, alphabetical row order, double-click
 and Edit/Delete context-menu wiring) is the shared `view/command/CommandGrid`,
-which `CommandListEditorView` uses too. (The former in-place
+which `CommandListEditorView` uses too (a Sub-workflow's entries keep the author's order instead,
+`showInGivenOrder`). (The former in-place
 `GridUnbufferedInlineEditor` / `SimpleCommandDescription` spec-string editors
 were deleted — commands are now identified by a stable chain id, not a
 derived spec string.)
@@ -489,7 +495,8 @@ without `ConditionData`/`ActionData`, upper-cased.
 | Move Player | `MOVE PLAYER TO location` |
 | Describe / Picture | `DESCRIBE x`, `PICTURE name` |
 | Time | `TIME 20`, `TIME 20 (nothing typed)` |
-| Look, Examine, AutoTake/Drop/Wear/Remove, Save, Load, Inventory, Quit, Break | `LOOK`, `EXAMINE`, `AUTOTAKE`, `AUTODROP`, `AUTOWEAR`, `AUTOREMOVE`, `SAVE`, `LOAD`, `INVENTORY`, `QUIT`, `BREAK` |
+| Look, Examine, AutoTake/Drop/Wear/Remove, Save, Load, Inventory, Quit, Break, Exit | `LOOK`, `EXAMINE`, `AUTOTAKE`, `AUTODROP`, `AUTOWEAR`, `AUTOREMOVE`, `SAVE`, `LOAD`, `INVENTORY`, `QUIT`, `BREAK`, `EXIT` |
+| Call | `CALL name` of the Sub-workflow (`CALL ?` if there is none with that id) |
 
 A *container* (ListAt, Move Item destination) reads as `pocket` for the player's
 pocket and as the location's description for a location's item container.
@@ -511,6 +518,24 @@ text, `CommandListType`, and which `WorkflowData` list they read/write):
 
 Both reuse `PreconditionActionEditor` / `PreconditionActionFormatter` from
 `view/command/`.
+
+An entry page is titled "New <label>" or "Edit <label>: <words>"; an entry without any word is titled
+"Edit <label>", without the colon.
+
+#### Sub-workflows
+
+- `SubWorkflowsMenuView` (`…/subworkflows`) lists the tables by name with **Entries** and **Used by**
+  (the distinct callers joined with "; ", a dash for none). **Create** and **Back**; double-click opens the
+  table; the context menu has Open, Rename, Find Usage and Delete. A name is required and unique ignoring
+  case. Deleting a called table opens the "Cannot delete sub-workflow" usage dialog; an uncalled one is
+  confirmed first.
+- `SubWorkflowEditorView` (`…/subworkflows/:subWorkflowId`) extends `CommandListEditorView`, overriding
+  which list it shows, its route parameters, title and **Back**. It shows the entries in the author's order,
+  with column sorting off, and adds **Move up** / **Move down** (disabled with no row selected; each move is
+  saved at once, and past either end nothing happens). An unknown id forwards to the list with a notice.
+- `SubWorkflowEntryEditorView` extends `SingleCommandEditorView` (`CommandListType.SUB_WORKFLOW`): the verb
+  is optional, the noun `~` and the Clicked and Timeout conditions are offered. The route parameter is
+  `RouteIds.SUB_WORKFLOW_ID`.
 
 ### Adventures list: `AdventuresMenuView`
 
@@ -652,8 +677,8 @@ grid/dialog read-model record.
 |-------|------|
 | `ActionEditorComponent` | Abstract base for all per-action sub-editors. Validation (`validate()`, which marks the empty required fields invalid) is not run while the author edits: the command editor's Save button is enabled by the changes and the command's own fields alone, and pressing Save validates all conditions and all actions at once (`PreconditionActionEditor.validate()`), marking every invalid field and not saving. `focusFirstSelectBox()` puts the cursor into the editor's first select box (`ComboBox` or `Select`, found in display order) and scrolls it into view; an editor without a select box ignores it. `ActionListEditor` calls it for a freshly added action (not for actions loaded into folded rows), so the author can start choosing right away. |
 | `AbstractSingleItemActionEditor<T extends ActionData>` | Generic abstract mid-layer for the 8 editors that need one `ItemData` selector (title, description, label, placeholder, error text customised per subclass). |
-| `ActionSelector` | A combo-box of the 42 authorable `Action` kinds, sorted alphabetically by display name. Picking one and clicking **Add** doesn't build an editor itself — it calls `ActionEditorSelectedListener.onEditorSelected(ActionData)` with a freshly-constructed, empty `ActionData`; the listener (`ActionListEditor`) turns that into the matching editor via `ActionEditorFactory`. This mirrors `ConditionSelector` / `ConditionListEditor` exactly. |
-| `ActionEditorFactory` | `createEditor(ActionData, AdventureData)` — the stable entry point every call site uses. Delegates lookup to `ActionEditorRegistry` (package-private); covers all 42 authorable action types. |
+| `ActionSelector` | A combo-box of the 45 authorable `Action` kinds, sorted alphabetically by display name. Picking one and clicking **Add** doesn't build an editor itself — it calls `ActionEditorSelectedListener.onEditorSelected(ActionData)` with a freshly-constructed, empty `ActionData`; the listener (`ActionListEditor`) turns that into the matching editor via `ActionEditorFactory`. This mirrors `ConditionSelector` / `ConditionListEditor` exactly. |
+| `ActionEditorFactory` | `createEditor(ActionData, AdventureData)` — the stable entry point every call site uses. Delegates lookup to `ActionEditorRegistry` (package-private); covers all 45 authorable action types. |
 | `ActionEditorRegistry` | One-time classpath scan (`ClassPathScanningCandidateComponentProvider`) for `@AutoRegisterActionEditor`-annotated `ActionEditorComponent`s, keyed by the `ActionData` subtype resolved from each editor's generic type argument. Replaced a hand-maintained `switch` statement — adding a new action editor means writing the class and annotating it, not touching the factory. Reflectively picks a `(ActionData)` or `(ActionData, AdventureData)` constructor to instantiate. |
 | `PictureActionEditor` | Required **Picture** combo box over the adventure's pictures (sorted by name, labelled by name); stores the picture's id. |
 | `OverlayActionEditor` | Required integer fields "X (column, 0–19)", "Y (row, 0–19)", "Width (cells)" and "Height (cells)" (both 1 in a new action), and a required **Overlay picture** combo box (like `PictureActionEditor`'s). The largest width is `PictureGrid.SIZE - x` and the largest height `PictureGrid.SIZE - y`, shown as helper text ("At most 4 from column 16"); a width or height that does not fit, also after x or y moved, is marked invalid and blocks saving, never cut. 0 is accepted. Summary: `x, y, width x height name`. Shown in the selector as "Overlay". |
@@ -685,6 +710,8 @@ grid/dialog read-model record.
 | `AddVariableActionEditor` / `SubtractVariableActionEditor` | Two `VariableNameSelector` dropdowns, "First Variable" and "Second Variable" (via `AbstractTwoVariablesActionEditor`); summary reads `second += first` / `second -= first`. Shown in the selector as "Add Variable" and "Subtract Variable". |
 | `SetVariableActionEditor` | Variable name + value text fields. |
 | `BreakActionEditor` | No extra input (stops command chain execution immediately). |
+| `ExitActionEditor` | No extra input — informational panel only (leaves the table being run). Shown in the selector as "Exit". |
+| `CallActionEditor` | Required **Sub-workflow** combo box over the adventure's Sub-workflows (sorted by name); stores the table's id. Summary: the name, or `(none)`. Shown in the selector as "Call". |
 | `AutoTakeActionEditor` / `AutoDropActionEditor` / `AutoWearActionEditor` / `AutoRemoveActionEditor` | 
 No extra input — informational panel only (AutoTake / AutoDrop / AutoWear / AutoRemove resolve the item from the typed noun at 
 runtime; see [`04-runtime-engine.md` § Auto item actions](04-runtime-engine.md#auto-item-actions-autotake-autodrop-autowear-autoremove)).
@@ -711,7 +738,7 @@ it needs two fields). Sets an item's light level. |
 | `AbstractSingleItemConditionEditor` | Abstract mid-layer for the 3 item-presence conditions (Carried / Here / Worn) that share one `ItemData` selector. |
 | `AbstractNumericComparisonConditionEditor` | Abstract mid-layer for the 2 numeric-comparison conditions (GreaterThan / LessThan) that share a variable-name field and a numeric value field. |
 | `AbstractSingleWordConditionEditor<T extends PreConditionData>` | Generic abstract mid-layer for the 4 conditions that pick one `Word` of a fixed `Word.Type` via a `VocabularyPickerField` (Preposition, Adverb, Noun 2, Adjective 2). |
-| `ConditionSelector` | A combo-box of the 14 selectable `PreCondition` kinds (16 with "Clicked (matches a click on the picture)" and "Timeout (the player did nothing in time)", which `new ConditionSelector(true)` adds and only the Workflow II editor asks for: `SingleCommandEditorView` passes `PreconditionActionEditor(adventureData, forWorkflowTwo)` down through `ConditionListEditor`; Responses, Workflow I and location/item commands use the one-argument forms, which leave it out), sorted alphabetically by display name; `NotCondition` is not among them (see below). Picking one and clicking **Add** calls `ConditionSelectedListener.onConditionSelected(PreConditionData)` with a freshly-constructed, empty data object — the listener (`ConditionListEditor`) builds the matching editor via `ConditionEditorFactory`. |
+| `ConditionSelector` | A combo-box of the 14 selectable `PreCondition` kinds (16 with "Clicked (matches a click on the picture)" and "Timeout (the player did nothing in time)", which `new ConditionSelector(true)` adds and only the Workflow II and sub-workflow entry editors ask for: `SingleCommandEditorView` passes `PreconditionActionEditor(adventureData, offersClickedAndTimeout)` down through `ConditionListEditor`; Responses, Workflow I and location/item commands use the one-argument forms, which leave it out), sorted alphabetically by display name; `NotCondition` is not among them (see below). Picking one and clicking **Add** calls `ConditionSelectedListener.onConditionSelected(PreConditionData)` with a freshly-constructed, empty data object — the listener (`ConditionListEditor`) builds the matching editor via `ConditionEditorFactory`. |
 | `ConditionEditorFactory` | Entry point for condition editors, mirroring `ActionEditorFactory`'s shape. Delegates to `ConditionEditorRegistry`; covers all 14 selectable condition types. |
 | `ConditionEditorRegistry` | Classpath scan for `@AutoRegisterConditionEditor`-annotated `ConditionEditorComponent`s, the condition-side twin of `ActionEditorRegistry` above — same replaced-the-switch-statement story. |
 | `CarriedConditionEditor` | Item selector (via `AbstractSingleItemConditionEditor`). |

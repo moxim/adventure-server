@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Sub-workflows**: any number of named tables of entries per adventure, behind a new **Sub-workflows** button in the adventure editor. Their entries run top to bottom in the author's order (**Move up**, **Move down**). Called from a typed command, the entries matching the typed words run; called from Workflow I or II, all of them do. The **Clicked** and **Timeout** conditions are offered there too. A table that is called from elsewhere cannot be deleted.
+- A **Call** action, PAW's PROCESS: it runs a sub-workflow and carries on with the next action. Calls nest 10 deep; the new system message SM83 answers an 11th.
+- An **Exit** action, PAW's DONE: no later action of its command and no further entry of its table runs.
 - **Orders** for items: a button in the item editor opens the table of what the item does when told to. The noun can be chosen freely, including `~`.
 - A **Speak** action gives the quoted words to a character as orders; the character acts for itself and answers in its name. New system messages SM78–SM82.
 - Players can put what they say in quotation marks (`say to cat "get coin"`). It is kept apart from the rest of the line.
@@ -23,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The command chain in the command editor now lists all preconditions and all actions of each command, one per line like the command lists do, under the headers "Preconditions" and "Actions" (before: only the "First Precondition" and "First Action").
 
 ### Fixed
+- A Workflow I or Workflow II entry without a verb can be saved. The editor showed the verb as optional but still required it.
 - The item and container pickers, the command lists and the deletion checks also cover things that an item holds.
 - **Create** no longer makes an item vanish when the destination refuses it, for example a holder that is full.
 - **Move Item** no longer makes an item vanish when the destination refuses it, for example an item that cannot be put into containers. The item now stays where it was and the game says so, instead of reporting the move.

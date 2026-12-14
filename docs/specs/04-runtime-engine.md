@@ -167,16 +167,16 @@ The engine talks in terms of small interfaces in `com.pdg.adventure.api`:
 
 | Interface | Contract |
 |-----------|---------|
-| `Action` | `ExecutionResult execute()`, `String getActionName()`, `default boolean continuesLine()` (false). The unit of side effect. Always returns a non-null result. |
+| `Action` | `ExecutionResult execute()`, `String getActionName()`, `default boolean continuesLine()` (false), `default boolean isExit()` (false; true for `ExitAction`). The unit of side effect. Always returns a non-null result. |
 | `PreCondition` | `ExecutionResult check()`, `String getName()`. Returns `SUCCESS`/`FAILURE` and a message. |
-| `Command` | A `CommandDescription` + an ordered `List<PreCondition>` + an ordered `List<Action>` (`GenericCommand`, the sole implementation). `execute()` runs preconditions in order and stops at the first failure (returning that failure); if all pass, it runs every action in order — a single failing action aborts the rest and returns that action's failure immediately, otherwise all non-blank action result messages are joined into one SUCCESS result — with a line separator between two texts unless the earlier action `continuesLine()` (see [§ Joining action texts](#joining-action-texts)). There is no separate "follow-up actions" concept; every action is just the next entry in the same list. |
+| `Command` | A `CommandDescription` + an ordered `List<PreCondition>` + an ordered `List<Action>` (`GenericCommand`, the sole implementation). `execute()` runs preconditions in order and stops at the first failure (returning that failure); if all pass, it runs every action in order — a single failing action aborts the rest and returns that action's failure immediately (marked `actionFailed`), an `isExit()` action ends the list and marks the result `exit`. Unless an action failed, all non-blank action result messages (up to an Exit or a Break, if there is one) are joined into one SUCCESS result — with a line separator between two texts unless the earlier action `continuesLine()` (see [§ Joining action texts](#joining-action-texts)). There is no separate "follow-up actions" concept; every action is just the next entry in the same list. |
 | `CommandDescription` | A 3-slot key `(verb, adjective, noun)`; equality is by joined-string spec. |
-| `CommandChain` | An ordered list of `Command`s sharing one description; `execute()` runs, in order, every command whose preconditions pass, and stops after the first one that contains a `BreakAction`. |
+| `CommandChain` | An ordered list of `Command`s sharing one description; `execute()` runs, in order, every command whose preconditions pass, and stops after the first one that contains a `BreakAction` or whose result is marked `exit` (the chain's result is then marked too). |
 | `HasCommands` | Implemented by anything that can match command descriptions: `Thing`, `GenericDirection`. Wraps a `GenericCommandProvider` via `CommandHandler`. |
 | `Actionable` | The combination of `HasCommands` and ability to apply a command directly (used for the player's pocket and the current location). |
 | `Containable` / `Container` | Items live in containers; containers expose `add`, `remove`, `contains`, `listContents`, `getMatchingCommandChain` (descends into children). |
 | `Visitable` | Implemented by `Location`; tracks `timesVisited` and `lumen`. |
-| `ExecutionResult` | `{ State, String resultMessage, boolean commandHasMatched }`. `State` is declared `FAILURE, SUCCESS` (a commented-out `UNSPECIFIED` placeholder sits first, reserved for a future tri-state; nothing depends on the ordinal order today). Every `PreCondition`, the `Wear`/`Remove` actions, `GenericCommandChain.execute` and `Location.applyCommand` now set the state **explicitly on both the pass and fail branch** instead of leaning on `CommandExecutionResult`'s `FAILURE` default — a readability/robustness pass with no behavioural change. |
+| `ExecutionResult` | `{ State, String resultMessage, boolean commandHasMatched, boolean exit, boolean actionFailed }`. `exit` says the table being run has to stop; `actionFailed` tells a failed action from unmet preconditions and is set on a command's result only. `State` is declared `FAILURE, SUCCESS` (a commented-out `UNSPECIFIED` placeholder sits first, reserved for a future tri-state; nothing depends on the ordinal order today). Every `PreCondition`, the `Wear`/`Remove` actions, `GenericCommandChain.execute` and `Location.applyCommand` now set the state **explicitly on both the pass and fail branch** instead of leaning on `CommandExecutionResult`'s `FAILURE` default — a readability/robustness pass with no behavioural change. |
 
 ## The Parser
 
@@ -309,7 +309,7 @@ supplies most of the narrative.
 ## Workflow I, Workflow II and Responses
 
 The `Workflow` (`server/engine/Workflow.java`) holds three
-`TreeMap<CommandDescription, …>` tables. The domain names for the *authored*
+`TreeMap<CommandDescription, …>` tables, plus the [sub-workflows](#sub-workflows) as lists. The domain names for the *authored*
 entries in them are **Workflow II**, **Workflow I** and **Responses**
 ([`03-domain-model.md` § Workflow](03-domain-model.md#workflow)); the engine
 names for the maps are `workflowTwo`, `workflowOne` and `responses`.
@@ -389,9 +389,38 @@ command's noun is a `@DBRef` and `CommandDescriptionMapper` resolves it with
 `findWord(...)`. `VocabularyData.ensureWildcardNoun()` creates it on demand
 (its own "does it exist?" guard rather than a seeded-once flag, so adventures
 that pre-date it pick it up, and an existing same-text word is never retyped);
-the Response editor (`SingleCommandEditorView`, RESPONSE type only) calls it
-on load, and it is saved with the adventure. `WordEditorDialogue` refuses to
+the Response and sub-workflow entry editors (`SingleCommandEditorView`, types
+`RESPONSE` and `SUB_WORKFLOW`) call it on load, and it is saved with the adventure. `WordEditorDialogue` refuses to
 rename, retype or turn `~` into a synonym.
+
+### Sub-workflows
+
+`Workflow` keeps each sub-workflow as a list of (words, `Command`) in the author's order
+(`addSubWorkflow`, `addSubWorkflowEntry`), keyed by id; no chains are built. `CallAction` calls
+`GameContext.callSubWorkflow(id)`, which hands `Workflow.call` the words of the sub-command being
+dispatched.
+
+- **Which entries run** is decided by whoever started the nearest table that is not a sub-workflow, held
+  in a flag that is set for that run and restored afterwards. `runWorkflowOne` and `runWorkflowTwo` set *every entry*;
+  `whileMatchingWords` (used by `SpeakAction` for each order) and the default (Responses, location and
+  item commands) set *matching*. A table called from a table inherits it; a Workflow I that runs in
+  the middle of a Response runs every entry in its calls, and the Response goes on matching afterwards.
+- **Matching** is `CommandLookup.matches(entry, typed)`: the verb is the same and either adjective and
+  noun are the same, or the entry's noun is `~` and its adjective is the same or empty. An entry
+  without a verb matches nothing. Unlike `CommandLookup.find`, `~` is no fallback.
+- **The entries run top to bottom**, in both modes. Their non-blank messages are joined with line
+  separators. An entry with unmet preconditions is skipped **without its message**.
+- An entry whose result is marked `exit` ends the table. One marked `actionFailed` ends it too, after its
+  message is taken. A successful entry that contains a `BreakAction` skips later entries with the same
+  words.
+- **For a table that ran, `call` returns a fresh `SUCCESS` result**, so neither the exit mark nor a failure reaches the caller,
+  which carries on with its next action.
+- **Depth:** at most `Workflow.MAX_CALL_DEPTH` (10) calls inside one another, as in PAW. An 11th does not
+  run: it returns `FAILURE` with `SM83` and logs a warning, so for the table that made it this is a failing
+  action. An unknown id does nothing and logs a warning.
+
+In Workflow I and II an exit result ends the table (`getExecutionResult`) without marking the table's own
+result, and a failing action stops its own entry only.
 
 ## Pictures
 
@@ -522,7 +551,7 @@ This lets one `give ~` Response, with a second-noun condition, serve every item.
 
 ### Workflow
 
-The engine adds nothing here: the author's Workflow I, Workflow II and Responses
+The engine adds nothing here: the author's Workflow I, Workflow II, Responses and Sub-workflows
 are layered on by `WorkflowMapper.populate` (see
 [§ Workflow I, Workflow II and Responses](#workflow-i-workflow-ii-and-responses)).
 
@@ -573,7 +602,9 @@ author-placeable:
 | `PictureModeAction(mode, gameContext)` | Set `gameContext.pictureMode`; always SUCCESS with no text (informational-only). |
 | `PictureAction(pictureId, gameContext)` | Set `gameContext.currentPictureId` so the play screen shows that picture; always SUCCESS with no text (informational-only). |
 | `OverlayAction(x, y, width, height, pictureId, gameContext)` | Call `gameContext.showOverlay` to lay the picture over that area of the picture on show; always SUCCESS with no text (informational-only) — see [§ Pictures](#pictures). |
-| `SpeakAction(gameContext, allItems)` | **Speak.** Finds the addressee by the typed noun among items with Orders (the actor's place first, then what it carries; `SM81` if several differ, `SM82` if the thing has no orders, `SM26`/`SM8` if it is not there). For each quoted sentence it sets that sentence's words, makes the addressee the actor and runs its Orders (`CommandLookup`), framing the answer with `SM78` (the article is part of the message); an empty verb answers `SM6`, an unknown order `SM8`; the first failure ends the rest. Words and actor are restored afterwards. `SM79` without a quotation (so a Speak inside an order cannot recurse), `SM80` without a noun. |
+| `CallAction(subWorkflowId, gameContext)` | **Call** (PAW's PROCESS). Return `gameContext.callSubWorkflow(id)` — see [§ Sub-workflows](#sub-workflows). Authorable via the "Call" action editor. |
+| `ExitAction()` | **Exit** (PAW's DONE). Silent `SUCCESS` with `isExit()` true: ends the command's action list and the table being run. Authorable via the "Exit" action editor. |
+| `SpeakAction(gameContext, allItems)` | **Speak.** Finds the addressee by the typed noun among items with Orders (the actor's place first, then what it carries; `SM81` if several differ, `SM82` if the thing has no orders, `SM26`/`SM8` if it is not there). For each quoted sentence it sets that sentence's words, makes the addressee the actor and runs its Orders (`CommandLookup`, inside `whileMatchingWords`, so a Call in an order picks entries by the order's words), framing the answer with `SM78` (the article is part of the message); an empty verb answers `SM6`, an unknown order `SM8`; the first failure ends the rest. Words and actor are restored afterwards. `SM79` without a quotation (so a Speak inside an order cannot recurse), `SM80` without a noun. |
 | *(the actor)* | While a character carries out an order, `GameContext.getActor()` is that character: Take, Drop, the Auto actions, Examine, Inventory and the Carried and Here conditions then use its contents and the place it is in (`getActorContainer` / `getActorPlace`). An actor that holds nothing or is nowhere gets `SM8` (Examine only needs it to be somewhere). Workflow I always run for the player. |
 | `MoveItemAction(item, dest, msgs)` | The primitive: add the item to `dest`, then remove it from its parent if any; an item `dest` refuses stays where it was. Emits `SM56` (moved) / `SM54` (full) / `SM65` (refused). |
 | `WearAction(wearable, msgs)` | If `isWearable && !isWorn`, set `isWorn=true`, `SUCCESS` + `SM37`; else `FAILURE` + `SM40`. Interpolates `thing.getStrippedBasicDescription()` (article-less — the `SMnn` texts already carry *"the %s"*). |
@@ -803,6 +834,7 @@ logic is expressed as separate Command Chain variants (see
   imported). Passing `null` restores the default.
 - `setUpWorkflows()` — instantiates a fresh `Workflow`.
 - `runWorkflowTwo()` / `respondTo(cmd)` — delegate to the workflow.
+- `callSubWorkflow(id)` / `whileMatchingWords(run)` — delegate to the workflow too, see [§ Sub-workflows](#sub-workflows).
 
 - `beginClick(col, row)` / `endClick()` / `isClickAt(col, row)` / `markClickHandled()` / `isClickHandled()` — the click being run by `GameLoop.processClick`; see [§ Clicks on the picture](#clicks-on-the-picture-gameloopprocessclick).
 - `beginTimeout()` / `endTimeout()` / `isTimeout()` — the timeout being run by `GameLoop.processTimeout`; see [§ Timeouts](#timeouts-gameloopprocesstimeout).
@@ -877,7 +909,7 @@ engine, without touching `GameLoop`/`GameContext` directly:
      compound commands and pronoun back-references don't work. A run session is scoped to
      one adventure, so there is no adventure-switching / `load X` wiring.
    - Calls `workflowMapper.populate(gameContext.getWorkflowData(), workflow)` —
-     the author's own Workflow I, Workflow II and Responses
+     the author's own Workflow I, Workflow II, Responses and Sub-workflows
      (§ [Workflow](03-domain-model.md#workflow)); the engine plants none.
    - Returns an `AdventureRunSession` wrapping a fresh `GameLoop` and
      carrying the adventure's system-message overrides. The caller must

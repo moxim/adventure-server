@@ -15,6 +15,7 @@ import com.pdg.adventure.model.DirectionData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.SubWorkflowData;
 import com.pdg.adventure.model.WorkflowData;
 import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.model.condition.NotConditionData;
@@ -22,10 +23,10 @@ import com.pdg.adventure.model.condition.PreConditionData;
 import com.pdg.adventure.model.basic.DescriptionData;
 
 /**
- * Finds every action and every precondition of an adventure together with where it lives. A command can live in six
+ * Finds every action and every precondition of an adventure together with where it lives. A command can live in seven
  * places: a location's own commands, its directions, items lying in a location (including items nested
- * in containers), items carried in the player's pocket, and the three workflow lists. The usage trackers
- * (a message or picture "is used where?") share this one traversal so none of them misses a place.
+ * in containers), items carried in the player's pocket, the three workflow lists and the sub-workflow tables. The
+ * usage trackers (a message or picture "is used where?") share this one traversal so none of them misses a place.
  */
 public final class ActionScanner {
 
@@ -41,8 +42,15 @@ public final class ActionScanner {
      * @param locationId          the location the command belongs to or lies in; {@code null} when it has none
      * @param locationDescription that location's short description; may be {@code null}
      * @param holderItemId        the id of the item that owns the command; {@code null} when no item owns it
+     * @param subWorkflowId       the id of the sub-workflow whose entry the command is; {@code null} otherwise
      */
-    public record Origin(String source, String locationId, String locationDescription, String holderItemId) {
+    public record Origin(String source, String locationId, String locationDescription, String holderItemId,
+                         String subWorkflowId) {
+
+        /** A command outside the sub-workflows. */
+        public Origin(String source, String locationId, String locationDescription, String holderItemId) {
+            this(source, locationId, locationDescription, holderItemId, null);
+        }
 
         /** A command that no item owns. */
         public Origin(String source, String locationId, String locationDescription) {
@@ -247,18 +255,27 @@ public final class ActionScanner {
         if (workflow == null) {
             return;
         }
-        scanCommandList(workflow.getCommands(), "Workflow II entry", visitor);
-        scanCommandList(workflow.getInterceptorCommands(), "Response", visitor);
-        scanCommandList(workflow.getWorkflowOne(), "Workflow I entry", visitor);
+        scanCommandList(workflow.getCommands(), new Origin("Workflow II entry", null, null), visitor);
+        scanCommandList(workflow.getInterceptorCommands(), new Origin("Response", null, null), visitor);
+        scanCommandList(workflow.getWorkflowOne(), new Origin("Workflow I entry", null, null), visitor);
+        if (workflow.getSubWorkflows() != null) {
+            for (SubWorkflowData subWorkflow : workflow.getSubWorkflows()) {
+                if (subWorkflow != null) {
+                    String source = "Sub-workflow '" + subWorkflow.getName() + "' entry";
+                    scanCommandList(subWorkflow.getCommands(),
+                                    new Origin(source, null, null, null, subWorkflow.getId()), visitor);
+                }
+            }
+        }
     }
 
-    private static void scanCommandList(List<CommandData> commands, String source, CommandVisitor visitor) {
+    private static void scanCommandList(List<CommandData> commands, Origin origin, CommandVisitor visitor) {
         if (commands == null) {
             return;
         }
         for (CommandData command : commands) {
             if (command != null) {
-                visitor.visit(command, specOf(command), new Origin(source, null, null));
+                visitor.visit(command, specOf(command), origin);
             }
         }
     }

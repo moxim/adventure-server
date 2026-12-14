@@ -8,7 +8,8 @@ public enum RouteIds {
     MESSAGE_ID("messageId"),
     PICTURE_ID("pictureId"),
     SOUND_ID("soundId"),
-    ITEM_ID("itemId");
+    ITEM_ID("itemId"),
+    SUB_WORKFLOW_ID("subWorkflowId");
 
     private final String routeParam;
 

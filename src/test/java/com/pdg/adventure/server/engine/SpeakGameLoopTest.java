@@ -55,7 +55,8 @@ class SpeakGameLoopTest {
         allItems.put(coin.getId(), coin);
 
         Vocabulary vocabulary = new Vocabulary();
-        for (String verb : List.of("say", "get", "drop", "inventory", "give", "dance", "chat")) {
+        for (String verb : List.of("say", "get", "drop", "inventory", "give", "dance", "chat", "wave",
+                                  "jump")) {
             vocabulary.createNewWord(verb, Word.Type.VERB);
         }
         for (String noun : List.of("cat", "coin", "anvil", "rock", "dog")) {
@@ -254,6 +255,22 @@ class SpeakGameLoopTest {
         type("say to cat \"dance\"");
 
         assertThat(told.toString()).doesNotContain("says:");
+    }
+
+    @Test
+    void anOrderMatchesItsWords_alsoWhenSpeakRunsFromWorkflowTwo() {
+        GenericCommandDescription wave = new GenericCommandDescription("wave");
+        GenericCommandDescription jump = new GenericCommandDescription("jump");
+        workflow.addSubWorkflowEntry("tricks", wave, new GenericCommand(wave, new MessageAction("waves")));
+        workflow.addSubWorkflowEntry("tricks", jump, new GenericCommand(jump, new MessageAction("jumps")));
+        order(cat, wave, new CallAction("tricks", gameContext));
+        GenericCommandDescription any = new GenericCommandDescription("*");
+        workflow.addWorkflowTwoEntry(any, new GenericCommand(any, new SpeakAction(gameContext, allItems)));
+
+        // "chat" has no Response, so only the Workflow II entry speaks
+        type("chat to cat \"wave\"");
+
+        assertThat(told.toString()).contains("waves").doesNotContain("jumps");
     }
 
     private int turns() {

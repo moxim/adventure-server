@@ -42,6 +42,7 @@ These are your doors into the rest of the adventure:
 | **Workflow I** | [Workflow I](09-workflow.md#workflow-i-runs-when-a-location-is-described) |
 | **Workflow II** | [Workflow II](09-workflow.md#workflow-ii-runs-every-turn) |
 | **Responses** | [Responses](09-workflow.md#responses-a-fallback-for-a-typed-command) |
+| **Sub-workflows** | [Sub-workflows](09-workflow.md#sub-workflows) |
 
 > **Note:** Clicking any of these silently saves valid changes to the fields
 > above first (if your title etc. currently pass validation), so you won't

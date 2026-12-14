@@ -129,6 +129,18 @@ class WorkflowTwoEditorViewRoutingTest extends BrowserlessTest {
     }
 
     @Test
+    void beforeEnter_gridShowsAnEntryWithoutAVerb() {
+        AdventureData adventure = adventureWithOneWorkflowCommand();
+        adventure.getWorkflowData().getCommands().add(new CommandData(new CommandDescriptionData("||")));
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+                .thenReturn(Optional.of(adventure));
+
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+
+        assertThat(test(grid(view)).size()).isEqualTo(2);
+    }
+
+    @Test
     void newAndBackButtons_arePresent() {
         AdventureData adventure = adventureWithOneWorkflowCommand();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))

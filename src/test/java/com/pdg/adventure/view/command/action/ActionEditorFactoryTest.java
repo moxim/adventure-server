@@ -43,6 +43,8 @@ import com.pdg.adventure.model.action.DropActionData;
 import com.pdg.adventure.model.action.RemoveActionData;
 import com.pdg.adventure.model.action.TakeActionData;
 import com.pdg.adventure.model.action.BreakActionData;
+import com.pdg.adventure.model.action.ExitActionData;
+import com.pdg.adventure.model.action.CallActionData;
 import com.pdg.adventure.model.action.ExamineActionData;
 import com.pdg.adventure.model.action.LookActionData;
 import com.pdg.adventure.model.action.QuitActionData;
@@ -309,6 +311,18 @@ class ActionEditorFactoryTest {
     void createEditor_withBreakActionData_shouldReturnBreakActionEditor() {
         ActionEditorComponent editor = ActionEditorFactory.createEditor(new BreakActionData(), adventureData);
         assertThat(editor).isNotNull().isInstanceOf(BreakActionEditor.class);
+    }
+
+    @Test
+    void createEditor_withExitActionData_shouldReturnExitActionEditor() {
+        ActionEditorComponent editor = ActionEditorFactory.createEditor(new ExitActionData(), adventureData);
+        assertThat(editor).isNotNull().isInstanceOf(ExitActionEditor.class);
+    }
+
+    @Test
+    void createEditor_withCallActionData_shouldReturnCallActionEditor() {
+        ActionEditorComponent editor = ActionEditorFactory.createEditor(new CallActionData(), adventureData);
+        assertThat(editor).isNotNull().isInstanceOf(CallActionEditor.class);
     }
 
     @Test

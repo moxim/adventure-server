@@ -29,12 +29,12 @@ import com.pdg.adventure.view.support.ViewSupporter;
 
 /**
  * Lists all commands of one type, shared by {@link WorkflowTwoEditorView} (Workflow II),
- * {@link WorkflowOneEditorView} (Workflow I), and {@link ResponsesEditorView}
- * (Responses) — the three collections on {@code Workflow} that authors browse the same
- * way, differing only in which list they read/write and how that's described to the author. Kept
- * as a single concrete class (constructor-parameterized) rather than an abstract base since every
- * difference between the three screens is a fixed piece of data, not behaviour. Editing one
- * command is a separate routed page ({@link SingleCommandEditorView} and its own three
+ * {@link WorkflowOneEditorView} (Workflow I), {@link ResponsesEditorView}
+ * (Responses) and {@link SubWorkflowEditorView} (one sub-workflow) — the collections on {@code Workflow}
+ * that authors browse the same way. The first three differ only in fixed pieces of data, handed to the
+ * constructor. A sub-workflow additionally needs a second route parameter and keeps the author's order, so
+ * the places where it differs are overridable. Editing one
+ * command is a separate routed page ({@link SingleCommandEditorView} and its own
  * subclasses) reached by double-click or the grid's context menu, the same page-nav pattern
  * {@code com.pdg.adventure.view.command.CommandsMenuView}/{@code CommandEditorView} already use.
  * The grid itself (columns, ordering, double-click/context-menu wiring) is the shared
@@ -54,6 +54,7 @@ public class CommandListEditorView extends VerticalLayout
     private final Class<? extends Component> editorViewClass;
 
     private final CommandGrid grid;
+    private final VerticalLayout gridButtons;
     private final Button backButton;
     private final Button newCommandButton;
 
@@ -79,13 +80,12 @@ public class CommandListEditorView extends VerticalLayout
         grid = new CommandGrid(anEmptyStateText);
         grid.setEditAndDeleteHandlers(cmd -> navigateToEditor(cmd.getId()), cmd -> buildDeleteConfirmDialog(cmd).open());
 
-        backButton = new Button("Back", _ -> HistoryNavigation.navigateUp(AdventureEditorView.class,
-                new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()))));
+        backButton = new Button("Back", _ -> navigateBack());
         backButton.addClickShortcut(Key.ESCAPE);
 
         newCommandButton = new Button("Create", _ -> navigateToEditor(null));
 
-        VerticalLayout gridButtons = new VerticalLayout(newCommandButton, backButton);
+        gridButtons = new VerticalLayout(newCommandButton, backButton);
         gridButtons.setSpacing(true);
         gridButtons.setMaxWidth("10%");
         gridButtons.setMinWidth("10%");
@@ -103,21 +103,70 @@ public class CommandListEditorView extends VerticalLayout
         add(helpText, hl);
     }
 
-    private List<CommandData> commands() {
+    /** For a list that is not one of {@code WorkflowData}'s own: the subclass overrides {@link #commands()}. */
+    protected CommandListEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService,
+                                    String anItemLabel, String aHelpText, String anEmptyStateText,
+                                    Class<? extends Component> anEditorViewClass) {
+        this(anAdventureService, anAccessService, anItemLabel, "", aHelpText, anEmptyStateText, null,
+             anEditorViewClass);
+    }
+
+    /** The list this screen shows and deletes from. */
+    protected List<CommandData> commands() {
         return listAccessor.apply(workflowData);
     }
 
-    private void navigateToEditor(String aCommandId) {
-        RouteParameters params = aCommandId == null
-                ? new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()))
-                : new RouteParameters(
-                        new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
-                        new RouteParam(RouteIds.COMMAND_ID.getValue(), aCommandId));
-        UI.getCurrent().navigate(editorViewClass, params);
+    /** The route parameters of the screen that edits the given entry, or a new one for {@code null}. */
+    protected RouteParameters routeParameters(String aCommandIdOrNull) {
+        RouteParam adventure = new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId());
+        return aCommandIdOrNull == null
+                ? new RouteParameters(adventure)
+                : new RouteParameters(adventure, new RouteParam(RouteIds.COMMAND_ID.getValue(), aCommandIdOrNull));
     }
 
-    private void refreshGrid() {
-        grid.showCommands(commands());
+    /**
+     * Reads further route parameters before the list is shown.
+     *
+     * @return {@code false} if the event was forwarded elsewhere and there is nothing to show
+     */
+    protected boolean readFurtherRouteParameters(BeforeEnterEvent anEvent, AdventureData anAdventureData) {
+        return true;
+    }
+
+    protected String pageTitleFor(AdventureData anAdventureData) {
+        return pageTitlePrefix + anAdventureData.getTitle();
+    }
+
+    /** Where "Back" leads. */
+    protected void navigateBack() {
+        HistoryNavigation.navigateUp(AdventureEditorView.class, new RouteParameters(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())));
+    }
+
+    /** Puts the entries into the grid; also used after an entry has been deleted. */
+    protected void showEntries(CommandGrid aGrid, List<CommandData> anEntries) {
+        aGrid.showCommands(anEntries);
+    }
+
+    protected CommandGrid grid() {
+        return grid;
+    }
+
+    /** Adds a button to the column left of the grid, above "Back". */
+    protected void addListButton(Button aButton) {
+        gridButtons.addComponentAtIndex(gridButtons.indexOf(backButton), aButton);
+    }
+
+    protected void saveAdventure() {
+        adventureService.saveAdventureData(adventureData);
+    }
+
+    private void navigateToEditor(String aCommandId) {
+        UI.getCurrent().navigate(editorViewClass, routeParameters(aCommandId));
+    }
+
+    protected void refreshGrid() {
+        showEntries(grid, commands());
     }
 
     @Override
@@ -128,10 +177,10 @@ public class CommandListEditorView extends VerticalLayout
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         Optional<AdventureData> resolvedAdventure = AdventureRouteResolver.resolveAdventureOrForward(event, accessService);
-        if (resolvedAdventure.isEmpty()) {
+        if (resolvedAdventure.isEmpty() || !readFurtherRouteParameters(event, resolvedAdventure.get())) {
             return;
         }
-        pageTitle = pageTitlePrefix + resolvedAdventure.get().getTitle();
+        pageTitle = pageTitleFor(resolvedAdventure.get());
         populate(resolvedAdventure.get());
     }
 
@@ -149,14 +198,23 @@ public class CommandListEditorView extends VerticalLayout
      */
     ConfirmDialog buildDeleteConfirmDialog(CommandData aCommand) {
         ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete " + itemLabel, inSentence(itemLabel),
-                ViewSupporter.formatDescription(aCommand.getCommandDescription()));
+                                                              nameOf(aCommand));
         dialog.addConfirmListener(_ -> {
             commands().remove(aCommand);
-            adventureService.saveAdventureData(adventureData);
+            saveAdventure();
             refreshGrid();
         });
         return dialog;
     }
+
+    /** The entry's words, or what it does when it has none. */
+    private String nameOf(CommandData aCommand) {
+        String words = ViewSupporter.formatDescription(aCommand.getCommandDescription());
+        return words.isEmpty()
+               ? new PreconditionActionFormatter(adventureData).formatEntryWithoutWords(aCommand.getActions())
+               : words;
+    }
+
     // "Workflow I" is a name and stays as it is; "Response" is an ordinary word in a sentence
     private static String inSentence(String aLabel) {
         return aLabel.startsWith("Workflow") ? aLabel : aLabel.toLowerCase();

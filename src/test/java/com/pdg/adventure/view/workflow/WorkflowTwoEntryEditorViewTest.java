@@ -103,6 +103,20 @@ class WorkflowTwoEntryEditorViewTest extends BrowserlessTest {
     }
 
     @Test
+    void beforeEnter_entryWithoutAnyWord_hasATitleWithoutAColon() {
+        AdventureData adventure = adventureWithOneWorkflowCommand();
+        CommandData wordless = new CommandData(new CommandDescriptionData("||"));
+        adventure.getWorkflowData().getCommands().add(wordless);
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+
+        view.beforeEnter(eventWithParams(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
+                new RouteParam(RouteIds.COMMAND_ID.getValue(), wordless.getId())));
+
+        assertThat(view.getPageTitle()).isEqualTo("Edit Workflow II entry");
+    }
+
+    @Test
     void beforeEnter_unknownCommandId_fallsBackToANewCommand() {
         AdventureData adventure = adventureWithOneWorkflowCommand();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
@@ -191,6 +205,16 @@ class WorkflowTwoEntryEditorViewTest extends BrowserlessTest {
 
         assertThat(adventure.getWorkflowData().getCommands()).hasSize(1);
         verify(adventureService).saveAdventureData(adventure);
+    }
+
+    @Test
+    void saveCommand_withoutVerb_savesTheEntry() {
+        AdventureData adventure = adventureWithOneWorkflowCommand();
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
+
+        assertThat(view.persistCommand()).isTrue();
+        assertThat(adventure.getWorkflowData().getCommands()).hasSize(2);
     }
 
     @Test

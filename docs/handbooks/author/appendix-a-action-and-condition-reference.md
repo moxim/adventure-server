@@ -19,9 +19,11 @@ order, when that command fires.
 | **AutoTake** | Player picks up the item named by the noun they typed | Nothing — use it in a Response with the noun `~` |
 | **AutoWear** | Player puts on the carried item named by the noun they typed | Nothing — use it in a Response with the noun `~` |
 | **Break** | Stops the rest of this action list — and the rest of the command chain — immediately | Nothing — pair it with a **Message** action if you want it to say something as it stops |
+| **Call** | Runs a [sub-workflow](09-workflow.md#sub-workflows), PAW's `PROCESS`, and then carries on with the next action, also when nothing in the table applied. Calls nest 10 deep; an 11th fails with system message 83, *"Sub-workflows call each other too deeply."* | The sub-workflow, picked by its name |
 | **Create Item** | Places an item into a location (bringing it into play). The player is only told ("... appears in the ...") if it appears in the room they are in (and the room is not too dark to see) or in their pocket; what happens inside a chest or bag goes unnoticed | The item; the destination location |
 | **Decrement Variable** | Subtracts an amount from a named variable | Variable name; amount |
 | **Describe** | Prints the description of one fixed item or location | The target |
+| **Exit** | Leaves the table being run, PAW's `DONE`: no later action of this command and no further entry runs. In a [sub-workflow](09-workflow.md#call-and-exit) the caller carries on; in Workflow I and II the remaining entries are skipped; in Responses, location and item commands and orders it does what **Break** does | Nothing |
 | **Examine** | Prints the long description of the item the player named, carried or here; says "There isn't one of those here." otherwise | Nothing — use it in a Response with your look verb and the noun `~` |
 | **Destroy** | Deletes an item from the game permanently. The player is only told if the item was loose in the room they are in (and the room is not too dark to see) or in their pocket; what happens inside a chest or bag goes unnoticed | The item or **The item the player typed (~)** |
 | **Drop** | Player drops an item at the current location | The item |
@@ -161,7 +163,7 @@ flipped with the **Negate** checkbox on its row.
 | **Adverb** | The player typed a specific adverb | The adverb, picked from your vocabulary |
 | **Carried** | The item is in the player's inventory | The item or **The item the player typed (~)** |
 | **Chance** | A random roll succeeds | A chance percentage (1–100) |
-| **Clicked** | The player clicked a cell of the picture (only offered in Workflow II) | X (column) and Y (row), each 0–19 |
+| **Clicked** | The player clicked a cell of the picture (only offered in Workflow II and sub-workflows) | X (column) and Y (row), each 0–19 |
 | **Equals** | A variable equals a value | Variable name; value |
 | **Greater Than** | A variable is greater than a value | Variable name; value |
 | **Here** | The item is at the player's current location | The item or **The item the player typed (~)** |
@@ -171,7 +173,7 @@ flipped with the **Negate** checkbox on its row.
 | **Player At** | The player is at a given location | The location |
 | **Preposition** | The player typed a specific preposition | The preposition, picked from your vocabulary |
 | **Same** | Two variables hold equal values | Two variable names |
-| **Timeout** | Workflow II is running because the player did nothing in time (only offered in Workflow II) | Nothing |
+| **Timeout** | Workflow II is running because the player did nothing in time (only offered in Workflow II and sub-workflows) | Nothing |
 | **Worn** | The item is currently worn | The item or **The item the player typed (~)** |
 
 **Chance** is worth calling out for design: it re-rolls every time the
@@ -183,7 +185,8 @@ player can just try again.
 20 × 20 grid, like the world map: columns **X** from 0 at the left to 19 at the right, rows **Y** from
 0 at the top to 19 at the bottom. A Workflow II entry with `Clicked 3, 4` and, say, a Move Player action
 takes the player through the door that the picture shows in that cell. It is offered only when
-you edit a Workflow II entry (see [Chapter 9](09-workflow.md)), because only Workflow II runs on a click.
+you edit a Workflow II entry or a sub-workflow entry (see [Chapter 9](09-workflow.md)), because only
+Workflow II, and the tables it calls, run on a click.
 
 **Preposition / Adverb / Noun 2 / Adjective 2** check parts of the typed
 command beyond the command editor's own Verb/Adjective/Noun pickers — they

@@ -69,6 +69,26 @@ class CommandExecutorTest {
         public void setCommandHasMatched() {
             // not needed for this test
         }
+
+        @Override
+        public boolean isExit() {
+            return false;
+        }
+
+        @Override
+        public void setExit() {
+            // not needed for this test
+        }
+
+        @Override
+        public boolean isActionFailed() {
+            return false;
+        }
+
+        @Override
+        public void setActionFailed() {
+            // not needed for this test
+        }
     };
     Action successAction = new Action() {
         @Override

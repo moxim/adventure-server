@@ -66,6 +66,7 @@ public class GenericCommand implements Command {
             if (fromAction.getExecutionState() == ExecutionResult.State.FAILURE) {
                 result.setExecutionState(ExecutionResult.State.FAILURE);
                 result.setResultMessage(fromAction.getResultMessage());
+                result.setActionFailed();
                 return result;             // a failing action fails the whole command
             }
             String msg = fromAction.getResultMessage();
@@ -76,6 +77,10 @@ public class GenericCommand implements Command {
                 }
                 messages.append(msg);
                 previousContinuesLine = action.continuesLine();
+            }
+            if (action.isExit()) {
+                result.setExit();
+                break;              // leave the table: no later action of this command either
             }
             if (action.isBreak()) {
                 break;              // stop this command's own action list here

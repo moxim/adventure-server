@@ -89,9 +89,12 @@ BasicData            (Ided; has @Id String id assigned to ULID)
     └── CommandData       (+commandDescription, preConditions, actions: List<ActionData>)
 └── BasicData
     └── CommandChainData  (+commands: List<CommandData>)
+└── BasicData
+    └── SubWorkflowData   (+name, commands: List<CommandData>)
    (WorkflowData           +commands: List<CommandData> (Workflow II)
                            +interceptorCommands: List<CommandData> (Responses)
                            +workflowOne: List<CommandData> (Workflow I)
+                           +subWorkflows: List<SubWorkflowData> (Sub-workflows)
                             — a plain embedded field on AdventureData, not part of
                             the BasicData hierarchy; see "Workflow" below)
 └── BasicData
@@ -139,7 +142,7 @@ Fields:
 | `worldMapPictureId` | `String`, default `null` | The id (a key of `pictureData`) of the picture the author shows as the adventure's world map, or `null` while none is chosen. A plain id like `LocationData.pictureId`, not a DBRef; a missing picture is treated as none. Edited with the "World Map" `ComboBox` in `AdventureEditorView`, shown by `LocationMapView`; `PictureUsageTracker` reports it as a usage so the picture cannot be deleted while it is the map. |
 | `notes` | `String` | Free-text outline; not used at runtime. Surfaced as a quick preview in `AdventuresMenuView`'s right-click context menu. |
 | `variables` | `List<VariableData>`, default empty | The variables the author has defined — embedded (owned 1:1 by the adventure, like `messages`), as a list rather than a map because variable names are free text and may be illegal as Mongo field names. `defineVariable(name)` adds one (trimmed, case-sensitive, idempotent); `variableNames()` lists them. Created when a Set Variable action names a variable, see [`07-ui-and-navigation.md`](07-ui-and-navigation.md). |
-| `workflowData` | `WorkflowData`, default `new WorkflowData()` | The adventure's global commands — **Workflow II** (`commands`), **Responses** (`interceptorCommands`) and **Workflow I** (`workflowOne`, stored as `arrivalProcesses`). Plain embedded field — no `@DBRef`, no cascade annotations (unlike every other nested collection above); it round-trips as part of the `AdventureData` document itself. See [§ Workflow](#workflow) below. |
+| `workflowData` | `WorkflowData`, default `new WorkflowData()` | The adventure's global commands — **Workflow II** (`commands`), **Responses** (`interceptorCommands`) and **Workflow I** (`workflowOne`, stored as `arrivalProcesses`), plus the named **Sub-workflows** (`subWorkflows`). Plain embedded field — no `@DBRef`, no cascade annotations (unlike every other nested collection above); it round-trips as part of the `AdventureData` document itself. See [§ Workflow](#workflow) below. |
 | `builderVersion` | `String`, default `null` | The version of the adventure builder that last wrote this adventure, stamped by `AdventureService.saveAdventureData` from Spring Boot build info (the pom version). `null` means unknown. Saved games record it so `load` can warn when the adventure changed version since the save. |
 
 Constructors initialise empty maps (including `systemMessages`) and an empty
@@ -337,13 +340,14 @@ public class WorkflowData {
     private List<CommandData> interceptorCommands = new ArrayList<>();  // Responses
     @Field("arrivalProcesses")                                          // the stored name
     private List<CommandData> workflowOne = new ArrayList<>();          // Workflow I
+    private List<SubWorkflowData> subWorkflows = new ArrayList<>();     // Sub-workflows
 }
 ```
 
 It lives as a plain embedded field on `AdventureData.workflowData` (see the
 field table above) and holds the adventure's *global* commands — built from
 the identical `CommandData` shape as location/item commands, but not scoped
-to one `Thing`. Three independent lists:
+to one `Thing`. Three independent lists and any number of named ones:
 
 - **`commands` — Workflow II.** Run automatically after **each parsed
   sub-command** of a turn, once that sub-command has been dispatched. The verb
@@ -367,17 +371,24 @@ to one `Thing`. Three independent lists:
   precondition. The verb is not required — verb / adjective / noun are not
   matched against the player's input and only label the entry. See
   [`04-runtime-engine.md` § Workflow](04-runtime-engine.md#workflow-i-workflow-ii-and-responses).
+- **`subWorkflows` — Sub-workflows.** Each `SubWorkflowData` (a `BasicData`) has a `name`, unique within the
+  adventure ignoring case, and its own `commands`, whose **list order is the order they run in**. A table runs
+  only when a `CallActionData` names it by id, so renaming is safe. Verb, adjective and noun are all optional.
+  `findSubWorkflow(id)` looks one up. Adventures saved before the field existed load with an empty list. See
+  [`04-runtime-engine.md` § Sub-workflows](04-runtime-engine.md#sub-workflows).
 
 At runtime, `WorkflowMapper.populate(WorkflowData, Workflow)` layers `commands`
 onto the engine `Workflow` (`server/engine/Workflow.java`) via `addWorkflowTwoEntry`,
-`interceptorCommands` via `addResponse` and `workflowOne` via
-`addWorkflowOneEntry`, after
+`interceptorCommands` via `addResponse`, `workflowOne` via
+`addWorkflowOneEntry` and `subWorkflows` via `addSubWorkflow` / `addSubWorkflowEntry`, after
 `GameContext.setUpWorkflows()`; the engine plants no built-in entries — see
 [`04-runtime-engine.md` § Workflow](04-runtime-engine.md#workflow-i-workflow-ii-and-responses).
 Authored via `WorkflowTwoEditorView` (`author/adventures/:adventureId/workflow2`,
 Workflow II) and `ResponsesEditorView`
 (`author/adventures/:adventureId/responses`, Responses) and
 `WorkflowOneEditorView` (`author/adventures/:adventureId/workflow1`, Workflow I), all built on the shared `CommandListEditorView`.
+Sub-workflows are listed by `SubWorkflowsMenuView` (`author/adventures/:adventureId/subworkflows`); one table's
+entries by `SubWorkflowEditorView`, which extends `CommandListEditorView`.
 
 ## Pictures
 
@@ -504,6 +515,8 @@ this chapter only documents the storage shape.
 | `TurnsActionData` | print the number of turns taken (`TurnsAction`); parameterless, it reads the standard `TURNS` variable |
 | `QuitActionData` | end the session (`QuitAction`) |
 | `BreakActionData` | stop the rest of the current command chain / action list (`BreakAction`) |
+| `ExitActionData` | `ExitAction` (PAW's DONE); no fields; shown to authors as "Exit" |
+| `CallActionData` | `CallAction` (PAW's PROCESS); one field, `subWorkflowId` — the id of a `SubWorkflowData`; shown to authors as "Call" |
 | `SetVariableActionData`, `IncrementVariableActionData`, `DecrementVariableActionData` | variable mutations |
 | `ListAtActionData` | `ListAtAction` (PAW's LISTAT); one field, `containerId` — the id of a location's `ItemContainerData` or of the player pocket; shown to authors as "ListAt" |
 | `PictureModeActionData` | `PictureModeAction`; one field, `mode` — a `PictureMode` (`ON`, `OFF`, `DEFAULT`); shown to authors as "PictureMode" |
@@ -518,7 +531,7 @@ Plus a runtime-only `LoadAdventureAction` (no DO; engine-managed).
 |------------------|---------|
 | `CarriedConditionData`, `WornConditionData`, `HereConditionData`, `ItemAtConditionData`, `PlayerAtConditionData` | item / location predicates |
 | `ChanceConditionData` | random-roll gate (`ChanceCondition`) |
-| `ClickedConditionData` | a click on the picture (`ClickedCondition`); fields `x` (column) and `y` (row), each 0 to 19 on the picture's 20 × 20 grid; true only while a click at that cell is handled, offered in Workflow II only |
+| `ClickedConditionData` | a click on the picture (`ClickedCondition`); fields `x` (column) and `y` (row), each 0 to 19 on the picture's 20 × 20 grid; true only while a click at that cell is handled, offered in Workflow II and sub-workflow entries only |
 | `EqualsConditionData`, `GreaterThanConditionData`, `LessThanConditionData`, `SameConditionData` | variable comparisons |
 | `NotConditionData` | composite — wraps another `PreConditionData` and inverts its result. Applied in the UI via a per-condition **Negate** checkbox (`ConditionRow.toConditionData()`) rather than being one of the directly-selectable condition kinds. |
 

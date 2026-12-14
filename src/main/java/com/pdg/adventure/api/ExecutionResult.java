@@ -18,4 +18,14 @@ public interface ExecutionResult extends Serializable {
     boolean hasCommandMatched();
 
     void setCommandHasMatched();
+
+    // true if an EXIT action ran: the table being run has to stop.
+    boolean isExit();
+
+    void setExit();
+
+    // true if an action failed, as opposed to a command whose preconditions are unmet. Set on a command's result only.
+    boolean isActionFailed();
+
+    void setActionFailed();
 }

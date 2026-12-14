@@ -149,4 +149,26 @@ class GenericCommandExecuteTest {
 
         verify(passing).commandApplied();
     }
+
+    @Test
+    void aFailingAction_marksTheResultAsActionFailed() {
+        GenericCommand cmd = new GenericCommand(mock(CommandDescription.class));
+        cmd.addAction(action(ExecutionResult.State.FAILURE, "boom"));
+
+        ExecutionResult result = cmd.execute();
+
+        assertThat(result.isActionFailed()).isTrue();
+        assertThat(result.isExit()).isFalse();
+    }
+
+    @Test
+    void anUnmetPrecondition_isNotAFailedAction() {
+        GenericCommand cmd = new GenericCommand(mock(CommandDescription.class));
+        cmd.addPreCondition(precondition(ExecutionResult.State.FAILURE, "blocked"));
+        cmd.addAction(action(ExecutionResult.State.SUCCESS, "never reached"));
+
+        ExecutionResult result = cmd.execute();
+
+        assertThat(result.isActionFailed()).isFalse();
+    }
 }

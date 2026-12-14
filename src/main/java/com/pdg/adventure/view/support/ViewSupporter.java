@@ -135,7 +135,12 @@ public class ViewSupporter {
     }
 
     public static Span doubleClickEditHint() {
-        Span hint = new Span("Double-click a row to edit");
+        return doubleClickHint("edit");
+    }
+
+    /** The hint above a grid, naming what a double-click on a row does, e.g. "edit". */
+    public static Span doubleClickHint(String anAction) {
+        Span hint = new Span("Double-click a row to " + anAction);
         hint.addClassNames(LumoUtility.TextColor.SECONDARY, LumoUtility.FontSize.SMALL);
         return hint;
     }

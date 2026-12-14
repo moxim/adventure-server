@@ -100,13 +100,16 @@ public class WordUsageTracker {
         }
     }
 
-    /** What kind of place holds a command: a location, an item, an exit or one of the workflow lists. */
+    /** What kind of place holds a command: a location, an item, an exit, a workflow list or a sub-workflow. */
     private static String typeOf(final ActionScanner.Origin origin) {
         if (origin.source() == null) {
             return "Location";
         }
         if (origin.holderItemId() != null) {
             return "Item";
+        }
+        if (origin.subWorkflowId() != null) {
+            return origin.source();
         }
         return switch (origin.source()) {
             case "Workflow I entry", "Workflow II entry", "Response" -> origin.source();

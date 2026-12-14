@@ -86,7 +86,7 @@ and into UI structure in [`07-ui-and-navigation.md`](07-ui-and-navigation.md).
     once an entry is changed from its default).
   - **Workflow** — the adventure's *global* commands, built from the same
     CommandDescription + PreConditions + Actions shape as location commands,
-    in three kinds:
+    in four kinds:
     - **Workflow II** (`WorkflowTwoEditorView`, button "Workflow II") runs
       automatically after every parsed sub-command, regardless of the
       player's location.
@@ -101,6 +101,8 @@ and into UI structure in [`07-ui-and-navigation.md`](07-ui-and-navigation.md).
       verbs are ordinary Responses (the Look, Examine, Inventory and Quit actions);
       a Response sharing a verb with an authored location/item command now
       loses to it.
+    - **Sub-workflows** (`SubWorkflowsMenuView`, button "Sub-workflows") are
+      named tables of entries, which run only when a **Call** action calls them.
 - Visualise the adventure as a location map (`LocationMapView` — the world-map
   picture with a 20 × 20 grid on which the author places, replaces, connects and
   removes the adventure's locations; the start location is starred).

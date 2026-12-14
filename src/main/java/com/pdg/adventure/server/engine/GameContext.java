@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import com.pdg.adventure.api.CommandDescription;
 import com.pdg.adventure.api.Container;
@@ -452,5 +453,15 @@ public class GameContext {
 
     public ExecutionResult respondTo(CommandDescription aCommand) {
         return workflow.respondTo(aCommand);
+    }
+
+    /** Calls a sub-workflow with the words of the sub-command being dispatched (see {@link Workflow#call}). */
+    public ExecutionResult callSubWorkflow(String anId) {
+        return workflow.call(anId, new GenericCommandDescription(currentVerb, currentAdjective, currentNoun));
+    }
+
+    /** See {@link Workflow#whileMatchingWords}; without a workflow there is nothing to tell, so it just runs. */
+    public ExecutionResult whileMatchingWords(Supplier<ExecutionResult> aRun) {
+        return workflow == null ? aRun.get() : workflow.whileMatchingWords(aRun);
     }
 }
