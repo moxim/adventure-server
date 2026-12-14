@@ -14,6 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.action.OverlayActionData;
 import com.pdg.adventure.model.action.PictureActionData;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
@@ -21,7 +22,7 @@ import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener
 
 /** Giving Overlay actions stored before they covered an area (cell and picture only) a width and a height of 1. */
 @DataMongoTest
-@Import(value = {UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class OverlayActionSizeMigrationTest {
 

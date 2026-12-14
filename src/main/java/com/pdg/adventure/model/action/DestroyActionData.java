@@ -1,8 +1,11 @@
 package com.pdg.adventure.model.action;
 
+import org.springframework.data.annotation.TypeAlias;
+
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+@TypeAlias("action.Destroy")
 @Data
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class DestroyActionData extends ActionData {

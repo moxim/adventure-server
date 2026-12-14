@@ -1,5 +1,7 @@
 package com.pdg.adventure.model.action;
 
+import org.springframework.data.annotation.TypeAlias;
+
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -8,6 +10,7 @@ import lombok.EqualsAndHashCode;
  * counted from 0, and spans width cells to the right and height cells down. Width and height are 1 unless set, which is
  * also what an action stored without them means.
  */
+@TypeAlias("action.Overlay")
 @Data
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class OverlayActionData extends ActionData {

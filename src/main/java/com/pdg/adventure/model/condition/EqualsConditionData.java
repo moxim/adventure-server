@@ -1,10 +1,13 @@
 package com.pdg.adventure.model.condition;
 
+import org.springframework.data.annotation.TypeAlias;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
+@TypeAlias("condition.Equals")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

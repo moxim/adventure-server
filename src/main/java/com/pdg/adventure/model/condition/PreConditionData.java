@@ -7,7 +7,7 @@ import com.pdg.adventure.model.basic.BasicData;
 
 @Data
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
-public class PreConditionData extends BasicData {
+public abstract class PreConditionData extends BasicData {
     public String getPreconditionName() {
         return this.getClass().getSimpleName();
     }
