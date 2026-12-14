@@ -10,7 +10,6 @@ import com.pdg.adventure.model.action.AutoWearActionData;
  * The action has no configurable parameters: it acts on whichever item the player named, so it is
  * meant for a response keyed on the wildcard noun (~), e.g. "WEAR ~".
  */
-@AutoRegisterActionEditor
 public class AutoWearActionEditor extends ActionEditorComponent<AutoWearActionData> {
 
     public AutoWearActionEditor(AutoWearActionData actionData) {

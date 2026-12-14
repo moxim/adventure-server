@@ -13,7 +13,6 @@ import com.pdg.adventure.view.support.VariableChoices;
  * Editor component for DecrementVariableActionData.
  * Allows specifying the variable name and the amount to decrement it by.
  */
-@AutoRegisterActionEditor
 public class DecrementVariableActionEditor extends ActionEditorComponent<DecrementVariableActionData> {
     private final DecrementVariableActionData decrementVariableActionData;
     private VariableNameSelector nameField;

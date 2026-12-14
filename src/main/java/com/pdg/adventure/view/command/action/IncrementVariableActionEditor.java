@@ -13,7 +13,6 @@ import com.pdg.adventure.view.support.VariableChoices;
  * Editor component for IncrementVariableActionData.
  * Allows specifying a variable name and the amount to increment it by.
  */
-@AutoRegisterActionEditor
 public class IncrementVariableActionEditor extends ActionEditorComponent<IncrementVariableActionData> {
     private final IncrementVariableActionData incrementActionData;
     private VariableNameSelector variableNameField;

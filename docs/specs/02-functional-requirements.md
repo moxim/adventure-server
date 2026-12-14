@@ -298,9 +298,9 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     variant to an existing chain, create a new command with the same
     verb/adjective/noun and save; to remove one variant, right-click its
     row in the Command Chain grid.
-  - Action sub-editors are pluggable via an annotation-driven registry
-    (`@AutoRegisterActionEditor`, discovered by `ActionEditorRegistry`) /
-    `ActionSelector`; all 22 authorable action types have editors —
+  - Action sub-editors are listed in `ActionEditorRegistry`, one entry per
+    type in four catalogues (items, variables, media, flow), which also feed
+    `ActionSelector` and the command grids' text; all 22 authorable action types have editors —
     Message, Describe, Take, Drop, Wear, Remove, MovePlayer, MoveItem,
     Inventory, Quit, SetVariable, IncrementVariable, DecrementVariable,
     Create, Destroy, Light, and Break (`LoadAdventureAction` is

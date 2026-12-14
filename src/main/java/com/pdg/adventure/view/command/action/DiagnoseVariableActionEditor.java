@@ -12,7 +12,6 @@ import com.pdg.adventure.view.support.VariableChoices;
  * Editor component for DiagnoseVariableActionData.
  * Allows choosing the variable whose name and value the game prints, e.g. "VISITED : 14".
  */
-@AutoRegisterActionEditor
 public class DiagnoseVariableActionEditor extends ActionEditorComponent<DiagnoseVariableActionData> {
     private final DiagnoseVariableActionData diagnoseActionData;
     private final AdventureData adventureData;

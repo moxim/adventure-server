@@ -10,7 +10,6 @@ import com.pdg.adventure.model.action.AutoTakeActionData;
  * The action has no configurable parameters: it acts on whichever item the player named, so it is
  * meant for a response keyed on the wildcard noun (~), e.g. "TAKE ~".
  */
-@AutoRegisterActionEditor
 public class AutoTakeActionEditor extends ActionEditorComponent<AutoTakeActionData> {
 
     public AutoTakeActionEditor(AutoTakeActionData actionData) {

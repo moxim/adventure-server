@@ -6,7 +6,6 @@ import com.pdg.adventure.model.action.SubtractVariableActionData;
 /**
  * Editor component for SubtractVariableActionData.
  */
-@AutoRegisterActionEditor
 public class SubtractVariableActionEditor extends AbstractTwoVariablesActionEditor<SubtractVariableActionData> {
 
     public SubtractVariableActionEditor(SubtractVariableActionData anActionData) {

@@ -12,7 +12,6 @@ import com.pdg.adventure.model.action.PictureModeActionData;
  * Editor component for PictureModeActionData: the author picks ON, OFF or DEFAULT, which decides whether a
  * location's picture is shown when the player arrives there.
  */
-@AutoRegisterActionEditor
 public class PictureModeActionEditor extends ActionEditorComponent<PictureModeActionData> {
     private final PictureModeActionData pictureModeActionData;
     private ComboBox<PictureMode> modeSelector;

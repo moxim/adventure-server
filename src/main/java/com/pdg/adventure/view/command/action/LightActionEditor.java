@@ -21,7 +21,6 @@ import com.pdg.adventure.view.support.ViewSupporter;
  * Editor component for LightActionData.
  * Allows selecting an item and the lumen value its light level should be set to.
  */
-@AutoRegisterActionEditor
 public class LightActionEditor extends ActionEditorComponent<LightActionData> {
 
     private static final int MIN_LUMEN = 0;

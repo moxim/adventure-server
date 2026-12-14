@@ -7,7 +7,6 @@ import com.pdg.adventure.model.action.MessageActionData;
  * Editor component for MessageActionData.
  * Allows selecting a message from the message catalog.
  */
-@AutoRegisterActionEditor
 public class MessageActionEditor extends AbstractMessageActionEditor<MessageActionData> {
 
     public MessageActionEditor(MessageActionData actionData, AdventureData adventureData) {

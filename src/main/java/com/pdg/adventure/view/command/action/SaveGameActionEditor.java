@@ -10,7 +10,6 @@ import com.pdg.adventure.model.action.SaveGameActionData;
  * The action has no configurable parameters: it saves into the slot the player typed (SAVE 3) or the first free one
  * (SAVE), so it is meant for a response for the verb SAVE with the wildcard noun (~).
  */
-@AutoRegisterActionEditor
 public class SaveGameActionEditor extends ActionEditorComponent<SaveGameActionData> {
 
     public SaveGameActionEditor(SaveGameActionData actionData) {

@@ -9,7 +9,6 @@ import com.pdg.adventure.model.action.LookActionData;
  * Editor component for LookActionData. The action has no configurable parameters, so this editor is a pure
  * informational panel.
  */
-@AutoRegisterActionEditor
 public class LookActionEditor extends ActionEditorComponent<LookActionData> {
 
     public LookActionEditor(LookActionData actionData) {

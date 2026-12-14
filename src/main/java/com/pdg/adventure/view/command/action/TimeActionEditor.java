@@ -9,7 +9,6 @@ import com.pdg.adventure.model.action.TimeActionData;
 import com.pdg.adventure.server.engine.InputTimeout;
 
 /** How long the game waits for the player before it moves on by itself; 0 switches that off. */
-@AutoRegisterActionEditor
 public class TimeActionEditor extends ActionEditorComponent<TimeActionData> {
     private static final int MIN_SECONDS = 0;
 

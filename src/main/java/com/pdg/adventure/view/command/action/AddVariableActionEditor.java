@@ -6,7 +6,6 @@ import com.pdg.adventure.model.action.AddVariableActionData;
 /**
  * Editor component for AddVariableActionData.
  */
-@AutoRegisterActionEditor
 public class AddVariableActionEditor extends AbstractTwoVariablesActionEditor<AddVariableActionData> {
 
     public AddVariableActionEditor(AddVariableActionData anActionData) {

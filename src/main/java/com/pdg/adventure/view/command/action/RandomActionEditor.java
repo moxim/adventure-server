@@ -13,7 +13,6 @@ import com.pdg.adventure.view.support.VariableChoices;
  * Allows choosing the variable the game sets to a random number from 0 to 99. Like Set Variable, it may name a
  * new variable, which is defined in the adventure straight away so conditions can pick it.
  */
-@AutoRegisterActionEditor
 public class RandomActionEditor extends ActionEditorComponent<RandomActionData> {
     private final RandomActionData randomActionData;
     private final AdventureData adventureData;

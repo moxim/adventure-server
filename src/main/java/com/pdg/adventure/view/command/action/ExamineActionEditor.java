@@ -9,7 +9,6 @@ import com.pdg.adventure.model.action.ExamineActionData;
  * Editor component for ExamineActionData. The action has no configurable parameters, so this editor is a pure
  * informational panel.
  */
-@AutoRegisterActionEditor
 public class ExamineActionEditor extends ActionEditorComponent<ExamineActionData> {
 
     public ExamineActionEditor(ExamineActionData actionData) {

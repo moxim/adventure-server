@@ -11,7 +11,6 @@ import com.pdg.adventure.server.support.VariableProvider;
  * The turns action has no configurable parameters: it prints the value of the standard {@code TURNS} variable
  * in the wording of system messages SM17 to SM20.
  */
-@AutoRegisterActionEditor
 public class TurnsActionEditor extends ActionEditorComponent<TurnsActionData> {
 
     public TurnsActionEditor(TurnsActionData actionData) {

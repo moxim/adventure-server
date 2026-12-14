@@ -16,7 +16,6 @@ import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.model.action.OverlayActionData;
 import com.pdg.adventure.view.support.PictureGrid;
 
-@AutoRegisterActionEditor
 public class OverlayActionEditor extends ActionEditorComponent<OverlayActionData> {
 
     private static final int MIN_VALUE = 0;

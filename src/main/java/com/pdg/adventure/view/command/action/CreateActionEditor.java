@@ -15,7 +15,6 @@ import com.pdg.adventure.model.ThingData;
 import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.view.support.ViewSupporter;
 
-@AutoRegisterActionEditor
 public class CreateActionEditor extends ActionEditorComponent<CreateActionData> {
     private final AdventureData adventureData;
     private final CreateActionData createActionData;

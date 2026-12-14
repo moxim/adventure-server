@@ -9,7 +9,6 @@ import com.pdg.adventure.model.action.DiagnoseVariablesActionData;
  * Editor component for DiagnoseVariablesActionData.
  * The action has no configurable parameters: it prints every variable with its value, one per line.
  */
-@AutoRegisterActionEditor
 public class DiagnoseVariablesActionEditor extends ActionEditorComponent<DiagnoseVariablesActionData> {
 
     public DiagnoseVariablesActionEditor(DiagnoseVariablesActionData actionData) {

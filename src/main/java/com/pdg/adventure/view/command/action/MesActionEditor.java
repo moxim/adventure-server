@@ -7,7 +7,6 @@ import com.pdg.adventure.model.action.MesActionData;
  * Editor component for MesActionData, which the authors know as "Msg": a message from the message catalog that is
  * not followed by a line break.
  */
-@AutoRegisterActionEditor
 public class MesActionEditor extends AbstractMessageActionEditor<MesActionData> {
 
     public MesActionEditor(MesActionData actionData, AdventureData adventureData) {

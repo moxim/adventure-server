@@ -204,6 +204,12 @@ and the same for conditions (`ConditionEditorEntry`). `NameResolver` wraps the l
   `entry(DropActionData.class, "Drop", "Player drops an item", DropActionData::new, DropActionEditor::new, (d, n) -> "DROP " + n.name(d.getThingId()))`.
   A catalogue is a Spring bean contributing its entries; the registry collects all of them into the map and fails at
   startup on a duplicate key.
+  **As built (deviation, 2026-12-14):** the catalogues are static classes (`ItemActionEditors.entries()`, ...), not
+  Spring beans, and `ActionEditorRegistry` collects them in a static initialiser (a duplicate data type throws
+  `IllegalStateException` there). `ActionEditorFactory.createEditor` is static, and views and
+  `PreconditionActionFormatter` are created with `new`, also in Browserless tests, so there is no bean to inject into.
+  `ActionEditorEntry` is a record of functions (`newData`, `editor`, `format`) plus a `pickerOrder` sort key rather
+  than an interface, and the class name `ActionEditorRegistry` was kept for the new static registry.
 - This **removes** `ActionEditorRegistry` / `ConditionEditorRegistry` (classpath scan + reflective constructor lookup),
   `@AutoRegisterActionEditor` / `@AutoRegisterConditionEditor`, the descriptor lists in `ActionSelector` /
   `ConditionSelector` (the picker lists the registry's entries; order *(my call)*: the order of today's list, kept by
@@ -263,6 +269,10 @@ Each step is behaviour-preserving (except the Mes fix) and can be committed and 
 4. Engine mapping registry; per-type mapper classes removed — together with step 2 of the run-context spec.
 
 Step 1 first because the field renames touch every later step; doing them before avoids renaming twice.
+
+**As built (deviation, 2026-12-14):** steps 2 and 3 are interleaved. `references()` / `DefinesVariable` came first, then
+the view registries (step 3), and only then the trackers and `CommandVariables` of step 2, because the trackers take
+their usage labels from the editor entries' `usageLabel()`.
 
 ## Constraints
 

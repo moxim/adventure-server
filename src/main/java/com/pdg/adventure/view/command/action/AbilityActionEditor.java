@@ -8,7 +8,6 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.action.AbilityActionData;
 
 /** Sets what the player can carry: the most weight and the most objects, both whole numbers from 0. */
-@AutoRegisterActionEditor
 public class AbilityActionEditor extends ActionEditorComponent<AbilityActionData> {
     static final int MIN_VALUE = 0;
 

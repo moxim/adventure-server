@@ -10,7 +10,6 @@ import com.pdg.adventure.model.action.LoadGameActionData;
  * The action has no configurable parameters: without a slot number (LOAD) it lists the player's saved games, with
  * one (LOAD 3) it restores that game, so it is meant for a response for the verb LOAD with the wildcard noun (~).
  */
-@AutoRegisterActionEditor
 public class LoadGameActionEditor extends ActionEditorComponent<LoadGameActionData> {
 
     public LoadGameActionEditor(LoadGameActionData actionData) {

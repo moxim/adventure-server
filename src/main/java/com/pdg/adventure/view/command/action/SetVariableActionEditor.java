@@ -11,7 +11,6 @@ import com.pdg.adventure.model.action.SetVariableActionData;
 import com.pdg.adventure.view.command.VariableNameSelector;
 import com.pdg.adventure.view.support.VariableChoices;
 
-@AutoRegisterActionEditor
 public class SetVariableActionEditor extends ActionEditorComponent<SetVariableActionData> {
     private final SetVariableActionData setVariableActionData;
     private VariableNameSelector variableNameField;

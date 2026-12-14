@@ -13,7 +13,6 @@ import com.pdg.adventure.model.SubWorkflowData;
 import com.pdg.adventure.model.action.CallActionData;
 
 /** Editor component for CallActionData (CALL): chooses which sub-workflow to run. */
-@AutoRegisterActionEditor
 public class CallActionEditor extends ActionEditorComponent<CallActionData> {
     private final AdventureData adventureData;
     private ComboBox<SubWorkflowData> subWorkflowComboBox;

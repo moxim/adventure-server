@@ -14,7 +14,6 @@ import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.action.PlayActionData;
 
 /** Picks one of the adventure's sounds and how many times it plays in a row; 0 stops every copy of that sound. */
-@AutoRegisterActionEditor
 public class PlayActionEditor extends ActionEditorComponent<PlayActionData> {
     static final int MIN_TIMES = 0;
     static final int MAX_TIMES = 99;

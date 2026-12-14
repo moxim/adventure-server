@@ -10,7 +10,6 @@ import com.pdg.adventure.model.action.BreakActionData;
  * The break action has no configurable parameters - it stops the enclosing command chain from
  * running any further commands. This editor is a pure informational panel.
  */
-@AutoRegisterActionEditor
 public class BreakActionEditor extends ActionEditorComponent<BreakActionData> {
 
     public BreakActionEditor(BreakActionData actionData) {
