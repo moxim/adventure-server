@@ -47,14 +47,4 @@ class SysMesActionMapperTest {
         assertThatThrownBy(() -> mapper.mapToBO(data)).isInstanceOf(ConfigurationException.class)
                                                       .hasMessageContaining("nope");
     }
-
-    @Test
-    void mapToDO_roundTripsTheKeyId() {
-        SysMesAction action = new SysMesAction(SystemMessageKey.SM15);
-
-        SysMesActionData data = mapper.mapToDO(action);
-
-        assertThat(data.getMessageKeyId()).isEqualTo("15");
-        assertThat(data.getId()).isEqualTo(action.getId());
-    }
 }

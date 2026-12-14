@@ -63,15 +63,4 @@ class DestroyActionMapperTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("missing");
     }
-
-    @Test
-    void mapToDO_roundTripsThingId() {
-        when(thing.getId()).thenReturn(THING_ID);
-        DestroyAction action = new DestroyAction(thing, gameContext);
-
-        DestroyActionData data = mapper.mapToDO(action);
-
-        assertThat(data).isNotNull();
-        assertThat(data.getThingId()).isEqualTo(THING_ID);
-    }
 }

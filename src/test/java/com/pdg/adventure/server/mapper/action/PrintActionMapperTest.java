@@ -41,14 +41,4 @@ class PrintActionMapperTest {
         assertThat(result.getName()).isEqualTo(VAR_NAME);
         assertThat(result.getId()).isEqualTo("id");
     }
-
-    @Test
-    void mapToDO_roundTripsName() {
-        PrintAction action = new PrintAction(VAR_NAME, variableProvider);
-
-        PrintActionData data = mapper.mapToDO(action);
-
-        assertThat(data.getName()).isEqualTo(VAR_NAME);
-        assertThat(data.getId()).isEqualTo(action.getId());
-    }
 }

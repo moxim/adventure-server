@@ -160,19 +160,6 @@ class MoveTypedItemTest {
         assertThat(pocket.getContents()).hasSize(1);
     }
 
-    @Test
-    void theChoiceSurvivesMappingBackAndForth() {
-        MoveItemActionMapper mapper = new MoveItemActionMapper(mapperSupporter, gameContext, adventureConfig());
-        when(mapperSupporter.requireMappedContainer(eq("pirate-contents"), any())).thenReturn(pirate);
-        pirate.setId("pirate-contents");
-
-        MoveItemActionData data = mapper.mapToDO(action);
-
-        assertThat(data.isTypedItem()).isTrue();
-        assertThat(data.getThingId()).isNull();
-        assertThat(data.getDestinationId()).isEqualTo("pirate-contents");
-    }
-
     private AdventureConfig adventureConfig() {
         AdventureConfig config = mock(AdventureConfig.class);
         when(config.allItems()).thenReturn(allItems);

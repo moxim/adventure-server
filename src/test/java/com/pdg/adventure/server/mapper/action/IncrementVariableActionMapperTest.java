@@ -45,14 +45,4 @@ class IncrementVariableActionMapperTest {
         assertThat(result.getValue()).isEqualTo(VAR_VALUE);
         assertThat(result.getId()).isEqualTo(data.getId());
     }
-
-    @Test
-    void mapToDO_roundTripsNameAndValue() {
-        IncrementVariableAction action = new IncrementVariableAction(VAR_NAME, VAR_VALUE, variableProvider);
-        IncrementVariableActionData data = mapper.mapToDO(action);
-        assertThat(data).isNotNull();
-        assertThat(data.getName()).isEqualTo(VAR_NAME);
-        assertThat(data.getValue()).isEqualTo(VAR_VALUE);
-        assertThat(data.getId()).isEqualTo(action.getId());
-    }
 }

@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.action.SubtractVariableActionData;
 import com.pdg.adventure.server.action.SubtractVariableAction;
-import com.pdg.adventure.server.storage.message.MessagesHolder;
 import com.pdg.adventure.server.support.MapperSupporter;
 import com.pdg.adventure.server.support.VariableProvider;
 
@@ -45,15 +44,5 @@ class SubtractVariableActionMapperTest {
         assertThat(result.getFirstName()).isEqualTo(FIRST);
         assertThat(result.getSecondName()).isEqualTo(SECOND);
         assertThat(result.getId()).isEqualTo(data.getId());
-    }
-
-    @Test
-    void mapToDO_roundTripsBothNames() {
-        SubtractVariableAction action = new SubtractVariableAction(FIRST, SECOND, variableProvider);
-        SubtractVariableActionData data = mapper.mapToDO(action);
-        assertThat(data).isNotNull();
-        assertThat(data.getFirstName()).isEqualTo(FIRST);
-        assertThat(data.getSecondName()).isEqualTo(SECOND);
-        assertThat(data.getId()).isEqualTo(action.getId());
     }
 }

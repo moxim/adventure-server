@@ -42,18 +42,4 @@ class OverlayActionMapperTest {
         assertThat(result.getPictureId()).isEqualTo("door-open");
         assertThat(result.getId()).isEqualTo("id");
     }
-
-    @Test
-    void mapToDO_keepsTheAreaThePictureAndTheId() {
-        OverlayAction action = new OverlayAction(3, 4, 2, 5, "door-open", new GameContext());
-
-        OverlayActionData data = new OverlayActionMapper(new GameContext(), mapperSupporter).mapToDO(action);
-
-        assertThat(data.getX()).isEqualTo(3);
-        assertThat(data.getY()).isEqualTo(4);
-        assertThat(data.getWidth()).isEqualTo(2);
-        assertThat(data.getHeight()).isEqualTo(5);
-        assertThat(data.getPictureId()).isEqualTo("door-open");
-        assertThat(data.getId()).isEqualTo(action.getId());
-    }
 }

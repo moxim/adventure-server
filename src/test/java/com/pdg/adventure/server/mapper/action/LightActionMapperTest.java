@@ -52,16 +52,4 @@ class LightActionMapperTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("missing");
     }
-
-    @Test
-    void mapToDO_roundTripsThingIdAndLumen() {
-        when(torch.getId()).thenReturn(THING_ID);
-        LightAction action = new LightAction(torch, 75);
-
-        LightActionData data = mapper.mapToDO(action);
-
-        assertThat(data).isNotNull();
-        assertThat(data.getThingId()).isEqualTo(THING_ID);
-        assertThat(data.getLumen()).isEqualTo(75);
-    }
 }

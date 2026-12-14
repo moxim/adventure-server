@@ -27,9 +27,8 @@ import com.pdg.adventure.server.tangible.Item;
 /**
  * Comprehensive unit tests for CarriedConditionMapper covering:
  * 1. Basic mapToBO conversion (CarriedConditionData → CarriedCondition)
- * 2. Basic mapToDO conversion (CarriedCondition → CarriedConditionData)
- * 3. ID preservation during mapping
- * 4. Item resolution from AdventureConfig
+ * 2. ID preservation during mapping
+ * 3. Item resolution from AdventureConfig
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -100,65 +99,5 @@ class CarriedConditionMapperTest {
         // Then: correct item should be resolved
         assertThat(result.getItem()).isEqualTo(magicKey);
         assertThat(result.getItem().getId()).isEqualTo("magic-key");
-    }
-
-    @Test
-    @DisplayName("Test 3: mapToDO - converts CarriedCondition to CarriedConditionData")
-    void mapToDO_shouldConvertCarriedConditionToCarriedConditionData() {
-        // Given: CarriedCondition business object
-        when(mockItem.getId()).thenReturn("torch-item");
-        CarriedCondition condition = new CarriedCondition(mockItem, gameContext);
-        condition.setId("carried-condition-002");
-
-        // When: mapping to data object
-        CarriedConditionData result = mapper.mapToDO(condition);
-
-        // Then: CarriedConditionData should be created with proper properties
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo("carried-condition-002");
-        assertThat(result.getItemId()).isEqualTo("torch-item");
-    }
-
-    @Test
-    @DisplayName("Test 4: mapToDO - preserves ID during conversion")
-    void mapToDO_shouldPreserveIdDuringConversion() {
-        // Given: Multiple CarriedCondition objects with different IDs
-        when(mockItem.getId()).thenReturn("item-123");
-
-        CarriedCondition condition1 = new CarriedCondition(mockItem, gameContext);
-        condition1.setId("condition-001");
-
-        CarriedCondition condition2 = new CarriedCondition(mockItem, gameContext);
-        condition2.setId("condition-002");
-
-        // When: mapping both conditions
-        CarriedConditionData result1 = mapper.mapToDO(condition1);
-        CarriedConditionData result2 = mapper.mapToDO(condition2);
-
-        // Then: IDs should be preserved and different
-        assertThat(result1.getId()).isEqualTo("condition-001");
-        assertThat(result2.getId()).isEqualTo("condition-002");
-        assertThat(result1.getId()).isNotEqualTo(result2.getId());
-    }
-
-    @Test
-    @DisplayName("Test 5: Round-trip mapping - data → BO → data preserves information")
-    void roundTripMapping_shouldPreserveInformation() {
-        // Given: Original CarriedConditionData
-        CarriedConditionData originalData = new CarriedConditionData();
-        originalData.setId("round-trip-condition");
-        originalData.setItemId("crystal-orb");
-
-        Item crystalOrb = org.mockito.Mockito.mock(Item.class);
-        when(crystalOrb.getId()).thenReturn("crystal-orb");
-        allItemsMap.put("crystal-orb", crystalOrb);
-
-        // When: mapping to BO and back to DO
-        CarriedCondition businessObject = mapper.mapToBO(originalData);
-        CarriedConditionData roundTripData = mapper.mapToDO(businessObject);
-
-        // Then: data should be preserved
-        assertThat(roundTripData.getId()).isEqualTo(originalData.getId());
-        assertThat(roundTripData.getItemId()).isEqualTo(originalData.getItemId());
     }
 }

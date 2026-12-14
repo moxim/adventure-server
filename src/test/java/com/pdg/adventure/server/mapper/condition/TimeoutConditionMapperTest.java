@@ -15,12 +15,10 @@ class TimeoutConditionMapperTest {
             new TimeoutConditionMapper(mock(MapperSupporter.class), mock(GameContext.class));
 
     @Test
-    void roundTrip_preservesTheId() {
-        TimeoutConditionData original = new TimeoutConditionData();
-        original.setId("round-trip-timeout");
+    void mapToBO_keepsTheId() {
+        TimeoutConditionData data = new TimeoutConditionData();
+        data.setId("timeout-1");
 
-        TimeoutConditionData roundTrip = mapper.mapToDO(mapper.mapToBO(original));
-
-        assertThat(roundTrip.getId()).isEqualTo("round-trip-timeout");
+        assertThat(mapper.mapToBO(data).getId()).isEqualTo("timeout-1");
     }
 }

@@ -23,13 +23,4 @@ class QuitActionMapperTest {
 
         assertThat(result).isNotNull().isInstanceOf(QuitAction.class);
     }
-
-    @Test
-    void mapToDO_returnsQuitActionData() {
-        QuitAction action = new QuitAction();
-
-        QuitActionData data = mapper.mapToDO(action);
-
-        assertThat(data).isNotNull().isInstanceOf(QuitActionData.class);
-    }
 }

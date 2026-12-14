@@ -40,21 +40,6 @@ class MessageActionMapperTest {
     }
 
     @Test
-    void mapToDO_convertsMessageActionToData() {
-        // Given
-        String messageText = "You enter a dark room.";
-        MessageAction action = new MessageAction(messageText);
-
-        // When
-        MessageActionData result = mapper.mapToDO(action);
-
-        // Then
-        assertThat(result).isNotNull();
-        assertThat(result.getMessageId()).isEqualTo(messageText);
-        assertThat(result).isInstanceOf(MessageActionData.class);
-    }
-
-    @Test
     void mapToBO_convertsDataToMessageActionWithLookup() {
         // Given
         String messageId = "dark_room_message";

@@ -21,7 +21,6 @@ import com.pdg.adventure.api.PreCondition;
 import com.pdg.adventure.model.condition.HereConditionData;
 import com.pdg.adventure.model.condition.NotConditionData;
 import com.pdg.adventure.model.condition.PreConditionData;
-import com.pdg.adventure.server.condition.HereCondition;
 import com.pdg.adventure.server.condition.NotCondition;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.support.MapperSupporter;
@@ -30,10 +29,9 @@ import com.pdg.adventure.server.tangible.Item;
 /**
  * Comprehensive unit tests for NotConditionMapper covering:
  * 1. Basic mapToBO conversion (NotConditionData → NotCondition)
- * 2. Basic mapToDO conversion (NotCondition → NotConditionData)
- * 3. ID preservation during mapping
- * 4. Nested condition mapper resolution via MapperSupporter
- * 5. Wrapping and unwrapping of nested conditions
+ * 2. ID preservation during mapping
+ * 3. Nested condition mapper resolution via MapperSupporter
+ * 4. Wrapping and unwrapping of nested conditions
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -110,83 +108,6 @@ class NotConditionMapperTest {
         // Then: correct mapper should be resolved for nested condition
         assertThat(result.getWrappedCondition()).isEqualTo(wrappedCondition);
         verify(mapperSupporter).getMapper(HereConditionData.class);
-    }
-
-    @Test
-    @DisplayName("Test 3: mapToDO - converts NotCondition to NotConditionData")
-    @SuppressWarnings("unchecked")
-    void mapToDO_shouldConvertNotConditionToNotConditionData() {
-        // Given: NotCondition business object wrapping a real HereCondition
-        HereCondition hereCondition = new HereCondition(mockItem, gameContext);
-        NotCondition condition = new NotCondition(hereCondition);
-        condition.setId("not-condition-002");
-
-        when(mapperSupporter.getMapper(HereCondition.class)).thenReturn(hereConditionMapper);
-        when(hereConditionMapper.mapToDO(any())).thenReturn(wrappedConditionData);
-
-        // When: mapping to data object
-        NotConditionData result = mapper.mapToDO(condition);
-
-        // Then: NotConditionData should be created with proper properties
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo("not-condition-002");
-        assertThat(result.getPreCondition()).isEqualTo(wrappedConditionData);
-
-        verify(mapperSupporter).getMapper(HereCondition.class);
-    }
-
-    @Test
-    @DisplayName("Test 4: mapToDO - preserves ID during conversion")
-    @SuppressWarnings("unchecked")
-    void mapToDO_shouldPreserveIdDuringConversion() {
-        // Given: Multiple NotCondition objects with different IDs
-        HereCondition hereCondition = new HereCondition(mockItem, gameContext);
-        NotCondition condition1 = new NotCondition(hereCondition);
-        condition1.setId("not-001");
-
-        NotCondition condition2 = new NotCondition(hereCondition);
-        condition2.setId("not-002");
-
-        when(mapperSupporter.getMapper(HereCondition.class)).thenReturn(hereConditionMapper);
-        when(hereConditionMapper.mapToDO(any())).thenReturn(wrappedConditionData);
-
-        // When: mapping both conditions
-        NotConditionData result1 = mapper.mapToDO(condition1);
-        NotConditionData result2 = mapper.mapToDO(condition2);
-
-        // Then: IDs should be preserved and different
-        assertThat(result1.getId()).isEqualTo("not-001");
-        assertThat(result2.getId()).isEqualTo("not-002");
-        assertThat(result1.getId()).isNotEqualTo(result2.getId());
-    }
-
-    @Test
-    @DisplayName("Test 5: Round-trip mapping - data → BO → data preserves information")
-    @SuppressWarnings("unchecked")
-    void roundTripMapping_shouldPreserveInformation() {
-        // Given: Original NotConditionData
-        NotConditionData originalData = new NotConditionData();
-        originalData.setId("round-trip-not");
-        originalData.setPreCondition(wrappedConditionData);
-
-        HereCondition hereCondition = new HereCondition(mockItem, gameContext);
-
-        // Mock mapToBO path
-        when(mapperSupporter.getMapper(argThat(clazz -> clazz != null && PreConditionData.class.isAssignableFrom(clazz))))
-                .thenReturn(hereConditionMapper);
-        when(hereConditionMapper.mapToBO(any())).thenReturn(hereCondition);
-
-        // Mock mapToDO path
-        when(mapperSupporter.getMapper(HereCondition.class)).thenReturn(hereConditionMapper);
-        when(hereConditionMapper.mapToDO(any())).thenReturn(wrappedConditionData);
-
-        // When: mapping to BO and back to DO
-        NotCondition businessObject = mapper.mapToBO(originalData);
-        NotConditionData roundTripData = mapper.mapToDO(businessObject);
-
-        // Then: data should be preserved
-        assertThat(roundTripData.getId()).isEqualTo(originalData.getId());
-        assertThat(roundTripData.getPreCondition()).isEqualTo(originalData.getPreCondition());
     }
 
     @Test

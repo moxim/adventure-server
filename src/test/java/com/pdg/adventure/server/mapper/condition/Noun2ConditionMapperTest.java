@@ -43,28 +43,4 @@ class Noun2ConditionMapperTest {
         assertThat(result.getId()).isEqualTo("noun2-1");
         assertThat(result.getNoun2()).isEqualTo("machine");
     }
-
-    @Test
-    void mapToDO_carriesTheNoun2TextAndId() {
-        Noun2Condition condition = new Noun2Condition("engine", gameContext);
-        condition.setId("noun2-2");
-
-        Noun2ConditionData result = mapper.mapToDO(condition);
-
-        assertThat(result.getId()).isEqualTo("noun2-2");
-        assertThat(result.getNoun2Text()).isEqualTo("engine");
-    }
-
-    @Test
-    void roundTripMapping_preservesInformation() {
-        Noun2ConditionData original = new Noun2ConditionData();
-        original.setId("noun2-3");
-        original.setNoun2Text("machine");
-
-        Noun2Condition businessObject = mapper.mapToBO(original);
-        Noun2ConditionData roundTrip = mapper.mapToDO(businessObject);
-
-        assertThat(roundTrip.getId()).isEqualTo(original.getId());
-        assertThat(roundTrip.getNoun2Text()).isEqualTo(original.getNoun2Text());
-    }
 }

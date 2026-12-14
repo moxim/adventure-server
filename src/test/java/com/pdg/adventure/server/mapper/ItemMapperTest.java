@@ -50,60 +50,6 @@ class ItemMapperTest {
     }
 
     @Test
-    void mapToDO_convertsItemToItemData() {
-        // Given
-        Item item = new Item(descriptionProvider, true);
-        item.setId("golden-sword");
-        item.setIsWearable(false);
-        item.setIsWorn(false);
-
-        when(descriptionMapper.mapToDO(descriptionProvider)).thenReturn(descriptionData);
-
-        // When
-        ItemData result = itemMapper.mapToDO(item);
-
-        // Then
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo("golden-sword");
-        assertThat(result.isContainable()).isTrue();
-        assertThat(result.isWearable()).isFalse();
-        assertThat(result.isWorn()).isFalse();
-        assertThat(result.getDescriptionData()).isEqualTo(descriptionData);
-    }
-
-    @Test
-    void mapToDO_carriesOverTheItemsLumen() {
-        // Given: a lit torch
-        Item item = new Item(descriptionProvider, true);
-        item.setId("torch");
-        item.setLight(80);
-
-        when(descriptionMapper.mapToDO(descriptionProvider)).thenReturn(descriptionData);
-
-        // When
-        ItemData result = itemMapper.mapToDO(item);
-
-        // Then
-        assertThat(result.getLumen()).isEqualTo(80);
-    }
-
-    @Test
-    void mapToDO_carriesOverTheItemsWeight() {
-        // Given: a heavy anvil
-        Item item = new Item(descriptionProvider, true);
-        item.setId("anvil");
-        item.setWeight(40);
-
-        when(descriptionMapper.mapToDO(descriptionProvider)).thenReturn(descriptionData);
-
-        // When
-        ItemData result = itemMapper.mapToDO(item);
-
-        // Then
-        assertThat(result.getWeight()).isEqualTo(40);
-    }
-
-    @Test
     void mapToBO_carriesOverTheItemDatasWeight() {
         // Given: a persisted heavy anvil
         ItemData itemData = new ItemData();

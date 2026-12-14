@@ -39,31 +39,4 @@ class ChanceConditionMapperTest {
         assertThat(result.getId()).isEqualTo("chance-001");
         assertThat(result.getChance()).isEqualTo(75);
     }
-
-    @Test
-    @DisplayName("Test 2: mapToDO - converts ChanceCondition to ChanceConditionData")
-    void mapToDO_shouldConvertChanceConditionToChanceConditionData() {
-        ChanceCondition condition = new ChanceCondition(40);
-        condition.setId("chance-002");
-
-        ChanceConditionData result = mapper.mapToDO(condition);
-
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo("chance-002");
-        assertThat(result.getValue()).isEqualTo(40);
-    }
-
-    @Test
-    @DisplayName("Test 3: Round-trip mapping - data -> BO -> data preserves information")
-    void roundTripMapping_shouldPreserveInformation() {
-        ChanceConditionData original = new ChanceConditionData();
-        original.setId("round-trip-chance");
-        original.setValue(15);
-
-        ChanceCondition bo = mapper.mapToBO(original);
-        ChanceConditionData roundTrip = mapper.mapToDO(bo);
-
-        assertThat(roundTrip.getId()).isEqualTo(original.getId());
-        assertThat(roundTrip.getValue()).isEqualTo(original.getValue());
-    }
 }

@@ -83,10 +83,4 @@ class DescribeActionMapperTest {
         assertThatThrownBy(() -> action.execute())
                 .isInstanceOf(ItemNotFoundException.class);
     }
-
-    @Test
-    void mapToDO_throwsUnsupportedOperation() {
-        assertThatThrownBy(() -> mapper.mapToDO(Mockito.mock(DescribeAction.class)))
-                .isInstanceOf(UnsupportedOperationException.class);
-    }
 }

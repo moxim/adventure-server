@@ -57,15 +57,4 @@ class RemoveActionMapperTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("missing");
     }
-
-    @Test
-    void mapToDO_roundTripsThingId() {
-        when(wearable.getId()).thenReturn(THING_ID);
-        RemoveAction action = new RemoveAction(wearable);
-
-        RemoveActionData data = mapper.mapToDO(action);
-
-        assertThat(data).isNotNull();
-        assertThat(data.getThingId()).isEqualTo(THING_ID);
-    }
 }

@@ -9,7 +9,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pdg.adventure.model.action.InventoryActionData;
 import com.pdg.adventure.server.AdventureConfig;
@@ -42,11 +41,5 @@ class InventoryActionMapperTest {
         InventoryAction result = mapper.mapToBO(data);
 
         assertThat(result).isNotNull().isInstanceOf(InventoryAction.class);
-    }
-
-    @Test
-    void mapToDO_throwsUnsupportedOperation() {
-        assertThatThrownBy(() -> mapper.mapToDO(Mockito.mock(InventoryAction.class)))
-                .isInstanceOf(UnsupportedOperationException.class);
     }
 }

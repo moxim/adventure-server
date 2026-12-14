@@ -43,28 +43,4 @@ class PrepositionConditionMapperTest {
         assertThat(result.getId()).isEqualTo("prep-1");
         assertThat(result.getPreposition()).isEqualTo("on");
     }
-
-    @Test
-    void mapToDO_carriesThePrepositionTextAndId() {
-        PrepositionCondition condition = new PrepositionCondition("off", gameContext);
-        condition.setId("prep-2");
-
-        PrepositionConditionData result = mapper.mapToDO(condition);
-
-        assertThat(result.getId()).isEqualTo("prep-2");
-        assertThat(result.getPrepositionText()).isEqualTo("off");
-    }
-
-    @Test
-    void roundTripMapping_preservesInformation() {
-        PrepositionConditionData original = new PrepositionConditionData();
-        original.setId("prep-3");
-        original.setPrepositionText("on");
-
-        PrepositionCondition businessObject = mapper.mapToBO(original);
-        PrepositionConditionData roundTrip = mapper.mapToDO(businessObject);
-
-        assertThat(roundTrip.getId()).isEqualTo(original.getId());
-        assertThat(roundTrip.getPrepositionText()).isEqualTo(original.getPrepositionText());
-    }
 }

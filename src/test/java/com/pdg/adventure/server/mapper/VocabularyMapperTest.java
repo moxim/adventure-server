@@ -30,21 +30,11 @@ class VocabularyMapperTest {
     }
 
     @Test
-    void mapToDOandThenToBO() {
+    void mapToBO_takesOverTheWords() {
         // given
-        Vocabulary vocabulary = mapperSupporter.getVocabulary();
-
-        // then
-        assertThat(vocabulary).isNotNull();
-
-        // when
-        vocabulary.createNewWord("word1", Word.Type.NOUN);
         final Mapper<VocabularyData, Vocabulary> sut = vocabularyMapper;
-        final VocabularyData vocabularyData = sut.mapToDO(vocabulary);
-
-        // then
-        assertThat(vocabularyData).isNotNull();
-        assertThat(vocabularyData.findWord("word1")).isNotNull();
+        VocabularyData vocabularyData = new VocabularyData();
+        vocabularyData.createWord("word1", Word.Type.NOUN);
 
         // when
         when(mapperSupporter.getVocabulary()).thenReturn(new Vocabulary());

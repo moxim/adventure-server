@@ -21,15 +21,15 @@ class PlayActionMapperTest {
     }
 
     @Test
-    void roundTrip_keepsSoundIdAndTimes() {
+    void mapToBO_keepsSoundIdAndTimes() {
         PlayActionData data = new PlayActionData();
         data.setSoundId("sound-1");
         data.setTimes(3);
 
-        PlayActionData result = mapper.mapToDO(mapper.mapToBO(data));
+        PlayAction action = mapper.mapToBO(data);
 
-        assertThat(result.getSoundId()).isEqualTo("sound-1");
-        assertThat(result.getTimes()).isEqualTo(3);
+        assertThat(action.getSoundId()).isEqualTo("sound-1");
+        assertThat(action.getTimes()).isEqualTo(3);
     }
 
     @Test

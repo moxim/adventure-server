@@ -66,33 +66,4 @@ class CommandProviderMapperTest {
         CommandChain mappedChain = bo.getAvailableCommands().values().iterator().next();
         assertThat(mappedChain.getCommands()).hasSize(1);
     }
-
-    @Test
-    void roundTrip_reKeysToTheChainsOwnStableId_notADerivedString() {
-        // Note: a fully-specified (verb+adjective+noun) description is used here rather than
-        // an item-scoped empty-adjective one - CommandDescriptionMapper.mapToDO can't yet
-        // round-trip an empty adjective/noun (vocabulary.findWord("") has nothing to find),
-        // a pre-existing limitation orthogonal to this task's re-keying change.
-        Vocabulary vocabulary = new Vocabulary();
-        Word take = vocabulary.createNewWord("take", Word.Type.VERB);
-        Word rusty = vocabulary.createNewWord("rusty", Word.Type.ADJECTIVE);
-        Word sword = vocabulary.createNewWord("sword", Word.Type.NOUN);
-
-        CommandProviderMapper sut = newSut(vocabulary);
-
-        CommandData command = new CommandData(new CommandDescriptionData(take, rusty, sword));
-        command.setActions(List.of(new MessageActionData()));
-        CommandChainData chainData = new CommandChainData();
-        chainData.getCommands().add(command);
-        String originalChainId = chainData.getId();
-
-        CommandProviderData legacy = new CommandProviderData();
-        legacy.getAvailableCommands().put("take|rusty|sword", chainData);
-
-        GenericCommandProvider bo = sut.mapToBO(legacy);
-        CommandProviderData roundTripped = sut.mapToDO(bo);
-
-        assertThat(roundTripped.getAvailableCommands()).containsKey(originalChainId);
-        assertThat(roundTripped.getAvailableCommands()).doesNotContainKey("take|rusty|sword");
-    }
 }

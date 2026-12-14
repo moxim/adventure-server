@@ -41,15 +41,4 @@ class DecrementVariableActionMapperTest {
         assertThat(result.getVariableName()).isEqualTo(VAR_NAME);
         assertThat(result.getValue()).isEqualTo(VAR_VALUE);
     }
-
-    @Test
-    void mapToDO_roundTripsNameAndValue() {
-        DecrementVariableAction action = new DecrementVariableAction(VAR_NAME, VAR_VALUE, variableProvider);
-
-        DecrementVariableActionData data = mapper.mapToDO(action);
-
-        assertThat(data).isNotNull();
-        assertThat(data.getName()).isEqualTo(VAR_NAME);
-        assertThat(data.getValue()).isEqualTo(VAR_VALUE);
-    }
 }

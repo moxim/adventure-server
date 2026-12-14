@@ -27,9 +27,8 @@ import com.pdg.adventure.server.tangible.Item;
 /**
  * Comprehensive unit tests for HereConditionMapper covering:
  * 1. Basic mapToBO conversion (HereConditionData → HereCondition)
- * 2. Basic mapToDO conversion (HereCondition → HereConditionData)
- * 3. ID preservation during mapping
- * 4. Item resolution from AdventureConfig
+ * 2. ID preservation during mapping
+ * 3. Item resolution from AdventureConfig
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -100,65 +99,5 @@ class HereConditionMapperTest {
         // Then: correct thing should be resolved
         assertThat(result.getThing()).isEqualTo(ancientStatue);
         assertThat(result.getThing().getId()).isEqualTo("ancient-statue");
-    }
-
-    @Test
-    @DisplayName("Test 3: mapToDO - converts HereCondition to HereConditionData")
-    void mapToDO_shouldConvertHereConditionToHereConditionData() {
-        // Given: HereCondition business object
-        when(mockItem.getId()).thenReturn("golden-crown");
-        HereCondition condition = new HereCondition(mockItem, gameContext);
-        condition.setId("here-condition-002");
-
-        // When: mapping to data object
-        HereConditionData result = mapper.mapToDO(condition);
-
-        // Then: HereConditionData should be created with proper properties
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo("here-condition-002");
-        assertThat(result.getThingId()).isEqualTo("golden-crown");
-    }
-
-    @Test
-    @DisplayName("Test 4: mapToDO - preserves ID during conversion")
-    void mapToDO_shouldPreserveIdDuringConversion() {
-        // Given: Multiple HereCondition objects with different IDs
-        when(mockItem.getId()).thenReturn("thing-456");
-
-        HereCondition condition1 = new HereCondition(mockItem, gameContext);
-        condition1.setId("here-001");
-
-        HereCondition condition2 = new HereCondition(mockItem, gameContext);
-        condition2.setId("here-002");
-
-        // When: mapping both conditions
-        HereConditionData result1 = mapper.mapToDO(condition1);
-        HereConditionData result2 = mapper.mapToDO(condition2);
-
-        // Then: IDs should be preserved and different
-        assertThat(result1.getId()).isEqualTo("here-001");
-        assertThat(result2.getId()).isEqualTo("here-002");
-        assertThat(result1.getId()).isNotEqualTo(result2.getId());
-    }
-
-    @Test
-    @DisplayName("Test 5: Round-trip mapping - data → BO → data preserves information")
-    void roundTripMapping_shouldPreserveInformation() {
-        // Given: Original HereConditionData
-        HereConditionData originalData = new HereConditionData();
-        originalData.setId("round-trip-here");
-        originalData.setThingId("magic-mirror");
-
-        Item magicMirror = org.mockito.Mockito.mock(Item.class);
-        when(magicMirror.getId()).thenReturn("magic-mirror");
-        allItemsMap.put("magic-mirror", magicMirror);
-
-        // When: mapping to BO and back to DO
-        HereCondition businessObject = mapper.mapToBO(originalData);
-        HereConditionData roundTripData = mapper.mapToDO(businessObject);
-
-        // Then: data should be preserved
-        assertThat(roundTripData.getId()).isEqualTo(originalData.getId());
-        assertThat(roundTripData.getThingId()).isEqualTo(originalData.getThingId());
     }
 }

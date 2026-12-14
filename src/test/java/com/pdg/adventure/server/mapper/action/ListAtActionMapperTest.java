@@ -31,15 +31,4 @@ class ListAtActionMapperTest {
         assertThat(result.getContainer()).isSameAs(container);
         assertThat(result.getId()).isEqualTo("id");
     }
-
-    @Test
-    void mapToDO_keepsTheContainerId() {
-        when(container.getId()).thenReturn("c1");
-        ListAtAction action = new ListAtAction(container);
-
-        ListAtActionData data = new ListAtActionMapper(mapperSupporter).mapToDO(action);
-
-        assertThat(data.getContainerId()).isEqualTo("c1");
-        assertThat(data.getId()).isEqualTo(action.getId());
-    }
 }

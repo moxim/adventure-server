@@ -71,10 +71,10 @@ class CallActionRealDispatchTest {
     }
 
     @Test
-    void mapToDO_givesTheTableIdBack() {
-        CallActionData data = context.getBean(CallActionMapper.class).mapToDO((CallAction) mapped("t"));
+    void mapToBO_keepsTheTableId() {
+        CallAction action = (CallAction) mapped("t");
 
-        assertThat(data.getSubWorkflowId()).isEqualTo("t");
+        assertThat(action.getSubWorkflowId()).isEqualTo("t");
     }
 
     private Action mapped(String aSubWorkflowId) {

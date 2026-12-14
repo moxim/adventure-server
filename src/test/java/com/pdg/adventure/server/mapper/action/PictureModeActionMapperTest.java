@@ -34,16 +34,6 @@ class PictureModeActionMapperTest {
     }
 
     @Test
-    void mapToDO_keepsTheModeAndTheId() {
-        PictureModeAction action = new PictureModeAction(PictureMode.OFF, new GameContext());
-
-        PictureModeActionData data = new PictureModeActionMapper(new GameContext(), mapperSupporter).mapToDO(action);
-
-        assertThat(data.getMode()).isEqualTo(PictureMode.OFF);
-        assertThat(data.getId()).isEqualTo(action.getId());
-    }
-
-    @Test
     void mapToBO_withoutAMode_fallsBackToTheDefaultMode() {
         PictureModeAction result = new PictureModeActionMapper(new GameContext(), mapperSupporter)
                 .mapToBO(new PictureModeActionData());

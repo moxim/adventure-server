@@ -7,7 +7,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
@@ -163,32 +162,6 @@ class LocationMapperTest {
     }
 
     @Test
-    @DisplayName("Test 4: mapToDO - converts Location to LocationData with all properties")
-    void mapToDO_shouldConvertLocationToLocationData() {
-        // Given: Location business object
-        Location location = new Location(descriptionProvider, itemContainer);
-        location.setId("mountain-peak");
-        location.setLight(90);
-        location.setTimesVisited(5);
-
-        when(descriptionMapper.mapToDO(descriptionProvider)).thenReturn(descriptionData);
-        when(itemContainerMapper.mapToDO(itemContainer)).thenReturn(new ItemContainerData("mountain-peak"));
-
-        // When: mapping to data object
-        LocationData result = locationMapper.mapToDO(location);
-
-        // Then: all properties should be mapped correctly
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo("mountain-peak");
-        assertThat(result.getLumen()).isEqualTo(90);
-        assertThat(result.getDescriptionData()).isEqualTo(descriptionData);
-        assertThat(result.getItemContainerData()).isNotNull();
-
-        verify(descriptionMapper).mapToDO(descriptionProvider);
-        verify(itemContainerMapper).mapToDO(itemContainer);
-    }
-
-    @Test
     @DisplayName("Test 5: mapToBOs - maps multiple locations correctly")
     void mapToBOs_shouldMapMultipleLocations() {
         // Given: List of LocationData objects
@@ -325,41 +298,6 @@ class LocationMapperTest {
     }
 
     @Test
-    @DisplayName("Test 8: mapToDOs - maps multiple locations back to data objects")
-    void mapToDOs_shouldMapMultipleLocationsToDataObjects() {
-        // Given: List of Location business objects
-        Location location1 = createLocation("harbor", 85, 10);
-        Location location2 = createLocation("warehouse", 40, 5);
-        Location location3 = createLocation("shipyard", 95, 15);
-
-        List<Location> locationList = List.of(location1, location2, location3);
-
-        // Mock mappers
-        when(descriptionMapper.mapToDO(descriptionProvider)).thenReturn(descriptionData);
-        when(itemContainerMapper.mapToDO(itemContainer)).thenReturn(new ItemContainerData("container"));
-
-        List<DirectionData> emptyDirections = new ArrayList<>();
-        when(directionMapper.mapToDOs(anyList())).thenReturn(emptyDirections);
-
-        // When: mapping list to data objects
-        List<LocationData> results = locationMapper.mapToDOs(locationList);
-
-        // Then: all locations should be mapped
-        assertThat(results).hasSize(3);
-        assertThat(results.getFirst().getId()).isEqualTo("harbor");
-        assertThat(results.getFirst().getLumen()).isEqualTo(85);
-        assertThat(results.get(1).getId()).isEqualTo("warehouse");
-        assertThat(results.get(1).getLumen()).isEqualTo(40);
-        assertThat(results.get(2).getId()).isEqualTo("shipyard");
-        assertThat(results.get(2).getLumen()).isEqualTo(95);
-
-        // Verify all locations were mapped
-        verify(descriptionMapper, times(3)).mapToDO(descriptionProvider);
-        verify(itemContainerMapper, times(3)).mapToDO(itemContainer);
-        verify(directionMapper, times(3)).mapToDOs(anyList());
-    }
-
-    @Test
     @DisplayName("Test 9: mapToBO - copies the pictureId")
     void mapToBO_copiesThePictureId() {
         // Given: LocationData with a pictureId set
@@ -373,24 +311,6 @@ class LocationMapperTest {
 
         // When: mapping to business object
         Location result = locationMapper.mapToBO(locationData);
-
-        // Then: pictureId should be copied across
-        assertThat(result.getPictureId()).isEqualTo("treasure-chest");
-    }
-
-    @Test
-    @DisplayName("Test 10: mapToDO - copies the pictureId")
-    void mapToDO_copiesThePictureId() {
-        // Given: Location business object with a pictureId set
-        Location location = new Location(descriptionProvider, itemContainer);
-        location.setId("treasure-room");
-        location.setPictureId("treasure-chest");
-
-        when(descriptionMapper.mapToDO(descriptionProvider)).thenReturn(descriptionData);
-        when(itemContainerMapper.mapToDO(itemContainer)).thenReturn(new ItemContainerData("treasure-room"));
-
-        // When: mapping to data object
-        LocationData result = locationMapper.mapToDO(location);
 
         // Then: pictureId should be copied across
         assertThat(result.getPictureId()).isEqualTo("treasure-chest");

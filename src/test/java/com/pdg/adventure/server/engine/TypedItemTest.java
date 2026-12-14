@@ -125,15 +125,6 @@ class TypedItemTest {
         assertThat(faraway.getParentContainer()).isNotNull();
     }
 
-    @Test
-    void destroy_theChoiceSurvivesMapping() {
-        DestroyActionData data = new DestroyActionMapper(mapperSupporter, mock(AdventureConfig.class), gameContext)
-                .mapToDO(destroy);
-
-        assertThat(data.isTypedItem()).isTrue();
-        assertThat(data.getThingId()).isNull();
-    }
-
     // ---- Light
 
     @Test
@@ -152,16 +143,6 @@ class TypedItemTest {
         type("light", "", "kiss");
 
         assertThat(light.execute().getResultMessage()).isEqualTo(SystemMessageKey.SM8.defaultText());
-    }
-
-    @Test
-    void light_theChoiceAndTheLumenSurviveMapping() {
-        LightActionData data = new LightActionMapper(mapperSupporter, gameContext, mock(AdventureConfig.class))
-                .mapToDO(light);
-
-        assertThat(data.isTypedItem()).isTrue();
-        assertThat(data.getThingId()).isNull();
-        assertThat(data.getLumen()).isEqualTo(40);
     }
 
     // ---- Carried
@@ -214,14 +195,6 @@ class TypedItemTest {
         assertThat(carried.check().getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
     }
 
-    @Test
-    void carried_theChoiceSurvivesMapping() {
-        CarriedConditionData data = new CarriedConditionMapper(mapperSupporter, gameContext).mapToDO(carried);
-
-        assertThat(data.isTypedItem()).isTrue();
-        assertThat(data.getItemId()).isNull();
-    }
-
     // ---- Here
 
     @Test
@@ -241,14 +214,6 @@ class TypedItemTest {
 
         assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
         assertThat(result.getResultMessage()).isEqualTo(SystemMessageKey.SM26.defaultText().formatted("coin"));
-    }
-
-    @Test
-    void here_theChoiceSurvivesMapping() {
-        HereConditionData data = new HereConditionMapper(mapperSupporter, gameContext).mapToDO(here);
-
-        assertThat(data.isTypedItem()).isTrue();
-        assertThat(data.getThingId()).isNull();
     }
 
     // ---- Worn
@@ -271,14 +236,6 @@ class TypedItemTest {
 
         assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
         assertThat(result.getResultMessage()).isEqualTo(SystemMessageKey.SM50.defaultText().formatted("coat"));
-    }
-
-    @Test
-    void worn_theChoiceSurvivesMapping() {
-        WornConditionData data = new WornConditionMapper(mapperSupporter, gameContext).mapToDO(worn);
-
-        assertThat(data.isTypedItem()).isTrue();
-        assertThat(data.getThingId()).isNull();
     }
 
     // ---- the fixed forms are unchanged

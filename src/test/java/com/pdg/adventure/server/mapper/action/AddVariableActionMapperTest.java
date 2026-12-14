@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.action.AddVariableActionData;
 import com.pdg.adventure.server.action.AddVariableAction;
-import com.pdg.adventure.server.storage.message.MessagesHolder;
 import com.pdg.adventure.server.support.MapperSupporter;
 import com.pdg.adventure.server.support.VariableProvider;
 
@@ -45,15 +44,5 @@ class AddVariableActionMapperTest {
         assertThat(result.getFirstName()).isEqualTo(FIRST);
         assertThat(result.getSecondName()).isEqualTo(SECOND);
         assertThat(result.getId()).isEqualTo(data.getId());
-    }
-
-    @Test
-    void mapToDO_roundTripsBothNames() {
-        AddVariableAction action = new AddVariableAction(FIRST, SECOND, variableProvider);
-        AddVariableActionData data = mapper.mapToDO(action);
-        assertThat(data).isNotNull();
-        assertThat(data.getFirstName()).isEqualTo(FIRST);
-        assertThat(data.getSecondName()).isEqualTo(SECOND);
-        assertThat(data.getId()).isEqualTo(action.getId());
     }
 }

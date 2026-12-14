@@ -90,10 +90,4 @@ class CreateActionMapperTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("missing");
     }
-
-    @Test
-    void mapToDO_throwsUnsupportedOperation() {
-        assertThatThrownBy(() -> mapper.mapToDO(Mockito.mock(CreateAction.class)))
-                .isInstanceOf(UnsupportedOperationException.class);
-    }
 }

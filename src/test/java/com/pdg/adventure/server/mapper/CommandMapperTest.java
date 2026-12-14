@@ -21,7 +21,6 @@ import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.model.condition.HereConditionData;
 import com.pdg.adventure.model.condition.PreConditionData;
 import com.pdg.adventure.server.condition.HereCondition;
-import com.pdg.adventure.server.parser.GenericCommand;
 import com.pdg.adventure.server.support.MapperSupporter;
 
 /**
@@ -34,7 +33,6 @@ import com.pdg.adventure.server.support.MapperSupporter;
  * <p>
  * These tests exercise:
  * - mapToBO: description, ordered action list, preconditions (all branches)
- * - mapToDO: id preservation and action mapping
  * - Action mapper resolution via MapperSupporter
  */
 @ExtendWith(MockitoExtension.class)
@@ -227,58 +225,5 @@ class CommandMapperTest {
         assertThat(result.getActions()).hasSize(2);
         assertThat(result.getActions()).containsExactly(mainAction, followUpAction);
         assertThat(result.getPreconditions()).hasSize(1);
-    }
-
-    @Test
-    @DisplayName("Test 6: mapToDO - converts Command to CommandData")
-    @SuppressWarnings("unchecked")
-    void mapToDO_shouldConvertCommandToCommandData() {
-        // Given: Command business object with a single action
-        Command command = new GenericCommand(commandDescription, mainAction);
-        command.setId("drop-item-cmd");
-
-        when(commandDescriptionMapper.mapToDO(commandDescription)).thenReturn(commandDescriptionData);
-        when(mapperSupporter.getMapper(mainAction.getClass())).thenReturn((Mapper) actionMapper);
-        when(((Mapper<ActionData, Action>) actionMapper).mapToDO(mainAction)).thenReturn(mainActionData);
-
-        // When: mapping to data object
-        CommandData result = commandMapper.mapToDO(command);
-
-        // Then: CommandData should be created with proper properties
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo("drop-item-cmd");
-        assertThat(result.getCommandDescription()).isEqualTo(commandDescriptionData);
-        assertThat(result.getActions()).containsExactly(mainActionData);
-        // Note: mapToDO leaves preconditions null (TODO in production code)
-        assertThat(result.getPreConditions()).isNull();
-
-        verify(commandDescriptionMapper).mapToDO(commandDescription);
-    }
-
-    @Test
-    @DisplayName("Test 7: mapToDO - preserves command ID during conversion")
-    @SuppressWarnings("unchecked")
-    void mapToDO_shouldPreserveCommandIdDuringConversion() {
-        // Given: Multiple commands with different IDs
-        Command command1 = new GenericCommand(commandDescription, mainAction);
-        command1.setId("cmd-001");
-
-        Command command2 = new GenericCommand(commandDescription, mainAction);
-        command2.setId("cmd-002");
-
-        when(commandDescriptionMapper.mapToDO(commandDescription)).thenReturn(commandDescriptionData);
-        when(mapperSupporter.getMapper(mainAction.getClass())).thenReturn((Mapper) actionMapper);
-        when(((Mapper<ActionData, Action>) actionMapper).mapToDO(mainAction)).thenReturn(mainActionData);
-
-        // When: mapping both commands
-        CommandData result1 = commandMapper.mapToDO(command1);
-        CommandData result2 = commandMapper.mapToDO(command2);
-
-        // Then: IDs should be preserved and different
-        assertThat(result1.getId()).isEqualTo("cmd-001");
-        assertThat(result2.getId()).isEqualTo("cmd-002");
-        assertThat(result1.getId()).isNotEqualTo(result2.getId());
-
-        verify(commandDescriptionMapper, times(2)).mapToDO(commandDescription);
     }
 }

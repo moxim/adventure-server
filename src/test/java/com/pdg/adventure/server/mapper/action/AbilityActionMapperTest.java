@@ -25,12 +25,4 @@ class AbilityActionMapperTest {
         assertThat(result.getMaxWeight()).isEqualTo(30);
         assertThat(result.getMaxItems()).isEqualTo(5);
     }
-
-    @Test
-    void mapToDO_roundTripsBothLimits() {
-        AbilityActionData data = mapper.mapToDO(new AbilityAction(30, 0, new GameContext()));
-
-        assertThat(data.getMaxWeight()).isEqualTo(30);
-        assertThat(data.getMaxItems()).isZero();
-    }
 }

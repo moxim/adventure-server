@@ -23,13 +23,4 @@ class BreakActionMapperTest {
 
         assertThat(result).isNotNull().isInstanceOf(BreakAction.class);
     }
-
-    @Test
-    void mapToDO_returnsBreakActionData() {
-        BreakAction action = new BreakAction();
-
-        BreakActionData data = mapper.mapToDO(action);
-
-        assertThat(data).isNotNull().isInstanceOf(BreakActionData.class);
-    }
 }

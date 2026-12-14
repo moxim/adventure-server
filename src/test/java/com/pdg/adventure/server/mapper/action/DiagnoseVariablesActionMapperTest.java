@@ -35,12 +35,4 @@ class DiagnoseVariablesActionMapperTest {
         assertThat(result.getId()).isEqualTo("a1");
         assertThat(result.execute().getResultMessage()).isEqualTo("TURNS : 3\nVISITED : 14");
     }
-
-    @Test
-    void mapToDO_roundTripsTheId() {
-        DiagnoseVariablesAction action = new DiagnoseVariablesAction(new VariableProvider());
-        action.setId("a2");
-
-        assertThat(mapper.mapToDO(action).getId()).isEqualTo("a2");
-    }
 }

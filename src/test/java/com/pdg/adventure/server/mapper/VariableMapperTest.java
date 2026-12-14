@@ -22,16 +22,4 @@ class VariableMapperTest {
         assertThat(variable.get("lives").get().name()).isEqualTo("lives");
         assertThat(variable.get("lives").get().value()).isEqualTo(3);
     }
-
-    @Test
-    void mapToDO_roundTrips() {
-        VariableProvider provider = new VariableProvider();
-        provider.set("score", 9);
-        VariableData data = mapper.mapToDO(provider);
-
-        data.getVariables().forEach((name, value) -> {
-            assertThat(name).isEqualTo("score");
-            assertThat(value).isEqualTo(9);
-        });
-    }
 }

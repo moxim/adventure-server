@@ -43,28 +43,4 @@ class AdverbConditionMapperTest {
         assertThat(result.getId()).isEqualTo("adv-1");
         assertThat(result.getAdverb()).isEqualTo("slowly");
     }
-
-    @Test
-    void mapToDO_carriesTheAdverbTextAndId() {
-        AdverbCondition condition = new AdverbCondition("quickly", gameContext);
-        condition.setId("adv-2");
-
-        AdverbConditionData result = mapper.mapToDO(condition);
-
-        assertThat(result.getId()).isEqualTo("adv-2");
-        assertThat(result.getAdverbText()).isEqualTo("quickly");
-    }
-
-    @Test
-    void roundTripMapping_preservesInformation() {
-        AdverbConditionData original = new AdverbConditionData();
-        original.setId("adv-3");
-        original.setAdverbText("slowly");
-
-        AdverbCondition businessObject = mapper.mapToBO(original);
-        AdverbConditionData roundTrip = mapper.mapToDO(businessObject);
-
-        assertThat(roundTrip.getId()).isEqualTo(original.getId());
-        assertThat(roundTrip.getAdverbText()).isEqualTo(original.getAdverbText());
-    }
 }

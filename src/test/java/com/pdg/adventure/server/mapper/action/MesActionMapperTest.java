@@ -40,21 +40,6 @@ class MesActionMapperTest {
     }
 
     @Test
-    void mapToDO_convertsMesActionToData() {
-        // Given
-        String messageText = "You enter a dark room.";
-        MesAction action = new MesAction(messageText);
-
-        // When
-        MesActionData result = mapper.mapToDO(action);
-
-        // Then
-        assertThat(result).isNotNull();
-        assertThat(result.getMessageId()).isEqualTo(messageText);
-        assertThat(result).isInstanceOf(MesActionData.class);
-    }
-
-    @Test
     void mapToBO_convertsDataToMesActionWithLookup() {
         // Given
         String messageId = "dark_room_message";

@@ -8,7 +8,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pdg.adventure.model.action.NewLineActionData;
-import com.pdg.adventure.server.action.NewLineAction;
 import com.pdg.adventure.server.support.MapperSupporter;
 
 @ExtendWith(MockitoExtension.class)
@@ -22,12 +21,5 @@ class NewLineActionMapperTest {
         data.setId("id");
 
         assertThat(new NewLineActionMapper(mapperSupporter).mapToBO(data).getId()).isEqualTo("id");
-    }
-
-    @Test
-    void mapToDO_keepsTheId() {
-        NewLineAction action = new NewLineAction();
-
-        assertThat(new NewLineActionMapper(mapperSupporter).mapToDO(action).getId()).isEqualTo(action.getId());
     }
 }

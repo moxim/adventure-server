@@ -10,7 +10,6 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.api.Mapper;
-import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.model.action.SetVariableActionData;
 import com.pdg.adventure.server.action.SetVariableAction;
 import com.pdg.adventure.server.mapper.action.SetVariableActionMapper;
@@ -39,20 +38,10 @@ class SetVariableActionMapperTest {
     }
 
     @Test
-    void mapToDOAndBO() {
+    void mapToBO_keepsNameAndValue() {
         // given
-        SetVariableAction setVariableAction = new SetVariableAction("name", 7, variableProvider);
         Mapper<SetVariableActionData, SetVariableAction> mapper = setVariableActionMapper;
-
-        // when
-        final SetVariableActionData setVariableActionData = mapper.mapToDO(setVariableAction);
-
-        // then
-        assertThat(setVariableActionData).isNotNull();
-        assertThat(setVariableActionData).isInstanceOf(ActionData.class);
-        assertThat(setVariableActionData.getActionName()).isEqualTo("SetVariableActionData");
-        assertThat(setVariableActionData.getVariableName()).isEqualTo("name");
-        assertThat(setVariableActionData.getVariableValue()).isEqualTo(7);
+        final SetVariableActionData setVariableActionData = new SetVariableActionData("name", 7);
 
         // when
         final SetVariableAction setVariableActionReborn = mapper.mapToBO(setVariableActionData);

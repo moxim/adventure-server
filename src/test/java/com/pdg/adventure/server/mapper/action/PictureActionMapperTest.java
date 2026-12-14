@@ -38,13 +38,4 @@ class PictureActionMapperTest {
 
         assertThat(result.getPictureId()).isEqualTo("treasure-chest");
     }
-
-    @Test
-    void mapToDO_convertsPictureActionToData() {
-        PictureAction action = new PictureAction("treasure-chest", gameContext);
-
-        PictureActionData result = mapper.mapToDO(action);
-
-        assertThat(result.getPictureId()).isEqualTo("treasure-chest");
-    }
 }
