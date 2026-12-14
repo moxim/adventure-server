@@ -18,8 +18,8 @@ class SameConditionEditorTest {
     @Test
     void validate_withBothVariablesPreSet_returnsTrue() {
         SameConditionData data = new SameConditionData();
-        data.setVariableNameOne("score");
-        data.setVariableNameTwo("highScore");
+        data.setFirstVariableName("score");
+        data.setSecondVariableName("highScore");
         SameConditionEditor editor = new SameConditionEditor(data);
         editor.initialize();
         assertThat(editor.validate()).isTrue();
@@ -42,8 +42,8 @@ class SameConditionEditorTest {
     @Test
     void getConditionSummary_withBothSet_returnsFormattedString() {
         SameConditionData data = new SameConditionData();
-        data.setVariableNameOne("a");
-        data.setVariableNameTwo("b");
+        data.setFirstVariableName("a");
+        data.setSecondVariableName("b");
         SameConditionEditor editor = new SameConditionEditor(data);
         editor.initialize();
         assertThat(editor.getConditionSummary()).isEqualTo("a = b");

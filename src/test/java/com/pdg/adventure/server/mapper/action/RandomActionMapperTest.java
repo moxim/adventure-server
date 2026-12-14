@@ -33,7 +33,7 @@ class RandomActionMapperTest {
     void mapToBO_buildsActionWithName() {
         when(mapperSupporter.getVariableProvider()).thenReturn(variableProvider);
         RandomActionData data = new RandomActionData();
-        data.setName(VAR_NAME);
+        data.setVariableName(VAR_NAME);
         data.setId("id");
 
         RandomAction result = mapper.mapToBO(data);

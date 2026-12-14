@@ -28,7 +28,7 @@ class DiagnoseVariableActionMapperTest {
         when(mapperSupporter.getVariableProvider()).thenReturn(variables);
         DiagnoseVariableActionData data = new DiagnoseVariableActionData();
         data.setId("a1");
-        data.setName("VISITED");
+        data.setVariableName("VISITED");
 
         DiagnoseVariableAction result = mapper.mapToBO(data);
 

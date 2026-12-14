@@ -43,8 +43,8 @@ class SameConditionMapperTest {
     void mapToBO_shouldConvertSameConditionDataToSameCondition() {
         SameConditionData data = new SameConditionData();
         data.setId("same-001");
-        data.setVariableNameOne("colour");
-        data.setVariableNameTwo("targetColour");
+        data.setFirstVariableName("colour");
+        data.setSecondVariableName("targetColour");
 
         SameCondition result = mapper.mapToBO(data);
 
@@ -58,8 +58,8 @@ class SameConditionMapperTest {
     @DisplayName("Test 2: mapToBO - passes VariableProvider from MapperSupporter to condition")
     void mapToBO_shouldPassVariableProviderToCondition() {
         SameConditionData data = new SameConditionData();
-        data.setVariableNameOne("a");
-        data.setVariableNameTwo("b");
+        data.setFirstVariableName("a");
+        data.setSecondVariableName("b");
 
         SameCondition result = mapper.mapToBO(data);
 

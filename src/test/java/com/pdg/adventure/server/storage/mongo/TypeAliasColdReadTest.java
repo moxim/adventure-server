@@ -37,7 +37,7 @@ class TypeAliasColdReadTest {
     @BeforeEach
     void insertRawAdventure() {
         mongoTemplate.getDb().drop();
-        Document carried = new Document("_id", "c1").append("_class", "condition.Carried").append("itemId", "i1");
+        Document carried = new Document("_id", "c1").append("_class", "condition.Carried").append("thingId", "i1");
         Document not = new Document("_id", "n1").append("_class", "condition.Not").append("preCondition", carried);
         Document drop = new Document("_id", "a1").append("_class", "action.Drop").append("thingId", "i1");
         Document command = new Document("_id", "cmd1").append("actions", List.of(drop))
@@ -62,6 +62,7 @@ class TypeAliasColdReadTest {
     void readsAnAliasedNegatedCondition() {
         assertThat(storedCommand().getPreConditions().getFirst())
                 .isInstanceOfSatisfying(NotConditionData.class, not ->
-                        assertThat(not.getPreCondition()).isInstanceOf(CarriedConditionData.class));
+                        assertThat(not.getPreCondition()).isInstanceOfSatisfying(CarriedConditionData.class,
+                                carried -> assertThat(carried.getThingId()).isEqualTo("i1")));
     }
 }

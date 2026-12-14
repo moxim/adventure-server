@@ -281,7 +281,7 @@ class CarriedConditionEditorTest {
     @Test
     void validate_withItemPreSelected_returnsTrue() {
         CarriedConditionData data = new CarriedConditionData();
-        data.setItemId(item1.getId());
+        data.setThingId(item1.getId());
         CarriedConditionEditor editor = new CarriedConditionEditor(data, adventureData);
         editor.initialize();
         assertThat(editor.validate()).isTrue();
@@ -353,12 +353,13 @@ public class CarriedConditionEditor extends ConditionEditorComponent {
         itemSelector.setWidthFull();
         itemSelector.setRequired(true);
 
-        if (carriedData.getItemId() != null) {
-            items.stream().filter(i -> i.getId().equals(carriedData.getItemId()))
+        if (carriedData.getThingId() != null) {
+            items.stream().filter(i -> i.getId().equals(carriedData.getThingId()))
                  .findFirst().ifPresent(itemSelector::setValue);
         }
         itemSelector.addValueChangeListener(e ->
-            carriedData.setItemId(e.getValue() != null ? e.getValue().getId() : null));
+                                                    carriedData.setThingId(
+                                                            e.getValue() != null ? e.getValue().getId() : null));
 
         add(itemSelector);
     }
@@ -1482,8 +1483,8 @@ class SameConditionEditorTest {
     @Test
     void validate_withBothVariablesPreSet_returnsTrue() {
         SameConditionData data = new SameConditionData();
-        data.setVariableNameOne("score");
-        data.setVariableNameTwo("highScore");
+        data.setFirstVariableName("score");
+        data.setSecondVariableName("highScore");
         SameConditionEditor editor = new SameConditionEditor(data);
         editor.initialize();
         assertThat(editor.validate()).isTrue();
@@ -1506,8 +1507,8 @@ class SameConditionEditorTest {
     @Test
     void getConditionSummary_withBothSet_returnsFormattedString() {
         SameConditionData data = new SameConditionData();
-        data.setVariableNameOne("a");
-        data.setVariableNameTwo("b");
+        data.setFirstVariableName("a");
+        data.setSecondVariableName("b");
         SameConditionEditor editor = new SameConditionEditor(data);
         editor.initialize();
         assertThat(editor.getConditionSummary()).isEqualTo("a = b");
@@ -1544,11 +1545,11 @@ public class SameConditionEditor extends ConditionEditorComponent {
         varTwoField.setWidthFull();
         varTwoField.setRequired(true);
 
-        if (sameData.getVariableNameOne() != null) varOneField.setValue(sameData.getVariableNameOne());
-        if (sameData.getVariableNameTwo() != null) varTwoField.setValue(sameData.getVariableNameTwo());
+        if (sameData.getFirstVariableName() != null) varOneField.setValue(sameData.getFirstVariableName());
+        if (sameData.getSecondVariableName() != null) varTwoField.setValue(sameData.getSecondVariableName());
 
-        varOneField.addValueChangeListener(e -> sameData.setVariableNameOne(e.getValue()));
-        varTwoField.addValueChangeListener(e -> sameData.setVariableNameTwo(e.getValue()));
+        varOneField.addValueChangeListener(e -> sameData.setFirstVariableName(e.getValue()));
+        varTwoField.addValueChangeListener(e -> sameData.setSecondVariableName(e.getValue()));
 
         add(varOneField, varTwoField);
     }
@@ -2067,7 +2068,7 @@ class ConditionListEditorTest {
     @Test
     void setConditions_withLeafCondition_producesOneRow() {
         CarriedConditionData carried = new CarriedConditionData();
-        carried.setItemId("item-1");
+        carried.setThingId("item-1");
 
         ConditionListEditor editor = new ConditionListEditor(adventureData);
         editor.setConditions(List.of(carried));
@@ -2080,7 +2081,7 @@ class ConditionListEditorTest {
     @Test
     void setConditions_withNotConditionData_producesNegatedRow() {
         CarriedConditionData leaf = new CarriedConditionData();
-        leaf.setItemId("item-1");
+        leaf.setThingId("item-1");
         NotConditionData not = new NotConditionData();
         not.setPreCondition(leaf);
 
@@ -2097,7 +2098,7 @@ class ConditionListEditorTest {
     void getConditions_afterSetConditions_roundTripsLeafData() {
         CarriedConditionData carried = new CarriedConditionData();
         carried.setId("round-trip-id");
-        carried.setItemId("sword");
+        carried.setThingId("sword");
 
         ConditionListEditor editor = new ConditionListEditor(adventureData);
         editor.setConditions(List.of(carried));
@@ -2106,7 +2107,7 @@ class ConditionListEditorTest {
         assertThat(result).hasSize(1);
         CarriedConditionData retrieved = (CarriedConditionData) result.getFirst();
         assertThat(retrieved.getId()).isEqualTo("round-trip-id");
-        assertThat(retrieved.getItemId()).isEqualTo("sword");
+        assertThat(retrieved.getThingId()).isEqualTo("sword");
     }
 }
 ```

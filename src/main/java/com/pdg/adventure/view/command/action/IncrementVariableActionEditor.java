@@ -39,7 +39,7 @@ public class IncrementVariableActionEditor extends ActionEditorComponent<Increme
 
         variableNameField = new VariableNameSelector("Variable Name",
                 adventureData == null ? null : () -> VariableChoices.of(adventureData), false,
-                incrementActionData.getName());
+                incrementActionData.getVariableName());
         variableNameField.setPlaceholder("Select a variable");
         variableNameField.setHelperText("Only defined variables can be chosen - a Set Variable action defines one.");
 
@@ -54,7 +54,7 @@ public class IncrementVariableActionEditor extends ActionEditorComponent<Increme
         }
 
         // Write back to actionData on value change
-        variableNameField.addValueChangeListener(e -> incrementActionData.setName(e.getValue()));
+        variableNameField.addValueChangeListener(e -> incrementActionData.setVariableName(e.getValue()));
         incrementAmountField.addValueChangeListener(e -> incrementActionData.setValue(e.getValue()));
 
         add(title, description, variableNameField, incrementAmountField);

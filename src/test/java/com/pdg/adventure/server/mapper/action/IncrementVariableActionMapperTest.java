@@ -34,7 +34,7 @@ class IncrementVariableActionMapperTest {
     void mapToBO_buildsActionWithNameAndValue() {
         when(mapperSupporter.getVariableProvider()).thenReturn(variableProvider);
         IncrementVariableActionData data = new IncrementVariableActionData();
-        data.setName(VAR_NAME);
+        data.setVariableName(VAR_NAME);
         data.setValue(VAR_VALUE);
         data.setId("id");
 

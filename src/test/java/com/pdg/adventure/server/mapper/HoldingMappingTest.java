@@ -90,7 +90,7 @@ class HoldingMappingTest {
         ItemData coin = heldBy(cat, "coin");
         CommandData command = TestSupporter.createCommand("purr", vocabulary);
         CarriedConditionData carried = new CarriedConditionData();
-        carried.setItemId(coin.getId());
+        carried.setThingId(coin.getId());
         command.getPreConditions().add(carried);
         command.addAction(new MoveItemActionData(coin.getId(), "cat"));
         cat.setCommandProviderData(TestSupporter.createCommandProvider("chain", command));

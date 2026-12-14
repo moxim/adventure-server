@@ -34,8 +34,8 @@ class AddVariableActionMapperTest {
     void mapToBO_buildsActionWithBothNames() {
         when(mapperSupporter.getVariableProvider()).thenReturn(variableProvider);
         AddVariableActionData data = new AddVariableActionData();
-        data.setFirstName(FIRST);
-        data.setSecondName(SECOND);
+        data.setFirstVariableName(FIRST);
+        data.setSecondVariableName(SECOND);
         data.setId("id");
 
         AddVariableAction result = mapper.mapToBO(data);

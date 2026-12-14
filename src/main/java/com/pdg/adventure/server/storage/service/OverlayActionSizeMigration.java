@@ -28,6 +28,7 @@ public class OverlayActionSizeMigration implements ApplicationRunner {
     private static final List<String> COLLECTIONS = List.of("adventures", "locations", "items", "containers");
     private static final String ID = "_id";
     private static final String TYPE = "_class";
+    private static final String OVERLAY_ALIAS = "action.Overlay";
 
     private final MongoTemplate mongoTemplate;
 
@@ -71,8 +72,10 @@ public class OverlayActionSizeMigration implements ApplicationRunner {
         };
     }
 
+    /** Recognises both the type alias and the full class name stored before the aliases. */
     private static boolean isOverlayAction(Document aDocument) {
-        return OverlayActionData.class.getName().equals(aDocument.get(TYPE));
+        Object type = aDocument.get(TYPE);
+        return OVERLAY_ALIAS.equals(type) || OverlayActionData.class.getName().equals(type);
     }
 
     private static boolean addSize(Document anAction) {

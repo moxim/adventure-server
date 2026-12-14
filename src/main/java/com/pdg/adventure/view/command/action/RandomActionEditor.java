@@ -37,12 +37,12 @@ public class RandomActionEditor extends ActionEditorComponent<RandomActionData> 
 
         variableNameField = new VariableNameSelector("Variable Name",
                 adventureData == null ? null : () -> VariableChoices.of(adventureData), true,
-                randomActionData.getName());
+                randomActionData.getVariableName());
         variableNameField.setPlaceholder("Select a variable or type a new name");
         variableNameField.setHelperText("A name that does not exist yet creates the variable.");
 
         variableNameField.addValueChangeListener(e -> {
-            randomActionData.setName(e.getValue());
+            randomActionData.setVariableName(e.getValue());
             defineVariable(e.getValue());
         });
 

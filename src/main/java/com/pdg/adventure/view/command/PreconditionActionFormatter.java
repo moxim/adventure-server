@@ -117,14 +117,14 @@ public class PreconditionActionFormatter {
             case null -> "?";
             case NotConditionData not -> "NOT_" + formatCondition(not.getPreCondition());
             case HereConditionData here -> "HERE " + itemName(here.isTypedItem(), here.getThingId());
-            case CarriedConditionData carried -> "CARRIED " + itemName(carried.isTypedItem(), carried.getItemId());
+            case CarriedConditionData carried -> "CARRIED " + itemName(carried.isTypedItem(), carried.getThingId());
             case WornConditionData worn -> "WORN " + itemName(worn.isTypedItem(), worn.getThingId());
             case PlayerAtConditionData playerAt -> "PLAYER AT " + resolveName(playerAt.getLocationId());
             case ItemAtConditionData itemAt -> "ITEM " + resolveName(itemAt.getThingId()) + " AT " + resolveName(itemAt.getLocationId());
             case EqualsConditionData eq -> "VAR " + txt(eq.getVariableName()) + " =? " + num(eq.getValue());
             case GreaterThanConditionData gt -> "VAR " + txt(gt.getVariableName()) + " >? " + num(gt.getValue());
             case LessThanConditionData lt -> "VAR " + txt(lt.getVariableName()) + " <? " + num(lt.getValue());
-            case SameConditionData same -> "VAR " + txt(same.getVariableNameOne()) + " =? " + txt(same.getVariableNameTwo());
+            case SameConditionData same -> "VAR " + txt(same.getFirstVariableName()) + " =? " + txt(same.getSecondVariableName());
             case ClickedConditionData clicked -> "CLICKED " + num(clicked.getX()) + ", " + num(clicked.getY());
             case ChanceConditionData chance -> "CHANCE <? " + num(chance.getValue());
             case PrepositionConditionData preposition -> "PREPOSITION =? " + txt(preposition.getPrepositionText());
@@ -151,15 +151,15 @@ public class PreconditionActionFormatter {
     public String formatAction(ActionData a) {
         return switch (a) {
             case null -> "?";
-            case SetVariableActionData sv -> "SETVAR " + txt(sv.getVariableName()) + " = " + num(sv.getVariableValue());
-            case IncrementVariableActionData iv -> "INCVAR " + txt(iv.getName()) + " += " + num(iv.getValue());
-            case DecrementVariableActionData dv -> "DECVAR " + txt(dv.getName()) + " -= " + num(dv.getValue());
-            case AddVariableActionData av -> "ADD " + txt(av.getFirstName()) + " TO " + txt(av.getSecondName());
-            case SubtractVariableActionData sv -> "DEDUCT " + txt(sv.getFirstName()) + " FROM " + txt(sv.getSecondName());
+            case SetVariableActionData sv -> "SETVAR " + txt(sv.getVariableName()) + " = " + num(sv.getValue());
+            case IncrementVariableActionData iv -> "INCVAR " + txt(iv.getVariableName()) + " += " + num(iv.getValue());
+            case DecrementVariableActionData dv -> "DECVAR " + txt(dv.getVariableName()) + " -= " + num(dv.getValue());
+            case AddVariableActionData av -> "ADD " + txt(av.getFirstVariableName()) + " TO " + txt(av.getSecondVariableName());
+            case SubtractVariableActionData sv -> "DEDUCT " + txt(sv.getFirstVariableName()) + " FROM " + txt(sv.getSecondVariableName());
             case DiagnoseVariablesActionData _ -> "DIAGNOSE_VARS";
-            case RandomActionData r -> "RANDOM -> " + txt(r.getName());
-            case PrintActionData p -> "PRINT " + txt(p.getName());
-            case DiagnoseVariableActionData pv -> "DIAGNOSE_VAR " + txt(pv.getName());
+            case RandomActionData r -> "RANDOM -> " + txt(r.getVariableName());
+            case PrintActionData p -> "PRINT " + txt(p.getVariableName());
+            case DiagnoseVariableActionData pv -> "DIAGNOSE_VAR " + txt(pv.getVariableName());
             case MessageActionData m -> "MESSAGE " + resolveMessage(m.getMessageId());
             case MesActionData m -> "MSG " + resolveMessage(m.getMessageId());
             case NewLineActionData _ -> "NEWLINE";

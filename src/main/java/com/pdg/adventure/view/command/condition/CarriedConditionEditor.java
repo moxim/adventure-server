@@ -20,13 +20,13 @@ public class CarriedConditionEditor extends AbstractSingleItemConditionEditor<Ca
     protected void applyTypedItem(boolean aTypedItem) {
         typedCondition.setTypedItem(aTypedItem);
         if (aTypedItem) {
-            typedCondition.setItemId(null);
+            typedCondition.setThingId(null);
         }
     }
 
     @Override
-    protected String currentItemId() { return typedCondition.getItemId(); }
+    protected String currentItemId() { return typedCondition.getThingId(); }
 
     @Override
-    protected void applyItemId(String id) { typedCondition.setItemId(id); }
+    protected void applyItemId(String id) { typedCondition.setThingId(id); }
 }

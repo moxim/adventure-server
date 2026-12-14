@@ -144,45 +144,45 @@ class VariableUsageTrackerTest {
             }
             case "INCREMENT" -> {
                 IncrementVariableActionData action = new IncrementVariableActionData();
-                action.setName(aName);
+                action.setVariableName(aName);
                 yield action;
             }
             case "DECREMENT" -> {
                 DecrementVariableActionData action = new DecrementVariableActionData();
-                action.setName(aName);
+                action.setVariableName(aName);
                 yield action;
             }
             case "ADD_FIRST", "ADD_SECOND" -> {
                 AddVariableActionData action = new AddVariableActionData();
                 if (aKind.equals("ADD_FIRST")) {
-                    action.setFirstName(aName);
+                    action.setFirstVariableName(aName);
                 } else {
-                    action.setSecondName(aName);
+                    action.setSecondVariableName(aName);
                 }
                 yield action;
             }
             case "SUBTRACT_FIRST", "SUBTRACT_SECOND" -> {
                 SubtractVariableActionData action = new SubtractVariableActionData();
                 if (aKind.equals("SUBTRACT_FIRST")) {
-                    action.setFirstName(aName);
+                    action.setFirstVariableName(aName);
                 } else {
-                    action.setSecondName(aName);
+                    action.setSecondVariableName(aName);
                 }
                 yield action;
             }
             case "RANDOM" -> {
                 RandomActionData action = new RandomActionData();
-                action.setName(aName);
+                action.setVariableName(aName);
                 yield action;
             }
             case "PRINT" -> {
                 PrintActionData action = new PrintActionData();
-                action.setName(aName);
+                action.setVariableName(aName);
                 yield action;
             }
             default -> {
                 DiagnoseVariableActionData action = new DiagnoseVariableActionData();
-                action.setName(aName);
+                action.setVariableName(aName);
                 yield action;
             }
         };
@@ -208,10 +208,10 @@ class VariableUsageTrackerTest {
             default -> {
                 SameConditionData condition = new SameConditionData();
                 if (aKind.equals("SAME_ONE")) {
-                    condition.setVariableNameOne(aName);
-                    condition.setVariableNameTwo("lives2");
+                    condition.setFirstVariableName(aName);
+                    condition.setSecondVariableName("lives2");
                 } else {
-                    condition.setVariableNameTwo(aName);
+                    condition.setSecondVariableName(aName);
                 }
                 yield condition;
             }

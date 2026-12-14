@@ -20,14 +20,16 @@ import java.util.Map;
  * <p>
  * The file is an envelope around canonical Extended JSON documents, so dates, picture bytes and DBRefs keep their
  * types. Like {@link AdventureDuplicator} it works on the raw documents and therefore needs no knowledge of the
- * {@code *Data} classes. Bump {@link #FORMAT_VERSION} when the envelope itself changes incompatibly.
+ * {@code *Data} classes. Bump {@link #FORMAT_VERSION} when the envelope or the stored form of the documents changes
+ * incompatibly, and add the matching step to {@link ExportFormatUpgrades}.
  */
 @Service
 public class AdventureExporter {
     private static final Logger LOG = LoggerFactory.getLogger(AdventureExporter.class);
 
     public static final String FORMAT = "adventurebuilder-adventure";
-    public static final int FORMAT_VERSION = 1;
+    /** 2: actions and conditions under their type alias, renamed reference fields (see {@link ExportFormatUpgrades}). */
+    public static final int FORMAT_VERSION = 2;
 
     private static final JsonWriterSettings JSON_SETTINGS =
             JsonWriterSettings.builder().outputMode(JsonMode.EXTENDED).indent(true).build();

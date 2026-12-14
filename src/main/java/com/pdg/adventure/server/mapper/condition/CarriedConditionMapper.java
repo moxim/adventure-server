@@ -23,7 +23,7 @@ public class CarriedConditionMapper extends PreConditionMapper<CarriedConditionD
     public CarriedCondition mapToBO(CarriedConditionData aCarriedConditionData) {
         CarriedCondition result = aCarriedConditionData.isTypedItem()
                 ? CarriedCondition.typedItem(gameContext)
-                : new CarriedCondition(getMapperSupporter().requireMappedItem(aCarriedConditionData.getItemId(),
+                : new CarriedCondition(getMapperSupporter().requireMappedItem(aCarriedConditionData.getThingId(),
                                                                               aCarriedConditionData), gameContext);
         result.setId(aCarriedConditionData.getId());
         return result;

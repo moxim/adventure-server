@@ -1068,8 +1068,8 @@ class SameConditionMapperTest {
     void mapToBO_shouldConvertSameConditionDataToSameCondition() {
         SameConditionData data = new SameConditionData();
         data.setId("same-001");
-        data.setVariableNameOne("colour");
-        data.setVariableNameTwo("targetColour");
+        data.setFirstVariableName("colour");
+        data.setSecondVariableName("targetColour");
 
         SameCondition result = mapper.mapToBO(data);
 
@@ -1083,8 +1083,8 @@ class SameConditionMapperTest {
     @DisplayName("Test 2: mapToBO - passes VariableProvider from MapperSupporter to condition")
     void mapToBO_shouldPassVariableProviderToCondition() {
         SameConditionData data = new SameConditionData();
-        data.setVariableNameOne("a");
-        data.setVariableNameTwo("b");
+        data.setFirstVariableName("a");
+        data.setSecondVariableName("b");
 
         SameCondition result = mapper.mapToBO(data);
 
@@ -1101,8 +1101,8 @@ class SameConditionMapperTest {
 
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo("same-002");
-        assertThat(result.getVariableNameOne()).isEqualTo("colourA");
-        assertThat(result.getVariableNameTwo()).isEqualTo("colourB");
+        assertThat(result.getFirstVariableName()).isEqualTo("colourA");
+        assertThat(result.getSecondVariableName()).isEqualTo("colourB");
     }
 
     @Test
@@ -1127,15 +1127,15 @@ class SameConditionMapperTest {
     void roundTripMapping_shouldPreserveInformation() {
         SameConditionData original = new SameConditionData();
         original.setId("round-trip-same");
-        original.setVariableNameOne("colour");
-        original.setVariableNameTwo("targetColour");
+        original.setFirstVariableName("colour");
+        original.setSecondVariableName("targetColour");
 
         SameCondition bo = mapper.mapToBO(original);
         SameConditionData roundTrip = mapper.mapToDO(bo);
 
         assertThat(roundTrip.getId()).isEqualTo(original.getId());
-        assertThat(roundTrip.getVariableNameOne()).isEqualTo(original.getVariableNameOne());
-        assertThat(roundTrip.getVariableNameTwo()).isEqualTo(original.getVariableNameTwo());
+        assertThat(roundTrip.getFirstVariableName()).isEqualTo(original.getFirstVariableName());
+        assertThat(roundTrip.getSecondVariableName()).isEqualTo(original.getSecondVariableName());
     }
 }
 ```
@@ -1173,8 +1173,8 @@ public class SameConditionMapper extends PreConditionMapper<SameConditionData, S
 
     @Override
     public SameCondition mapToBO(SameConditionData data) {
-        SameCondition result = new SameCondition(data.getVariableNameOne(), data.getVariableNameTwo(),
-                                                  getMapperSupporter().getVariableProvider());
+        SameCondition result = new SameCondition(data.getFirstVariableName(), data.getSecondVariableName(),
+                                                 getMapperSupporter().getVariableProvider());
         result.setId(data.getId());
         return result;
     }
@@ -1182,8 +1182,8 @@ public class SameConditionMapper extends PreConditionMapper<SameConditionData, S
     @Override
     public SameConditionData mapToDO(SameCondition condition) {
         SameConditionData result = new SameConditionData();
-        result.setVariableNameOne(condition.getVariableNameOne());
-        result.setVariableNameTwo(condition.getVariableNameTwo());
+        result.setFirstVariableName(condition.getVariableNameOne());
+        result.setSecondVariableName(condition.getVariableNameTwo());
         result.setId(condition.getId());
         return result;
     }

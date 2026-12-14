@@ -219,7 +219,7 @@ public class LocationUsageTracker {
             case MovePlayerActionData move when targetIds.contains(move.getLocationId()) -> "Move Action";
             case MoveItemActionData move when targetIds.contains(move.getDestinationId()) -> "Move Item Action";
             case ListAtActionData listAt when targetIds.contains(listAt.getContainerId()) -> "List At Action";
-            case CreateActionData create when targetIds.contains(create.getContainerProviderId()) -> "Create Action";
+            case CreateActionData create when targetIds.contains(create.getContainerId()) -> "Create Action";
             default -> null;
         };
         if (usageType != null) {

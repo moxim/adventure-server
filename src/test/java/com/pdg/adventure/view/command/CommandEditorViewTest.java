@@ -424,7 +424,7 @@ class CommandEditorViewTest {
     void savingACommandWithANewRandomVariable_storesItInTheAdventureDocumentWithZero() throws Exception {
         rememberVariablesWhenTheAdventureIsSaved();
         RandomActionData random = new RandomActionData();
-        random.setName("dice");
+        random.setVariableName("dice");
         openCommandWith(random);
 
         pressSave();

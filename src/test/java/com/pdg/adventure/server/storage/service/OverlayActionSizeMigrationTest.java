@@ -111,6 +111,23 @@ class OverlayActionSizeMigrationTest {
         });
     }
 
+    @Test
+    void overlayMigrationRecognisesTheAlias() {
+        Document aliased = new Document("_id", "a").append("_class", "action.Overlay")
+                                                   .append("x", 3).append("y", 4).append("pictureId", "p");
+        insert("items", holder("i", aliased));
+
+        int migrated = migration.migrate();
+
+        Document action = stored("items", "i").get("workflow", Document.class)
+                                              .getList("commands", Document.class).getFirst()
+                                              .getList("actions", Document.class).getFirst();
+        assertSoftly(softly -> {
+            softly.assertThat(migrated).isEqualTo(1);
+            softly.assertThat(action).containsEntry("width", 1).containsEntry("height", 1);
+        });
+    }
+
     /** An export file written before the change can be imported after the migration has run. */
     @Test
     void anOverlayStoredWithoutSize_readsAsOneByOne() {

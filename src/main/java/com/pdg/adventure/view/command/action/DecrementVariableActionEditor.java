@@ -40,7 +40,7 @@ public class DecrementVariableActionEditor extends ActionEditorComponent<Decreme
 
         nameField = new VariableNameSelector("Variable Name",
                 adventureData == null ? null : () -> VariableChoices.of(adventureData), false,
-                decrementVariableActionData.getName());
+                decrementVariableActionData.getVariableName());
         nameField.setPlaceholder("Select a variable");
         nameField.setHelperText("Only defined variables can be chosen - a Set Variable action defines one.");
 
@@ -55,7 +55,7 @@ public class DecrementVariableActionEditor extends ActionEditorComponent<Decreme
         }
 
         // Write back to actionData on change
-        nameField.addValueChangeListener(e -> decrementVariableActionData.setName(e.getValue()));
+        nameField.addValueChangeListener(e -> decrementVariableActionData.setVariableName(e.getValue()));
         valueField.addValueChangeListener(e -> decrementVariableActionData.setValue(e.getValue()));
 
         add(title, description, nameField, valueField);

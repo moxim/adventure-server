@@ -497,6 +497,20 @@ Concrete `ActionData` and `PreConditionData` subclasses live in
 behavioural catalog is the subject of [`04-runtime-engine.md`](04-runtime-engine.md);
 this chapter only documents the storage shape.
 
+**Stored type names.** Every concrete class carries `@TypeAlias`, so `_class` holds
+`action.<Name>` / `condition.<Name>` (the simple name without `ActionData` /
+`ConditionData`, e.g. `action.MovePlayer`, `condition.Not`) instead of the full class
+name. An alias is never changed once released; `TypeAliasTest` pins them.
+`PreConditionData`, like `ActionData`, is abstract.
+
+**Reference field names** are consistent: an item is `thingId`, a container
+`containerId`, one variable `variableName`, two variables `firstVariableName` /
+`secondVariableName`, a set value `value`. Renamed in December 2026 (stored keys too,
+by the startup migration): Carried `itemId`; Increment/Decrement/DiagnoseVariable,
+Print, Random `name`; Add/SubtractVariable `firstName` / `secondName`; Same
+`variableNameOne` / `variableNameTwo`; SetVariable `variableValue`; Create
+`containerProviderId`.
+
 | ActionData | Maps to |
 |------------|---------|
 | `CreateActionData`, `DestroyActionData` | `CreateAction` (add to a container), `DestroyAction` (remove from its parent container) — both authorable via the Action editor ("Create Item" / "Destroy") |
@@ -508,9 +522,9 @@ this chapter only documents the storage shape.
 | `MovePlayerActionData`, `MoveItemActionData` | spatial actions |
 | `MessageActionData` | text emission; ends the line after its text (PAW's MESSAGE) |
 | `MesActionData` | text emission without a line break (`MesAction`, PAW's MES); same `messageId` field as `MessageActionData`; shown to authors as "Msg" |
-| `PrintActionData` | print a variable's value without a line break (`PrintAction`, PAW's PRINT); one field, `name` |
+| `PrintActionData` | print a variable's value without a line break (`PrintAction`, PAW's PRINT); one field, `variableName` |
 | `InventoryActionData` | print pocket |
-| `DiagnoseVariableActionData` | print a variable's name and value (`DiagnoseVariableAction`); one field, `name` |
+| `DiagnoseVariableActionData` | print a variable's name and value (`DiagnoseVariableAction`); one field, `variableName` |
 | `DiagnoseVariablesActionData` | print every variable and its value, one per line (`DiagnoseVariablesAction`); parameterless |
 | `TurnsActionData` | print the number of turns taken (`TurnsAction`); parameterless, it reads the standard `TURNS` variable |
 | `QuitActionData` | end the session (`QuitAction`) |
@@ -522,8 +536,8 @@ this chapter only documents the storage shape.
 | `PictureModeActionData` | `PictureModeAction`; one field, `mode` — a `PictureMode` (`ON`, `OFF`, `DEFAULT`); shown to authors as "PictureMode" |
 | `NewLineActionData` | `NewLineAction` (PAW's NEWLINE); no fields; shown to authors as "NewLine" |
 | `SysMesActionData` | `SysMesAction` (PAW's SYSMESS); one field, `messageKeyId` — the id of a `SystemMessageKey`, e.g. `"15"`; shown to authors as "SystemMsg" |
-| `RandomActionData` | `RandomAction` (PAW's RANDOM); one field, `name` — the variable set to a random integer 0..99 |
-| `AddVariableActionData`, `SubtractVariableActionData` | `AddVariableAction` / `SubtractVariableAction` (PAW's ADD / MINUS); fields `firstName`, `secondName` — the first variable's value is added to / subtracted from the second |
+| `RandomActionData` | `RandomAction` (PAW's RANDOM); one field, `variableName` — the variable set to a random integer 0..99 |
+| `AddVariableActionData`, `SubtractVariableActionData` | `AddVariableAction` / `SubtractVariableAction` (PAW's ADD / MINUS); fields `firstVariableName`, `secondVariableName` — the first variable's value is added to / subtracted from the second |
 
 Plus a runtime-only `LoadAdventureAction` (no DO; engine-managed).
 

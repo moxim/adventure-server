@@ -33,8 +33,8 @@ class VariableConditionEditorsWithAdventureTest {
 
     private static SameConditionData same(String one, String two) {
         SameConditionData data = new SameConditionData();
-        data.setVariableNameOne(one);
-        data.setVariableNameTwo(two);
+        data.setFirstVariableName(one);
+        data.setSecondVariableName(two);
         return data;
     }
 

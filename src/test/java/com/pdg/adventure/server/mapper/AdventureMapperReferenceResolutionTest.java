@@ -178,7 +178,7 @@ class AdventureMapperReferenceResolutionTest {
         CommandData commandData = directionData.getCommandData();
         commandData.setCommandDescription(new CommandDescriptionData(aCommandSpec));
         CarriedConditionData carriedConditionData = new CarriedConditionData();
-        carriedConditionData.setItemId(aRequiredItemId);
+        carriedConditionData.setThingId(aRequiredItemId);
         commandData.getPreConditions().add(carriedConditionData);
         return directionData;
     }

@@ -17,7 +17,7 @@ public class PrintActionMapper extends ActionMapper<PrintActionData, PrintAction
 
     @Override
     public PrintAction mapToBO(PrintActionData from) {
-        final var action = new PrintAction(from.getName(), getMapperSupporter().getVariableProvider());
+        final var action = new PrintAction(from.getVariableName(), getMapperSupporter().getVariableProvider());
         action.setId(from.getId());
         return action;
     }

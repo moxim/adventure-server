@@ -17,7 +17,7 @@ public class DiagnoseVariableActionMapper extends ActionMapper<DiagnoseVariableA
 
     @Override
     public DiagnoseVariableAction mapToBO(DiagnoseVariableActionData from) {
-        final var action = new DiagnoseVariableAction(from.getName(), getMapperSupporter().getVariableProvider());
+        final var action = new DiagnoseVariableAction(from.getVariableName(), getMapperSupporter().getVariableProvider());
         action.setId(from.getId());
         return action;
     }

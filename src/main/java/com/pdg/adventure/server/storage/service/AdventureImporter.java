@@ -68,8 +68,9 @@ public class AdventureImporter {
         }
 
         Document envelope = parse(aJson);
-        checkHeader(envelope);
+        int formatVersion = checkHeader(envelope);
         Map<String, List<Document>> documents = readDocuments(envelope);
+        ExportFormatUpgrades.upgrade(formatVersion, documents);
         documents.values().forEach(docs -> docs.forEach(AdventureImporter::checkShape));
 
         List<String> dangling = AdventureDocumentGraph.findDanglingReferences(documents);
@@ -161,7 +162,8 @@ public class AdventureImporter {
         }
     }
 
-    private static void checkHeader(Document anEnvelope) {
+    /** @return the file's format version */
+    private static int checkHeader(Document anEnvelope) {
         if (!AdventureExporter.FORMAT.equals(anEnvelope.get("format"))
             || !(anEnvelope.get("formatVersion") instanceof Number version)) {
             throw new AdventureImportException(NOT_AN_ADVENTURE_FILE);
@@ -174,6 +176,7 @@ public class AdventureImporter {
                                                + ", but this builder reads up to version "
                                                + AdventureExporter.FORMAT_VERSION + ". Please update the builder.");
         }
+        return version.intValue();
     }
 
     private static Map<String, List<Document>> readDocuments(Document anEnvelope) {

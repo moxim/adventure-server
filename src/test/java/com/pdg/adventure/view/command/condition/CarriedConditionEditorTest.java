@@ -58,7 +58,7 @@ class CarriedConditionEditorTest {
     @Test
     void validate_withItemPreSelected_returnsTrue() {
         CarriedConditionData data = new CarriedConditionData();
-        data.setItemId(item1.getId());
+        data.setThingId(item1.getId());
         CarriedConditionEditor editor = new CarriedConditionEditor(data, adventureData);
         editor.initialize();
         assertThat(editor.validate()).isTrue();

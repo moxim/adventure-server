@@ -44,7 +44,7 @@ class SubWorkflowUsageTrackerTest {
         message.setMessageId("sparks");
         wave.addAction(message);
         CarriedConditionData carried = new CarriedConditionData();
-        carried.setItemId("wand");
+        carried.setThingId("wand");
         wave.getPreConditions().add(carried);
 
         table("wizard", "wizard", wave);

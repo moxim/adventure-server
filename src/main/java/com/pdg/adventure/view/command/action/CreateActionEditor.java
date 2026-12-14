@@ -70,18 +70,18 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
         containerSelector.setWidthFull();
         containerSelector.setRequired(true);
 
-        if (createActionData.getContainerProviderId() != null) {
+        if (createActionData.getContainerId() != null) {
             places.stream()
-                  .filter(place -> place.getId().equals(createActionData.getContainerProviderId()))
+                  .filter(place -> place.getId().equals(createActionData.getContainerId()))
                         .findFirst()
                         .ifPresent(containerSelector::setValue);
         }
 
         containerSelector.addValueChangeListener(e -> {
             if (e.getValue() != null) {
-                createActionData.setContainerProviderId(e.getValue().getId());
+                createActionData.setContainerId(e.getValue().getId());
             } else {
-                createActionData.setContainerProviderId(null);
+                createActionData.setContainerId(null);
             }
         });
 

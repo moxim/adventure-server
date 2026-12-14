@@ -37,11 +37,11 @@ public class DiagnoseVariableActionEditor extends ActionEditorComponent<Diagnose
 
         variableNameField = new VariableNameSelector("Variable Name",
                 adventureData == null ? null : () -> VariableChoices.of(adventureData), false,
-                diagnoseActionData.getName());
+                diagnoseActionData.getVariableName());
         variableNameField.setPlaceholder("Select a variable");
         variableNameField.setHelperText("Only defined variables can be chosen - a Set Variable action defines one.");
 
-        variableNameField.addValueChangeListener(e -> diagnoseActionData.setName(e.getValue()));
+        variableNameField.addValueChangeListener(e -> diagnoseActionData.setVariableName(e.getValue()));
 
         add(title, description, variableNameField);
     }

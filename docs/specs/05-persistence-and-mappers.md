@@ -57,12 +57,22 @@ lookups and this one compound index.
 
 ### Startup migrations
 
-Both run at every start, change only what is still in the old form, and work on the raw documents.
+They run at every start, change only what is still in the old form, and work on the raw documents.
 
 | Class (`server/storage/service/`) | What it changes |
 |-----------------------------------|-----------------|
+| `ActionConditionAliasMigration` | Runs first (`@Order(HIGHEST_PRECEDENCE)`). Through `ActionConditionDocumentUpgrade`, rewrites every action and condition at any depth of the `adventures`, `locations`, `items` and `containers` documents: a full class name in `_class` becomes its type alias, and the renamed reference fields get their new keys (also on nodes that already carry an alias). An unknown class name is logged and left alone; `DBRef`s are not touched. |
 | `PictureContentMigration` | Moves image bytes stored inline in a `pictures` document to `picturecontent`. |
-| `OverlayActionSizeMigration` | Gives every stored `OverlayActionData` without a `width` or `height` the value 1, at any depth of the `adventures`, `locations`, `items` and `containers` documents. An action imported later without them (an older export file) reads as 1 × 1 through the field defaults. |
+| `OverlayActionSizeMigration` | Gives every stored Overlay action (`action.Overlay` or the old full class name) without a `width` or `height` the value 1, at any depth of the `adventures`, `locations`, `items` and `containers` documents. An action imported later without them (an older export file) reads as 1 × 1 through the field defaults. |
+
+### Type aliases on a cold start
+
+Actions and conditions are stored under `@TypeAlias` names (see 03-domain-model). Spring Data turns an
+alias back into a class only for types its mapping context already knows, so a freshly started
+application that reads before it writes would fail on `action.Drop`. `MongoTypeAliasConfig` therefore
+replaces Boot's `MongoManagedTypes` bean (which is `@ConditionalOnMissingBean`) with the `@Document`
+classes plus every `@TypeAlias` class under `com.pdg.adventure.model`. `TypeAliasColdReadTest` reads raw
+aliased documents in a fresh context; `@DataMongoTest` classes import the config.
 
 ### Auditing
 
@@ -281,7 +291,7 @@ classes, so it follows the model without per-type code.
 ```json
 {
   "format": "adventurebuilder-adventure",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "builderVersion": "1.2.3",
   "exportedAt": "2026-10-09T12:00:00Z",
   "documents": {
@@ -301,7 +311,10 @@ classes, so it follows the model without per-type code.
   deliberately absent, and nothing from MySQL (users, author/player
   assignments) is exported. A test fails when a new `@Document` collection
   appears without a decision on it.
-- `formatVersion` is bumped only when the envelope changes incompatibly.
+- `formatVersion` is bumped when the envelope or the stored form of the documents changes incompatibly.
+  The importer brings an older file up to date with `ExportFormatUpgrades`, one step per version
+  (1 → 2: type aliases and renamed reference fields, via `ActionConditionDocumentUpgrade`), before any
+  other check. Format 1 files therefore still import.
 - Sub-workflows are embedded in the adventure document (`workflowData.subWorkflows`), so they travel with it.
   Import and duplication renumber document ids only: a Sub-workflow keeps its id and the Call actions that
   name it stay valid.

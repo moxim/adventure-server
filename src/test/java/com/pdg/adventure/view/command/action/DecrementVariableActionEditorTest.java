@@ -32,7 +32,7 @@ class DecrementVariableActionEditorTest {
     @Test
     void validate_withNameButNoValue_shouldReturnFalse() {
         // Given
-        actionData.setName("score");
+        actionData.setVariableName("score");
         DecrementVariableActionEditor editor = new DecrementVariableActionEditor(actionData);
         editor.initialize();
 
@@ -46,7 +46,7 @@ class DecrementVariableActionEditorTest {
     @Test
     void validate_withNameAndValue_shouldReturnTrue() {
         // Given
-        actionData.setName("score");
+        actionData.setVariableName("score");
         actionData.setValue(10);
         DecrementVariableActionEditor editor = new DecrementVariableActionEditor(actionData);
         editor.initialize();

@@ -17,7 +17,7 @@ public class RandomActionMapper extends ActionMapper<RandomActionData, RandomAct
 
     @Override
     public RandomAction mapToBO(RandomActionData from) {
-        final var action = new RandomAction(from.getName(), getMapperSupporter().getVariableProvider());
+        final var action = new RandomAction(from.getVariableName(), getMapperSupporter().getVariableProvider());
         action.setId(from.getId());
         return action;
     }

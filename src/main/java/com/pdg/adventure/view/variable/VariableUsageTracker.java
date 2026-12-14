@@ -121,17 +121,17 @@ public final class VariableUsageTracker {
         return switch (action) {
             case SetVariableActionData set -> new Naming("Set Variable Action", names(set.getVariableName()));
             case IncrementVariableActionData increment ->
-                    new Naming("Increment Variable Action", names(increment.getName()));
+                    new Naming("Increment Variable Action", names(increment.getVariableName()));
             case DecrementVariableActionData decrement ->
-                    new Naming("Decrement Variable Action", names(decrement.getName()));
+                    new Naming("Decrement Variable Action", names(decrement.getVariableName()));
             case AddVariableActionData add ->
-                    new Naming("Add Variable Action", names(add.getFirstName(), add.getSecondName()));
+                    new Naming("Add Variable Action", names(add.getFirstVariableName(), add.getSecondVariableName()));
             case SubtractVariableActionData subtract ->
-                    new Naming("Subtract Variable Action", names(subtract.getFirstName(), subtract.getSecondName()));
-            case RandomActionData random -> new Naming("Random Action", names(random.getName()));
-            case PrintActionData print -> new Naming("Print Action", names(print.getName()));
+                    new Naming("Subtract Variable Action", names(subtract.getFirstVariableName(), subtract.getSecondVariableName()));
+            case RandomActionData random -> new Naming("Random Action", names(random.getVariableName()));
+            case PrintActionData print -> new Naming("Print Action", names(print.getVariableName()));
             case DiagnoseVariableActionData diagnose ->
-                    new Naming("Diagnose Variable Action", names(diagnose.getName()));
+                    new Naming("Diagnose Variable Action", names(diagnose.getVariableName()));
             default -> null;
         };
     }
@@ -143,7 +143,7 @@ public final class VariableUsageTracker {
                     new Naming("Greater Than Condition", names(greater.getVariableName()));
             case LessThanConditionData less -> new Naming("Less Than Condition", names(less.getVariableName()));
             case SameConditionData same ->
-                    new Naming("Same Condition", names(same.getVariableNameOne(), same.getVariableNameTwo()));
+                    new Naming("Same Condition", names(same.getFirstVariableName(), same.getSecondVariableName()));
             default -> null;
         };
     }

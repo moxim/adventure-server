@@ -19,7 +19,7 @@ class DiagnoseVariableActionEditorTest {
     @Test
     void validate_withAName_returnsTrue() {
         DiagnoseVariableActionData data = new DiagnoseVariableActionData();
-        data.setName("VISITED");
+        data.setVariableName("VISITED");
         DiagnoseVariableActionEditor editor = new DiagnoseVariableActionEditor(data);
         editor.initialize();
 
@@ -38,7 +38,7 @@ class DiagnoseVariableActionEditorTest {
     @Test
     void getActionSummary_withAName_isTheName() {
         DiagnoseVariableActionData data = new DiagnoseVariableActionData();
-        data.setName("score");
+        data.setVariableName("score");
         DiagnoseVariableActionEditor editor = new DiagnoseVariableActionEditor(data);
         editor.initialize();
 

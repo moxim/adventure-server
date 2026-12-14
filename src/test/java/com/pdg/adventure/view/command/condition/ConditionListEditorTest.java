@@ -65,7 +65,7 @@ class ConditionListEditorTest {
     @Test
     void setConditions_withLeafCondition_producesOneRow() {
         CarriedConditionData carried = new CarriedConditionData();
-        carried.setItemId("item-1");
+        carried.setThingId("item-1");
 
         ConditionListEditor editor = new ConditionListEditor(adventureData);
         editor.setConditions(List.of(carried));
@@ -78,7 +78,7 @@ class ConditionListEditorTest {
     @Test
     void setConditions_withNotConditionData_producesNegatedRow() {
         CarriedConditionData leaf = new CarriedConditionData();
-        leaf.setItemId("item-1");
+        leaf.setThingId("item-1");
         NotConditionData not = new NotConditionData();
         not.setPreCondition(leaf);
 
@@ -95,7 +95,7 @@ class ConditionListEditorTest {
     void getConditions_afterSetConditions_roundTripsLeafData() {
         CarriedConditionData carried = new CarriedConditionData();
         carried.setId("round-trip-id");
-        carried.setItemId("sword");
+        carried.setThingId("sword");
 
         ConditionListEditor editor = new ConditionListEditor(adventureData);
         editor.setConditions(List.of(carried));
@@ -104,7 +104,7 @@ class ConditionListEditorTest {
         assertThat(result).hasSize(1);
         CarriedConditionData retrieved = (CarriedConditionData) result.getFirst();
         assertThat(retrieved.getId()).isEqualTo("round-trip-id");
-        assertThat(retrieved.getItemId()).isEqualTo("sword");
+        assertThat(retrieved.getThingId()).isEqualTo("sword");
     }
 
     @Test
@@ -115,8 +115,8 @@ class ConditionListEditorTest {
         clickButton(rowsOf(editor).getFirst(), "Down");
 
         List<PreConditionData> result = editor.getConditions();
-        assertThat(((CarriedConditionData) result.get(0)).getItemId()).isEqualTo("second");
-        assertThat(((CarriedConditionData) result.get(1)).getItemId()).isEqualTo("first");
+        assertThat(((CarriedConditionData) result.get(0)).getThingId()).isEqualTo("second");
+        assertThat(((CarriedConditionData) result.get(1)).getThingId()).isEqualTo("first");
     }
 
     @Test
@@ -127,8 +127,8 @@ class ConditionListEditorTest {
         clickButton(rowsOf(editor).get(1), "Up");
 
         List<PreConditionData> result = editor.getConditions();
-        assertThat(((CarriedConditionData) result.get(0)).getItemId()).isEqualTo("second");
-        assertThat(((CarriedConditionData) result.get(1)).getItemId()).isEqualTo("first");
+        assertThat(((CarriedConditionData) result.get(0)).getThingId()).isEqualTo("second");
+        assertThat(((CarriedConditionData) result.get(1)).getThingId()).isEqualTo("first");
     }
 
     @Test
@@ -139,13 +139,13 @@ class ConditionListEditorTest {
         clickButton(rowsOf(editor).getFirst(), "Up");
 
         List<PreConditionData> result = editor.getConditions();
-        assertThat(((CarriedConditionData) result.get(0)).getItemId()).isEqualTo("first");
-        assertThat(((CarriedConditionData) result.get(1)).getItemId()).isEqualTo("second");
+        assertThat(((CarriedConditionData) result.get(0)).getThingId()).isEqualTo("first");
+        assertThat(((CarriedConditionData) result.get(1)).getThingId()).isEqualTo("second");
     }
 
     private CarriedConditionData carried(String itemId) {
         CarriedConditionData data = new CarriedConditionData();
-        data.setItemId(itemId);
+        data.setThingId(itemId);
         return data;
     }
 

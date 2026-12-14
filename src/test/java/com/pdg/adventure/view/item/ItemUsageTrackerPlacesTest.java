@@ -162,7 +162,7 @@ class ItemUsageTrackerPlacesTest {
         return switch (aKind) {
             case "CARRIED" -> {
                 CarriedConditionData condition = new CarriedConditionData();
-                condition.setItemId(anItemId);
+                condition.setThingId(anItemId);
                 yield condition;
             }
             case "HERE" -> {

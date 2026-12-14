@@ -676,18 +676,18 @@ public class CreateActionEditor extends ActionEditorComponent {
         containerSelector.setWidthFull();
         containerSelector.setRequired(true);
 
-        if (createActionData.getContainerProviderId() != null) {
+        if (createActionData.getContainerId() != null) {
             allLocations.stream()
-                        .filter(loc -> loc.getId().equals(createActionData.getContainerProviderId()))
+                        .filter(loc -> loc.getId().equals(createActionData.getContainerId()))
                         .findFirst()
                         .ifPresent(containerSelector::setValue);
         }
 
         containerSelector.addValueChangeListener(e -> {
             if (e.getValue() != null) {
-                createActionData.setContainerProviderId(e.getValue().getId());
+                createActionData.setContainerId(e.getValue().getId());
             } else {
-                createActionData.setContainerProviderId(null);
+                createActionData.setContainerId(null);
             }
         });
 
@@ -719,9 +719,9 @@ public class CreateActionEditor extends ActionEditorComponent {
     @Override
     public String getActionSummary() {
         String item = (itemSelector != null && itemSelector.getValue() != null)
-                ? ViewSupporter.formatDescription(itemSelector.getValue()) : "?";
+                      ? ViewSupporter.formatDescription(itemSelector.getValue()) : "?";
         String container = (containerSelector != null && containerSelector.getValue() != null)
-                ? ViewSupporter.formatDescription(containerSelector.getValue()) : "?";
+                           ? ViewSupporter.formatDescription(containerSelector.getValue()) : "?";
         return item + " @ " + container;
     }
 }

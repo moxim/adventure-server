@@ -14,6 +14,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class SubtractVariableActionData extends ActionData {
-    private String firstName;
-    private String secondName;
+    private String firstVariableName;
+    private String secondVariableName;
 }

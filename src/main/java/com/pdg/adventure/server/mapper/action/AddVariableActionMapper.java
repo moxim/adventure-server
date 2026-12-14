@@ -17,8 +17,8 @@ public class AddVariableActionMapper extends ActionMapper<AddVariableActionData,
 
     @Override
     public AddVariableAction mapToBO(AddVariableActionData from) {
-        final var action = new AddVariableAction(from.getFirstName(), from.getSecondName(),
-                                                  getMapperSupporter().getVariableProvider());
+        final var action = new AddVariableAction(from.getFirstVariableName(), from.getSecondVariableName(),
+                                                 getMapperSupporter().getVariableProvider());
         action.setId(from.getId());
         return action;
     }

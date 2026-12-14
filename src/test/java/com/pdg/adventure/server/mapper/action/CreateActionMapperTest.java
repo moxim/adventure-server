@@ -53,7 +53,7 @@ class CreateActionMapperTest {
     void mapToBO_resolvesContainerDirectly() {
         CreateActionData data = new CreateActionData();
         data.setThingId(THING_ID);
-        data.setContainerProviderId(CONTAINER_ID);
+        data.setContainerId(CONTAINER_ID);
         when(mapperSupporter.requireMappedItem(eq(THING_ID), any())).thenReturn(thing);
         when(adventureConfig.allContainers()).thenReturn(Map.of(CONTAINER_ID, container));
 
@@ -66,7 +66,7 @@ class CreateActionMapperTest {
     void mapToBO_fallsBackToLocationItemContainer() {
         CreateActionData data = new CreateActionData();
         data.setThingId(THING_ID);
-        data.setContainerProviderId(LOCATION_ID);
+        data.setContainerId(LOCATION_ID);
         when(mapperSupporter.requireMappedItem(eq(THING_ID), any())).thenReturn(thing);
         when(adventureConfig.allContainers()).thenReturn(Map.of());
         when(adventureConfig.allLocations()).thenReturn(Map.of(LOCATION_ID, location));
@@ -81,7 +81,7 @@ class CreateActionMapperTest {
     void mapToBO_throwsWhenContainerProviderUnresolved() {
         CreateActionData data = new CreateActionData();
         data.setThingId(THING_ID);
-        data.setContainerProviderId("missing");
+        data.setContainerId("missing");
         when(mapperSupporter.requireMappedItem(eq(THING_ID), any())).thenReturn(thing);
         when(adventureConfig.allContainers()).thenReturn(Map.of());
         when(adventureConfig.allLocations()).thenReturn(Map.of());

@@ -26,7 +26,7 @@ class IncrementVariableActionEditorTest {
     void validate_withNameButNoValue_shouldReturnFalse() {
         // Given
         IncrementVariableActionData actionData = new IncrementVariableActionData();
-        actionData.setName("score");
+        actionData.setVariableName("score");
         IncrementVariableActionEditor editor = new IncrementVariableActionEditor(actionData);
         editor.initialize();
 
@@ -41,7 +41,7 @@ class IncrementVariableActionEditorTest {
     void validate_withNameAndValue_shouldReturnTrue() {
         // Given
         IncrementVariableActionData actionData = new IncrementVariableActionData();
-        actionData.setName("score");
+        actionData.setVariableName("score");
         actionData.setValue(10);
         IncrementVariableActionEditor editor = new IncrementVariableActionEditor(actionData);
         editor.initialize();
@@ -81,7 +81,7 @@ class IncrementVariableActionEditorTest {
     @Test
     void getActionSummary_withNameAndValue_returnsIncrement() {
         IncrementVariableActionData actionData = new IncrementVariableActionData();
-        actionData.setName("score");
+        actionData.setVariableName("score");
         actionData.setValue(5);
         IncrementVariableActionEditor editor = new IncrementVariableActionEditor(actionData);
         editor.initialize();

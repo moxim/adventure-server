@@ -17,8 +17,8 @@ public class SubtractVariableActionMapper extends ActionMapper<SubtractVariableA
 
     @Override
     public SubtractVariableAction mapToBO(SubtractVariableActionData from) {
-        final var action = new SubtractVariableAction(from.getFirstName(), from.getSecondName(),
-                                                  getMapperSupporter().getVariableProvider());
+        final var action = new SubtractVariableAction(from.getFirstVariableName(), from.getSecondVariableName(),
+                                                      getMapperSupporter().getVariableProvider());
         action.setId(from.getId());
         return action;
     }

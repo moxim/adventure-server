@@ -17,7 +17,7 @@ public class SetVariableActionMapper extends ActionMapper<SetVariableActionData,
 
     @Override
     public SetVariableAction mapToBO(SetVariableActionData from) {
-        SetVariableAction setVariableAction = new SetVariableAction(from.getVariableName(), from.getVariableValue(),
+        SetVariableAction setVariableAction = new SetVariableAction(from.getVariableName(), from.getValue(),
                                                                     getMapperSupporter().getVariableProvider());
         return setVariableAction;
     }

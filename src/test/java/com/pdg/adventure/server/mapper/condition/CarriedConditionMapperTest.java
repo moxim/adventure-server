@@ -68,7 +68,7 @@ class CarriedConditionMapperTest {
         // Given: CarriedConditionData with item ID
         CarriedConditionData conditionData = new CarriedConditionData();
         conditionData.setId("carried-condition-001");
-        conditionData.setItemId("sword-item");
+        conditionData.setThingId("sword-item");
 
         when(mockItem.getId()).thenReturn("sword-item");
         allItemsMap.put("sword-item", mockItem);
@@ -87,7 +87,7 @@ class CarriedConditionMapperTest {
     void mapToBO_shouldResolveItemFromAdventureConfig() {
         // Given: CarriedConditionData with specific item ID
         CarriedConditionData conditionData = new CarriedConditionData();
-        conditionData.setItemId("magic-key");
+        conditionData.setThingId("magic-key");
 
         Item magicKey = org.mockito.Mockito.mock(Item.class);
         when(magicKey.getId()).thenReturn("magic-key");

@@ -24,9 +24,9 @@ final class CommandVariables {
         for (ActionData action : aCommand.getActions()) {
             if (action instanceof SetVariableActionData setVariable) {
                 add(result, setVariable.getVariableName(),
-                    setVariable.getVariableValue() == null ? 0 : setVariable.getVariableValue());
+                    setVariable.getValue() == null ? 0 : setVariable.getValue());
             } else if (action instanceof RandomActionData random) {
-                add(result, random.getName(), 0);
+                add(result, random.getVariableName(), 0);
             }
         }
         return result;

@@ -34,8 +34,8 @@ class SubtractVariableActionMapperTest {
     void mapToBO_buildsActionWithBothNames() {
         when(mapperSupporter.getVariableProvider()).thenReturn(variableProvider);
         SubtractVariableActionData data = new SubtractVariableActionData();
-        data.setFirstName(FIRST);
-        data.setSecondName(SECOND);
+        data.setFirstVariableName(FIRST);
+        data.setSecondVariableName(SECOND);
         data.setId("id");
 
         SubtractVariableAction result = mapper.mapToBO(data);

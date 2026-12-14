@@ -33,7 +33,7 @@ class PrintActionMapperTest {
     void mapToBO_buildsActionWithName() {
         when(mapperSupporter.getVariableProvider()).thenReturn(variableProvider);
         PrintActionData data = new PrintActionData();
-        data.setName(VAR_NAME);
+        data.setVariableName(VAR_NAME);
         data.setId("id");
 
         PrintAction result = mapper.mapToBO(data);

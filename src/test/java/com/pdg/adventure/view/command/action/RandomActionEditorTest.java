@@ -21,7 +21,7 @@ class RandomActionEditorTest {
     void validate_withANewName_returnsTrue_andDefinesTheVariableInTheAdventure() {
         AdventureData adventure = new AdventureData();
         RandomActionData data = new RandomActionData();
-        data.setName("dice");
+        data.setVariableName("dice");
         RandomActionEditor editor = new RandomActionEditor(data, adventure);
         editor.initialize();
 
@@ -34,7 +34,7 @@ class RandomActionEditorTest {
         AdventureData adventure = new AdventureData();
         adventure.getVariableData().getVariables().put("dice", 7);
         RandomActionData data = new RandomActionData();
-        data.setName("dice");
+        data.setVariableName("dice");
         RandomActionEditor editor = new RandomActionEditor(data, adventure);
         editor.initialize();
 
@@ -46,7 +46,7 @@ class RandomActionEditorTest {
     @Test
     void getActionSummary_withAName_isTheName() {
         RandomActionData data = new RandomActionData();
-        data.setName("dice");
+        data.setVariableName("dice");
         RandomActionEditor editor = new RandomActionEditor(data);
         editor.initialize();
 

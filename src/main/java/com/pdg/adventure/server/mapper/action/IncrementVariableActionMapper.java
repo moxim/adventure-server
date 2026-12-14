@@ -17,8 +17,8 @@ public class IncrementVariableActionMapper extends ActionMapper<IncrementVariabl
 
     @Override
     public IncrementVariableAction mapToBO(IncrementVariableActionData from) {
-        final var action = new IncrementVariableAction(from.getName(), from.getValue(),
-                                                                        getMapperSupporter().getVariableProvider());
+        final var action = new IncrementVariableAction(from.getVariableName(), from.getValue(),
+                                                       getMapperSupporter().getVariableProvider());
         action.setId(from.getId());
         return action;
     }

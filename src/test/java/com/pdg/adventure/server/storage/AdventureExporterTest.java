@@ -51,12 +51,20 @@ class AdventureExporterTest {
     }
 
     @Test
+    void writesFormatTwoWithAliases() {
+        String json = new String(exporter.export(original.getId()), StandardCharsets.UTF_8);
+
+        assertThat(Document.parse(json).getInteger("formatVersion")).isEqualTo(2);
+        assertThat(json).doesNotContain("com.pdg.adventure.model.action.", "com.pdg.adventure.model.condition.");
+    }
+
+    @Test
     void exportWritesTheEnvelopeHeader() {
         Document envelope = exportedEnvelope();
 
         assertSoftly(softly -> {
             softly.assertThat(envelope.getString("format")).isEqualTo("adventurebuilder-adventure");
-            softly.assertThat(envelope.getInteger("formatVersion")).isEqualTo(1);
+            softly.assertThat(envelope.getInteger("formatVersion")).isEqualTo(2);
             softly.assertThat(envelope.getString("builderVersion")).isEqualTo("1.2.3");
             softly.assertThat(envelope.getString("exportedAt")).isNotBlank();
         });

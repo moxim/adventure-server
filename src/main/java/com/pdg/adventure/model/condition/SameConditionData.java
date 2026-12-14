@@ -9,6 +9,6 @@ import lombok.EqualsAndHashCode;
 @Data
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class SameConditionData extends PreConditionData {
-    private String variableNameOne;
-    private String variableNameTwo;
+    private String firstVariableName;
+    private String secondVariableName;
 }

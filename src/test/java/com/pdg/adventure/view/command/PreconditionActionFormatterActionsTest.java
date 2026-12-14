@@ -63,7 +63,7 @@ class PreconditionActionFormatterActionsTest {
     @Test
     void incrementVariable() {
         IncrementVariableActionData a = new IncrementVariableActionData();
-        a.setName("score");
+        a.setVariableName("score");
         a.setValue(2);
         assertThat(formatter.formatAction(a)).isEqualTo("INCVAR score += 2");
     }
@@ -71,7 +71,7 @@ class PreconditionActionFormatterActionsTest {
     @Test
     void decrementVariable() {
         DecrementVariableActionData a = new DecrementVariableActionData();
-        a.setName("score");
+        a.setVariableName("score");
         a.setValue(1);
         assertThat(formatter.formatAction(a)).isEqualTo("DECVAR score -= 1");
     }
@@ -86,14 +86,14 @@ class PreconditionActionFormatterActionsTest {
     @Test
     void print() {
         PrintActionData a = new PrintActionData();
-        a.setName("score");
+        a.setVariableName("score");
         assertThat(formatter.formatAction(a)).isEqualTo("PRINT score");
     }
 
     @Test
     void random() {
         RandomActionData a = new RandomActionData();
-        a.setName("dice");
+        a.setVariableName("dice");
         assertThat(formatter.formatAction(a)).isEqualTo("RANDOM -> dice");
     }
 
@@ -200,7 +200,7 @@ class PreconditionActionFormatterActionsTest {
     void create() {
         CreateActionData a = new CreateActionData();
         a.setThingId("chest");
-        a.setContainerProviderId("room");
+        a.setContainerId("room");
         assertThat(formatter.formatAction(a)).isEqualTo("CREATE chest");
     }
 
@@ -342,7 +342,7 @@ class PreconditionActionFormatterActionsTest {
     @Test
     void diagnoseVariable() {
         DiagnoseVariableActionData pv = new DiagnoseVariableActionData();
-        pv.setName("VISITED");
+        pv.setVariableName("VISITED");
         assertThat(formatter.formatAction(pv)).isEqualTo("DIAGNOSE_VAR VISITED");
     }
 

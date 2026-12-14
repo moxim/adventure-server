@@ -31,6 +31,10 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.CommandData;
+import com.pdg.adventure.model.action.SetVariableActionData;
+import com.pdg.adventure.model.condition.CarriedConditionData;
+import com.pdg.adventure.model.condition.NotConditionData;
 import com.pdg.adventure.model.AdventureFont;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
@@ -253,10 +257,44 @@ class AdventureImporterTest {
 
     @Test
     void aFileFromANewerFormatVersionIsRejected() {
-        byte[] file = editedExport(envelope -> envelope.put("formatVersion", 2));
+        int newer = AdventureExporter.FORMAT_VERSION + 1;
+        byte[] file = editedExport(envelope -> envelope.put("formatVersion", newer));
 
         assertThatThrownBy(() -> importer.importAdventure(file))
-                .isInstanceOf(AdventureImportException.class).hasMessageContaining("version 2");
+                .isInstanceOf(AdventureImportException.class).hasMessageContaining("version " + newer);
+    }
+
+    /** A file written before the type aliases and the renamed reference fields (format 1) is upgraded on import. */
+    @Test
+    void importsAVersionOneFile() {
+        Document carried = new Document("_id", "c1")
+                .append("_class", "com.pdg.adventure.model.condition.CarriedConditionData").append("itemId", "i1");
+        Document not = new Document("_id", "n1")
+                .append("_class", "com.pdg.adventure.model.condition.NotConditionData").append("preCondition", carried);
+        Document setVariable = new Document("_id", "s1")
+                .append("_class", "com.pdg.adventure.model.action.SetVariableActionData")
+                .append("variableName", "score").append("variableValue", 3);
+        Document command = new Document("_id", "cmd-v1").append("preConditions", List.of(not))
+                                                        .append("actions", List.of(setVariable));
+        byte[] file = editedExport(envelope -> {
+            envelope.put("formatVersion", 1);
+            Document adventure = (Document) envelope.get("documents", Document.class)
+                                                    .getList("adventures", Object.class).getFirst();
+            Document workflow = adventure.get("workflowData", Document.class);
+            List<Object> commands = new ArrayList<>(workflow.getList("commands", Object.class, List.of()));
+            commands.add(command);
+            workflow.put("commands", commands);
+        });
+
+        String id = importer.importAdventure(file).adventureId();
+
+        CommandData imported = mongoTemplate.findById(id, AdventureData.class).getWorkflowData().getCommands().getLast();
+        assertThat(imported.getPreConditions().getFirst())
+                .isInstanceOfSatisfying(NotConditionData.class, notData -> assertThat(notData.getPreCondition())
+                        .isInstanceOfSatisfying(CarriedConditionData.class,
+                                                c -> assertThat(c.getThingId()).isEqualTo("i1")));
+        assertThat(imported.getActions().getFirst())
+                .isInstanceOfSatisfying(SetVariableActionData.class, a -> assertThat(a.getValue()).isEqualTo(3));
     }
 
     @Test

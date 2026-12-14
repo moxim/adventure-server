@@ -17,8 +17,8 @@ public class SameConditionMapper extends PreConditionMapper<SameConditionData, S
 
     @Override
     public SameCondition mapToBO(SameConditionData data) {
-        SameCondition result = new SameCondition(data.getVariableNameOne(), data.getVariableNameTwo(),
-                                                  getMapperSupporter().getVariableProvider());
+        SameCondition result = new SameCondition(data.getFirstVariableName(), data.getSecondVariableName(),
+                                                 getMapperSupporter().getVariableProvider());
         result.setId(data.getId());
         return result;
     }

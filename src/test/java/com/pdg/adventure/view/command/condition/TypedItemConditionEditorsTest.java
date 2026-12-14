@@ -38,14 +38,14 @@ class TypedItemConditionEditorsTest {
     @Test
     void carried_ticking_clearsTheItemAndNeedsNone() {
         CarriedConditionData data = new CarriedConditionData();
-        data.setItemId("coat");
+        data.setThingId("coat");
         CarriedConditionEditor editor = new CarriedConditionEditor(data, adventureData);
         editor.initialize();
 
         editor.getTypedItemBox().setValue(true);
 
         assertThat(data.isTypedItem()).isTrue();
-        assertThat(data.getItemId()).isNull();
+        assertThat(data.getThingId()).isNull();
         assertThat(editor.validate()).isTrue();
         assertThat(editor.getConditionSummary()).isEqualTo("~");
     }

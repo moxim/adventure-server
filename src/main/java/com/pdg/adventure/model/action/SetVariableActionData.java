@@ -12,5 +12,5 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class SetVariableActionData extends ActionData {
     private String variableName;
-    private Integer variableValue;
+    private Integer value;
 }

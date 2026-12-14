@@ -181,7 +181,7 @@ public class ItemUsageTracker {
         return switch (anAction) {
             case MoveItemActionData move -> new ItemReference(move.getDestinationId(), "Move Item Action");
             case ListAtActionData listAt -> new ItemReference(listAt.getContainerId(), "List At Action");
-            case CreateActionData create -> new ItemReference(create.getContainerProviderId(), "Create Action");
+            case CreateActionData create -> new ItemReference(create.getContainerId(), "Create Action");
             default -> null;
         };
     }
@@ -214,7 +214,7 @@ public class ItemUsageTracker {
     private static void checkItemCondition(ActionScanner.ScannedCondition scanned, String targetItemId,
                                            List<ItemUsage> usages) {
         ItemReference reference = switch (scanned.condition()) {
-            case CarriedConditionData carried -> new ItemReference(carried.getItemId(), "Carried Condition");
+            case CarriedConditionData carried -> new ItemReference(carried.getThingId(), "Carried Condition");
             case HereConditionData here -> new ItemReference(here.getThingId(), "Here Condition");
             case WornConditionData worn -> new ItemReference(worn.getThingId(), "Worn Condition");
             case ItemAtConditionData itemAt -> new ItemReference(itemAt.getThingId(), "Item At Condition");
