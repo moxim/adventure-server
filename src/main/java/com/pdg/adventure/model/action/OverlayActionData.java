@@ -1,9 +1,13 @@
 package com.pdg.adventure.model.action;
 
+import java.util.List;
+
 import org.springframework.data.annotation.TypeAlias;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+
+import com.pdg.adventure.model.reference.Reference;
 
 /**
  * The picture an OverlayAction lays over an area of the 20 x 20 grid: it starts at the cell x (column), y (row), both
@@ -19,4 +23,9 @@ public class OverlayActionData extends ActionData {
     private Integer width = 1;
     private Integer height = 1;
     private String pictureId;
+
+    @Override
+    public List<Reference> references() {
+        return Reference.of(new Reference(Reference.Kind.PICTURE, pictureId));
+    }
 }

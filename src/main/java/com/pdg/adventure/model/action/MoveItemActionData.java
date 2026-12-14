@@ -1,9 +1,13 @@
 package com.pdg.adventure.model.action;
 
+import java.util.List;
+
 import org.springframework.data.annotation.TypeAlias;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+
+import com.pdg.adventure.model.reference.Reference;
 
 @TypeAlias("action.MoveItem")
 @Data
@@ -20,5 +24,10 @@ public class MoveItemActionData extends ActionData {
     public MoveItemActionData(final String anItemId, final String aContainerId) {
         thingId = anItemId;
         destinationId = aContainerId;
+    }
+
+    @Override
+    public List<Reference> references() {
+        return Reference.of(new Reference(Reference.Kind.ITEM, thingId), new Reference(Reference.Kind.CONTAINER, destinationId));
     }
 }
