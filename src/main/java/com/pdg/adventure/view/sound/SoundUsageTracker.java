@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.pdg.adventure.model.AdventureData;
-import com.pdg.adventure.model.action.PlayActionData;
+import com.pdg.adventure.model.reference.Reference;
 import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.TrackedUsage;
 
@@ -43,12 +43,12 @@ public final class SoundUsageTracker {
         if (adventureData == null || soundId == null || soundId.isEmpty()) {
             return usages;
         }
-        for (ActionScanner.ScannedAction scanned : ActionScanner.scan(adventureData, PlayActionData.class)) {
-            if (soundId.equals(((PlayActionData) scanned.action()).getSoundId())) {
+        for (ActionScanner.ScannedReference scanned : ActionScanner.scanReferences(adventureData)) {
+            if (scanned.is(Reference.Kind.SOUND, soundId)) {
                 ActionScanner.Origin origin = scanned.origin();
                 usages.add(new SoundUsage(origin.locationId(), origin.locationDescription(),
-                                          "Command '" + scanned.commandSpecification() + "', Action #"
-                                          + scanned.actionNumber(), origin.source()));
+                                          "Command '" + scanned.commandSpecification() + "', " + scanned.context(),
+                                          origin.source()));
             }
         }
         return usages;

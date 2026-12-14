@@ -6,14 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.pdg.adventure.model.*;
-import com.pdg.adventure.model.action.ActionData;
-import com.pdg.adventure.model.action.CreateActionData;
-import com.pdg.adventure.model.action.ListAtActionData;
-import com.pdg.adventure.model.action.MoveItemActionData;
-import com.pdg.adventure.model.action.MovePlayerActionData;
-import com.pdg.adventure.model.condition.ItemAtConditionData;
-import com.pdg.adventure.model.condition.PlayerAtConditionData;
-import com.pdg.adventure.model.condition.PreConditionData;
+import com.pdg.adventure.model.reference.Reference;
 import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.TrackedUsage;
@@ -149,15 +142,11 @@ public class LocationUsageTracker {
             });
         }
 
-        for (ActionScanner.ScannedAction scanned : ActionScanner.scan(adventureData, ActionData.class)) {
-            if (!locationId.equals(scanned.origin().locationId())) {
-                checkAction(scanned, targetIds, usages);
-            }
-        }
-        for (ActionScanner.ScannedCondition scanned : ActionScanner.scanConditions(adventureData,
-                                                                                    PreConditionData.class)) {
-            if (!locationId.equals(scanned.origin().locationId())) {
-                checkCondition(scanned, locationId, usages);
+        for (ActionScanner.ScannedReference scanned : ActionScanner.scanReferences(adventureData)) {
+            if (!locationId.equals(scanned.origin().locationId()) && names(scanned, locationId, targetIds)) {
+                ActionScanner.Origin origin = scanned.origin();
+                usages.add(new LocationUsage(scanned.usageLabel(), origin.locationId(), origin.locationDescription(),
+                                             scanned.context(), scanned.commandSpecification(), origin.source()));
             }
         }
 
@@ -210,42 +199,17 @@ public class LocationUsageTracker {
     }
 
     /**
-     * Check if an action names the target location (a Move Player) or its item container (Move Item, List At,
-     * Create) and add to usages list if it does.
+     * Whether a reference names the target location: an action that moves the player there (Move Player), or that
+     * puts something into or lists its item container or a container lying in it (Move Item, Create, List At); a
+     * condition on the location (Player At, Item At).
      */
-    private static void checkAction(ActionScanner.ScannedAction scanned, Set<String> targetIds,
-                                    List<LocationUsage> usages) {
-        String usageType = switch (scanned.action()) {
-            case MovePlayerActionData move when targetIds.contains(move.getLocationId()) -> "Move Action";
-            case MoveItemActionData move when targetIds.contains(move.getDestinationId()) -> "Move Item Action";
-            case ListAtActionData listAt when targetIds.contains(listAt.getContainerId()) -> "List At Action";
-            case CreateActionData create when targetIds.contains(create.getContainerId()) -> "Create Action";
-            default -> null;
-        };
-        if (usageType != null) {
-            ActionScanner.Origin origin = scanned.origin();
-            usages.add(new LocationUsage(usageType, origin.locationId(), origin.locationDescription(),
-                                         "Action #" + scanned.actionNumber(), scanned.commandSpecification(),
-                                         origin.source()));
+    private static boolean names(ActionScanner.ScannedReference scanned, String locationId, Set<String> targetIds) {
+        Reference reference = scanned.reference();
+        if (scanned.fromCondition()) {
+            return reference.kind() == Reference.Kind.LOCATION && locationId.equals(reference.key());
         }
-    }
-
-    /** Check if a precondition (also one wrapped in a Not) names the target location. */
-    private static void checkCondition(ActionScanner.ScannedCondition scanned, String targetLocationId,
-                                       List<LocationUsage> usages) {
-        String usageType = switch (scanned.condition()) {
-            case PlayerAtConditionData playerAt when targetLocationId.equals(playerAt.getLocationId()) ->
-                    "Player At Condition";
-            case ItemAtConditionData itemAt when targetLocationId.equals(itemAt.getLocationId()) ->
-                    "Item At Condition";
-            default -> null;
-        };
-        if (usageType != null) {
-            ActionScanner.Origin origin = scanned.origin();
-            usages.add(new LocationUsage(usageType, origin.locationId(), origin.locationDescription(),
-                                         "Condition #" + scanned.conditionNumber(), scanned.commandSpecification(),
-                                         origin.source()));
-        }
+        return (reference.kind() == Reference.Kind.LOCATION || reference.kind() == Reference.Kind.CONTAINER)
+               && targetIds.contains(reference.key());
     }
 
     /**

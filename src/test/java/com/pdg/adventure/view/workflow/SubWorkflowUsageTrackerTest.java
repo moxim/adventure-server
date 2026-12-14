@@ -55,7 +55,7 @@ class SubWorkflowUsageTrackerTest {
         assertThat(MessageUsageTracker.countMessageUsages(adventure, "sparks")).isEqualTo(1);
         assertThat(MessageUsageTracker.findMessageUsages(adventure, "sparks")).singleElement()
                 .satisfies(usage -> assertThat(usage.getDisplayText())
-                        .isEqualTo(WIZARD_ENTRY + " | Command: wave|| | Action #1"));
+                        .isEqualTo("Message Action: " + WIZARD_ENTRY + " | Command: wave|| | Action #1"));
     }
 
     @Test

@@ -292,20 +292,26 @@ adventure and surfaces them via `ViewSupporter.showUsages(...)`.
 | `ItemUsageTracker` (`view/item/`) | A location holding the item, and actions that name it (Take, Drop, Wear, Remove, Move Item, Create, Destroy, Light, Describe) anywhere a command can hold actions (see below). The item's own commands do not count: they are deleted with it. Preconditions that name an item (Carried, Here, Worn, Item At, also inside a Not) count as well. |
 | `VariableUsageTracker` (`view/variable/`) | Actions that name a variable (Set, Increment, Decrement, Add, Subtract, Random, Print, Diagnose) and Equals, Greater than, Less than and Same conditions (also inside a Not), anywhere a command can live (see below). `findAllUsages` does one pass for all variables. |
 | `PictureUsageTracker` (`view/picture/`) | A location's default picture, the adventure's world map, and `PictureAction`s and `OverlayAction`s anywhere a command can hold actions (see below). |
-| `MessageUsageTracker` (`view/message/`) | `MessageAction`s referencing a message by its id, anywhere a command can hold actions (see below). |
+| `MessageUsageTracker` (`view/message/`) | Message and Msg actions referencing a message by its id, anywhere a command can hold actions (see below). Msg actions count since December 2026; before, a message used only by a Msg could be deleted. |
 | `SubWorkflowUsageTracker` (`view/workflow/`) | The Call actions that name a Sub-workflow, anywhere a command can hold actions (see below). Calls from the table's own entries do not count: they are deleted with it. |
 
 `MessageUsageTracker`, `PictureUsageTracker`, `ItemUsageTracker`,
 `LocationUsageTracker`, `WordUsageTracker`, `VariableUsageTracker` and `SubWorkflowUsageTracker` share one traversal, `view/support/ActionScanner`, which
 finds every action (`scan`), precondition (`scanConditions`, also those inside
-a Not) or command (`scanCommands`) of a given type in the seven places a command can live: a location's own commands, its exits, items lying
+a Not), command (`scanCommands`) or reference (`scanReferences`) in the seven places a command can live: a location's own commands, its exits, items lying
 in a location (including items nested in containers), items in the player's
 pocket, the Workflow I, Workflow II and Response lists, and the Sub-workflows. An item reachable
 twice is visited once, and an unresolved (`null`) item is skipped. Each usage
 names its source, e.g. `Item 'brass key' in 'Hall'`, `Direction 'north' in
-'Hall'`, `Item 'torch' (in pocket)`, `Workflow I entry` or `Sub-workflow 'wizard moves' entry`. It does not read what
-an action or condition says beyond its type: the tracker decides which fields name
-its object. The item and location trackers leave out what is deleted together
+'Hall'`, `Item 'torch' (in pocket)`, `Workflow I entry` or `Sub-workflow 'wizard moves' entry`. What an action or condition points at comes from the data itself:
+`references()` (see 03-domain-model) gives kind and key, and `scanReferences` pairs each reference with the usage
+label of the type's editor entry (`ActionEditorRegistry.usageLabel` / `ConditionEditorRegistry.usageLabel`, e.g.
+`Move Item Action`) and its context (`Action #2`, `Condition #1`). A Not is not listed itself; its wrapped
+condition is. The trackers filter by kind and key: ITEM for the item tracker, CONTAINER for both the item and the
+location tracker, LOCATION, VARIABLE, MESSAGE, PICTURE, SOUND, SUB_WORKFLOW, and the four word kinds (matched by
+text and type) for the word tracker. Action references come before condition references, each in the order the
+commands are found; so a picture's Picture and Overlay usages are now listed in that order, mixed, not first all
+Pictures and then all Overlays. The item and location trackers leave out what is deleted together
 with the object (an item's own commands; a location's commands, exits and
 items).
 

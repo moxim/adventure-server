@@ -5,8 +5,7 @@ import java.util.Map;
 
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.action.ActionData;
-import com.pdg.adventure.model.action.RandomActionData;
-import com.pdg.adventure.model.action.SetVariableActionData;
+import com.pdg.adventure.model.reference.DefinesVariable;
 
 /** The variables a command creates by name: the ones its Set Variable and Random actions write to. */
 final class CommandVariables {
@@ -22,11 +21,8 @@ final class CommandVariables {
     static Map<String, Integer> definedBy(CommandData aCommand) {
         Map<String, Integer> result = new LinkedHashMap<>();
         for (ActionData action : aCommand.getActions()) {
-            if (action instanceof SetVariableActionData setVariable) {
-                add(result, setVariable.getVariableName(),
-                    setVariable.getValue() == null ? 0 : setVariable.getValue());
-            } else if (action instanceof RandomActionData random) {
-                add(result, random.getVariableName(), 0);
+            if (action instanceof DefinesVariable defines) {
+                add(result, defines.getVariableName(), defines.startValue());
             }
         }
         return result;

@@ -21,6 +21,9 @@ import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.model.condition.NotConditionData;
 import com.pdg.adventure.model.condition.PreConditionData;
 import com.pdg.adventure.model.basic.DescriptionData;
+import com.pdg.adventure.model.reference.Reference;
+import com.pdg.adventure.view.command.action.ActionEditorRegistry;
+import com.pdg.adventure.view.command.condition.ConditionEditorRegistry;
 
 /**
  * Finds every action and every precondition of an adventure together with where it lives. A command can live in seven
@@ -86,6 +89,28 @@ public final class ActionScanner {
     public record ScannedCommand(CommandData command, String commandSpecification, Origin origin) {
     }
 
+    /**
+     * One thing an action or condition points at (see {@link Reference}), found in an adventure.
+     *
+     * @param usageLabel           how the "used where?" panels name the action or condition, e.g. {@code Take Action}
+     * @param number               the 1-based position of the action in its command, or of the (outermost) condition
+     *                             in its command's preconditions
+     * @param commandSpecification the trigger of the command (of the first command, for a command chain)
+     * @param fromCondition        whether a condition holds the reference, rather than an action
+     */
+    public record ScannedReference(Reference reference, String usageLabel, int number, String commandSpecification,
+                                   Origin origin, boolean fromCondition) {
+
+        /** {@code Action #2} or {@code Condition #1}. */
+        public String context() {
+            return (fromCondition ? "Condition #" : "Action #") + number;
+        }
+
+        public boolean is(Reference.Kind aKind, String aKey) {
+            return reference.kind() == aKind && reference.key().equals(aKey);
+        }
+    }
+
     /** Receives every command of an adventure, with its trigger text and where it lives. */
     private interface CommandVisitor {
         void visit(CommandData command, String commandSpec, Origin origin);
@@ -110,6 +135,35 @@ public final class ActionScanner {
                 actionNumber++;
             }
         });
+        return found;
+    }
+
+    /**
+     * Everything the actions and conditions of the adventure point at: first the references of all actions, then those
+     * of all conditions, each in the order the commands are found. A Not is not listed itself; the condition it wraps
+     * is, with the Not's number.
+     *
+     * @return the references found, empty when the adventure is {@code null}
+     */
+    public static List<ScannedReference> scanReferences(AdventureData adventureData) {
+        List<ScannedReference> found = new ArrayList<>();
+        for (ScannedAction scanned : scan(adventureData, ActionData.class)) {
+            String label = ActionEditorRegistry.usageLabel(scanned.action());
+            for (Reference reference : scanned.action().references()) {
+                found.add(new ScannedReference(reference, label, scanned.actionNumber(),
+                                               scanned.commandSpecification(), scanned.origin(), false));
+            }
+        }
+        for (ScannedCondition scanned : scanConditions(adventureData, PreConditionData.class)) {
+            if (scanned.condition() instanceof NotConditionData) {
+                continue;
+            }
+            String label = ConditionEditorRegistry.usageLabel(scanned.condition());
+            for (Reference reference : scanned.condition().references()) {
+                found.add(new ScannedReference(reference, label, scanned.conditionNumber(),
+                                               scanned.commandSpecification(), scanned.origin(), true));
+            }
+        }
         return found;
     }
 

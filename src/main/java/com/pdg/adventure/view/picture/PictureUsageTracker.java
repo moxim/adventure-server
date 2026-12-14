@@ -6,8 +6,7 @@ import java.util.Map;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.LocationData;
-import com.pdg.adventure.model.action.OverlayActionData;
-import com.pdg.adventure.model.action.PictureActionData;
+import com.pdg.adventure.model.reference.Reference;
 import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.TrackedUsage;
 
@@ -81,30 +80,18 @@ public class PictureUsageTracker {
 
         addAnyPicturesUsedInLocations(adventureData, pictureId, usages);
         addAnyPicturesUsedInCommands(adventureData, pictureId, usages);
-        addAnyPicturesUsedInOverlays(adventureData, pictureId, usages);
         return usages;
     }
 
+    /** Picture and Overlay actions, in the order the commands are found. */
     private static void addAnyPicturesUsedInCommands(final AdventureData adventureData, final String pictureId,
-                                  final List<PictureUsage> usages) {
-        for (ActionScanner.ScannedAction scanned : ActionScanner.scan(adventureData, PictureActionData.class)) {
-            if (pictureId.equals(((PictureActionData) scanned.action()).getPictureId())) {
-                ActionScanner.Origin origin = scanned.origin();
-                usages.add(new PictureUsage("Picture Action", origin.locationId(), origin.locationDescription(),
-                                            "Command '" + scanned.commandSpecification() + "', Action #"
-                                            + scanned.actionNumber(), origin.source()));
-            }
-        }
-    }
-
-    private static void addAnyPicturesUsedInOverlays(final AdventureData adventureData, final String pictureId,
                                                      final List<PictureUsage> usages) {
-        for (ActionScanner.ScannedAction scanned : ActionScanner.scan(adventureData, OverlayActionData.class)) {
-            if (pictureId.equals(((OverlayActionData) scanned.action()).getPictureId())) {
+        for (ActionScanner.ScannedReference scanned : ActionScanner.scanReferences(adventureData)) {
+            if (scanned.is(Reference.Kind.PICTURE, pictureId)) {
                 ActionScanner.Origin origin = scanned.origin();
-                usages.add(new PictureUsage("Overlay Action", origin.locationId(), origin.locationDescription(),
-                                            "Command '" + scanned.commandSpecification() + "', Action #"
-                                            + scanned.actionNumber(), origin.source()));
+                usages.add(new PictureUsage(scanned.usageLabel(), origin.locationId(), origin.locationDescription(),
+                                            "Command '" + scanned.commandSpecification() + "', "
+                                            + scanned.context(), origin.source()));
             }
         }
     }

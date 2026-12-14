@@ -26,6 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The command chain in the command editor now lists all preconditions and all actions of each command, one per line like the command lists do, under the headers "Preconditions" and "Actions" (before: only the "First Precondition" and "First Action").
 
 ### Fixed
+- A message that only a **Msg** action uses now shows up under **Find Usage** and can no longer be deleted while it is used.
+- **Find Usage** for a message now names the action that uses it ("Message Action" or "Msg Action"), as it does for items and variables.
 - A Workflow I or Workflow II entry without a verb can be saved. The editor showed the verb as optional but still required it.
 - The item and container pickers, the command lists and the deletion checks also cover things that an item holds.
 - **Create** no longer makes an item vanish when the destination refuses it, for example a holder that is full.
