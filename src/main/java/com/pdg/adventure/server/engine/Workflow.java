@@ -187,8 +187,7 @@ public class Workflow {
             if (due) {
                 ExecutionResult fromEntry = entry.command().execute();
                 boolean succeeded = fromEntry.getExecutionState() == ExecutionResult.State.SUCCESS;
-                // TODO: Review needed — an entry with unmet preconditions is skipped silently, although a precondition
-                //  may have a text of its own ("You don't have it.") that Workflow I and II show
+                // An entry with unmet preconditions is skipped silently, as in Workflow I and II
                 if ((succeeded || fromEntry.isActionFailed()) && !fromEntry.getResultMessage().isBlank()) {
                     messages.add(fromEntry.getResultMessage());
                 }
@@ -229,7 +228,9 @@ public class Workflow {
         for (Map.Entry<CommandDescription, CommandChain> commandEntry : sortedEntries) {
             ExecutionResult innerResult = commandEntry.getValue().execute();
             String innerMessage = innerResult.getResultMessage();
-            if (!innerMessage.isEmpty()) {
+            // As in PAW, an entry whose condition fails drops silently to the next one; a failing action still tells why.
+            boolean told = innerResult.getExecutionState() == ExecutionResult.State.SUCCESS || innerResult.isActionFailed();
+            if (told && !innerMessage.isEmpty()) {
                 result.setResultMessage((result.getResultMessage() +
                                          " " +
                                          innerMessage).trim());

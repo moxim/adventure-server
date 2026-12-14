@@ -68,8 +68,10 @@ public class GenericCommandChain implements CommandChain {
             result.setExecutionState(ExecutionResult.State.FAILURE);
             result.setResultMessage(last.getResultMessage());  // surface last failure; empty → SM8 ("I can't do that.")
         }
-        // TODO: Review needed — unlike exit, actionFailed is not passed up to the chain's result; sub-workflows read it
-        //  from a command's result
+        // Workflow I and II show a failed chain's text only when an action failed, not when a condition did
+        if (!anyApplied && last.isActionFailed()) {
+            result.setActionFailed();
+        }
         if (exit) {
             result.setExit();       // the table running this chain has to stop as well
         }
