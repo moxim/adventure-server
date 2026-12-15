@@ -18,6 +18,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.model.condition.PreConditionData;
 
+/**
+ * Every concrete action and condition is stored under an alias of the form {@code action.<Name>} /
+ * {@code condition.<Name>}, unique. A new type follows its class name; a released alias never changes, also when its
+ * class is renamed, so the alias need not match the class name.
+ */
 public class TypeAliasTest {
 
     public static List<Class<?>> concreteSubclassesOf(Class<?> aBase, String aBasePackage) {
@@ -45,15 +50,13 @@ public class TypeAliasTest {
     @Test
     void everyActionHasItsAlias() {
         assertThat(actions()).hasSize(45).allSatisfy(type ->
-                assertThat(aliasOf(type)).as(type.getSimpleName())
-                                         .isEqualTo("action." + type.getSimpleName().replace("ActionData", "")));
+                assertThat(aliasOf(type)).as(type.getSimpleName()).matches("action\\.[A-Z]\\w*"));
     }
 
     @Test
     void everyConditionHasItsAlias() {
         assertThat(conditions()).hasSize(17).allSatisfy(type ->
-                assertThat(aliasOf(type)).as(type.getSimpleName())
-                                         .isEqualTo("condition." + type.getSimpleName().replace("ConditionData", "")));
+                assertThat(aliasOf(type)).as(type.getSimpleName()).matches("condition\\.[A-Z]\\w*"));
     }
 
     @Test

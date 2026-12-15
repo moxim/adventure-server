@@ -1,0 +1,21 @@
+# Open minors
+
+Small findings from reviews that were not fixed when they were found. Each line: what, where, why it matters,
+and the review it came from. Remove a line when it is fixed (mention it in that commit); add new ones at the end
+of their section.
+
+## From the review of `refactor/action-condition-registries` (2026-12-15)
+
+- **Picture and Overlay usages are no longer grouped by type.** `PictureUsageTracker` lists them in the order the
+  commands are found (via `ActionScanner.scanReferences`), mixed. Spec 07 documents it; the spec of the registries
+  asked for "same output as today". Waiting for the user's confirmation that the order is fine.
+- **Message counts in the messages grid scan the whole adventure once per message.** `MessagesMenuView.refreshGrid`
+  calls `MessageUsageTracker.countMessageUsages` per row, and each call runs `scanReferences` over all references
+  of all types. Fine at today's sizes; if it gets slow, scan once and group by key.
+- **`ActionScanner.ScannedReference.is` throws on a null key.** It calls `reference.key().equals(...)`; every
+  `references()` today goes through `Reference.of`, which drops null keys, but `Reference` is a public record. Flip
+  the comparison or reject a null key in the record.
+- **`view.support` depends on `view.command`.** `ActionScanner` uses `ActionEditorRegistry` /
+  `ConditionEditorRegistry` for the usage labels, which loads every editor class. Layering only; nothing is built.
+- **`CreateActionMapper` still says `containerProviderId`** in a parameter name and an error text
+  ("Cannot resolve containerProviderId"); the field is `containerId` since the rename.

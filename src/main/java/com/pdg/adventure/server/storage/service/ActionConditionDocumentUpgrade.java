@@ -1,6 +1,7 @@
 package com.pdg.adventure.server.storage.service;
 
 import org.bson.Document;
+import org.springframework.data.annotation.TypeAlias;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -78,30 +79,31 @@ public final class ActionConditionDocumentUpgrade {
         return changed;
     }
 
-    /** The alias for a stored type, the type itself if it is an alias already, or null if it is none of ours. */
+    /**
+     * The alias for a stored type: the type itself if it is an alias already, else the {@link TypeAlias} its class
+     * declares (which stays when the class is renamed later); null if it is none of ours or its class is gone.
+     */
     private static String aliasOf(String aType) {
         if (aType.startsWith(ACTION_ALIAS) || aType.startsWith(CONDITION_ALIAS)) {
             return aType;
         }
-        boolean isAction = aType.startsWith(ACTION_PACKAGE);
-        if (!isAction && !aType.startsWith(CONDITION_PACKAGE)) {
+        if (!aType.startsWith(ACTION_PACKAGE) && !aType.startsWith(CONDITION_PACKAGE)) {
             return null;
         }
-        if (!classExists(aType)) {
-            LOG.warn("Stored type {} no longer exists; left unchanged", aType);
+        TypeAlias alias = declaredAlias(aType);
+        if (alias == null) {
+            LOG.warn("Stored type {} no longer exists or has no alias; left unchanged", aType);
             return null;
         }
-        String simpleName = aType.substring(aType.lastIndexOf('.') + 1);
-        return isAction ? ACTION_ALIAS + simpleName.replace("ActionData", "")
-                        : CONDITION_ALIAS + simpleName.replace("ConditionData", "");
+        return alias.value();
     }
 
-    private static boolean classExists(String aClassName) {
+    private static TypeAlias declaredAlias(String aClassName) {
         try {
-            Class.forName(aClassName, false, ActionConditionDocumentUpgrade.class.getClassLoader());
-            return true;
+            return Class.forName(aClassName, false, ActionConditionDocumentUpgrade.class.getClassLoader())
+                        .getAnnotation(TypeAlias.class);
         } catch (ClassNotFoundException e) {
-            return false;
+            return null;
         }
     }
 }

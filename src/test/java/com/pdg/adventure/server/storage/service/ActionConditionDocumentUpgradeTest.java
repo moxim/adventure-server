@@ -28,6 +28,16 @@ class ActionConditionDocumentUpgradeTest {
         assertThat(drop.get("thingId")).isEqualTo("i");
     }
 
+    /** The alias is the one the class declares, which stays when a class is renamed later. */
+    @Test
+    void takesTheAliasFromTheClassAnnotation() {
+        Document renamed = node(ACTION + "RenamedLaterActionData");
+
+        ActionConditionDocumentUpgrade.upgrade(renamed);
+
+        assertThat(renamed.get("_class")).isEqualTo("action.NamedFirst");
+    }
+
     @Test
     void renamesTheKeysOfTheAffectedType() {
         Document carried = node(CONDITION + "CarriedConditionData").append("itemId", "i");
