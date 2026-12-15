@@ -172,7 +172,8 @@ src/test/java/com/pdg/adventure/
 │   ├── condition/
 │   ├── engine/                       ← GameLoopTest, AdventureRunSession(Factory)Test, WearMachineScenarioTest
 │   ├── location/
-│   ├── mapper/                       ← + mapper/action, mapper/condition
+│   ├── mapper/                       ← structural mappers, incl. the *RealDispatchTests
+│   ├── mapping/                      ← the registries and one test per catalogue
 │   ├── parser/                       ← incl. compound-command / pronoun / verb-inference tests
 │   ├── storage/
 │   │   └── message/                  ← SystemMessageKeyTest

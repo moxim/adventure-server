@@ -358,57 +358,46 @@ The mapper subsystem translates `*Data` documents into runtime BOs — one way o
 
 ```java
 public interface Mapper<DO, BO> {
-    BO mapToBO(DO from);
-    default List<BO> mapToBOs(List<DO> dataObjectList) { … }
+    BO mapToBO(DO from, RunContext aRun);
+    default List<BO> mapToBOs(List<DO> dataObjectList, RunContext aRun) { … }
 }
 ```
 
-(`api/Mapper.java`.)
+(`api/Mapper.java`.) Every mapping call gets the run it builds for: the
+`RunContext` (`server/engine/RunContext.java`) holds the run's `World`
+(locations, items, containers by id), its `GameContext`, `Vocabulary`,
+`VariableProvider`, `MessagesHolder` and the adventure's system-message
+overrides. Mappers keep no state of their own; references between objects
+(a direction's destination, a moved item) resolve through `aRun.world()`,
+whose `requireLocation` / `requireItem` / `requireContainer` fail with the
+referrer named when an id is unknown.
 
-### `@AutoRegisterMapper`
+The structural mappers are plain Spring beans with constructor injection;
+there is no registration step and no central mapper registry.
 
-```java
-@Target(TYPE)
-@Retention(RUNTIME)
-public @interface AutoRegisterMapper {
-    int priority() default 100;     // lower = earlier
-    String description() default "";
-}
-```
+### Actions and conditions: mapping registries
 
-(`server/annotation/AutoRegisterMapper.java`.) The `@RegisterMapper`
-annotation that some older docs reference has been **deleted** and MUST NOT be
-re-introduced.
+Actions and conditions are mapped by two registries in `server/mapping/`
+rather than by one mapper class per type:
 
-### Registration: a single BeanPostProcessor
+- `ActionMapping<D>` / `ConditionMapping<D>` pair a `*Data` class with a
+  function `(D data, RunContext run) -> Action | PreCondition`, made with
+  the static `map(Class, BiFunction)`.
+- **Catalogues** (`ActionMappingCatalogue` / `ConditionMappingCatalogue`
+  beans) list the mappings: `ItemActionMappings`, `VariableActionMappings`,
+  `MediaActionMappings`, `FlowActionMappings` (move, look, quit, break,
+  exit, call, save, load, speak, time; it gets `GameStateSnapshotter` and
+  `SavedGameService`) and `ConditionMappings`.
+- `ActionMappingRegistry` / `ConditionMappingRegistry` collect every
+  catalogue at start-up. A type mapped twice fails the start with
+  `IllegalStateException("Action type mapped twice: …")`; an unmapped type
+  fails at mapping time with `No mapping for action type: X` /
+  `No mapping for condition type: X`. `toAction` / `toCondition` also copy
+  the data's id onto the result. The condition registry maps `NOT` itself,
+  by mapping the wrapped condition and negating it.
 
-Contrary to one or two stale notes in `AGENTS-architecture.md`, the
-registration is performed by **one** `BeanPostProcessor`:
-
-`AutoMapperRegistrationProcessor` (`@Component @Order(1001)`) implements
-`BeanPostProcessor` with both pre- and post-init callbacks:
-
-1. `postProcessAfterInitialization(bean, name)` — when a bean carrying
-   `@AutoRegisterMapper` is initialised, queue a `PendingAutoRegistration`
-   record (DO class, BO class, mapper instance, priority, name, description).
-   Generic types are resolved with Spring's `GenericTypeResolver`, falling
-   back to a manual `ParameterizedType` walk.
-2. `postProcessBeforeInitialization(bean, name)` — when the
-   `MapperSupporter` bean is about to be initialised, sort the queue by
-   priority and call `mapperSupporter.registerMapper(do, bo, mapper)` for
-   each. The queue is then cleared.
-
-`MapperSupporter` itself is a plain `@Service`. It exposes:
-
-- `vocabulary`, `variableProvider`, `messagesHolder`,
-  `mappedItems`, `mappedLocations`, `mappedContainers` — runtime caches
-  populated during mapping.
-- `registerMapper(DO, BO, Mapper)` — stores the mapper under both keys.
-- `getMapper(Class<?>)` — typed lookup.
-- `addMappedLocation / Item / Container`, `getMappedLocation / Item / Container`
-  — registries used by mappers to share already-translated runtime objects
-  (so `LocationData.directions[i].destinationId` can be resolved into a real
-  `Location` BO already in flight).
+`CommandMapper` maps a command's actions and pre-conditions through the two
+registries.
 
 ### Mapper inventory
 
@@ -416,7 +405,7 @@ registration is performed by **one** `BeanPostProcessor`:
 
 | Mapper | Translates | Notes |
 |--------|-----------|-------|
-| `AdventureMapper` | `AdventureData` → `Adventure` | Top-level. Priority 100. Composes the vocabulary, location, container mappers. Manually registers itself in its constructor (a belt-and-braces alongside the auto-registration). |
+| `AdventureMapper` | `AdventureData` → `Adventure` | Top-level. Composes the vocabulary, location, container and variable mappers; registers every item and container in the run's world before any command is mapped. |
 | `VocabularyMapper` | `VocabularyData` → `Vocabulary` | Wraps the data and exposes BO methods. |
 | `LocationMapper` | `LocationData` → `Location` | Builds directions, item containers, command map. |
 | `DirectionMapper` | `DirectionData` → `Direction` (BO `GenericDirection`) | |
@@ -428,32 +417,30 @@ registration is performed by **one** `BeanPostProcessor`:
 | `CommandProviderMapper` | `CommandProviderData` → `GenericCommandProvider` | |
 | `CommandDescriptionMapper` | `CommandDescriptionData` → `GenericCommandDescription` | |
 | `DescriptionMapper` | `DescriptionData` → runtime description |  |
-| `WorkflowMapper` | `WorkflowData` → `Workflow` (populate-only) | **Not** a `Mapper<DO,BO>` — `Workflow` needs its owning `GameContext`. `populate(WorkflowData, Workflow)` layers the author's `commands` (Workflow II) via `Workflow.addWorkflowTwoEntry`, `interceptorCommands` (Responses) via `Workflow.addResponse` and `workflowOne` (Workflow I, stored as `arrivalProcesses`) via `Workflow.addWorkflowOneEntry` and the Sub-workflows (`subWorkflows`) via `Workflow.addSubWorkflow` / `addSubWorkflowEntry`, in list order, onto an already-built runtime `Workflow`. |
+| `WorkflowMapper` | `WorkflowData` → `Workflow` (populate-only) | **Not** a `Mapper<DO,BO>` — `Workflow` needs its owning `GameContext`. `populate(WorkflowData, Workflow, RunContext)` layers the author's `commands` (Workflow II) via `Workflow.addWorkflowTwoEntry`, `interceptorCommands` (Responses) via `Workflow.addResponse` and `workflowOne` (Workflow I, stored as `arrivalProcesses`) via `Workflow.addWorkflowOneEntry` and the Sub-workflows (`subWorkflows`) via `Workflow.addSubWorkflow` / `addSubWorkflowEntry`, in list order, onto an already-built runtime `Workflow`. |
 
-Plus `server/mapper/action/` and `server/mapper/condition/` with one mapper
-per concrete `*ActionData` / `*ConditionData` (incl. `BreakActionMapper`).
+Actions and conditions are mapped by the registries above (`server/mapping/`).
 
 ### When mapping happens
 
-- **Boot / play.** `AdventureMapper.mapToBO` is the entry point.
-  `AdventureRunSessionFactory` (via `LoadAdventureAction`) calls
-  `adventureMapper.mapToBO(adventureService.findAdventureById(id).get())`
-  when starting a Test/Run session.
+- **Play.** `RunLoader.load` (called by `AdventureRunSessionFactory` for
+  each Test/Run start) calls `adventureMapper.mapToBO(adventureData, run)`
+  with a fresh `RunContext`, then `workflowMapper.populate(…, run)`; see
+  [04](04-runtime-engine.md).
 - **Save in editor views.** The Vaadin views work mostly in DO-space (binding
   to `*Data` or `*ViewModel`); mapping to BO is reserved for runtime play.
 
 ### Mapper-style guidelines (canonical)
 
-1. **One mapper per DO/BO pair.** Annotate with
-   `@Component` (or `@Service`) and `@AutoRegisterMapper(priority, description)`.
-2. **Generic parameters** are `<DO, BO>`, in that order — the auto-registration
-   relies on this.
-3. **Priority** defaults to 100; lower numbers run earlier. Adjust only when
-   ordering matters (e.g., `AdventureMapper` is 100; child mappers can use
-   100 too because they are looked up by class, not by index).
+1. **One mapper per structural DO/BO pair**, a Spring bean with constructor
+   injection; generic parameters are `<DO, BO>`.
+2. **A new action or condition** is one `map(…)` line in the fitting
+   catalogue, not a mapper class.
+3. **No state in mappers.** Everything a mapping needs from the run comes
+   from the `RunContext` argument; identity within a run is kept by the
+   run's `World`.
 4. **Immutability** — `mapToBO` returns a new object; no in-place mutation
-   of the input. The `MapperSupporter` mapped-* registries cache outputs to
-   preserve identity within a single mapping pass.
+   of the input.
 
 ## Saving and deleting an Adventure end-to-end
 
@@ -504,12 +491,12 @@ AdventureAccessService deletes AdventureAuthor + AdventurePlayer rows
 - `src/main/java/com/pdg/adventure/server/security/repository/` (JPA repos).
 - `src/main/java/com/pdg/adventure/server/security/service/` —
   `CustomUserDetailsService`, `UserService`, `AdventureAccessService`.
-- `src/main/java/com/pdg/adventure/server/annotation/` —
-  `AutoRegisterMapper`, `AutoMapperRegistrationProcessor`.
-- `src/main/java/com/pdg/adventure/server/support/MapperSupporter.java`.
-- `src/main/java/com/pdg/adventure/server/mapper/` (and the `action/`,
-  `condition/` sub-folders); note `WorkflowMapper` is a populate-only helper,
-  not a `Mapper<DO,BO>`.
+- `src/main/java/com/pdg/adventure/server/mapping/` — the action and
+  condition registries and their catalogues.
+- `src/main/java/com/pdg/adventure/server/engine/RunContext.java`,
+  `World.java`.
+- `src/main/java/com/pdg/adventure/server/mapper/`; note `WorkflowMapper` is
+  a populate-only helper, not a `Mapper<DO,BO>`.
 - `src/main/java/com/pdg/adventure/model/SystemMessageData.java`,
   `src/main/java/com/pdg/adventure/server/storage/message/SystemMessageKey.java`
   — the sparse per-adventure engine-text override store.
@@ -518,7 +505,7 @@ AdventureAccessService deletes AdventureAuthor + AdventurePlayer rows
 ## Known gaps
 
 - **`LocationMapper` destination resolution.** Following a direction by id at
-  mapping time depends on a shared `MapperSupporter.mappedLocations` cache;
+  mapping time depends on the run's `World` (`aRun.world().locations()`);
   the intermediate code path is partial (see TODO in `LocationMapper`).
 - **`ItemContainerMapper` contents mapping.** The `items` list translation is
   partial; some mappings lose item references.

@@ -135,9 +135,9 @@ the `UuidIdGenerationMongoEventListener` (HIGHEST_PRECEDENCE), the
 
 Implement runtime BOs in `server/`:
 
-- `Adventure`, `AdventureConfig` (Spring `@Configuration` with the bean
-  factories for `allLocations` / `allItems` / `allContainers` / `allWords` /
-  `allMessages` / `allVariables`).
+- `Adventure`; `server/engine/{World, RunContext}` (one run's world —
+  locations, items, containers by id — and everything else the run has:
+  `GameContext`, vocabulary, variables, messages, system-message overrides).
 - `server/location/{Location, GenericDirection}`.
 - `server/tangible/{Thing, Item, GenericContainer, ItemIdentifier}`.
 - `server/vocabulary/Vocabulary` (wrapping `VocabularyData`).
@@ -150,22 +150,18 @@ Implement runtime BOs in `server/`:
 
 ### Step 7 — Mapper layer
 
-1. Implement `api/Mapper<DO, BO>`.
-2. Create `server/annotation/AutoRegisterMapper` (TYPE-targeted runtime
-   annotation) and `AutoMapperRegistrationProcessor` (single
-   `BeanPostProcessor`, `@Order(1001)`, queues registrations in
-   `postProcessAfterInitialization`, registers them all in
-   `postProcessBeforeInitialization` of the `MapperSupporter` bean).
-3. Implement `server/support/MapperSupporter` — the registry that holds
-   shared collections (vocabulary, mapped items / locations / containers,
-   messages, variables) and the `Mapper` map.
+1. Implement `api/Mapper<DO, BO>` with `mapToBO(DO, RunContext)`.
+2. Implement the action and condition mapping registries in
+   `server/mapping/` (`ActionMappingRegistry`, `ConditionMappingRegistry`)
+   and their catalogues (one `map(Class, (data, run) -> …)` line per type).
+3. (No central mapper registry: mappers are plain beans with constructor
+   injection and keep no state; shared objects live in the run's `World`.)
 4. Implement the mappers in `server/mapper/`:
    `AdventureMapper`, `VocabularyMapper`, `LocationMapper`,
    `DirectionMapper`, `ItemMapper`, `ItemContainerMapper`, `ThingMapper`,
    `CommandMapper`, `CommandChainMapper`, `CommandProviderMapper`,
-   `CommandDescriptionMapper`, `DescriptionMapper`. Plus per-type mappers
-   under `mapper/action/` and `mapper/condition/`.
-5. Annotate every mapper with `@Component @AutoRegisterMapper(priority = 100, …)`.
+   `CommandDescriptionMapper`, `DescriptionMapper`.
+5. Make them Spring beans (`@Component`/`@Service`).
 6. **Finish the bits the current code marks as TODO:** `CommandMapper`
    (full DO ↔ BO including pre-conditions, action, follow-ups),
    destination resolution in `LocationMapper`, item-content mapping in
@@ -214,9 +210,8 @@ Pay attention to:
    `Consumer<String> outputSink` (default `java.lang.IO::println` — JDK 25's
    built-in `java.lang.IO`; there is **no** custom `IO` class), via
    `GameContext.setOutputSink(...)` — this is what lets a Vaadin view capture
-   engine output. Note that `GameContext` (and the `AdventureConfig` registries it
-   reaches) are `@PerBrowserSession` scoped proxies, so each Vaadin session
-   has its own engine state — see
+   engine output. Every run has its own `GameContext` inside its `RunContext`, built
+   by `RunLoader`; only `ActiveRun` is session-scoped — see
    [`04-runtime-engine.md` § AdventureRunSession](04-runtime-engine.md#adventurerunsession-the-in-browser-play-surface).
 3. Implement `server/engine/AdventureRunSession.java` and
    `AdventureRunSessionFactory.java` — the turn-based (`submit(String) →
@@ -441,11 +436,10 @@ This chapter draws on every other chapter; pointers per section live with
 the relevant chapter. The high-leverage sources to keep open while you
 rebuild are:
 
-- `src/main/java/com/pdg/adventure/server/engine/{GameContext,GameLoop,Workflow,AdventureRunSessionFactory}.java`
+- `src/main/java/com/pdg/adventure/server/engine/{GameContext,GameLoop,Workflow,AdventureRunSessionFactory,RunLoader,RunContext}.java`
 - `src/main/java/com/pdg/adventure/server/parser/{Parser,CommandSequence,CommandHandler,CommandExecutor}.java`
 - `src/main/java/com/pdg/adventure/server/storage/message/SystemMessageKey.java`
-- `src/main/java/com/pdg/adventure/server/support/MapperSupporter.java`
-- `src/main/java/com/pdg/adventure/server/annotation/AutoMapperRegistrationProcessor.java`
+- `src/main/java/com/pdg/adventure/server/mapping/` (action and condition mapping registries)
 - `src/main/java/com/pdg/adventure/server/security/service/AdventureAccessService.java`
 - `src/main/java/com/pdg/adventure/config/{SecurityConfig,DatabaseConfig,DataInitializer}.java`
 - `src/main/java/com/pdg/adventure/view/component/{AdventureAppLayout,BaseEditorView,ResetBackSaveView}.java`

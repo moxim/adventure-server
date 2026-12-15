@@ -303,8 +303,7 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     `ActionSelector` and the command grids' text; all 22 authorable action types have editors —
     Message, Describe, Take, Drop, Wear, Remove, MovePlayer, MoveItem,
     Inventory, Quit, SetVariable, IncrementVariable, DecrementVariable,
-    Create, Destroy, Light, and Break (`LoadAdventureAction` is
-    engine-managed and has no editor) (see
+    Create, Destroy, Light, and Break (see
     [`07-ui-and-navigation.md` § Action editor factory](07-ui-and-navigation.md#action-editor-factory)).
     `ActionSelector`'s dropdown lists them alphabetically by display name;
     picking one and clicking **Add** hands the new `ActionData` to a
@@ -630,9 +629,8 @@ author origins) differ by origin.
   - `save`/`load` work when the author binds `save ~` / `load ~` Responses to
     the Save Game / Load Game actions (see
     [`04-runtime-engine.md` § Saving and loading games](04-runtime-engine.md#saving-and-loading-games)):
-    each player has 10 saved games per adventure. Cross-adventure loading exists only
-    as `LoadAdventureAction` (used internally by `AdventureRunSessionFactory`
-    to load the chosen adventure into the shared engine); the former
+    each player has 10 saved games per adventure. An adventure is loaded only when a
+    run starts (`AdventureRunSessionFactory` via `RunLoader`); the former
     console `load` command (which took an adventure id) was removed with the CLI runner
     (`MiniAdventure` / `AdventureClient`).
 

@@ -5,11 +5,10 @@
 This chapter explains how the system *plays* an adventure: how a typed line becomes
 a *sequence* of parsed sub-commands, how each is dispatched, and how `Action` and
 `PreCondition` co-operate through the engine's data model. It also catalogs every
-concrete `Action` (23) and `PreCondition` (11) so a rebuild reproduces the
+concrete `Action` (22) and `PreCondition` (11) so a rebuild reproduces the
 behaviour faithfully. Of these, 16 Actions and 10 PreConditions are directly
 selectable in the authoring UI (see
 [`07-ui-and-navigation.md` § Action editor factory](07-ui-and-navigation.md#action-editor-factory));
-`LoadAdventureAction` is engine-managed rather than author-placed, and
 `NotCondition` is applied structurally via a per-row **Negate** toggle
 instead of being one of the 11 selectable kinds.
 
@@ -79,17 +78,12 @@ its `(verb, adjective, noun)` — previously the Response always pre-empted
 local dispatch. (Earlier revisions ran Responses before local dispatch, and
 the Workflow II pass sat above `Parser.handle` and fired once per typed line.)
 
-`QuitException`, `ReloadAdventureException` and `UnresolvedReferenceException`
-short-circuit:
+`QuitException` and `UnresolvedReferenceException` short-circuit:
 
 - `QuitException` — caught in `GameLoop.processCommand`: tell the message,
   return `QUIT` (the loop ends).
 - `UnresolvedReferenceException` — thrown by `Parser` when `it` has no
   antecedent: caught in `GameLoop.processCommand`, tell the message, `CONTINUE`.
-- `ReloadAdventureException` — rethrown by `GameLoop.processCommand`;
-  `AdventureRunSessionFactory.loadIntoSharedEngine` catches it (it is
-  `LoadAdventureAction`'s inverted success signal — see
-  [§ AdventureRunSession](#adventurerunsession-the-in-browser-play-surface)).
 - Any other `RuntimeException` is not caught by the engine (`processClick` and `processTimeout` let it through
   as well): it passes through `AdventureRunSession` to `AdventureRunView`, which shows *"Error during game play: …"*
   with the exception's message, and the game goes on. The view also logs the exception at ERROR (the engine does not).
@@ -351,8 +345,8 @@ names for the maps are `workflowTwo`, `workflowOne` and `responses`.
 | `describe` (and `describe here`) | `LookAction`: the current location's look description (`Location.getLookDescription()` — the full text), sets the current picture, then appends the Workflow I output. |
 | `describe ~` | `ExamineAction`: the long description of the named item that is carried or here, else the `SM26` message. |
 
-  There is no built-in `load` Response — cross-adventure loading is done only by
-  `AdventureRunSessionFactory` via `LoadAdventureAction`.
+  There is no built-in `load` Response — an adventure is loaded only when a run
+  starts (`AdventureRunSessionFactory` via `RunLoader`).
 
 Because Responses are now a post-`CommandExecutor` fallback rather than an
 interceptor, an authored **location or item** command that shares a
@@ -583,8 +577,7 @@ the same kind to behave equivalently. Fixed engine feedback text now comes from
 `SystemMessageKey.SMnn.defaultText().formatted(...)` rather than
 `MessagesHolder` negative-id lookups; the SM ids below are the current wiring.
 
-The main kinds; all except `LoadAdventureAction` (engine-managed) are
-author-placeable:
+The main kinds, all author-placeable:
 
 | Action | One-line role |
 |--------|---------------|
@@ -616,7 +609,6 @@ author-placeable:
 | `TimeAction(seconds, onlyWhileNothingTyped, vars)` | **TIME.** Write the timeout settings into `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY` (see [§ Timeouts](#timeouts-gameloopprocesstimeout)). A missing duration or one outside 0 to 999 changes nothing. Silent, always `SUCCESS`. Authorable via the "Time" action editor. |
 | `TurnsAction(vars)` | **TURNS.** Return "You have taken x turn(s)." as its result message where x is the `TURNS` variable (0 if it does not exist): `SM17`, the number, `SM18`, `SM19` unless x is exactly 1, `SM20` — see [§ The TURNS variable](#the-turns-variable). |
 | `QuitAction(msgs)` | Throw `QuitException` carrying the supplied bye message. |
-| `LoadAdventureAction(service, mapper, config, gameContext)` | Resolve an `adventureId`, load and map the `AdventureData`, throw `ReloadAdventureException` on success (returns normally on failure). Engine-managed — no DO, no editor. |
 | `SetVariableAction(name, value, vars, msgs)` | Write `Variable(name, value)` into the `VariableProvider`. 
 The variable itself is *defined* at authoring time (`AdventureData.variables`); at load, `AdventureMapper.mapToBO` 
 clears the shared `VariableProvider` and defines each authored `VariableData` at its initial value (via `VariableMapper`),
@@ -671,7 +663,7 @@ Set / Increment / Decrement Variable like any other (`VariableChoices` lists it 
   still one, and the phrases after the failing one are never attempted and so not counted. The command being run
   already counts, so `TURNS` is 1 while the first command executes.
 - **Loops without a provider.** The two-argument `GameLoop` constructor counts into a provider of its own that nobody
-  reads; the factory passes the shared `AdventureConfig.allVariables()`.
+  reads; the factory passes the run's own `RunContext.variables()`.
 - **Saved games.** The snapshot stores every variable, so a loaded game continues from the saved count.
 - **Printing.** `TurnsAction` joins `SM17`, the number, `SM18`, `SM19` (omitted for exactly 1) and `SM20` with no
   separator of its own: the spaces are part of the texts (`SM17` ends in one, `SM18` starts with one), so an adventure
@@ -682,7 +674,7 @@ Set / Increment / Decrement Variable like any other (`VariableChoices` lists it 
 - **`MessageAction`** has two forms in practice: a literal string supplied at
   construction (used widely) and a runtime lookup against
   `MessagesHolder.getMessage(id)`, where `id` is the message's own id (the
-  key `LoadAdventureAction` registers it under). An id with no registered
+  key `RunLoader` registers it under). An id with no registered
   message is used as the literal text.
 - **`DescribeAction`** uses a `Supplier<String>` so the description is computed
   at execute time. The current implementation simply returns
@@ -694,13 +686,10 @@ Set / Increment / Decrement Variable like any other (`VariableChoices` lists it 
   graph. Capacity is enforced via `Container.getMaxSize() vs getSize()`.
 - **`MovePlayerAction`** also describes the destination — moving and looking
   are deliberately one user-perceptible event.
-- **`LoadAdventureAction`** is the engine's adventure-switching primitive,
-  now called only by `AdventureRunSessionFactory.loadIntoSharedEngine` to
-  load the chosen adventure into the shared engine. It signals success by
-  **throwing** `ReloadAdventureException` and failure (bad id / not found /
-  no locations) by **returning normally** — the factory unwraps this into a
-  plain `IllegalStateException`. The old player-facing `load <ulid>` command
-  went away with the CLI runner.
+- **Loading an adventure** is no action: `RunLoader` builds every run from
+  the stored adventure (see
+  [§ AdventureRunSession](#adventurerunsession-the-in-browser-play-surface)).
+  The old player-facing `load <ulid>` command went away with the CLI runner.
 
 ### Auto item actions (AutoTake, AutoDrop, AutoWear, AutoRemove)
 
@@ -884,23 +873,33 @@ to **LoadGame**; the wildcard noun also matches "no noun".
 
 ## AdventureRunSession: the in-browser play surface
 
-`server/engine/AdventureRunSession.java` and `AdventureRunSessionFactory.java`
+`server/engine/AdventureRunSession.java`, `AdventureRunSessionFactory.java` and `RunLoader.java`
 give `AdventureRunView` (the Vaadin play screen — see
 [`07-ui-and-navigation.md`](07-ui-and-navigation.md)) a turn-based API over the
 engine, without touching `GameLoop`/`GameContext` directly:
 
-1. `AdventureRunSessionFactory.start(AdventureData, RunOwner)`:
-   - Refuses with `RunAlreadyActiveException`, before touching any state, when
+1. `AdventureRunSessionFactory.start(String adventureId, RunOwner)`:
+   - Refuses with `RunAlreadyActiveException`, before reading anything, when
      this browser session already has an active run (`ActiveRun`).
      `startReplacingActive` is the explicit takeover and `release(RunOwner)`
-     ends a run (owner-checked, and it clears the session's registries).
-   - Puts a `GameContext.RunIdentity` (player id, adventure id and title, builder
-     version) on the session's `GameContext`; `release` clears it.
-   - Loads the adventure into the session's engine via `LoadAdventureAction`
-     (its inverted success signal — throwing `ReloadAdventureException` on
-     success, returning normally on failure — is unwrapped into a plain
-     `IllegalStateException` here so the Vaadin view doesn't have to know
-     about it).
+     ends a run (owner-checked; it only releases — the run's state goes with
+     its session).
+   - Reads the latest saved version of the adventure once
+     (`AdventureService.findAdventureById`); an unknown id, like an adventure
+     without locations, throws `AdventureNotRunnableException` ("Adventure
+     '<id>' could not be loaded to run — check it has at least one
+     location."), which the view shows as an error notice.
+   - Has `RunLoader.load(adventureData, runIdentity, overrides)` build a fresh
+     `RunContext` — its own `World`, `GameContext`, `Vocabulary`,
+     `VariableProvider` and `MessagesHolder` — with the adventure's
+     system-message overrides bound throughout. In this order: messages
+     filled (text and font); the adventure mapped into the run's world; start
+     location = `currentLocationId`, else (logged) the first location;
+     current location and pocket set, every location's carried items = the
+     pocket; workflow data; `TURNS`, `PROMPT`, `TIMEOUT_SECONDS` and
+     `TIMEOUT_START_ONLY` set to 0; the `GameContext.RunIdentity` (player id,
+     adventure id and title, builder version); base words; workflows set up
+     and populated.
    - `registerBaseWords` adds only the slot numbers `1`–`10` as nouns directly
      on the `Vocabulary` (the parser drops unknown words, and SAVE/LOAD take
      their slot from the typed noun). Every other word — `describe` and its
@@ -908,11 +907,11 @@ engine, without touching `GameLoop`/`GameContext` directly:
      (`PRONOUN`) — comes from the author's own vocabulary; without them
      compound commands and pronoun back-references don't work. A run session is scoped to
      one adventure, so there is no adventure-switching / `load X` wiring.
-   - Calls `workflowMapper.populate(gameContext.getWorkflowData(), workflow)` —
+   - `RunLoader` calls `workflowMapper.populate(game.getWorkflowData(), workflow, run)` —
      the author's own Workflow I, Workflow II, Responses and Sub-workflows
      (§ [Workflow](03-domain-model.md#workflow)); the engine plants none.
-   - Returns an `AdventureRunSession` wrapping a fresh `GameLoop` and
-     carrying the adventure's system-message overrides. The caller must
+   - Returns an `AdventureRunSession` that owns the `RunContext` (`run()`)
+     and wraps a fresh `GameLoop` over it. The caller must
      still render the opening room — the factory does not do this itself.
      `AdventureRunView` executes a `MovePlayerAction` through
      `session.runBound(...)` so the overrides apply.
@@ -936,10 +935,11 @@ engine, without touching `GameLoop`/`GameContext` directly:
    `inputTimeout()` tells the view how long to wait for the player (see
    [§ Timeouts](#timeouts-gameloopprocesstimeout)).
 
-`GameContext` and the six `AdventureConfig` registries are `@PerBrowserSession`
-scoped proxies (`vaadin-session` scope), so every browser session has its
-own engine state and several players can play at once. One game per browser
-session is enforced by the session-scoped `ActiveRun`. A closed tab normally
+Every run has its own `RunContext`, so runs never share engine state and
+several players can play at once; Save and Load restore into the run that
+mapped them. The only session-scoped (`@PerBrowserSession`,
+`vaadin-session` scope) bean is `ActiveRun`, which enforces one game per
+browser session. A closed tab normally
 frees its run at once (Flow's unload beacon detaches the UI), but a browser
 that doesn't deliver the beacon (Safari) or a crashed tab is only noticed
 through missed heartbeats. `application.properties` sets
@@ -953,7 +953,7 @@ through missed heartbeats. `application.properties` sets
 | Exception | Where thrown | What it means |
 |-----------|--------------|---------------|
 | `QuitException` | `QuitAction` | The player has quit; `GameLoop.processCommand` tells the message and returns `QUIT`. Carries an optional bye message. |
-| `ReloadAdventureException` | `LoadAdventureAction` | `LoadAdventureAction`'s inverted **success** signal. Rethrown by `GameLoop.processCommand`; caught by `AdventureRunSessionFactory.loadIntoSharedEngine`. |
+| `AdventureNotRunnableException` | `AdventureRunSessionFactory`, `RunLoader` | The adventure is unknown or has no location; the view shows the message. |
 | `RunAlreadyActiveException` | `AdventureRunSessionFactory.start` | This browser session already has an active run; thrown before any state is touched. `AdventureRunView` answers with the takeover dialog. |
 | `UnresolvedReferenceException` | `Parser.populate` | The pronoun `it` was used with no antecedent noun this session. Caught by `GameLoop.processCommand`, which tells the message and continues. |
 | `AmbiguousCommandException` | (declared, used in domain helpers) | Multiple matches reduce to ambiguity; today the dispatcher emits a clarification message (SM60 / SM61) rather than throwing. |
@@ -961,8 +961,7 @@ through missed heartbeats. `application.properties` sets
 | `ContainerFullException` | `GenericContainer.add` | A container is at capacity. |
 | `ItemNotFoundException` / `NotContainableException` | container ops | Self-descriptive. |
 
-`QuitException`, `ReloadAdventureException` and `UnresolvedReferenceException`
-are intentionally used as control flow. There is no global `@ControllerAdvice`,
+`QuitException` and `UnresolvedReferenceException` are intentionally used as control flow. There is no global `@ControllerAdvice`,
 and apart from `RunAlreadyActiveException` none of the others is caught by name:
 one thrown during a turn is handled like any other `RuntimeException` (see the
 [turn pipeline](#top-level-turn-pipeline)).
@@ -1001,7 +1000,7 @@ one thrown during a turn is handled like any other `RuntimeException` (see the
   that meaning (the slot numbers are only registered when the word is free), the
   `savedgames` collection has no index on `(userId, adventureId)` so every save and
   load scans it, and the `VocabularyData.saveWord` / `loadWord` slots are still
-  unused by the engine. `LoadAdventureAction` remains the adventure-level reload.
+  unused by the engine.
 - **`AmbiguousCommandException`** is declared but not used by `CommandExecutor`,
   which emits a literal clarification string instead. Either retire the
   exception or route the message through it.

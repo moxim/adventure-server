@@ -40,7 +40,8 @@ role of a type.
 | Persistence Document / JPA Entity | `*Data` | `LocationData`, `ItemData`, `UserData` |
 | Spring Data Repository | `*Repository` | `LocationRepository`, `UserRepository` |
 | Service | `*Service` | `AdventureService`, `UserService` |
-| Mapper | `*Mapper` | `LocationMapper`, `ActionMapper` |
+| Mapper | `*Mapper` | `LocationMapper`, `CommandMapper` |
+| Action / condition mappings | `*Mappings` catalogue | `ItemActionMappings`, `ConditionMappings` |
 | Action (engine command pattern) | `*Action` | `TakeAction`, `MoveItemAction` |
 | Condition | `*Condition` | `CarriedCondition`, `WornCondition` |
 | Exception | `*Exception` | `QuitException`, `ItemNotFoundException` |
@@ -431,13 +432,13 @@ message's `id` — not a collection or document of its own.
 
 `server/storage/message/MessagesHolder.java` is the runtime cache of messages
 keyed by message id. `MessageAction` looks up text here. Text and font are one entry per id
-(`getMessageId`, `getFont`; an unknown id has `DEFAULT`), filled by `LoadAdventureAction`.
+(`getMessageId`, `getFont`; an unknown id has `DEFAULT`), filled by `RunLoader` for each run (every run has its own holder).
 
 ### Message fonts at run time (`FontMarkup`)
 
 Actions don't print: each returns a result message, a command's (or chain's) messages are joined into one
 string, and `GameLoop` prints that string once per turn. So a message's font has to travel inside the text.
-`MessageAction` (built by `MessageActionMapper` from the holder's text **and** font) wraps its text with
+`MessageAction` (built by its mapping in `MediaActionMappings` from the holder's text **and** font) wraps its text with
 `FontMarkup.wrap(text, font)` — `START <font name> SEP <text> END`, three Unicode private-use characters
 (`U+E000`–`U+E002`; control characters would be removed by the `String.trim()` in `Workflow`). `DEFAULT`
 and blank text are never wrapped, so adventures without message fonts produce byte-identical output.
@@ -538,8 +539,6 @@ Print, Random `name`; Add/SubtractVariable `firstName` / `secondName`; Same
 | `SysMesActionData` | `SysMesAction` (PAW's SYSMESS); one field, `messageKeyId` — the id of a `SystemMessageKey`, e.g. `"15"`; shown to authors as "SystemMsg" |
 | `RandomActionData` | `RandomAction` (PAW's RANDOM); one field, `variableName` — the variable set to a random integer 0..99 |
 | `AddVariableActionData`, `SubtractVariableActionData` | `AddVariableAction` / `SubtractVariableAction` (PAW's ADD / MINUS); fields `firstVariableName`, `secondVariableName` — the first variable's value is added to / subtracted from the second |
-
-Plus a runtime-only `LoadAdventureAction` (no DO; engine-managed).
 
 | PreConditionData | Maps to |
 |------------------|---------|
