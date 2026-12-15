@@ -8,7 +8,7 @@ of their section.
 
 - **Picture and Overlay usages are no longer grouped by type.** `PictureUsageTracker` lists them in the order the
   commands are found (via `ActionScanner.scanReferences`), mixed. Spec 07 documents it; the spec of the registries
-  asked for "same output as today". Waiting for the user's confirmation that the order is fine.
+  asked for "same output as today". The user checked on 2026-12-15: it still works; may come back to it later.
 - **Message counts in the messages grid scan the whole adventure once per message.** `MessagesMenuView.refreshGrid`
   calls `MessageUsageTracker.countMessageUsages` per row, and each call runs `scanReferences` over all references
   of all types. Fine at today's sizes; if it gets slow, scan once and group by key.
@@ -19,3 +19,10 @@ of their section.
   `ConditionEditorRegistry` for the usage labels, which loads every editor class. Layering only; nothing is built.
 - **`CreateActionMapper` still says `containerProviderId`** in a parameter name and an error text
   ("Cannot resolve containerProviderId"); the field is `containerId` since the rename.
+
+## Found while checking the MongoDB collections (2026-12-15)
+
+- **Deleting an adventure leaves its saved games behind.** `AdventureService.deleteAdventure` does not touch the
+  `savedgames` collection. The dev database holds two such saved games (slots 1 and 2 of a deleted adventure, saved
+  on 2026-10-07); nothing reads them, but they stay forever. Delete them with the adventure
+  (a new `SavedGameRepository.deleteByAdventureId`), and remove the two leftovers by hand once.
