@@ -21,24 +21,16 @@ import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.server.action.MessageAction;
 import com.pdg.adventure.server.parser.GenericCommandProvider;
-import com.pdg.adventure.server.support.MapperSupporter;
+import com.pdg.adventure.support.TestMappings;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.vocabulary.Vocabulary;
 
 class CommandProviderMapperTest {
 
-    @SuppressWarnings("unchecked")
-    private CommandProviderMapper newSut(Vocabulary aVocabulary) {
-        MapperSupporter mapperSupporter = mock(MapperSupporter.class);
-        when(mapperSupporter.getVocabulary()).thenReturn(aVocabulary);
-
-        Mapper<ActionData, Action> actionMapper = mock(Mapper.class);
-        when(actionMapper.mapToBO(any())).thenReturn(new MessageAction("hi"));
-        when(mapperSupporter.getMapper(any())).thenReturn((Mapper) actionMapper);
-
-        CommandDescriptionMapper descriptionMapper = new CommandDescriptionMapper();
-        CommandMapper commandMapper = new CommandMapper(mapperSupporter, descriptionMapper);
-        CommandChainMapper chainMapper = new CommandChainMapper(mapperSupporter, commandMapper);
-        return new CommandProviderMapper(mapperSupporter, chainMapper);
+    private CommandProviderMapper newSut() {
+        CommandMapper commandMapper = new CommandMapper(new CommandDescriptionMapper(), TestMappings.actions(),
+                                                        TestMappings.conditions());
+        return new CommandProviderMapper(new CommandChainMapper(commandMapper));
     }
 
     @Test
@@ -48,7 +40,7 @@ class CommandProviderMapperTest {
         Word take = vocabulary.createNewWord("take", Word.Type.VERB);
         Word sword = vocabulary.createNewWord("sword", Word.Type.NOUN);
 
-        CommandProviderMapper sut = newSut(vocabulary);
+        CommandProviderMapper sut = newSut();
 
         CommandData command = new CommandData(new CommandDescriptionData(take, null, sword));
         command.setActions(List.of(new MessageActionData()));
@@ -59,7 +51,7 @@ class CommandProviderMapperTest {
         legacy.getAvailableCommands().put("take||sword", chainData); // legacy-shaped key
 
         // when
-        GenericCommandProvider bo = sut.mapToBO(legacy);
+        GenericCommandProvider bo = sut.mapToBO(legacy, TestRuns.empty());
 
         // then: exactly one chain, correctly readable regardless of the legacy key
         assertThat(bo.getAvailableCommands()).hasSize(1);

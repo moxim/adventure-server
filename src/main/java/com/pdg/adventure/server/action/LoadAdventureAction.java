@@ -79,7 +79,7 @@ public class LoadAdventureAction extends AbstractAction {
         adventureConfig.allItems().clear();
         adventureConfig.allContainers().clear();
 
-        Adventure savedAdventure = adventureMapper.mapToBO(adventureData);
+        Adventure savedAdventure = adventureMapper.mapToBO(adventureData, adventureConfig.currentRun(gameContext));
 
         final var adventureLocations = savedAdventure.getLocations();
 

@@ -26,3 +26,10 @@ of their section.
   `savedgames` collection. The dev database holds two such saved games (slots 1 and 2 of a deleted adventure, saved
   on 2026-10-07); nothing reads them, but they stay forever. Delete them with the adventure
   (a new `SavedGameRepository.deleteByAdventureId`), and remove the two leftovers by hand once.
+
+## Found during the run-context work (2026-12-15)
+
+- **Authored variable start values never reach the run.** `AdventureMapper` puts them into the `Adventure`'s own
+  `VariableProvider` (via `VariableMapper`), which nothing reads; the run's variables start empty apart from what
+  the engine sets. Kept as it was (TODO in `AdventureMapper`). Check against PAW and the author handbook whether start
+  values should apply, then put them into the run's variables.

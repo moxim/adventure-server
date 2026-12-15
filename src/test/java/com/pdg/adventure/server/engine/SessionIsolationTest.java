@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.AdventureConfig;
 import com.pdg.adventure.server.location.Location;
-import com.pdg.adventure.server.support.MapperSupporter;
 import com.pdg.adventure.support.FakeSessionScope;
 import com.pdg.adventure.support.FakeSessionScopeConfig;
 
@@ -28,8 +27,7 @@ class SessionIsolationTest {
     @BeforeEach
     void setUp() {
         context = new AnnotationConfigApplicationContext();
-        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
-                         MapperSupporter.class);
+        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class);
         context.refresh();
         sessions = context.getBean(FakeSessionScope.class);
     }
@@ -78,17 +76,16 @@ class SessionIsolationTest {
     }
 
     @Test
-    void mapperSupportersRegistries_followTheCurrentSession() {
-        MapperSupporter supporter = context.getBean(MapperSupporter.class);
+    void locationRegistry_followsTheCurrentSession() {
+        AdventureConfig config = context.getBean(AdventureConfig.class);
         Location annasRoom = mock(Location.class);
-        when(annasRoom.getId()).thenReturn("room");
 
         sessions.useSession("anna");
-        supporter.addMappedLocation(annasRoom);
+        config.allLocations().put("room", annasRoom);
         sessions.useSession("ben");
-        assertThat(supporter.getMappedLocation("room")).isNull();
+        assertThat(config.allLocations().get("room")).isNull();
         sessions.useSession("anna");
 
-        assertThat(supporter.getMappedLocation("room")).isSameAs(annasRoom);
+        assertThat(config.allLocations().get("room")).isSameAs(annasRoom);
     }
 }

@@ -110,7 +110,7 @@ public class AdventureRunSessionFactory {
             registerBaseWords(vocabulary);
 
             Workflow workflow = gameContext.setUpWorkflows();
-            workflowMapper.populate(gameContext.getWorkflowData(), workflow);
+            workflowMapper.populate(gameContext.getWorkflowData(), workflow, adventureConfig.currentRun(gameContext));
 
             GameLoop gameLoop = new GameLoop(new Parser(vocabulary), gameContext, adventureConfig.allVariables());
             AdventureRunSession session = new AdventureRunSession(gameLoop, gameContext, overrides,

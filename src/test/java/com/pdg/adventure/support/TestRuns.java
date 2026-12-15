@@ -20,7 +20,14 @@ public final class TestRuns {
     }
 
     public static RunContext with(World aWorld) {
-        return new RunContext(aWorld, new GameContext(), new Vocabulary(), new VariableProvider(),
-                              new MessagesHolder(), Map.of());
+        return with(aWorld, new GameContext());
+    }
+
+    public static RunContext with(World aWorld, GameContext aGameContext) {
+        return with(aWorld, aGameContext, new VariableProvider());
+    }
+
+    public static RunContext with(World aWorld, GameContext aGameContext, VariableProvider aVariables) {
+        return new RunContext(aWorld, aGameContext, new Vocabulary(), aVariables, new MessagesHolder(), Map.of());
     }
 }

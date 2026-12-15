@@ -15,15 +15,19 @@ import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.server.AdventureConfig;
 import com.pdg.adventure.server.action.LoadGameAction;
 import com.pdg.adventure.server.action.SaveGameAction;
-import com.pdg.adventure.server.annotation.AutoMapperRegistrationProcessor;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.GameStateSnapshotter;
-import com.pdg.adventure.server.mapper.action.LoadGameActionMapper;
-import com.pdg.adventure.server.mapper.action.SaveGameActionMapper;
 import com.pdg.adventure.server.storage.repository.SavedGameRepository;
 import com.pdg.adventure.server.storage.service.SavedGameService;
-import com.pdg.adventure.server.support.MapperSupporter;
 import com.pdg.adventure.support.FakeSessionScopeConfig;
+import com.pdg.adventure.server.engine.RunContext;
+import com.pdg.adventure.server.mapping.ActionMappingRegistry;
+import com.pdg.adventure.server.mapping.ConditionMappingRegistry;
+import com.pdg.adventure.server.mapping.ConditionMappings;
+import com.pdg.adventure.server.mapping.FlowActionMappings;
+import com.pdg.adventure.server.mapping.ItemActionMappings;
+import com.pdg.adventure.server.mapping.MediaActionMappings;
+import com.pdg.adventure.server.mapping.VariableActionMappings;
 
 /** Proves SaveGame/LoadGame survive real CommandMapper dispatch, i.e. their mappers are auto-registered. */
 class SaveLoadRealDispatchTest {
@@ -41,9 +45,10 @@ class SaveLoadRealDispatchTest {
     void saveAndLoadGameData_dispatchThroughTheRealMapperRegistry() {
         context = new AnnotationConfigApplicationContext();
         context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
-                         MapperSupporter.class, AutoMapperRegistrationProcessor.class, CommandDescriptionMapper.class,
-                         CommandMapper.class, GameStateSnapshotter.class, SaveGameActionMapper.class,
-                         LoadGameActionMapper.class);
+                         CommandDescriptionMapper.class, CommandMapper.class, ActionMappingRegistry.class,
+                         ConditionMappingRegistry.class, ItemActionMappings.class, VariableActionMappings.class,
+                         MediaActionMappings.class, FlowActionMappings.class, ConditionMappings.class,
+                         GameStateSnapshotter.class);
         context.registerBean(SavedGameService.class, () -> new SavedGameService(mock(SavedGameRepository.class)));
         context.refresh();
         CommandMapper commandMapper = context.getBean(CommandMapper.class);
@@ -53,10 +58,14 @@ class SaveLoadRealDispatchTest {
         CommandData load = new CommandData(new CommandDescriptionData("load||~"));
         load.addAction(new LoadGameActionData());
 
-        Command mappedSave = commandMapper.mapToBO(save);
-        Command mappedLoad = commandMapper.mapToBO(load);
+        Command mappedSave = commandMapper.mapToBO(save, run());
+        Command mappedLoad = commandMapper.mapToBO(load, run());
 
         assertThat(mappedSave.getActions()).singleElement().isInstanceOf(SaveGameAction.class);
         assertThat(mappedLoad.getActions()).singleElement().isInstanceOf(LoadGameAction.class);
+    }
+
+    private RunContext run() {
+        return context.getBean(AdventureConfig.class).currentRun(context.getBean(GameContext.class));
     }
 }

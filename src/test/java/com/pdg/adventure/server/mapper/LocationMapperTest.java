@@ -24,7 +24,9 @@ import com.pdg.adventure.server.location.GenericDirection;
 import com.pdg.adventure.server.location.Location;
 import com.pdg.adventure.server.parser.GenericCommandProvider;
 import com.pdg.adventure.server.support.DescriptionProvider;
-import com.pdg.adventure.server.support.MapperSupporter;
+import com.pdg.adventure.server.engine.RunContext;
+import com.pdg.adventure.server.engine.World;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.tangible.GenericContainer;
 
 /**
@@ -38,9 +40,8 @@ import com.pdg.adventure.server.tangible.GenericContainer;
  */
 @ExtendWith(MockitoExtension.class)
 class LocationMapperTest {
-
-    @Mock
-    private MapperSupporter mapperSupporter;
+    private final World world = new World();
+    private final RunContext run = TestRuns.with(world);
 
     @Mock
     private DescriptionMapper descriptionMapper;
@@ -74,7 +75,6 @@ class LocationMapperTest {
     @BeforeEach
     void setUp() {
         locationMapper = new LocationMapper(
-                mapperSupporter,
                 descriptionMapper,
                 itemContainerMapper,
                 directionMapper,
@@ -94,14 +94,11 @@ class LocationMapperTest {
 
         ItemContainerData itemContainerData = new ItemContainerData("forest-clearing");
         locationData.setItemContainerData(itemContainerData);
-
-        // Mock dependencies
-        when(mapperSupporter.getMappedLocation("forest-clearing")).thenReturn(null);
-        when(descriptionMapper.mapToBO(descriptionData)).thenReturn(descriptionProvider);
-//        when(itemContainerMapper.mapToBO(itemContainerData)).thenReturn(itemContainer);
+        when(descriptionMapper.mapToBO(descriptionData, run)).thenReturn(descriptionProvider);
+//        when(itemContainerMapper.mapToBO(itemContainerData, run)).thenReturn(itemContainer);
 
         // When: mapping to business object
-        Location result = locationMapper.mapToBO(locationData);
+        Location result = locationMapper.mapToBO(locationData, run);
 
         // Then: all properties should be mapped correctly
         assertThat(result).isNotNull();
@@ -109,10 +106,9 @@ class LocationMapperTest {
         assertThat(result.getTimesVisited()).isEqualTo(3);
 
         // Verify mapper supporter interactions
-        verify(mapperSupporter).getMappedLocation("forest-clearing");
-        verify(mapperSupporter).addMappedLocation(result);
-        verify(descriptionMapper).mapToBO(descriptionData);
-//        verify(itemContainerMapper).mapToBO(itemContainerData);
+        assertThat(world.location(result.getId())).isSameAs(result);
+        verify(descriptionMapper).mapToBO(descriptionData, run);
+//        verify(itemContainerMapper).mapToBO(itemContainerData, run);
     }
 
     @Test
@@ -126,19 +122,18 @@ class LocationMapperTest {
         Location cachedLocation = new Location(descriptionProvider, itemContainer);
         cachedLocation.setId("cached-dungeon");
 
-        when(mapperSupporter.getMappedLocation("cached-dungeon")).thenReturn(cachedLocation);
+        world.locations().put("cached-dungeon", cachedLocation);
 
         // When: mapping the same location again
-        Location result = locationMapper.mapToBO(locationData);
+        Location result = locationMapper.mapToBO(locationData, run);
 
         // Then: should return cached instance
         assertThat(result).isSameAs(cachedLocation);
 
         // Verify no mapping operations were performed
-        verify(mapperSupporter).getMappedLocation("cached-dungeon");
-        verify(descriptionMapper, never()).mapToBO(any());
-        verify(itemContainerMapper, never()).mapToBO(any());
-        verify(mapperSupporter, never()).addMappedLocation(any());
+        verify(descriptionMapper, never()).mapToBO(any(), any());
+        verify(itemContainerMapper, never()).mapToBO(any(), any());
+        assertThat(world.locations()).hasSize(1);
     }
 
     @Test
@@ -148,17 +143,15 @@ class LocationMapperTest {
         LocationData locationData = new LocationData();
         locationData.setId("broken-location");
         locationData.setDescriptionData(descriptionData);
-
-        when(mapperSupporter.getMappedLocation("broken-location")).thenReturn(null);
-        when(descriptionMapper.mapToBO(descriptionData)).thenReturn(null); // Returns null
+        when(descriptionMapper.mapToBO(descriptionData, run)).thenReturn(null); // Returns null
 
         // When & Then: should throw IllegalArgumentException
-        assertThatThrownBy(() -> locationMapper.mapToBO(locationData))
+        assertThatThrownBy(() -> locationMapper.mapToBO(locationData, run))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("DescriptionProvider is null");
 
         // Verify no location was added to cache
-        verify(mapperSupporter, never()).addMappedLocation(any());
+        assertThat(world.locations()).isEmpty();
     }
 
     @Test
@@ -179,33 +172,15 @@ class LocationMapperTest {
         Location castleLoc = new Location(descriptionProvider, itemContainer);
         castleLoc.setId("castle");
 
-        // First pass (initial mapping) returns null, second pass returns the actual locations
-        when(mapperSupporter.getMappedLocation("tavern"))
-                .thenReturn(null)
-                .thenReturn(tavernLoc);
-        when(mapperSupporter.getMappedLocation("market"))
-                .thenReturn(null)
-                .thenReturn(marketLoc);
-        when(mapperSupporter.getMappedLocation("castle"))
-                .thenReturn(null)
-                .thenReturn(castleLoc);
-
-        when(descriptionMapper.mapToBO(any(DescriptionData.class))).thenReturn(descriptionProvider);
-        when(itemContainerMapper.registerContainer(any(ItemContainerData.class))).thenReturn(itemContainer);
+        when(descriptionMapper.mapToBO(any(DescriptionData.class), any())).thenReturn(descriptionProvider);
+        when(itemContainerMapper.registerContainer(any(ItemContainerData.class), any())).thenReturn(itemContainer);
 
         // Mock empty directions and command providers
-//        when(directionMapper.mapToBO(any(DirectionData.class))).thenReturn(direction);
-        when(commandProviderMapper.mapToBO(any(CommandProviderData.class))).thenReturn(commandProvider);
-
-        // Capture the added locations so we can return them later
-        doAnswer(invocation -> {
-            Location loc = invocation.getArgument(0);
-            // Update the mock to return this location when queried
-            return null;
-        }).when(mapperSupporter).addMappedLocation(any(Location.class));
+//        when(directionMapper.mapToBO(any(DirectionData.class), any())).thenReturn(direction);
+        when(commandProviderMapper.mapToBO(any(CommandProviderData.class), any())).thenReturn(commandProvider);
 
         // When: mapping list
-        List<Location> results = locationMapper.mapToBOs(locationDataList);
+        List<Location> results = locationMapper.mapToBOs(locationDataList, run);
 
         // Then: all locations should be mapped
         assertThat(results).hasSize(3);
@@ -214,7 +189,7 @@ class LocationMapperTest {
         assertThat(results.get(2).getId()).isEqualTo("castle");
 
         // Verify each location was cached
-        verify(mapperSupporter, times(3)).addMappedLocation(any(Location.class));
+        assertThat(world.locations()).hasSize(3);
     }
 
     @Test
@@ -236,31 +211,27 @@ class LocationMapperTest {
 
         // Mock the location to be returned from cache in second pass
         Location location = new Location(descriptionProvider, itemContainer);
-        location.setId("crossroads");
+        location.setId("crossroads");  // Second call during direction mapping
 
-        when(mapperSupporter.getMappedLocation("crossroads"))
-                .thenReturn(null)  // First call during initial mapping
-                .thenReturn(location);  // Second call during direction mapping
-
-        when(descriptionMapper.mapToBO(any(DescriptionData.class))).thenReturn(descriptionProvider);
-        when(itemContainerMapper.registerContainer(any(ItemContainerData.class))).thenReturn(itemContainer);
+        when(descriptionMapper.mapToBO(any(DescriptionData.class), any())).thenReturn(descriptionProvider);
+        when(itemContainerMapper.registerContainer(any(ItemContainerData.class), any())).thenReturn(itemContainer);
 
         GenericDirection northDir = mock(GenericDirection.class);
         GenericDirection southDir = mock(GenericDirection.class);
 
-        when(directionMapper.mapToBO(northDirection)).thenReturn(northDir);
-        when(directionMapper.mapToBO(southDirection)).thenReturn(southDir);
-        when(commandProviderMapper.mapToBO(any(CommandProviderData.class))).thenReturn(commandProvider);
+        when(directionMapper.mapToBO(northDirection, run)).thenReturn(northDir);
+        when(directionMapper.mapToBO(southDirection, run)).thenReturn(southDir);
+        when(commandProviderMapper.mapToBO(any(CommandProviderData.class), any())).thenReturn(commandProvider);
 
         // When: mapping list with directions
-        List<Location> results = locationMapper.mapToBOs(locationDataList);
+        List<Location> results = locationMapper.mapToBOs(locationDataList, run);
 
         // Then: directions should be mapped
         assertThat(results).hasSize(1);
 
         // Verify direction mapping occurred
-        verify(directionMapper).mapToBO(northDirection);
-        verify(directionMapper).mapToBO(southDirection);
+        verify(directionMapper).mapToBO(northDirection, run);
+        verify(directionMapper).mapToBO(southDirection, run);
     }
 
     @Test
@@ -277,24 +248,20 @@ class LocationMapperTest {
 
         // Mock the location to be returned from cache in second pass
         Location location = new Location(descriptionProvider, itemContainer);
-        location.setId("library");
+        location.setId("library");  // Second call during command provider mapping
 
-        when(mapperSupporter.getMappedLocation("library"))
-                .thenReturn(null)  // First call during initial mapping
-                .thenReturn(location);  // Second call during command provider mapping
-
-        when(descriptionMapper.mapToBO(any(DescriptionData.class))).thenReturn(descriptionProvider);
-        when(itemContainerMapper.registerContainer(any(ItemContainerData.class))).thenReturn(itemContainer);
-        when(commandProviderMapper.mapToBO(commandProviderData)).thenReturn(commandProvider);
+        when(descriptionMapper.mapToBO(any(DescriptionData.class), any())).thenReturn(descriptionProvider);
+        when(itemContainerMapper.registerContainer(any(ItemContainerData.class), any())).thenReturn(itemContainer);
+        when(commandProviderMapper.mapToBO(commandProviderData, run)).thenReturn(commandProvider);
 
         // When: mapping list
-        List<Location> results = locationMapper.mapToBOs(locationDataList);
+        List<Location> results = locationMapper.mapToBOs(locationDataList, run);
 
         // Then: command provider should be mapped
         assertThat(results).hasSize(1);
 
         // Verify command provider mapping occurred
-        verify(commandProviderMapper).mapToBO(commandProviderData);
+        verify(commandProviderMapper).mapToBO(commandProviderData, run);
     }
 
     @Test
@@ -305,12 +272,10 @@ class LocationMapperTest {
         locationData.setId("treasure-room");
         locationData.setDescriptionData(descriptionData);
         locationData.setPictureId("treasure-chest");
-
-        when(mapperSupporter.getMappedLocation("treasure-room")).thenReturn(null);
-        when(descriptionMapper.mapToBO(descriptionData)).thenReturn(descriptionProvider);
+        when(descriptionMapper.mapToBO(descriptionData, run)).thenReturn(descriptionProvider);
 
         // When: mapping to business object
-        Location result = locationMapper.mapToBO(locationData);
+        Location result = locationMapper.mapToBO(locationData, run);
 
         // Then: pictureId should be copied across
         assertThat(result.getPictureId()).isEqualTo("treasure-chest");

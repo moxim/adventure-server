@@ -5,23 +5,19 @@ import org.springframework.stereotype.Service;
 import com.pdg.adventure.api.CommandChain;
 import com.pdg.adventure.api.CommandDescription;
 import com.pdg.adventure.api.Mapper;
+import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.model.CommandChainData;
 import com.pdg.adventure.model.CommandProviderData;
 import com.pdg.adventure.model.VocabularyData;
-import com.pdg.adventure.server.annotation.AutoRegisterMapper;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
 import com.pdg.adventure.server.parser.GenericCommandProvider;
-import com.pdg.adventure.server.support.MapperSupporter;
 
 @Service
-@AutoRegisterMapper(priority = 60, description = "Command provider mapping")
 public class CommandProviderMapper implements Mapper<CommandProviderData, GenericCommandProvider> {
 
     private final Mapper<CommandChainData, CommandChain> commandChainMapper;
-    private final MapperSupporter mapperSupporter;
 
-    public CommandProviderMapper(MapperSupporter aMapperSupporter, CommandChainMapper aCommandChainMapper) {
-        mapperSupporter = aMapperSupporter;
+    public CommandProviderMapper(CommandChainMapper aCommandChainMapper) {
         commandChainMapper = aCommandChainMapper;
     }
 
@@ -29,11 +25,11 @@ public class CommandProviderMapper implements Mapper<CommandProviderData, Generi
     // the old "verb|adjective|noun" spec string, from before commands were re-keyed by stable
     // chain id) loads correctly with no special-case handling.
     @Override
-    public GenericCommandProvider mapToBO(CommandProviderData aData) {
+    public GenericCommandProvider mapToBO(CommandProviderData aData, RunContext aRun) {
         GenericCommandProvider result = new GenericCommandProvider();
         result.setId(aData.getId());
         for (CommandChainData chainData : aData.getAvailableCommands().values()) {
-            final CommandChain commandChain = commandChainMapper.mapToBO(chainData);
+            final CommandChain commandChain = commandChainMapper.mapToBO(chainData, aRun);
             final CommandDescription description = commandChain.getCommands().isEmpty()
                     ? new GenericCommandDescription(VocabularyData.EMPTY_STRING)
                     : commandChain.getCommands().getFirst().getDescription();

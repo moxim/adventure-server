@@ -3,13 +3,16 @@ package com.pdg.adventure.api;
 import java.util.ArrayList;
 import java.util.List;
 
-public interface Mapper<DO, BO> {
-    BO mapToBO(DO from);
+import com.pdg.adventure.server.engine.RunContext;
 
-    default List<BO> mapToBOs(List<DO> aDataObjectList) {
-        List<BO> result = new ArrayList<BO>(aDataObjectList.size());
+/** Maps stored data to the runtime object of one run; run state comes from {@code aRun}, not from the mapper. */
+public interface Mapper<DO, BO> {
+    BO mapToBO(DO from, RunContext aRun);
+
+    default List<BO> mapToBOs(List<DO> aDataObjectList, RunContext aRun) {
+        List<BO> result = new ArrayList<>(aDataObjectList.size());
         for (DO dataObject : aDataObjectList) {
-            result.add(mapToBO(dataObject));
+            result.add(mapToBO(dataObject, aRun));
         }
         return result;
     }

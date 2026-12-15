@@ -17,7 +17,7 @@ class VariableMapperTest {
     void mapToBO_carriesNameAndInitialValue() {
         VariableData data = new VariableData();
         data.setVariables(Map.of("lives", 3));
-        VariableProvider variable = mapper.mapToBO(data);
+        VariableProvider variable = mapper.mapToBO(data, com.pdg.adventure.support.TestRuns.empty());
 
         assertThat(variable.get("lives").get().name()).isEqualTo("lives");
         assertThat(variable.get("lives").get().value()).isEqualTo(3);

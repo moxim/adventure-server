@@ -15,6 +15,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -81,7 +82,7 @@ class AdventureRunSessionFactoryTest {
             StandardResponses.registerWords(vocabulary);
             StandardResponses.register(invocation.getArgument(1), gameContext);
             return null;
-        }).when(workflowMapper).populate(any(), any());
+        }).when(workflowMapper).populate(any(), any(), any());
         activeRun = new ActiveRun();
         factory = new AdventureRunSessionFactory(adventureService, adventureMapper, workflowMapper, adventureConfig,
                                                   gameContext, activeRun);
@@ -101,7 +102,7 @@ class AdventureRunSessionFactoryTest {
         // etc., inside adventureBoundTo) while a when(...) stubbing is still "armed" waiting for
         // its thenReturn() throws UnfinishedStubbingException.
         Adventure adventure = adventureBoundTo(startLocation, "loc-1");
-        when(adventureMapper.mapToBO(adventureData)).thenReturn(adventure);
+        when(adventureMapper.mapToBO(eq(adventureData), any())).thenReturn(adventure);
 
         AdventureRunSession session = factory.start(adventureData, new RunOwner("player-1"));
         RunResult result = session.submit("look");
@@ -120,7 +121,7 @@ class AdventureRunSessionFactoryTest {
         when(adventureService.findAdventureById("adv-1")).thenReturn(Optional.of(adventureData));
         when(startLocation.getId()).thenReturn("loc-1");
         Adventure adventure = adventureBoundTo(startLocation, "loc-1");
-        when(adventureMapper.mapToBO(adventureData)).thenReturn(adventure);
+        when(adventureMapper.mapToBO(eq(adventureData), any())).thenReturn(adventure);
 
         AdventureRunSession session = factory.start(adventureData, new RunOwner("player-1"));
         RunResult result = session.submit("inventory");
@@ -137,7 +138,7 @@ class AdventureRunSessionFactoryTest {
         when(startLocation.getLookDescription())
                 .thenReturn(new Location.LocationDescription("A grand throne room.", "pic-1"));
         Adventure adventure = adventureBoundTo(startLocation, "loc-1");
-        when(adventureMapper.mapToBO(adventureData)).thenReturn(adventure);
+        when(adventureMapper.mapToBO(eq(adventureData), any())).thenReturn(adventure);
 
         AdventureRunSession session = factory.start(adventureData, new RunOwner("player-1"));
         session.submit("look");
@@ -159,7 +160,7 @@ class AdventureRunSessionFactoryTest {
         when(startLocation.getLookDescription())
                 .thenReturn(new Location.LocationDescription("A grand throne room.", null));
         Adventure adventure = adventureBoundTo(startLocation, "loc-1");
-        when(adventureMapper.mapToBO(adventureData)).thenReturn(adventure);
+        when(adventureMapper.mapToBO(eq(adventureData), any())).thenReturn(adventure);
 
         AdventureRunSession session = factory.start(adventureData, new RunOwner("player-1"));
         RunResult result = session.submit("describe and inventory");
@@ -174,9 +175,9 @@ class AdventureRunSessionFactoryTest {
         when(adventureService.findAdventureById("adv-1")).thenReturn(Optional.of(adventureData));
         when(startLocation.getId()).thenReturn("loc-1");
         Adventure adventure = adventureBoundTo(startLocation, "loc-1");
-        when(adventureMapper.mapToBO(adventureData)).thenReturn(adventure);
+        when(adventureMapper.mapToBO(eq(adventureData), any())).thenReturn(adventure);
         // The populate stub stands in for the author's vocabulary; take it out to see only what the engine seeds.
-        lenient().doNothing().when(workflowMapper).populate(any(), any());
+        lenient().doNothing().when(workflowMapper).populate(any(), any(), any());
 
         factory.start(adventureData, new RunOwner("player-1"));
 
@@ -202,7 +203,7 @@ class AdventureRunSessionFactoryTest {
         when(adventureService.findAdventureById("adv-1")).thenReturn(Optional.of(adventureData));
         when(startLocation.getId()).thenReturn("loc-1");
         Adventure adventure = adventureBoundTo(startLocation, "loc-1");
-        when(adventureMapper.mapToBO(adventureData)).thenReturn(adventure);
+        when(adventureMapper.mapToBO(eq(adventureData), any())).thenReturn(adventure);
         return adventureData;
     }
 
@@ -214,7 +215,7 @@ class AdventureRunSessionFactoryTest {
         assertThatThrownBy(() -> factory.start(adventureData, new RunOwner("player-1")))
                 .isInstanceOf(RunAlreadyActiveException.class);
 
-        verify(adventureMapper, times(1)).mapToBO(adventureData);
+        verify(adventureMapper, times(1)).mapToBO(eq(adventureData), any());
     }
 
     @Test
@@ -227,7 +228,7 @@ class AdventureRunSessionFactoryTest {
         AdventureRunSession second = factory.start(adventureData, new RunOwner("player-1"));
 
         assertThat(second.isGameOver()).isFalse();
-        verify(adventureMapper, times(2)).mapToBO(adventureData);
+        verify(adventureMapper, times(2)).mapToBO(eq(adventureData), any());
     }
 
     @Test
@@ -368,7 +369,7 @@ class AdventureRunSessionFactoryTest {
         when(startLocation.getId()).thenReturn("loc-1");
         Adventure adventure = adventureBoundTo(startLocation, "loc-1");
         List<String> seenWhileMapping = new ArrayList<>();
-        when(adventureMapper.mapToBO(adventureData)).thenAnswer(invocation -> {
+        when(adventureMapper.mapToBO(eq(adventureData), any())).thenAnswer(invocation -> {
             seenWhileMapping.add(SystemMessageKey.SM9.defaultText());
             return adventure;
         });
