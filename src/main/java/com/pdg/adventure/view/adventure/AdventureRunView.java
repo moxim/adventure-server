@@ -42,7 +42,6 @@ import com.pdg.adventure.server.action.MovePlayerAction;
 import com.pdg.adventure.server.engine.*;
 import com.pdg.adventure.server.engine.AdventureRunSession.RunResult;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
-import com.pdg.adventure.server.support.VariableProvider;
 import com.pdg.adventure.view.player.PlayerLibraryView;
 import com.pdg.adventure.view.sound.SoundPlayButton;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
@@ -91,7 +90,6 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
 
     private final transient AdventureRunSessionFactory sessionFactory;
     private final transient AdventureAccessService accessService;
-    private final transient VariableProvider variableProvider;
     /**
      * Runs on the picture ({@code this}): lays the overlay layer ($0) exactly over the drawn picture, the way
      * {@code object-fit: contain} draws it (scaled to fit the box, centred), and keeps it there when the picture loads
@@ -145,11 +143,9 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private String pageTitle = "Adventure";
     private Origin origin = Origin.EDITOR;
 
-    public AdventureRunView(AdventureRunSessionFactory aSessionFactory, AdventureAccessService anAccessService,
-                            VariableProvider aVariableProvider) {
+    public AdventureRunView(AdventureRunSessionFactory aSessionFactory, AdventureAccessService anAccessService) {
         sessionFactory = aSessionFactory;
         accessService = anAccessService;
-        variableProvider = aVariableProvider;
 
         messageList.setSizeFull();
         messageInput.setWidthFull();
@@ -281,7 +277,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             disarmInputTimer();
         }
         try {
-            session = sessionFactory.start(adventureData, runOwner);
+            session = sessionFactory.start(adventureData.getId(), runOwner);
         } catch (RunAlreadyActiveException _) {
             // Another game of this browser session is still active - possibly in a tab that was refreshed or
             // crashed, which Vaadin only notices after missed heartbeats. On a first entry the view is not
@@ -305,7 +301,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private void renderOpeningRoom() {
         try {
             MovePlayerAction movePlayerAction = new MovePlayerAction(session.getGameContext().getCurrentLocation(),
-                                                                     session.getGameContext(), variableProvider);
+                                                                     session.getGameContext(), session.run().variables());
             ExecutionResult result = session.runBound(movePlayerAction::execute);
             renderNarratorLines(withPrompt(List.of(result.getResultMessage()), session.prompt()));
             refreshPictureDisplay();
@@ -364,7 +360,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private void takeOverRun() {
         soundPlayer.stopAll();
         try {
-            session = sessionFactory.startReplacingActive(adventureData, runOwner);
+            session = sessionFactory.startReplacingActive(adventureData.getId(), runOwner);
         } catch (RuntimeException e) {
             FlashNotifier.flash("Could not start the adventure: " + e.getMessage());
             navigateBack();

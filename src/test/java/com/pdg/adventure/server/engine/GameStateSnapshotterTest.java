@@ -14,7 +14,7 @@ import static org.mockito.Mockito.when;
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.model.GameSnapshotData;
 import com.pdg.adventure.model.PictureMode;
-import com.pdg.adventure.server.AdventureConfig;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.location.Location;
 import com.pdg.adventure.server.support.DescriptionProvider;
 import com.pdg.adventure.server.support.VariableProvider;
@@ -26,6 +26,7 @@ class GameStateSnapshotterTest {
     private GameContext gameContext;
     private VariableProvider variables;
     private GameStateSnapshotter snapshotter;
+    private RunContext run;
 
     private GenericContainer pocket;
     private GenericContainer hallItems;
@@ -87,12 +88,8 @@ class GameStateSnapshotterTest {
         variables = new VariableProvider();
         variables.set("score", 7);
 
-        AdventureConfig config = mock(AdventureConfig.class);
-        when(config.allItems()).thenReturn(items);
-        when(config.allContainers()).thenReturn(containers);
-        when(config.allLocations()).thenReturn(locations);
-        when(config.allVariables()).thenReturn(variables);
-        snapshotter = new GameStateSnapshotter(gameContext, config);
+        run = TestRuns.with(new World(locations, items, containers), gameContext, variables);
+        snapshotter = new GameStateSnapshotter();
     }
 
     @Test
@@ -101,7 +98,7 @@ class GameStateSnapshotterTest {
         gameContext.setCurrentPictureId("pic-1");
         gameContext.setPictureMode(PictureMode.ON);
 
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
 
         assertThat(snapshot.getCurrentLocationId()).isEqualTo(hall.getId());
         assertThat(snapshot.getCurrentPictureId()).isEqualTo("pic-1");
@@ -121,11 +118,11 @@ class GameStateSnapshotterTest {
         GenericContainer cat = addHolderToTheHall("cat");
         hallItems.remove(apple);
         cat.add(apple);
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         cat.remove(apple);
         hallItems.add(apple);
 
-        snapshotter.restore(snapshot);
+        snapshotter.restore(run, snapshot);
 
         assertThat(cat.getContents()).containsExactly(apple);
         assertThat(apple.getParentContainer()).isSameAs(cat);
@@ -134,13 +131,13 @@ class GameStateSnapshotterTest {
 
     @Test
     void restore_leavesAHolderTheSnapshotDoesNotKnowAsAuthored() {
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         GenericContainer cat = addHolderToTheHall("cat");
         Item coin = new Item(new DescriptionProvider("coin"), true);
         items.put(coin.getId(), coin);
         cat.add(coin);
 
-        snapshotter.restore(snapshot);
+        snapshotter.restore(run, snapshot);
 
         assertThat(cat.getContents()).containsExactly(coin);
     }
@@ -150,7 +147,7 @@ class GameStateSnapshotterTest {
         pocket.setMaxSize(4);
         pocket.setMaxWeight(25);
 
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
 
         assertThat(snapshot.getPocketMaxSize()).isEqualTo(4);
         assertThat(snapshot.getPocketMaxWeight()).isEqualTo(25);
@@ -160,11 +157,11 @@ class GameStateSnapshotterTest {
     void restore_putsBackWhatThePlayerCanCarry() {
         pocket.setMaxSize(4);
         pocket.setMaxWeight(25);
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         pocket.setMaxSize(10);
         pocket.setMaxWeight(Integer.MAX_VALUE);
 
-        assertThat(snapshotter.restore(snapshot)).isTrue();
+        assertThat(snapshotter.restore(run, snapshot)).isTrue();
 
         assertThat(pocket.getMaxSize()).isEqualTo(4);
         assertThat(pocket.getMaxWeight()).isEqualTo(25);
@@ -174,11 +171,11 @@ class GameStateSnapshotterTest {
     void restore_bringsBackTheSavedTimeout() {
         variables.set(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 5);
         variables.set(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME, 1);
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         variables.set(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 0);
         variables.set(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME, 0);
 
-        assertThat(snapshotter.restore(snapshot)).isTrue();
+        assertThat(snapshotter.restore(run, snapshot)).isTrue();
 
         assertThat(variables.getAllAsMap()).containsEntry(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 5)
                                            .containsEntry(VariableProvider.TIMEOUT_START_ONLY_VARIABLE_NAME, 1);
@@ -186,24 +183,24 @@ class GameStateSnapshotterTest {
 
     @Test
     void restore_ofASaveWithoutTimeoutVariables_leavesThemAlone() {
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         snapshot.getVariables().remove(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME);
         variables.set(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 9);
 
-        assertThat(snapshotter.restore(snapshot)).isTrue();
+        assertThat(snapshotter.restore(run, snapshot)).isTrue();
 
         assertThat(variables.getAllAsMap()).containsEntry(VariableProvider.TIMEOUT_SECONDS_VARIABLE_NAME, 9);
     }
 
     @Test
     void restore_ofASaveFromBeforeTheAbilityExisted_leavesTheLimitsAlone() {
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         snapshot.setPocketMaxSize(null);
         snapshot.setPocketMaxWeight(null);
         pocket.setMaxSize(7);
         pocket.setMaxWeight(30);
 
-        assertThat(snapshotter.restore(snapshot)).isTrue();
+        assertThat(snapshotter.restore(run, snapshot)).isTrue();
 
         assertThat(pocket.getMaxSize()).isEqualTo(7);
         assertThat(pocket.getMaxWeight()).isEqualTo(30);
@@ -211,7 +208,7 @@ class GameStateSnapshotterTest {
 
     @Test
     void capture_countsAnItemInNoContainerAsKnownButUnplaced() {
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
 
         assertThat(snapshot.getKnownItemIds()).contains(ring.getId());
         assertThat(snapshot.getContainers().values()).noneMatch(ids -> ids.contains(ring.getId()));
@@ -221,7 +218,7 @@ class GameStateSnapshotterTest {
     void restore_putsEverythingBackAsCaptured() {
         hall.setTimesVisited(3);
         gameContext.setPictureMode(PictureMode.OFF);
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         gameContext.setPictureMode(PictureMode.ON);
 
         // play on: take the apple, drop the cloak into the cellar and take it off, move, change the world
@@ -236,7 +233,7 @@ class GameStateSnapshotterTest {
         gameContext.setCurrentLocation(cellar);
         gameContext.setCurrentPictureId("other");
 
-        boolean restored = snapshotter.restore(snapshot);
+        boolean restored = snapshotter.restore(run, snapshot);
 
         assertThat(restored).isTrue();
         assertThat(hallItems.getContents()).containsExactly(apple, lamp);
@@ -256,10 +253,10 @@ class GameStateSnapshotterTest {
     @Test
     void restore_showsNoOverlays_whateverWasOnTheSamePictureBefore() {
         gameContext.setCurrentPictureId("room");
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         gameContext.showOverlay(1, 1, 1, 1, "x");
 
-        snapshotter.restore(snapshot);
+        snapshotter.restore(run, snapshot);
 
         assertThat(gameContext.getCurrentPictureId()).isEqualTo("room");
         assertThat(gameContext.getOverlays()).isEmpty();
@@ -267,32 +264,32 @@ class GameStateSnapshotterTest {
 
     @Test
     void restore_ofASaveWithoutAPictureMode_goesBackToTheDefaultMode() {
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         snapshot.setPictureMode(null);
         gameContext.setPictureMode(PictureMode.ON);
 
-        snapshotter.restore(snapshot);
+        snapshotter.restore(run, snapshot);
 
         assertThat(gameContext.getPictureMode()).isEqualTo(PictureMode.DEFAULT);
     }
 
     @Test
     void restore_bringsBackAnItemDestroyedAfterTheSave() {
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         // what DestroyAction does: remove from the container, leave getParentContainer() stale
         apple.getParentContainer().remove(apple);
 
-        snapshotter.restore(snapshot);
+        snapshotter.restore(run, snapshot);
 
         assertThat(hallItems.getContents()).containsExactly(apple, lamp);
     }
 
     @Test
     void restore_removesAnItemThatWasNowhereAtSaveTime() {
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         hallItems.add(ring);
 
-        snapshotter.restore(snapshot);
+        snapshotter.restore(run, snapshot);
 
         assertThat(hallItems.getContents()).containsExactly(apple, lamp);
         assertThat(hallItems.getContents()).doesNotContain(ring);
@@ -300,23 +297,23 @@ class GameStateSnapshotterTest {
 
     @Test
     void restore_leavesItemsTheSaveNeverKnewAlone() {
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         Item newKey = new Item(new DescriptionProvider("silver", "key"), true);
         hallItems.add(newKey);
 
-        snapshotter.restore(snapshot);
+        snapshotter.restore(run, snapshot);
 
         assertThat(hallItems.getContents()).containsExactly(apple, lamp, newKey);
     }
 
     @Test
     void restore_withAMissingSavedLocation_changesNothing() {
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         snapshot.setCurrentLocationId("gone");
         hallItems.remove(apple);
         pocket.add(apple);
 
-        boolean restored = snapshotter.restore(snapshot);
+        boolean restored = snapshotter.restore(run, snapshot);
 
         assertThat(restored).isFalse();
         assertThat(pocket.getContents()).contains(apple);
@@ -325,13 +322,13 @@ class GameStateSnapshotterTest {
 
     @Test
     void restore_skipsIdsThatNoLongerExist_andRestoresTheRest() {
-        GameSnapshotData snapshot = snapshotter.capture();
+        GameSnapshotData snapshot = snapshotter.capture(run);
         snapshot.getContainers().put("vanished-container", List.of(apple.getId()));
         snapshot.getContainers().get(hallItems.getId()).add("vanished-item");
         hallItems.remove(apple);
         pocket.add(apple);
 
-        boolean restored = snapshotter.restore(snapshot);
+        boolean restored = snapshotter.restore(run, snapshot);
 
         assertThat(restored).isTrue();
         assertThat(hallItems.getContents()).containsExactly(apple, lamp);

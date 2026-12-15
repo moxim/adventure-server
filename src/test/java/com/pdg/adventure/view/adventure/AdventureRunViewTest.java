@@ -50,7 +50,8 @@ import com.pdg.adventure.server.engine.RunOwner;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
-import com.pdg.adventure.server.support.VariableProvider;
+import com.pdg.adventure.server.engine.World;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.view.player.PlayerLibraryView;
 import com.pdg.adventure.view.support.FlashNotifier;
 import com.pdg.adventure.view.support.PictureGrid;
@@ -97,7 +98,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
 
-        view = new AdventureRunView(sessionFactory, accessService, new VariableProvider());
+        view = new AdventureRunView(sessionFactory, accessService);
         UI.getCurrent().add(view);
     }
 
@@ -120,6 +121,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         when(gameContext.runWorkflowOne()).thenReturn(new CommandExecutionResult(ExecutionResult.State.SUCCESS));
         when(gameContext.getCurrentPictureId()).thenReturn(pictureId);
         when(session.getGameContext()).thenReturn(gameContext);
+        lenient().when(session.run()).thenReturn(TestRuns.with(new World(), gameContext));
         when(session.runBound(any())).thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(0)).get());
     }
 
@@ -158,7 +160,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     private void enterViaAuthorRoute() {
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
         view.beforeEnter(eventFor("author/adventures/adv-1/test"));
     }
 
@@ -247,8 +249,8 @@ class AdventureRunViewTest extends BrowserlessTest {
     // Mirrors production order: beforeEnter runs before the view is attached, so the conflict dialog is
     // opened from onAttach.
     private AdventureRunView enterWhileAnotherRunIsActive() {
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenThrow(new RunAlreadyActiveException());
-        AdventureRunView conflicted = new AdventureRunView(sessionFactory, accessService, new VariableProvider());
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenThrow(new RunAlreadyActiveException());
+        AdventureRunView conflicted = new AdventureRunView(sessionFactory, accessService);
         conflicted.beforeEnter(eventFor("author/adventures/adv-1/test"));
         UI.getCurrent().add(conflicted);
         return conflicted;
@@ -266,12 +268,12 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void confirmingTheTakeover_startsReplacingTheActiveRun_andRendersTheOpeningRoom() {
         stubOpeningRoom("A grand throne room.");
-        when(sessionFactory.startReplacingActive(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.startReplacingActive(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
         AdventureRunView conflicted = enterWhileAnotherRunIsActive();
 
         test(find(ConfirmDialog.class).single()).confirm();
 
-        verify(sessionFactory).startReplacingActive(eq(adventureData), any(RunOwner.class));
+        verify(sessionFactory).startReplacingActive(eq(adventureData.getId()), any(RunOwner.class));
         MessageList messageList = find(MessageList.class, conflicted).single();
         assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
                 .containsExactly("A grand throne room.");
@@ -305,16 +307,16 @@ class AdventureRunViewTest extends BrowserlessTest {
         view.beforeEnter(eventFor("author/adventures/adv-1/test"));
 
         InOrder order = inOrder(sessionFactory);
-        order.verify(sessionFactory).start(eq(adventureData), any(RunOwner.class));
+        order.verify(sessionFactory).start(eq(adventureData.getId()), any(RunOwner.class));
         order.verify(sessionFactory).release(any(RunOwner.class));
-        order.verify(sessionFactory).start(eq(adventureData), any(RunOwner.class));
+        order.verify(sessionFactory).start(eq(adventureData.getId()), any(RunOwner.class));
     }
 
     @Test
     void aConflictOnAnAlreadyAttachedView_opensTheDialogImmediately() {
         stubOpeningRoom("A grand throne room.");
         enterViaAuthorRoute();
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenThrow(new RunAlreadyActiveException());
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenThrow(new RunAlreadyActiveException());
 
         view.beforeEnter(eventFor("author/adventures/adv-1/test"));
 
@@ -364,7 +366,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void confirmingTheTakeover_focusesTheMessageInput() {
         stubOpeningRoom("A grand throne room.");
-        when(sessionFactory.startReplacingActive(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.startReplacingActive(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
         AdventureRunView conflicted = enterWhileAnotherRunIsActive();
         MessageInput conflictedInput = find(MessageInput.class, conflicted).single();
         aFocusCallIsPendingFor(conflictedInput); // drop whatever was queued while the view was built
@@ -414,7 +416,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void beforeEnter_viaAuthorRoute_sessionCannotStart_forwardsToEditorWithAFlashMessage() {
         BeforeEnterEvent event = eventFor("author/adventures/adv-1/test");
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenThrow(new IllegalStateException("no locations"));
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenThrow(new IllegalStateException("no locations"));
 
         view.beforeEnter(event);
 
@@ -427,7 +429,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void beforeEnter_viaPlayerRoute_sessionCannotStart_forwardsToPlayerLibraryInstead() {
         BeforeEnterEvent event = eventFor("player/library/adv-1/run");
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenThrow(new IllegalStateException("no locations"));
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenThrow(new IllegalStateException("no locations"));
 
         view.beforeEnter(event);
 
@@ -450,7 +452,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void beforeEnter_viaPlayerRoute_rendersTheOpeningRoomDescription() {
         stubOpeningRoom("A grand throne room.");
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
 
         view.beforeEnter(eventFor("player/library/adv-1/run"));
 
@@ -468,7 +470,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void beforeEnter_viaMenuRoute_sessionCannotStart_forwardsToAdventuresMenuNotEditor() {
         BeforeEnterEvent event = eventFor(AdventureRunView.menuRunPath("adv-1"));
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenThrow(new IllegalStateException("no locations"));
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenThrow(new IllegalStateException("no locations"));
 
         view.beforeEnter(event);
 
@@ -491,7 +493,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void beforeEnter_viaMenuRoute_rendersTheOpeningRoomDescription() {
         stubOpeningRoom("A grand throne room.");
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
 
         view.beforeEnter(eventFor(AdventureRunView.menuRunPath("adv-1")));
 
@@ -1009,7 +1011,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void aConflictOnEnteringAgain_disarmsTheTimer() {
         enterWithATimeout();
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenThrow(new RunAlreadyActiveException());
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenThrow(new RunAlreadyActiveException());
 
         view.beforeEnter(eventFor("author/adventures/adv-1/test"));
 
@@ -1044,7 +1046,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     void afterATurn_thePendingSoundInstructionsAreHandedToThePlayer() {
         withASound("snd-1");
         stubOpeningRoom("A cave.");
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
         enterViaAuthorRoute();
         withRecordingSoundBrowser();
         when(session.submit("go north")).thenReturn(new RunResult(List.of("You head north."), false));
@@ -1086,7 +1088,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void aPlayForADeletedSound_isIgnored_andNothingIsAddedToTheTranscript() {
         stubOpeningRoom("A cave.");
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
         enterViaAuthorRoute();
         withRecordingSoundBrowser();
         when(session.submit("go north")).thenReturn(new RunResult(List.of("You head north."), false));
@@ -1104,7 +1106,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void gameOver_stopsAllSounds() {
         stubOpeningRoom("A cave.");
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
         enterViaAuthorRoute();
         withRecordingSoundBrowser();
         when(session.submit("quit")).thenReturn(new RunResult(List.of("Bye."), true, ""));
@@ -1118,7 +1120,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     void aPlayInTheCommandThatEndsTheGame_isHeard_afterTheSoundsAlreadyPlayingAreStopped() {
         withASound("snd-1");
         stubOpeningRoom("A cave.");
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
         enterViaAuthorRoute();
         withRecordingSoundBrowser();
         when(session.submit("win")).thenReturn(new RunResult(List.of("You win!"), true, ""));
@@ -1146,7 +1148,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void enteringAgainInTheSameView_stopsAllSounds() {
         stubOpeningRoom("A cave.");
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
         enterViaAuthorRoute();
         withRecordingSoundBrowser();
 
@@ -1158,7 +1160,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     @Test
     void detaching_stopsAllSounds() {
         stubOpeningRoom("A cave.");
-        when(sessionFactory.start(eq(adventureData), any(RunOwner.class))).thenReturn(session);
+        when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
         enterViaAuthorRoute();
         withRecordingSoundBrowser();
 

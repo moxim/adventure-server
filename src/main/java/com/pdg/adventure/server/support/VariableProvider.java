@@ -13,11 +13,9 @@ import java.util.Optional;
 import com.pdg.adventure.server.exception.ConfigurationException;
 
 /**
- * Plain POJO, not a Spring bean - its single instance is registered via
- * {@link com.pdg.adventure.server.AdventureConfig#allVariables()}, matching the pattern used by
- * the other shared game-state holders ({@code Vocabulary}, {@code MessagesHolder}, etc.).
- * Component-scanning this class in addition would register a second, independent instance,
- * silently splitting variable writers from readers.
+ * Plain object, not a Spring bean: each run gets its own instance from
+ * {@link com.pdg.adventure.server.engine.RunLoader}, held by the run's
+ * {@link com.pdg.adventure.server.engine.RunContext}.
  * <p>
  * Holds all variables of the loaded adventure: those the author defined (loaded by
  * {@code VariableMapper} when an adventure is mapped, via {@link #define}) as well as any the engine

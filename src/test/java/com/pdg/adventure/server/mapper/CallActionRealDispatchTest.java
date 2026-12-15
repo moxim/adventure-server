@@ -13,14 +13,14 @@ import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.action.CallActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
-import com.pdg.adventure.server.AdventureConfig;
 import com.pdg.adventure.server.action.CallAction;
 import com.pdg.adventure.server.action.MessageAction;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.Workflow;
 import com.pdg.adventure.server.parser.GenericCommand;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
-import com.pdg.adventure.support.FakeSessionScopeConfig;
+import com.pdg.adventure.server.engine.World;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.server.engine.GameStateSnapshotter;
 import com.pdg.adventure.server.mapping.ActionMappingRegistry;
@@ -46,7 +46,7 @@ class CallActionRealDispatchTest {
     @BeforeEach
     void setUp() {
         context = new AnnotationConfigApplicationContext();
-        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
+        context.register(GameContext.class,
                          CommandDescriptionMapper.class, CommandMapper.class, ActionMappingRegistry.class,
                          ConditionMappingRegistry.class, ItemActionMappings.class, VariableActionMappings.class,
                          MediaActionMappings.class, FlowActionMappings.class, ConditionMappings.class,
@@ -105,7 +105,9 @@ class CallActionRealDispatchTest {
         return workflow.runWorkflowTwo();
     }
 
+    private final World world = new World();
+
     private RunContext run() {
-        return context.getBean(AdventureConfig.class).currentRun(context.getBean(GameContext.class));
+        return TestRuns.with(world, context.getBean(GameContext.class));
     }
 }

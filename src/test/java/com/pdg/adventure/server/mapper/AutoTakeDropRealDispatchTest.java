@@ -13,13 +13,13 @@ import com.pdg.adventure.model.action.AutoRemoveActionData;
 import com.pdg.adventure.model.action.AutoTakeActionData;
 import com.pdg.adventure.model.action.AutoWearActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
-import com.pdg.adventure.server.AdventureConfig;
 import com.pdg.adventure.server.action.AutoDropAction;
 import com.pdg.adventure.server.action.AutoRemoveAction;
 import com.pdg.adventure.server.action.AutoTakeAction;
 import com.pdg.adventure.server.action.AutoWearAction;
 import com.pdg.adventure.server.engine.GameContext;
-import com.pdg.adventure.support.FakeSessionScopeConfig;
+import com.pdg.adventure.server.engine.World;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.server.engine.GameStateSnapshotter;
 import com.pdg.adventure.server.mapping.ActionMappingRegistry;
@@ -47,7 +47,7 @@ class AutoTakeDropRealDispatchTest {
     @Test
     void autoTakeAndAutoDropData_dispatchThroughTheRealMapperRegistry() {
         context = new AnnotationConfigApplicationContext();
-        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
+        context.register(GameContext.class,
                          CommandDescriptionMapper.class, CommandMapper.class, ActionMappingRegistry.class,
                          ConditionMappingRegistry.class, ItemActionMappings.class, VariableActionMappings.class,
                          MediaActionMappings.class, FlowActionMappings.class, ConditionMappings.class,
@@ -75,7 +75,9 @@ class AutoTakeDropRealDispatchTest {
         assertThat(commandMapper.mapToBO(remove, run()).getActions()).singleElement().isInstanceOf(AutoRemoveAction.class);
     }
 
+    private final World world = new World();
+
     private RunContext run() {
-        return context.getBean(AdventureConfig.class).currentRun(context.getBean(GameContext.class));
+        return TestRuns.with(world, context.getBean(GameContext.class));
     }
 }

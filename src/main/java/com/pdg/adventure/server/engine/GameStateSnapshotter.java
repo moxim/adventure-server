@@ -1,6 +1,5 @@
 package com.pdg.adventure.server.engine;
 
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -10,34 +9,27 @@ import java.util.Map;
 import com.pdg.adventure.api.Containable;
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.model.GameSnapshotData;
-import com.pdg.adventure.server.AdventureConfig;
 import com.pdg.adventure.server.location.Location;
 import com.pdg.adventure.server.support.VariableProvider;
 import com.pdg.adventure.server.tangible.Item;
 
 /**
  * Captures the changing part of a running game and puts it back in place. The adventure itself (the authored
- * world) is never part of a snapshot. Works on the current browser session's state through the scoped proxies.
+ * world) is never part of a snapshot. Works on the run it is given.
  */
 @Component
 public class GameStateSnapshotter {
 
-    private final GameContext gameContext;
-    private final AdventureConfig adventureConfig;
 
-    public GameStateSnapshotter(GameContext aGameContext, @Lazy AdventureConfig anAdventureConfig) {
-        gameContext = aGameContext;
-        adventureConfig = anAdventureConfig;
-    }
-
-    public GameSnapshotData capture() {
+    public GameSnapshotData capture(RunContext aRun) {
+        GameContext gameContext = aRun.game();
         GameSnapshotData snapshot = new GameSnapshotData();
         Location current = gameContext.getCurrentLocation();
         snapshot.setCurrentLocationId(current == null ? null : current.getId());
         snapshot.setCurrentPictureId(gameContext.getCurrentPictureId());
         snapshot.setPictureMode(gameContext.getPictureMode());
 
-        for (Item item : adventureConfig.allItems().values()) {
+        for (Item item : aRun.world().items().values()) {
             snapshot.getKnownItemIds().add(item.getId());
             if (item.isWorn()) {
                 snapshot.getWornItemIds().add(item.getId());
@@ -47,7 +39,7 @@ public class GameStateSnapshotter {
             }
         }
         // Placement is read from the containers: DestroyAction leaves an item's parent pointer stale.
-        for (Map.Entry<String, Container> entry : adventureConfig.allContainers().entrySet()) {
+        for (Map.Entry<String, Container> entry : aRun.world().containers().entrySet()) {
             List<String> ids = snapshot.containerContents(entry.getKey());
             for (Containable containable : entry.getValue().getContents()) {
                 if (containable instanceof Item item) {
@@ -55,8 +47,8 @@ public class GameStateSnapshotter {
                 }
             }
         }
-        adventureConfig.allLocations().forEach((id, location) -> snapshot.getVisits().put(id, location.getTimesVisited()));
-        snapshot.getVariables().putAll(adventureConfig.allVariables().getAllAsMap());
+        aRun.world().locations().forEach((id, location) -> snapshot.getVisits().put(id, location.getTimesVisited()));
+        snapshot.getVariables().putAll(aRun.variables().getAllAsMap());
         Container pocket = gameContext.getPocket();
         if (pocket != null) {
             snapshot.setPocketMaxSize(pocket.getMaxSize());
@@ -71,22 +63,23 @@ public class GameStateSnapshotter {
      *
      * @return false, with nothing changed, if the saved location no longer exists
      */
-    public boolean restore(GameSnapshotData aSnapshot) {
-        Map<String, Location> locations = adventureConfig.allLocations();
+    public boolean restore(RunContext aRun, GameSnapshotData aSnapshot) {
+        GameContext gameContext = aRun.game();
+        Map<String, Location> locations = aRun.world().locations();
         Location savedLocation = locations.get(aSnapshot.getCurrentLocationId());
         if (savedLocation == null) {
             return false;
         }
-        Map<String, Item> items = adventureConfig.allItems();
-        Map<String, Container> containers = adventureConfig.allContainers();
+        Map<String, Item> items = aRun.world().items();
+        Map<String, Container> containers = aRun.world().containers();
 
         considerMovedItems(aSnapshot, items);
 
         considerContainerContents(aSnapshot, containers, items);
 
-        considerItemStatesVisitsAndVariables(aSnapshot, items, locations);
+        considerItemStatesVisitsAndVariables(aSnapshot, items, locations, aRun.variables());
 
-        considerPlayerAbility(aSnapshot);
+        considerPlayerAbility(gameContext, aSnapshot);
 
         gameContext.setCurrentLocation(savedLocation);
         gameContext.setCurrentPictureId(aSnapshot.getCurrentPictureId());
@@ -96,7 +89,7 @@ public class GameStateSnapshotter {
     }
 
     /** What the player can carry; a save from before it existed mentions none and leaves the adventure's own limits. */
-    private void considerPlayerAbility(final GameSnapshotData aSnapshot) {
+    private static void considerPlayerAbility(final GameContext gameContext, final GameSnapshotData aSnapshot) {
         Container pocket = gameContext.getPocket();
         if (pocket == null) {
             return;
@@ -138,8 +131,9 @@ public class GameStateSnapshotter {
         });
     }
 
-    private void considerItemStatesVisitsAndVariables(final GameSnapshotData aSnapshot, final Map<String, Item> items,
-                                                      final Map<String, Location> locations) {
+    private static void considerItemStatesVisitsAndVariables(final GameSnapshotData aSnapshot, final Map<String, Item> items,
+                                                      final Map<String, Location> locations,
+                                                      final VariableProvider aVariables) {
         for (String itemId : aSnapshot.getKnownItemIds()) {
             Item item = items.get(itemId);
             if (item != null) {
@@ -153,7 +147,7 @@ public class GameStateSnapshotter {
                 location.setTimesVisited(visits);
             }
         });
-        VariableProvider variableProvider = adventureConfig.allVariables();
+        VariableProvider variableProvider = aVariables;
         aSnapshot.getVariables().forEach(variableProvider::set);
     }
 }

@@ -12,6 +12,7 @@ import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.SavedGameData;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.GameStateSnapshotter;
+import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.storage.service.SavedGameService;
@@ -23,13 +24,15 @@ import com.pdg.adventure.server.storage.service.SavedGameService;
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class LoadGameAction extends AbstractAction {
 
+    private final transient RunContext run;
     private final transient GameContext gameContext;
     private final transient GameStateSnapshotter snapshotter;
     private final transient SavedGameService savedGameService;
 
-    public LoadGameAction(GameContext aGameContext, GameStateSnapshotter aSnapshotter,
+    public LoadGameAction(RunContext aRun, GameStateSnapshotter aSnapshotter,
                           SavedGameService aSavedGameService) {
-        gameContext = aGameContext;
+        run = aRun;
+        gameContext = aRun.game();
         snapshotter = aSnapshotter;
         savedGameService = aSavedGameService;
     }
@@ -72,7 +75,7 @@ public class LoadGameAction extends AbstractAction {
             return failure(SystemMessageKey.SM75.defaultText().formatted(aSlot));
         }
         SavedGameData saved = found.get();
-        if (!snapshotter.restore(saved.getSnapshot())) {
+        if (!snapshotter.restore(run, saved.getSnapshot())) {
             return failure(SystemMessageKey.SM76.defaultText());
         }
         List<String> lines = new ArrayList<>();

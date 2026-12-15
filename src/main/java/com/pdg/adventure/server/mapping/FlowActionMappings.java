@@ -1,6 +1,5 @@
 package com.pdg.adventure.server.mapping;
 
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -37,7 +36,7 @@ public class FlowActionMappings implements ActionMappingCatalogue {
     private final GameStateSnapshotter snapshotter;
     private final SavedGameService savedGameService;
 
-    public FlowActionMappings(@Lazy GameStateSnapshotter aSnapshotter, SavedGameService aSavedGameService) {
+    public FlowActionMappings(GameStateSnapshotter aSnapshotter, SavedGameService aSavedGameService) {
         snapshotter = aSnapshotter;
         savedGameService = aSavedGameService;
     }
@@ -52,9 +51,9 @@ public class FlowActionMappings implements ActionMappingCatalogue {
                 map(BreakActionData.class, (d, run) -> new BreakAction()),
                 map(ExitActionData.class, (d, run) -> new ExitAction()),
                 map(CallActionData.class, (d, run) -> new CallAction(d.getSubWorkflowId(), run.game())),
-                map(SaveGameActionData.class, (d, run) -> new SaveGameAction(run.game(), snapshotter,
+                map(SaveGameActionData.class, (d, run) -> new SaveGameAction(run, snapshotter,
                                                                              savedGameService)),
-                map(LoadGameActionData.class, (d, run) -> new LoadGameAction(run.game(), snapshotter,
+                map(LoadGameActionData.class, (d, run) -> new LoadGameAction(run, snapshotter,
                                                                              savedGameService)),
                 map(SpeakActionData.class, (d, run) -> new SpeakAction(run.game(), run.world().items())),
                 map(TimeActionData.class, (d, run) -> new TimeAction(d.getSeconds(), d.isOnlyWhileNothingTyped(),

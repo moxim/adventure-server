@@ -14,12 +14,12 @@ import com.pdg.adventure.model.SubWorkflowData;
 import com.pdg.adventure.model.WorkflowData;
 import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
-import com.pdg.adventure.server.AdventureConfig;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.Workflow;
 import com.pdg.adventure.server.parser.GenericCommand;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
-import com.pdg.adventure.support.FakeSessionScopeConfig;
+import com.pdg.adventure.server.engine.World;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.server.engine.GameStateSnapshotter;
 import com.pdg.adventure.server.mapping.ActionMappingRegistry;
@@ -52,7 +52,7 @@ class WorkflowMapperRealDispatchTest {
     @Test
     void authoredWorkflowCommand_executesThroughRealMapperRegistry_whenGameLoopPreProcessesCommands() {
         context = new AnnotationConfigApplicationContext();
-        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
+        context.register(GameContext.class,
                          CommandDescriptionMapper.class, CommandMapper.class, ActionMappingRegistry.class,
                          ConditionMappingRegistry.class, ItemActionMappings.class, VariableActionMappings.class,
                          MediaActionMappings.class, FlowActionMappings.class, ConditionMappings.class,
@@ -83,7 +83,7 @@ class WorkflowMapperRealDispatchTest {
     @Test
     void authoredWorkflowCommandWithoutAVerb_tellsItsMessage_whenWorkflowTwoRuns() {
         context = new AnnotationConfigApplicationContext();
-        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
+        context.register(GameContext.class,
                          CommandDescriptionMapper.class, CommandMapper.class, ActionMappingRegistry.class,
                          ConditionMappingRegistry.class, ItemActionMappings.class, VariableActionMappings.class,
                          MediaActionMappings.class, FlowActionMappings.class, ConditionMappings.class,
@@ -114,7 +114,7 @@ class WorkflowMapperRealDispatchTest {
     @Test
     void authoredSubWorkflow_runsItsEntryWithoutAVerb_forWorkflowTwo_butNotWhenWordsAreMatched() {
         context = new AnnotationConfigApplicationContext();
-        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
+        context.register(GameContext.class,
                          CommandDescriptionMapper.class, CommandMapper.class, ActionMappingRegistry.class,
                          ConditionMappingRegistry.class, ItemActionMappings.class, VariableActionMappings.class,
                          MediaActionMappings.class, FlowActionMappings.class, ConditionMappings.class,
@@ -149,7 +149,9 @@ class WorkflowMapperRealDispatchTest {
         assertThat(gameContext.callSubWorkflow("t").getResultMessage()).isEmpty();
     }
 
+    private final World world = new World();
+
     private RunContext run() {
-        return context.getBean(AdventureConfig.class).currentRun(context.getBean(GameContext.class));
+        return TestRuns.with(world, context.getBean(GameContext.class));
     }
 }
