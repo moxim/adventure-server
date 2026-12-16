@@ -30,13 +30,11 @@ public class AdventureData extends DatedData {
     private Map<String, LocationData> locationData;
 
     @DBRef(lazy = false)
-    @CascadeDelete
     private Map<String, PictureData> pictureData;
 
     // The mp3 sounds of this adventure: the sound documents are loaded with it, their audio bytes are not (lazy
     // reference inside SoundData). Documents saved before sounds existed read as an empty map.
     @DBRef(lazy = false)
-    @CascadeDelete
     private Map<String, SoundData> soundData;
     // The id of the picture (a key of pictureData) the author shows as this adventure's world map; null while
     // none is chosen. A plain id like LocationData.pictureId, so deleting the picture cannot leave a broken reference.
@@ -44,9 +42,7 @@ public class AdventureData extends DatedData {
     private String currentLocationId;
 
     @DBRef(lazy = false)
-    @CascadeSave
-    @CascadeDelete
-    private transient VocabularyData vocabularyData;
+    private VocabularyData vocabularyData;
 
     // Embedded (not @DBRef): owned 1:1 by this adventure, never queried or shared independently -
     // see MessageData/SystemMessageData Javadoc.

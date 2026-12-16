@@ -17,11 +17,11 @@ import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.PictureContentData;
 import com.pdg.adventure.model.PictureData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.repository.PictureContentRepository;
 import com.pdg.adventure.server.storage.repository.PictureRepository;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 /**
  * PictureService against a real (embedded) MongoDB: loading an adventure must not load the image bytes, and the
@@ -29,7 +29,6 @@ import com.pdg.adventure.server.storage.repository.PictureRepository;
  */
 @DataMongoTest
 @Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class PictureServiceMongoTest {
 
@@ -39,9 +38,6 @@ class PictureServiceMongoTest {
     private PictureRepository pictureRepository;
     @Autowired
     private PictureContentRepository contentRepository;
-    @Autowired
-    private CascadeDeleteHelper cascadeDeleteHelper;
-
     private PictureService service;
     private AdventureData adventure;
     private PictureData savedPicture;
@@ -49,14 +45,14 @@ class PictureServiceMongoTest {
     @BeforeEach
     void saveAnAdventureWithOnePicture() {
         mongoTemplate.getDb().drop();
-        service = new PictureService(pictureRepository, contentRepository, cascadeDeleteHelper);
+        service = new PictureService(pictureRepository, contentRepository);
         savedPicture = new PictureData();
         savedPicture.setName("treasure");
         savedPicture.setContentType("image/png");
         service.save(savedPicture, new byte[] {1, 2, 3});
         adventure = new AdventureData();
         adventure.getPictureData().put(savedPicture.getId(), savedPicture);
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
     }
 
     private PictureData reloadedPicture() {

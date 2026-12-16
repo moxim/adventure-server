@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Each start of an adventure (Test or Run) reads the adventure once and gets its own, fresh game state, which is dropped as a whole when the game ends. Nothing changes in play.
 
 ### Fixed
+- Deleting an adventure now also deletes its saved games. Before, they stayed in the database for good.
 - Taking over a game from another tab ("End the other game and start here") now starts a fresh game: before, the new game kept the old game's variables (a score, say) and could still show its picture.
 - A message that only a **Msg** action uses now shows up under **Find Usage** and can no longer be deleted while it is used.
 - **Find Usage** for a message now names the action that uses it ("Message Action" or "Msg Action"), as it does for items and variables.

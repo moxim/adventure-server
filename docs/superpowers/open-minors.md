@@ -20,10 +20,9 @@ of their section.
 
 ## Found while checking the MongoDB collections (2026-12-15)
 
-- **Deleting an adventure leaves its saved games behind.** `AdventureService.deleteAdventure` does not touch the
-  `savedgames` collection. The dev database holds two such saved games (slots 1 and 2 of a deleted adventure, saved
-  on 2026-10-07); nothing reads them, but they stay forever. Delete them with the adventure
-  (a new `SavedGameRepository.deleteByAdventureId`), and remove the two leftovers by hand once.
+- **Two saved games of an already deleted adventure are still in the dev database** (slots 1 and 2, saved on
+  2026-10-07). Deleting an adventure removes its saved games since 2026-12-16; these two are older. Nothing reads
+  them. Remove them by hand once.
 
 ## Found during the run-context work (2026-12-15)
 

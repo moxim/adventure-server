@@ -14,9 +14,9 @@ import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.AdventureFont;
 import com.pdg.adventure.model.MessageData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 /**
  * The run font is stored as the enum constant's name on the adventure document. Adventures saved before
@@ -24,7 +24,6 @@ import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener
  */
 @DataMongoTest
 @Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class AdventureFontPersistenceTest {
 
@@ -46,7 +45,7 @@ class AdventureFontPersistenceTest {
         AdventureData adventure = new AdventureData();
         adventure.setTitle("fantasy");
         adventure.setFont(AdventureFont.CINZEL);
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
 
         assertThat(mongoTemplate.findById(adventure.getId(), AdventureData.class).getFont())
                 .isEqualTo(AdventureFont.CINZEL);
@@ -58,7 +57,7 @@ class AdventureFontPersistenceTest {
     void anAdventureStoredBeforeFontsExistedLoadsWithTheDefaultFont() {
         AdventureData adventure = new AdventureData();
         adventure.setTitle("legacy");
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
         mongoTemplate.getCollection("adventures").updateOne(new Document("_id", adventure.getId()),
                                                             new Document("$unset", new Document("font", "")));
         assertThat(mongoTemplate.getCollection("adventures").find(new Document("_id", adventure.getId()))
@@ -72,7 +71,7 @@ class AdventureFontPersistenceTest {
     void anAdventureWithAnExplicitNullFontLoadsWithTheDefaultFont() {
         AdventureData adventure = new AdventureData();
         adventure.setTitle("null font");
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
         mongoTemplate.getCollection("adventures").updateOne(new Document("_id", adventure.getId()),
                                                             new Document("$set", new Document("font", null)));
 
@@ -95,7 +94,7 @@ class AdventureFontPersistenceTest {
         MessageData note = new MessageData("The note", "Meet me at midnight.");
         note.setFont(AdventureFont.SPECIAL_ELITE);
         adventure.getMessages().put(note.getId(), note);
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
 
         AdventureData reloaded = mongoTemplate.findById(adventure.getId(), AdventureData.class);
 
@@ -107,7 +106,7 @@ class AdventureFontPersistenceTest {
         AdventureData adventure = new AdventureData();
         MessageData legacy = new MessageData("Greeting", "Welcome!");
         adventure.getMessages().put(legacy.getId(), legacy);
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
         mongoTemplate.getCollection("adventures").updateOne(
                 new Document("_id", adventure.getId()),
                 new Document("$unset", new Document("messages." + legacy.getId() + ".font", "")));
@@ -121,7 +120,7 @@ class AdventureFontPersistenceTest {
         AdventureData adventure = new AdventureData();
         MessageData message = new MessageData("Greeting", "Welcome!");
         adventure.getMessages().put(message.getId(), message);
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
         mongoTemplate.getCollection("adventures").updateOne(
                 new Document("_id", adventure.getId()),
                 new Document("$set", new Document("messages." + message.getId() + ".font", null)));

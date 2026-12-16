@@ -29,7 +29,6 @@ import com.pdg.adventure.model.SoundContentData;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.service.AdventureDuplicator;
@@ -43,7 +42,6 @@ import com.pdg.adventure.server.testhelper.TestSupporter;
  */
 @DataMongoTest
 @Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class AdventureDuplicatorTest {
 
@@ -53,9 +51,6 @@ class AdventureDuplicatorTest {
 
     @Autowired
     private MongoTemplate mongoTemplate;
-
-    @Autowired
-    private CascadeDeleteHelper cascadeDeleteHelper;
 
     private AdventureData original;
     private LocationData cellar;
@@ -118,11 +113,7 @@ class AdventureDuplicatorTest {
         MessageData message = new MessageData("greeting", "hello");
         original.getMessages().put(message.getId(), message);
 
-        mongoTemplate.save(picture.getPictureContent());
-        mongoTemplate.save(picture);
-        mongoTemplate.save(soundContent);
-        mongoTemplate.save(sound);
-        mongoTemplate.save(original);
+        TestSupporter.save(mongoTemplate, original);
     }
 
     private AdventureDuplicator duplicator() {
@@ -227,9 +218,7 @@ class AdventureDuplicatorTest {
     void deletingTheCopyLeavesTheOriginalIntact() {
         String copyId = duplicator().duplicate(original.getId(), "Copy of Original");
 
-        AdventureData copy = mongoTemplate.findById(copyId, AdventureData.class);
-        cascadeDeleteHelper.cascadeDelete(copy);
-        mongoTemplate.remove(copy);
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(copyId);
 
         AdventureData survivor = mongoTemplate.findById(original.getId(), AdventureData.class);
         assertSoftly(softly -> {
@@ -274,7 +263,7 @@ class AdventureDuplicatorTest {
         ItemData coin = new ItemData();
         cat.getItems().add(coin);
         cellar.getItemContainerData().getItems().add(cat);
-        mongoTemplate.save(original);
+        TestSupporter.save(mongoTemplate, original);
 
         String copyId = duplicator().duplicate(original.getId(), "Copy of Original");
         AdventureData copy = mongoTemplate.findById(copyId, AdventureData.class);
@@ -288,7 +277,7 @@ class AdventureDuplicatorTest {
         assertThat(copiedCat.getItems()).singleElement()
                                         .satisfies(item -> assertThat(item.getId()).isNotEqualTo(coin.getId()));
 
-        cascadeDeleteHelper.cascadeDelete(copy);
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(copyId);
 
         assertThat(allIds("items")).contains(coin.getId());
         assertThat(allIds("containers")).contains(cat.getId());

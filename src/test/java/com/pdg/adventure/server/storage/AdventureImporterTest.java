@@ -43,7 +43,6 @@ import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.exception.AdventureImportException;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.service.AdventureExporter;
@@ -53,7 +52,6 @@ import com.pdg.adventure.server.testhelper.TestSupporter;
 
 @DataMongoTest
 @Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class AdventureImporterTest {
 
@@ -63,9 +61,6 @@ class AdventureImporterTest {
 
     @Autowired
     private MongoTemplate mongoTemplate;
-
-    @Autowired
-    private CascadeDeleteHelper cascadeDeleteHelper;
 
     private AdventureData original;
     private AdventureExporter exporter;
@@ -85,8 +80,7 @@ class AdventureImporterTest {
     }
 
     private void persist(AdventureData anAdventure) {
-        TestSupporter.savePictures(mongoTemplate, anAdventure);
-        mongoTemplate.save(anAdventure);
+        TestSupporter.save(mongoTemplate, anAdventure);
     }
 
     private Map<String, Long> counts() {
@@ -122,7 +116,7 @@ class AdventureImporterTest {
         original.getSoundData().put(sound.getId(), sound);
         mongoTemplate.save(content);
         mongoTemplate.save(sound);
-        mongoTemplate.save(original);
+        TestSupporter.save(mongoTemplate, original);
         byte[] file = exporter.export(original.getId());
         mongoTemplate.getDb().drop();
 
@@ -196,9 +190,7 @@ class AdventureImporterTest {
             softly.assertThat(newIds).hasSize(idsBefore.size() * 2);
         });
 
-        AdventureData first = mongoTemplate.findById(firstId, AdventureData.class);
-        cascadeDeleteHelper.cascadeDelete(first);
-        mongoTemplate.remove(first);
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(firstId);
         AdventureData survivor = mongoTemplate.findById(original.getId(), AdventureData.class);
         assertThat(survivor).isNotNull();
         assertThat(survivor.getLocationData()).hasSize(2);
@@ -209,7 +201,7 @@ class AdventureImporterTest {
     void aBrandNewEmptyAdventureCanBeExportedAndImported() {
         AdventureData empty = new AdventureData();
         empty.setTitle("Empty");
-        mongoTemplate.save(empty);
+        TestSupporter.save(mongoTemplate, empty);
 
         AdventureImporter.ImportResult result = importer.importAdventure(exporter.export(empty.getId()));
 

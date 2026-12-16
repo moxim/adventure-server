@@ -8,7 +8,6 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
 import com.pdg.adventure.model.basic.BasicData;
-import com.pdg.adventure.server.storage.mongo.CascadeDelete;
 
 /**
  * One picture of an adventure, as the author uploads it. The adventure references its pictures eagerly; the image
@@ -24,7 +23,6 @@ public class PictureData extends BasicData {
     private String contentType;
 
     @DBRef(lazy = true)
-    @CascadeDelete
     @ToString.Exclude
     private PictureContentData pictureContent;
 

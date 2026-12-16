@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,6 +17,7 @@ import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.repository.AdventureRepository;
 import com.pdg.adventure.server.storage.repository.LocationRepository;
+import com.pdg.adventure.server.storage.repository.SavedGameRepository;
 import com.pdg.adventure.server.storage.repository.VocabularyRepository;
 import com.pdg.adventure.server.storage.repository.WordRepository;
 
@@ -27,6 +29,9 @@ public class AdventureService {
     private final LocationRepository locationRepository;
     private final WordRepository wordRepository;
     private final VocabularyRepository vocabularyRepository;
+    private final PictureService pictureService;
+    private final SoundService soundService;
+    private final SavedGameRepository savedGameRepository;
     private final CascadeDeleteHelper cascadeDeleteHelper;
     private final BuilderVersion builderVersion;
 
@@ -34,12 +39,18 @@ public class AdventureService {
                             AdventureRepository anAdventureRepository,
                             WordRepository aWordRepository,
                             VocabularyRepository aVocabularyRepository,
+                            PictureService aPictureService,
+                            SoundService aSoundService,
+                            SavedGameRepository aSavedGameRepository,
                             CascadeDeleteHelper aCascadeDeleteHelper,
                             BuilderVersion aBuilderVersion) {
         locationRepository = aLocationRepository;
         adventureRepository = anAdventureRepository;
         wordRepository = aWordRepository;
         vocabularyRepository = aVocabularyRepository;
+        pictureService = aPictureService;
+        soundService = aSoundService;
+        savedGameRepository = aSavedGameRepository;
         cascadeDeleteHelper = aCascadeDeleteHelper;
         builderVersion = aBuilderVersion;
     }
@@ -70,37 +81,34 @@ public class AdventureService {
         return getLocations().size();
     }
 
+    /**
+     * Saves the adventure with everything it owns. Its texts refer to words, and only the words of its vocabulary are
+     * saved, so a text must never use a word the vocabulary does not have.
+     */
     public void saveAdventureData(AdventureData anAdventure) {
         LOG.debug("Saving adventure data: {}", anAdventure);
         LOG.info("Saving adventure data: {}", anAdventure.getId());
-        preProcess(anAdventure);
         builderVersion.current().ifPresent(anAdventure::setBuilderVersion);
+        saveVocabulary(anAdventure.getVocabularyData());
         adventureRepository.save(anAdventure);
     }
 
-    public void saveVocabularyData(VocabularyData aVocabularyData) {
-        LOG.debug("Saving vocabulary data: {}", aVocabularyData);
-        LOG.info("Saving vocabulary data: {}", aVocabularyData.getId());
-        vocabularyRepository.save(aVocabularyData);
+    private void saveVocabulary(VocabularyData aVocabulary) {
+        if (aVocabulary == null) {
+            return;
+        }
+        wordRepository.saveAll(wordsOf(aVocabulary));
+        vocabularyRepository.save(aVocabulary);
     }
 
-    public void saveWordData(Collection<Word> aNumberOfWords) {
-        LOG.debug("Saving word data: {}", aNumberOfWords);
-        LOG.info("Saving word data: {}", aNumberOfWords.size());
-        wordRepository.saveAll(aNumberOfWords);
+    private static List<Word> wordsOf(VocabularyData aVocabulary) {
+        return aVocabulary.getWords().stream().filter(Objects::nonNull).toList();
     }
 
     public void deleteWord(Word aWord) {
         LOG.debug("Deleting word data: {}", aWord);
         LOG.info("Deleting word data: {}", aWord.getId());
         wordRepository.delete(aWord);
-    }
-
-    private void preProcess(AdventureData anAdventure) {
-//        final Set<Word> words = anAdventure.getWords();
-//        words.clear();
-//        final Vocabulary vocabulary = anAdventure.getVocabulary();
-//        words.addAll(vocabulary.getWords());
     }
 
     public Optional<AdventureData> findAdventureById(String anId) {
@@ -132,27 +140,25 @@ public class AdventureService {
         }
     }
 
+    /** Deletes the adventure and every document that belongs to it, its players' saved games included. */
     public void deleteAdventure(String anId) {
-        LOG.debug("Deleting adventure: {}", anId);
-
-        // Load the adventure first to ensure cascade delete can access all relationships
-        Optional<AdventureData> adventureOpt = adventureRepository.findById(anId);
-
-        if (adventureOpt.isPresent()) {
-            AdventureData adventure = adventureOpt.get();
-
-            // Perform cascade delete on all @CascadeDelete annotated fields
-            // (messages, locations, items, vocabulary, words)
-            LOG.debug("Performing cascade delete for adventure: {}", anId);
-            cascadeDeleteHelper.cascadeDelete(adventure);
-
-            // Now delete the adventure itself
-            LOG.debug("Deleting adventure document: {}", anId);
-            adventureRepository.delete(adventure);
-            LOG.info("Adventure deleted successfully: {}", anId);
-        } else {
+        Optional<AdventureData> found = adventureRepository.findById(anId);
+        if (found.isEmpty()) {
             LOG.warn("Adventure not found for deletion: {}", anId);
+            return;
         }
-    }
+        AdventureData adventure = found.get();
 
+        adventure.getPictureData().keySet().forEach(pictureService::delete);
+        adventure.getSoundData().keySet().forEach(soundService::delete);
+        VocabularyData vocabulary = adventure.getVocabularyData();
+        if (vocabulary != null) {
+            wordRepository.deleteAll(wordsOf(vocabulary));
+            vocabularyRepository.delete(vocabulary);
+        }
+        cascadeDeleteHelper.cascadeDelete(adventure); // the locations and the pocket, with their containers and items
+        savedGameRepository.deleteByAdventureId(anId);
+        adventureRepository.delete(adventure);
+        LOG.info("Adventure deleted: {}", anId);
+    }
 }

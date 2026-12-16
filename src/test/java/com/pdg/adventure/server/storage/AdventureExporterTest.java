@@ -17,7 +17,6 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.service.AdventureExporter;
@@ -26,7 +25,6 @@ import com.pdg.adventure.server.testhelper.TestSupporter;
 
 @DataMongoTest
 @Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class AdventureExporterTest {
 
@@ -40,8 +38,7 @@ class AdventureExporterTest {
     void saveOriginalAdventure() {
         mongoTemplate.getDb().drop();
         original = TestSupporter.createSampleAdventure("Original");
-        TestSupporter.savePictures(mongoTemplate, original);
-        mongoTemplate.save(original);
+        TestSupporter.save(mongoTemplate, original);
         exporter = new AdventureExporter(mongoTemplate, BuilderVersion.of("1.2.3"));
     }
 

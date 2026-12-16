@@ -19,17 +19,17 @@ import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.MessageData;
 import com.pdg.adventure.model.PictureContentData;
 import com.pdg.adventure.model.PictureData;
+import com.pdg.adventure.model.SavedGameData;
 import com.pdg.adventure.model.SoundContentData;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.SystemMessageData;
+import com.pdg.adventure.model.VocabularyData;
+import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.basic.BasicData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
-import com.pdg.adventure.server.storage.repository.AdventureRepository;
-import com.pdg.adventure.server.storage.repository.LocationRepository;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.BuilderVersion;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 /**
  * Deleting an adventure must remove every document that belongs to it: locations, their
@@ -37,15 +37,13 @@ import com.pdg.adventure.server.storage.service.BuilderVersion;
  * directly in the adventure document (not {@code @DBRef}), so they round-trip and disappear
  * along with it automatically - this test also proves that round-trip actually works.
  * <p>
- * The test mirrors {@link com.pdg.adventure.server.storage.service.AdventureService#deleteAdventure}
- * exactly: the adventure is RELOADED from MongoDB before deletion, so the remaining lazy
- * {@code @DBRef} field (the player pocket) is a lazy-loading proxy — just as in production.
+ * The service reloads the adventure before it deletes it, so the content of pictures and sounds and the player pocket
+ * are lazy-loading proxies, just as in production.
  */
 @DataMongoTest
 @Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
-class AdventureDeleteCascadeTest {
+class AdventureDeleteTest {
 
     @BeforeEach
     void cleanDatabase(@Autowired MongoTemplate mongoTemplate) {
@@ -53,12 +51,11 @@ class AdventureDeleteCascadeTest {
     }
 
     @Test
-    void deletingAnAdventureRemovesAllItsDocuments(@Autowired MongoTemplate mongoTemplate,
-                                                   @Autowired CascadeDeleteHelper cascadeDeleteHelper) {
+    void deletingAnAdventureRemovesAllItsDocuments(@Autowired MongoTemplate mongoTemplate) {
         // given: an adventure with a location (holding an item), an item in the player's pocket
-        // and a message — saved through the regular cascade-save path
+        // and a message — saved the way the application does
         AdventureData adventure = new AdventureData();
-        adventure.setTitle("cascade delete test");
+        adventure.setTitle("delete test");
 
         LocationData location = new LocationData();
         ItemData locationItem = new ItemData();
@@ -74,7 +71,7 @@ class AdventureDeleteCascadeTest {
         SystemMessageData override = new SystemMessageData("0", "It's pitch black.");
         adventure.getSystemMessages().put(override.getKey(), override);
 
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
 
         assertSoftly(softly -> {
             softly.assertThat(mongoTemplate.findAll(ItemContainerData.class))
@@ -83,9 +80,8 @@ class AdventureDeleteCascadeTest {
                   .as("items after save").hasSize(2);
         });
 
-        // when: deleting the same way AdventureService.deleteAdventure does — load fresh, cascade, remove
+        // when: deleting the same way AdventureService.deleteAdventure does — load fresh, then delete
         AdventureData reloaded = mongoTemplate.findById(adventure.getId(), AdventureData.class);
-        cascadeDeleteHelper.cascadeDelete(reloaded);
 
         // the embedded messages/systemMessages round-trip as plain fields of the adventure
         // document — no lazy DBRef proxy, no risk of a dangling-reference crash on access
@@ -97,7 +93,7 @@ class AdventureDeleteCascadeTest {
                   .isEqualTo("It's pitch black.");
         });
 
-        mongoTemplate.remove(reloaded);
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(adventure.getId());
 
         // then: nothing of the adventure may survive
         assertSoftly(softly -> {
@@ -113,10 +109,7 @@ class AdventureDeleteCascadeTest {
     }
 
     @Test
-    void deletingALocationRemovesItsContainerAndItems(@Autowired MongoTemplate mongoTemplate,
-                                                      @Autowired CascadeDeleteHelper cascadeDeleteHelper,
-                                                      @Autowired LocationRepository locationRepository,
-                                                      @Autowired AdventureRepository adventureRepository) {
+    void deletingALocationRemovesItsContainerAndItems(@Autowired MongoTemplate mongoTemplate) {
         // given: an adventure with two locations, each holding one item
         AdventureData adventure = new AdventureData();
         adventure.setTitle("location delete test");
@@ -131,15 +124,13 @@ class AdventureDeleteCascadeTest {
         doomedLocation.getItemContainerData().getItems().add(doomedItem);
         adventure.getLocationData().put(doomedLocation.getId(), doomedLocation);
 
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
         assertThat(mongoTemplate.findAll(ItemContainerData.class))
                 .as("containers after save (pocket + 2 location containers)").hasSize(3);
 
         // when: deleting one location the way LocationsMenuView does — remove it from the
         // adventure's map, delete the location, save the adventure
-        AdventureService adventureService = new AdventureService(locationRepository, adventureRepository,
-                                                                 null, null, cascadeDeleteHelper,
-                                                                 BuilderVersion.of(null));
+        AdventureService adventureService = TestSupporter.adventureService(mongoTemplate);
         adventure.getLocationData().remove(doomedLocation.getId());
         adventureService.deleteLocation(doomedLocation.getId());
         adventureService.saveAdventureData(adventure);
@@ -157,8 +148,7 @@ class AdventureDeleteCascadeTest {
         });
     }
     @Test
-    void deletingAnAdventureRemovesItsSoundsAndTheirContent(@Autowired MongoTemplate mongoTemplate,
-                                                            @Autowired CascadeDeleteHelper cascadeDeleteHelper) {
+    void deletingAnAdventureRemovesItsSoundsAndTheirContent(@Autowired MongoTemplate mongoTemplate) {
         // given: an adventure with one sound; the bytes live in their own document
         SoundContentData content = new SoundContentData();
         content.setId("content-1");
@@ -171,15 +161,14 @@ class AdventureDeleteCascadeTest {
         AdventureData adventure = new AdventureData();
         adventure.setTitle("sound delete test");
         adventure.getSoundData().put(sound.getId(), sound);
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
 
-        // when: deleting the way AdventureService.deleteAdventure does - reload, cascade, remove
+        // when: deleting the way AdventureService.deleteAdventure does - reload, then delete
         AdventureData reloaded = mongoTemplate.findById(adventure.getId(), AdventureData.class);
         SoundData reloadedSound = reloaded.getSoundData().get(sound.getId());
         assertThat(reloadedSound.getContent())
                 .as("the audio bytes are not loaded together with the adventure").isInstanceOf(LazyLoadingProxy.class);
-        cascadeDeleteHelper.cascadeDelete(reloaded);
-        mongoTemplate.remove(reloaded);
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(adventure.getId());
 
         // then: neither the sound nor its bytes may survive
         assertSoftly(softly -> {
@@ -190,23 +179,21 @@ class AdventureDeleteCascadeTest {
     }
 
     @Test
-    void deletingAnAdventureRemovesItsPicturesAndTheirContent(@Autowired MongoTemplate mongoTemplate,
-                                                              @Autowired CascadeDeleteHelper cascadeDeleteHelper) {
+    void deletingAnAdventureRemovesItsPicturesAndTheirContent(@Autowired MongoTemplate mongoTemplate) {
         // given: an adventure with one picture; the bytes live in their own document
-        PictureData picture = com.pdg.adventure.server.testhelper.TestSupporter.pictureWith(new byte[] {1, 2, 3});
+        PictureData picture = TestSupporter.pictureWith(new byte[] {1, 2, 3});
         mongoTemplate.save(picture.getPictureContent());
         mongoTemplate.save(picture);
         AdventureData adventure = new AdventureData();
         adventure.setTitle("picture delete test");
         adventure.getPictureData().put(picture.getId(), picture);
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
 
-        // when: deleting the way AdventureService.deleteAdventure does - reload, cascade, remove
+        // when: deleting the way AdventureService.deleteAdventure does - reload, then delete
         AdventureData reloaded = mongoTemplate.findById(adventure.getId(), AdventureData.class);
         assertThat(reloaded.getPictureData().get(picture.getId()).getPictureContent())
                 .as("the image bytes are not loaded together with the adventure").isInstanceOf(LazyLoadingProxy.class);
-        cascadeDeleteHelper.cascadeDelete(reloaded);
-        mongoTemplate.remove(reloaded);
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(adventure.getId());
 
         // then: neither the picture nor its bytes may survive
         assertSoftly(softly -> {
@@ -214,5 +201,51 @@ class AdventureDeleteCascadeTest {
             softly.assertThat(mongoTemplate.findAll(PictureData.class)).as("pictures").isEmpty();
             softly.assertThat(mongoTemplate.findAll(PictureContentData.class)).as("picture content").isEmpty();
         });
+    }
+
+    @Test
+    void deletingAnAdventure_leavesAnotherAdventureComplete(@Autowired MongoTemplate mongoTemplate) {
+        AdventureData doomed = TestSupporter.createSampleAdventure("doomed");
+        AdventureData kept = TestSupporter.createSampleAdventure("kept");
+        TestSupporter.save(mongoTemplate, doomed);
+        TestSupporter.save(mongoTemplate, kept);
+        AdventureService adventureService = TestSupporter.adventureService(mongoTemplate);
+
+        adventureService.deleteAdventure(doomed.getId());
+
+        AdventureData survivor = adventureService.findAdventureById(kept.getId()).orElseThrow();
+        assertSoftly(softly -> {
+            softly.assertThat(survivor.getLocationData().keySet()).isEqualTo(kept.getLocationData().keySet());
+            softly.assertThat(survivor.getPlayerPocket().getItems()).hasSize(1);
+            softly.assertThat(survivor.getPictureData().values()).singleElement()
+                  .satisfies(picture -> assertThat(picture.imageBytes()).containsExactly(1, 2, 3));
+            softly.assertThat(mongoTemplate.findAll(Word.class)).extracting(Word::getId)
+                  .containsExactlyInAnyOrderElementsOf(
+                          kept.getVocabularyData().getWords().stream().map(Word::getId).toList());
+            softly.assertThat(mongoTemplate.findAll(VocabularyData.class)).hasSize(1);
+        });
+    }
+
+    @Test
+    void deletingAnAdventure_deletesItsSavedGamesOnly(@Autowired MongoTemplate mongoTemplate) {
+        AdventureData adventure = new AdventureData();
+        TestSupporter.save(mongoTemplate, adventure);
+        mongoTemplate.save(savedGame(adventure.getId(), 1));
+        mongoTemplate.save(savedGame(adventure.getId(), 2));
+        mongoTemplate.save(savedGame("another-adventure", 1));
+
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(adventure.getId());
+
+        assertThat(mongoTemplate.findAll(SavedGameData.class)).extracting(SavedGameData::getAdventureId)
+                                                              .containsExactly("another-adventure");
+    }
+
+    private static SavedGameData savedGame(String anAdventureId, int aSlot) {
+        SavedGameData savedGame = new SavedGameData();
+        savedGame.setId(SavedGameData.idFor("player", anAdventureId, aSlot));
+        savedGame.setUserId("player");
+        savedGame.setAdventureId(anAdventureId);
+        savedGame.setSlot(aSlot);
+        return savedGame;
     }
 }

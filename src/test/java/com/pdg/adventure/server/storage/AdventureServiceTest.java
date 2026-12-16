@@ -3,6 +3,7 @@ package com.pdg.adventure.server.storage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -14,15 +15,21 @@ import static org.mockito.Mockito.*;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.PictureData;
+import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.SystemMessageData;
+import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.repository.AdventureRepository;
 import com.pdg.adventure.server.storage.repository.LocationRepository;
+import com.pdg.adventure.server.storage.repository.SavedGameRepository;
 import com.pdg.adventure.server.storage.repository.VocabularyRepository;
 import com.pdg.adventure.server.storage.repository.WordRepository;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.storage.service.BuilderVersion;
+import com.pdg.adventure.server.storage.service.PictureService;
+import com.pdg.adventure.server.storage.service.SoundService;
 
 @ExtendWith(MockitoExtension.class)
 class AdventureServiceTest {
@@ -31,6 +38,9 @@ class AdventureServiceTest {
     @Mock private AdventureRepository adventureRepository;
     @Mock private WordRepository wordRepository;
     @Mock private VocabularyRepository vocabularyRepository;
+    @Mock private PictureService pictureService;
+    @Mock private SoundService soundService;
+    @Mock private SavedGameRepository savedGameRepository;
     @Mock private CascadeDeleteHelper cascadeDeleteHelper;
 
     private AdventureService adventureService;
@@ -38,7 +48,8 @@ class AdventureServiceTest {
     @BeforeEach
     void setUp() {
         adventureService = new AdventureService(locationRepository, adventureRepository, wordRepository,
-                vocabularyRepository, cascadeDeleteHelper, BuilderVersion.of("9.9.9"));
+                vocabularyRepository, pictureService, soundService, savedGameRepository, cascadeDeleteHelper,
+                BuilderVersion.of("9.9.9"));
     }
 
     @Test
@@ -100,7 +111,8 @@ class AdventureServiceTest {
     @Test
     void saveAdventureData_withAnUnknownBuilderVersion_leavesTheStampAlone() {
         AdventureService unknownVersion = new AdventureService(locationRepository, adventureRepository,
-                wordRepository, vocabularyRepository, cascadeDeleteHelper,
+                wordRepository, vocabularyRepository, pictureService, soundService, savedGameRepository,
+                cascadeDeleteHelper,
                 BuilderVersion.of(null));
         AdventureData adventure = new AdventureData();
         adventure.setBuilderVersion("0.0.1");
@@ -118,6 +130,29 @@ class AdventureServiceTest {
         adventureService.saveAdventureData(adventure);
 
         verify(adventureRepository).save(adventure);
+    }
+
+    @Test
+    void saveAdventureData_savesWordsThenVocabularyThenAdventure() {
+        AdventureData adventure = new AdventureData();
+        Word lamp = adventure.getVocabularyData().createWord("lamp", Word.Type.NOUN);
+
+        adventureService.saveAdventureData(adventure);
+
+        InOrder order = inOrder(wordRepository, vocabularyRepository, adventureRepository);
+        order.verify(wordRepository).saveAll(argThat(words -> words.iterator().next() == lamp));
+        order.verify(vocabularyRepository).save(adventure.getVocabularyData());
+        order.verify(adventureRepository).save(adventure);
+    }
+
+    @Test
+    void saveAdventureData_withoutAVocabulary_savesTheAdventureOnly() {
+        AdventureData adventure = new AdventureData(null);
+
+        adventureService.saveAdventureData(adventure);
+
+        verify(adventureRepository).save(adventure);
+        verifyNoInteractions(wordRepository, vocabularyRepository);
     }
 
     @Test
@@ -191,15 +226,24 @@ class AdventureServiceTest {
     }
 
     @Test
-    void deleteAdventure_found_cascadeDeletesThenDeletesAdventure() {
+    void deleteAdventure_found_deletesItsPartsBeforeTheAdventure() {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
+        adventure.getPictureData().put("pic-1", new PictureData());
+        adventure.getSoundData().put("snd-1", new SoundData());
         when(adventureRepository.findById("adv-1")).thenReturn(Optional.of(adventure));
 
         adventureService.deleteAdventure("adv-1");
 
-        verify(cascadeDeleteHelper).cascadeDelete(adventure);
-        verify(adventureRepository).delete(adventure);
+        InOrder order = inOrder(pictureService, soundService, wordRepository, vocabularyRepository,
+                                cascadeDeleteHelper, savedGameRepository, adventureRepository);
+        order.verify(pictureService).delete("pic-1");
+        order.verify(soundService).delete("snd-1");
+        order.verify(wordRepository).deleteAll(anyIterable());
+        order.verify(vocabularyRepository).delete(adventure.getVocabularyData());
+        order.verify(cascadeDeleteHelper).cascadeDelete(adventure);
+        order.verify(savedGameRepository).deleteByAdventureId("adv-1");
+        order.verify(adventureRepository).delete(adventure);
     }
 
     @Test

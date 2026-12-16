@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.Word;
-import com.pdg.adventure.model.basic.BasicDescriptionData;
 import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
@@ -57,10 +56,10 @@ class LocationDataTest {
     void findSpecificLocation(@Autowired MongoTemplate mongoTemplate) {
         // Create and explicitly save the Words first
         Word nounWord = new Word(nounText, Word.Type.NOUN);
-//        mongoTemplate.save(nounWord);  // Saves to "wordData" collection
+        mongoTemplate.save(nounWord);
 
         Word adjectiveWord = new Word(adjectiveText, Word.Type.ADJECTIVE);
-//        mongoTemplate.save(adjectiveWord);  // Saves to "wordData" collection
+        mongoTemplate.save(adjectiveWord);
 
         // Now set them on DescriptionData
         final DescriptionData descriptionDataToSave = new DescriptionData();
@@ -101,26 +100,6 @@ class LocationDataTest {
 
         List<LocationData> allLocations = mongoTemplate.findAll(LocationData.class);
         assertThat(allLocations).hasSize(1);
-    }
-
-    @Test
-    void checkCascadeSaveWorksForBasicDescriptions(@Autowired MongoTemplate mongoTemplate) {
-        BasicDescriptionData basicDescriptionData = new BasicDescriptionData();
-        basicDescriptionData.setNoun(new Word(nounText, Word.Type.NOUN));
-        basicDescriptionData.setAdjective(new Word(adjectiveText, Word.Type.ADJECTIVE));
-
-        final BasicDescriptionData saved = mongoTemplate.save(basicDescriptionData);
-
-        assertThat(saved).isNotNull();
-        assertThat(saved.getId()).isNotNull();
-
-        List<BasicDescriptionData> found = mongoTemplate.findAll(BasicDescriptionData.class);
-        assertThat(found).isNotNull();
-        assertThat(found).hasSize(1);
-        assertThat(found.getFirst().getAdjective().getText()).isEqualTo(adjectiveText);
-        assertThat(found.getFirst().getAdjective().getType()).isEqualTo(Word.Type.ADJECTIVE);
-        assertThat(found.getFirst().getNoun().getText()).isEqualTo(nounText);
-        assertThat(found.getFirst().getNoun().getType()).isEqualTo(Word.Type.NOUN);
     }
 }
 

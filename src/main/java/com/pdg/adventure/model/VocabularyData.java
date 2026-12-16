@@ -13,8 +13,6 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import com.pdg.adventure.model.basic.DatedData;
-import com.pdg.adventure.server.storage.mongo.CascadeDelete;
-import com.pdg.adventure.server.storage.mongo.CascadeSave;
 
 @Document(collection = "vocabularies")
 @Data
@@ -56,8 +54,6 @@ public class VocabularyData extends DatedData {
     public static final String WILDCARD_NOUN = "~";
 
     @DBRef(lazy = false)
-    @CascadeSave
-    @CascadeDelete
     private Map<String, Word> words;
 
     public VocabularyData() {

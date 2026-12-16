@@ -7,7 +7,6 @@ import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import com.pdg.adventure.model.basic.BasicData;
-import com.pdg.adventure.server.storage.mongo.CascadeDelete;
 
 /**
  * One mp3 sound of an adventure, as the author uploads it. The adventure references the sounds eagerly (they are small
@@ -23,7 +22,6 @@ public class SoundData extends BasicData {
     private long sizeBytes;
 
     @DBRef(lazy = true)
-    @CascadeDelete
     @ToString.Exclude
     private SoundContentData content;
 
