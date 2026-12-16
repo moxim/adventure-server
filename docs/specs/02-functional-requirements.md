@@ -176,13 +176,13 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     independent copy titled like the original with `(copy)` appended (all locations, items, pictures,
     vocabulary, messages under new ids), owned by the current user, and adds it
     to the grid (`AdventureAccessService.duplicateAdventure`). Requires write
-    access to the source; deleting either adventure never affects the other.
+    access to the source; saved games are not copied. Deleting either adventure never affects the other.
   - The grid's right-click menu also offers **Export**: it downloads the
     adventure as one JSON file named after its title plus the suffix
     `.adventure.json` (every character that is not a letter or digit becomes
     a dash; an empty title falls back to `adventure`). The file holds the adventure and every document it
-    reaches through a `@DBRef` (locations, containers, items, pictures,
-    vocabularies, words), see the file format in
+    reaches through a `@DBRef` (pictures, sounds and their content,
+    vocabulary, words); locations, containers and items are inside the adventure. See the file format in
     [05](05-persistence-and-mappers.md#adventure-files-export-and-import). It holds
     no MySQL data (authors, players) and no saved games. Requires write
     access (`AdventureAccessService.exportAdventure`); a refusal or failure is
@@ -215,9 +215,8 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     **Workflow II**, **Responses** and **Sub-workflows**.
   - Deleting an adventure (right-click a row → **Delete** on
     `/author/adventures`) removes the `AdventureData` and all owned
-    documents (locations, items, vocabulary) via the
-    cascade-delete machinery, then removes the `AdventureAuthor` row and
-    any `AdventurePlayer` rows. A **Delete Adventure** `ConfirmDialog`
+    documents (pictures, sounds, vocabulary and words) as well as its players'
+    saved games, the `AdventureAuthor` row and any `AdventurePlayer` rows. A **Delete Adventure** `ConfirmDialog`
     (`AdventuresMenuView.buildDeleteConfirmDialog`) asks first, like every
     other delete path in the app (exits included: `DirectionsMenuView.buildDeleteConfirmDialog`).
   - Authors MUST NOT see or edit adventures they do not own

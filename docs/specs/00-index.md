@@ -44,7 +44,7 @@ Explicitly out of scope:
 | [02](02-functional-requirements.md) | Functional requirements | The user stories per role and the editor navigation contract (BACK/SAVE/CANCEL/RESET, unsaved-change handling). |
 | [03](03-domain-model.md) | Domain model | The Adventure aggregate, every business object and persistence document, and how they relate. |
 | [04](04-runtime-engine.md) | Runtime engine | How a typed line becomes a parsed *sequence* of sub-commands (conjunctions, `.`, pronoun `it`), gets routed through the engine, and is dispatched to an Action. Catalog of all 17 Actions and 11 PreConditions. |
-| [05](05-persistence-and-mappers.md) | Persistence & mappers | MongoDB collections, MySQL schema, the cascade-save/delete machinery, and the auto-registered mapper layer. |
+| [05](05-persistence-and-mappers.md) | Persistence & mappers | MongoDB collections, MySQL schema, how an adventure is saved, deleted, converted and exported, and the auto-registered mapper layer. |
 | [06](06-security-and-access-control.md) | Security & access control | Spring Security wiring, role hierarchy, URL guards, login flow, the `AdventureAccessService` rules, and seeded users. |
 | [07](07-ui-and-navigation.md) | UI & navigation | The full Vaadin view tree, the `@Route` × role matrix, layouts, reusable components, and the view-model pattern. |
 | [08](08-build-test-and-ops.md) | Build, test & ops | Maven profiles, dependency choices, Docker compose for the two databases, CI, OWASP, JaCoCo, the testing strategy. |

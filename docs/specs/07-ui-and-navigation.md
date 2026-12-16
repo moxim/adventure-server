@@ -398,7 +398,7 @@ it. Without a chosen picture it shows a hint and a button to the adventure edito
 
 | Mode | Click | Result |
 |------|-------|--------|
-| `PLACE` | empty cell | `PlaceLocationDialog`: two tabs, *Unplaced locations* (choose one) and *New location* (a required noun picker over the vocabulary's nouns, an optional adjective picker and a short-description field). With no unplaced location only the new-location form is shown; with no noun in the vocabulary it says so and **Place** stays disabled. A new location is made by `LocationCreator.create` (also used by the location editor for the item container's description), placed on the cell and stored by saving the adventure (`LocationMapSaver.saveAdventure`; the adventure cascade-saves its `locationData`), whereas an existing one is saved on its own. The start location is not offered. |
+| `PLACE` | empty cell | `PlaceLocationDialog`: two tabs, *Unplaced locations* (choose one) and *New location* (a required noun picker over the vocabulary's nouns, an optional adjective picker and a short-description field). With no unplaced location only the new-location form is shown; with no noun in the vocabulary it says so and **Place** stays disabled. A new location is made by `LocationCreator.create` (also used by the location editor for the item container's description), placed on the cell and stored, like an existing one, by saving the adventure (`LocationMapSaver.saveAdventure`). The start location is not offered. |
 | `PLACE` | occupied cell | `ReplaceLocationDialog`: an unplaced location takes the cell; directions that led to the old one lead to the new one, the ticked directions of the old one move over (`LocationMapPlacement.replace`). |
 | `CONNECT` | a location, then another | `ConnectLocationsDialog`: lists existing directions between them, adds one, optionally with the opposite direction. Words are chosen from the vocabulary. |
 | `REMOVE` | occupied cell | `RemoveLocationDialog`; also works when no location is unplaced. An empty cell only shows "Click a cell that holds a location." |
@@ -410,8 +410,8 @@ it. Without a chosen picture it shows a hint and a button to the adventure edito
   a **Select all**. Nothing is ticked at first and a section without directions is not shown. Only ticked
   directions are deleted, and only if they lead away from or to the location; unticked ones stay and keep
   pointing at the now unplaced location. The start location is not special-cased (no warning; it stays the
-  start). The changed locations are saved one by one through `LocationMapSaver.saveAll`.
-- `LocationMapPlacement` holds these rules on plain data and never saves; the dialogs save what it returns.
+  start). Everything is saved in one go through `LocationMapSaver.saveAdventure`.
+- `LocationMapPlacement` holds these rules on plain data and never saves; the dialogs save the adventure afterwards.
 
 ### Locations list and editor: counts
 
@@ -591,7 +591,7 @@ tests can drive them without a context-menu click.
   **Edit**, **Find Usage**, **Delete**. Deleting a picture that has usages shows
   the usage dialog instead of a confirmation; otherwise the confirm dialog
   removes it from `AdventureData.pictureData`, saves the adventure and deletes the
-  `PictureData` document (`AdventureService.deletePicture`).
+  `PictureData` document (`PictureService.delete`).
 - **`PictureEditorView`** (`…/pictures/:pictureId/edit`, alias
   `…/pictures/new`) — a required **Name** `TextField` and a single-file
   `Upload` (accepts `image/png`, `image/jpeg`, `image/webp`; at most 2 MB) with a
@@ -614,7 +614,7 @@ tests can drive them without a context-menu click.
   (`stagePendingUpload`), not written. **Save** is enabled
   only when the name is valid, an image exists (stored or staged) and something
   changed; saving applies the staged bytes, puts the `PictureData` into
-  `AdventureData.pictureData`, then calls `AdventureService.savePictureData`
+  `AdventureData.pictureData`, then calls `PictureService.save`
   followed by `saveAdventureData`. **Reset** drops the staged upload; leaving
   with a staged upload or edited name raises the unsaved-changes prompt.
 - **Where pictures are chosen** — `LocationEditorView` has an optional
@@ -825,9 +825,9 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - **`VocabularyMenuView` has a commented-out `@RouteAlias`**
   (`adventures/vocabulary`). Decide whether to keep the alias for
   bookmark-friendly URLs and re-enable it, or remove the dead annotation.
-- **World-map changes are not transactional.** The place / replace / connect / remove dialogs save the
-  changed locations one by one (`LocationMapSaver.saveAll`); a failure part-way leaves the map half-updated and
-  tells the author to reload it. Two locations stored on one cell: the first one wins and the other is not shown.
+- **World-map changes that cannot be saved.** The dialogs save the whole adventure
+  (`LocationMapSaver.saveAdventure`); if that fails, the author is told to reload the map, which still shows the
+  change. Two locations stored on one cell: the first one wins and the other is not shown.
 - **Unsaved-changes prompt and browser history.** After one Cancel on the prompt, Flow ignores further
   client-side navigations (browser Back, drawer links) on that view; BACK buttons are unaffected because they
   navigate on the server when there are unsaved changes (see [Browser history](#browser-history)).

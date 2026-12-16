@@ -96,38 +96,38 @@ public class DatabaseConfig { }
 ```
 
 Add `server/storage/mongo/MongoDbConfig` (`@EnableMongoAuditing`),
-the `UuidIdGenerationMongoEventListener` (HIGHEST_PRECEDENCE), the
-`@CascadeSave` / `@CascadeDelete` annotations, the
-`CascadeSaveMongoEventListener`, and `CascadeDeleteHelper`. See
-[`05-persistence-and-mappers.md` § Cascade save / delete](05-persistence-and-mappers.md#cascade-save).
+`MongoTypeAliasConfig` and the `UuidIdGenerationMongoEventListener`
+(HIGHEST_PRECEDENCE). See
+[`05-persistence-and-mappers.md` § MongoDB schema](05-persistence-and-mappers.md#mongodb-schema).
 
 ### Step 5 — MongoDB documents and repositories
 
 1. Implement `model/basic/` (`BasicData`, `DatedData`, `BasicDescriptionData`,
    `DescriptionData`, `CommandDescriptionData`).
 2. Implement the documents in `model/`:
-   `AdventureData`, `LocationData`, `ItemData`, `ItemContainerData`,
+   `AdventureData` (collection `adventures`), `LocationData`, `ItemData` and
+   `ItemContainerData` (all three embedded in `AdventureData`),
    `DirectionData`, `CommandData`, `CommandChainData`,
    `CommandProviderData`, `MessageData` and `SystemMessageData` (both embedded
    in `AdventureData` as plain maps — no collection of their own, no `@DBRef`),
-   `PictureData` (collection `pictures`, held by `AdventureData.pictureData`
-   with cascade **delete** only — pictures are saved explicitly),
+   `PictureData` and `SoundData` with their content documents (collections of
+   their own, referenced by `@DBRef` and saved on their own),
    `VocabularyData`, `Word`, `ThingData`,
-   `WorkflowData` (a plain embedded field on `AdventureData` — no `@DBRef`,
-   no cascade annotations, unlike its siblings; holds `commands` (Workflow II),
+   `WorkflowData` (embedded in `AdventureData`; holds `commands` (Workflow II),
    `interceptorCommands` (Responses) and `workflowOne` (Workflow I, stored as `arrivalProcesses`); see
    [`03-domain-model.md` § Workflow](03-domain-model.md#workflow)).
-   Apply the cascade annotations exactly as documented.
 3. Add the `*ActionData` (incl. `BreakActionData`) and `*ConditionData`
    subclasses under `model/action/` and `model/condition/`.
 4. Add MongoDB repositories under `server/storage/repository/`:
-   `AdventureRepository`, `LocationRepository`, `ItemRepository`,
-   `PictureRepository`, `WordRepository`, `VocabularyRepository`. Messages and system messages have
-   **no** repository — they are embedded in `AdventureData` and round-trip with
-   the adventure document.
-5. Add the storage services: `AdventureService` (incl. `savePictureData` /
-   `deletePicture`), `ItemService`.
-   Wire `CascadeDeleteHelper` into `AdventureService.deleteAdventure`.
+   `AdventureRepository` (with the `AdventureSummary` aggregations),
+   `PictureRepository`, `PictureContentRepository`, `SoundRepository`,
+   `SoundContentRepository`, `WordRepository`, `VocabularyRepository`,
+   `SavedGameRepository`. What is embedded in `AdventureData` has **no**
+   repository.
+5. Add the storage services: `PictureService`, `SoundService`,
+   `SavedGameService` and `AdventureService`, which saves and deletes an
+   adventure in the order given in
+   [`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#saving-an-adventure).
    Add `server/storage/message/SystemMessageKey` (the fixed engine-text
    catalog enum) and `server/support/PlaceholderSpec` (override validation).
 
@@ -358,16 +358,14 @@ table with severity and pointer:
 | **Medium** | Spring AI / Ollama integration commented out, base URL hardcoded | Same. |
 | **Low** | Saved games are restored in place (items the author added after a save keep their position); saves cannot be deleted; `saveWord` / `loadWord` slots unused | [`02-functional-requirements.md` § Known gaps](02-functional-requirements.md#known-gaps), [`04-runtime-engine.md` § Saving and loading games](04-runtime-engine.md#saving-and-loading-games). |
 | **Medium** | `AmbiguousCommandException` declared but unused | [`04-runtime-engine.md` § Known gaps](04-runtime-engine.md#known-gaps). |
-| **Low** | World-map dialogs save location by location without a transaction; after a Cancel of the unsaved-changes prompt Flow ignores later history navigations | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
+| **Low** | After a Cancel of the unsaved-changes prompt Flow ignores later history navigations | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
 | **Medium** | `UserService.delete` does not block on referencing rows | [`06-security-and-access-control.md` § Known gaps](06-security-and-access-control.md#known-gaps). |
 | **Medium** | Cross-store atomicity gap on adventure create | [`05-persistence-and-mappers.md` § Cross-store consistency](05-persistence-and-mappers.md#cross-store-consistency). |
 | **Medium** | No password change view | [`06-security-and-access-control.md` § Known gaps](06-security-and-access-control.md#known-gaps). |
 | **Medium** | No account locking / failed-login throttling | Same. |
 | **Medium** | No audit log | Same. |
 | **Medium** | No HTTPS / HSTS enforcement | Same. |
-| **Low** | `ItemContainerData.holdingDirections` flag unused | Same. |
 | **Low** | `CommandDescriptionData.setCommandSpecification` bypasses Vocabulary | Same. |
-| **Low** | `AdventureService.preProcess`/`postProcess` empty | [`05-persistence-and-mappers.md` § Known gaps](05-persistence-and-mappers.md#known-gaps). |
 | **Low** | `CommandsMenuView` uses `AdventuresMainLayout` instead of `CommandMainLayout` | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
 | **Low** | `VocabularyMenuView` carries a commented `@RouteAlias` | Same. |
 | **Low** | Active-link drawer highlighting is JS-injected | Same. |

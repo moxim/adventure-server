@@ -3,8 +3,8 @@
 ## Purpose
 
 This chapter documents the **two-database design** (MongoDB for game content,
-MySQL for user identity and access), the **cascade-save / cascade-delete**
-custom machinery for MongoDB `@DBRef`, the **mapper subsystem** that translates
+MySQL for user identity and access), how an adventure is **saved and deleted as
+one aggregate**, the **mapper subsystem** that translates
 DOs to BOs at runtime, and the **service / repository layer** sitting on top.
 
 It complements [`03-domain-model.md`](03-domain-model.md), which describes
@@ -37,33 +37,64 @@ of `AdventureData` in MongoDB and also stored as a string column in
 
 | Collection | Document class | Notes |
 |------------|----------------|-------|
-| `adventures` | `AdventureData` | Root aggregate. References pocket, locations, vocabulary and pictures by `@DBRef`; cascade save covers all of them except pictures, cascade delete covers all of them. Messages and system messages are embedded in the document (no collection of their own). |
-| `locations` | `LocationData` | Individual locations; references one `ItemContainerData`. |
-| `containers` | `ItemContainerData` | Containers (incl. the player's pocket and per-location containers). References items by `@DBRef`. |
-| `items` | `ItemData` | Items, scoped per `(adventureId, locationId)` via compound index. |
-| `vocabularies` | `VocabularyData` | One per adventure. References `Word` documents and the special-word slots. |
-| `words` | `Word` | Vocabulary entries. Synonyms link via `@DBRef`. |
-| `pictures` | `PictureData` | Uploaded images (`name`, `contentType`, `adventureId`), one document per picture, referenced from `AdventureData.pictureData` by `@DBRef`. The bytes are not in it but behind a lazy `@DBRef` in `picturecontent`. |
+| `adventures` | `AdventureData` | Root aggregate. The player's pocket, all locations, their containers and the items in them, messages, system messages, variables and workflows are **embedded**. References its vocabulary, pictures and sounds by `@DBRef`. |
+| `vocabularies` | `VocabularyData` | One per adventure. References its `Word` documents by `@DBRef`. |
+| `words` | `Word` | Vocabulary entries. Synonyms link via `@DBRef`; descriptions and commands anywhere in the adventure refer to words by `@DBRef`. |
+| `pictures` | `PictureData` | Uploaded images (`name`, `contentType`, `adventureId`), one document per picture. The bytes are not in it but behind a lazy `@DBRef` in `picturecontent`. |
 | `picturecontent` | `PictureContentData` | The image bytes of one picture (`content`), so loading an adventure never loads images. Pictures stored before the split carried the bytes inline; `PictureContentMigration` moves them at startup. |
+| `sounds` | `SoundData` | Uploaded mp3 sounds, one document per sound; the bytes are behind a lazy `@DBRef` in `soundcontent`. |
+| `soundcontent` | `SoundContentData` | The audio bytes of one sound. |
+| `savedgames` | `SavedGameData` | Players' saved games. Not part of the adventure (never exported or duplicated), but deleted with it. |
+
+### The embedded aggregate
+
+```
+adventures/<id>
+  ├── playerPocket: container
+  │     └── items[]
+  └── locationData: { <locationId>: location }
+        └── itemContainerData: container
+              └── items[]            an item, or a container that holds items[] itself
+```
+
+- Locations, containers and items keep the ids they were created with. Commands refer to them by these plain ids, and
+  the key in `locationData` is the location's own id.
+- An `ItemContainerData` among the items of another container is told from a plain item by its stored full class name
+  (`_class`). Do not rename or move that class without a migration. Everywhere else the declared type is enough and no
+  `_class` is stored.
+- MongoDB limits a document to 16 MB and 100 nesting levels. The largest adventure at the time of the change was 65 KB.
+  Containers may sit 30 deep inside each other when old data is converted (`OwnedDocuments.MAX_CONTAINER_DEPTH`).
+- Auditing stamps the adventure document only: `createdAt` / `updatedAt` of locations and items are not maintained.
 
 ### Index conventions
 
-| Index | Definition | Where defined |
-|-------|------------|---------------|
-| `adventure_location_item_idx` (`ItemData`) | `{adventureId: 1, locationId: 1}` | `ItemData.@CompoundIndex` |
-
-Add additional indexes as queries demand; today the codebase relies on `@Id`
-lookups and this one compound index.
+There are none besides `_id`. Every lookup goes by id, except the saved games of one user and adventure. Add an index
+when a query needs it.
 
 ### Startup migrations
 
-They run at every start, change only what is still in the old form, and work on the raw documents.
+They run at every start, change only what is still in the old form, and work on the raw documents. The first two run in
+this order, the others after them in no fixed order.
 
 | Class (`server/storage/service/`) | What it changes |
 |-----------------------------------|-----------------|
 | `ActionConditionAliasMigration` | Runs first (`@Order(HIGHEST_PRECEDENCE)`). Through `ActionConditionDocumentUpgrade`, rewrites every action and condition at any depth of the `adventures`, `locations`, `items` and `containers` documents: a full class name in `_class` becomes its type alias, and the renamed reference fields get their new keys (also on nodes that already carry an alias). An unknown class name is logged and left alone; `DBRef`s are not touched. |
+| `OwnedDocumentsMigration` | Runs second (`@Order(HIGHEST_PRECEDENCE + 10)`). Earlier builders stored locations, containers and items in the collections `locations`, `containers` and `items`; this moves them into their adventures. See below. |
 | `PictureContentMigration` | Moves image bytes stored inline in a `pictures` document to `picturecontent`. |
 | `OverlayActionSizeMigration` | Gives every stored Overlay action (`action.Overlay` or the old full class name) without a `width` or `height` the value 1, at any depth of the `adventures`, `locations`, `items` and `containers` documents. An action imported later without them (an older export file) reads as 1 × 1 through the field defaults. |
+
+**Moving locations, containers and items into their adventure.** `OwnedDocumentsMigration` replaces every reference to
+one of the three collections by its document, recursively (`OwnedDocuments.embed`), and writes each adventure with one
+`replaceOne`. Only then does it delete old documents, and only those that some adventure now holds and that no
+unconverted adventure still reaches. An emptied collection is dropped. A run that was cut off is finished by the next
+start. Cases it does not convert:
+
+| Case | What happens |
+|------|--------------|
+| An adventure refers to a missing document, refers to one twice, nests more than 30 containers, or has such a reference in an unexpected place | Logged as an error; the adventure and its old documents stay as they are and the other adventures are converted. It is still listed, opens and can be duplicated, but not exported. Its next save converts it (and drops a dangling entry). If it is deleted, its old documents stay behind. |
+| A document that no adventure holds or refers to | Left where it is and logged at every start. |
+
+A converted database cannot be read by an older builder.
 
 ### Type aliases on a cold start
 
@@ -77,69 +108,63 @@ aliased documents in a fresh context; `@DataMongoTest` classes import the config
 ### Auditing
 
 `com.pdg.adventure.server.storage.mongo.MongoDbConfig` enables
-`@EnableMongoAuditing`. Every `DatedData` document therefore receives
-`@CreatedDate` and `@LastModifiedDate` automatically.
+`@EnableMongoAuditing`. Every `DatedData` **document** therefore receives
+`@CreatedDate` and `@LastModifiedDate` automatically; embedded objects do not.
 
 ### ID generation
 
 `UuidIdGenerationMongoEventListener` (annotated `@Order(HIGHEST_PRECEDENCE)`)
 intercepts `BeforeConvertEvent<Ided>` and assigns a fresh ULID if the document
-has no id. This safety-net runs *before* the cascade listener so cascaded
-children are saveable even if a caller forgot to populate their ids.
+has no id. It sees top-level documents only; embedded objects have the id
+`BasicData` gives every object when it is constructed.
 
-### Cascade save
+### Saving an adventure
 
-`CascadeSaveMongoEventListener` (in `server/storage/mongo/`) walks every field
-annotated with `@CascadeSave` (single object, `Map<?, ?>`, or `Collection<?>`)
-on a `BeforeConvertEvent` and calls `mongoTemplate.save(child)` recursively
-before saving the parent. This emulates `cascade=PERSIST` from JPA on top of
-`@DBRef` (which Spring Data MongoDB does **not** cascade by default).
+`AdventureService.saveAdventureData` is the only way an adventure, a location, a
+container or an item is saved. Every view changes the loaded `AdventureData` and
+saves it as a whole. In order:
 
-`@CascadeSave` is currently applied to:
+1. stamp the builder version,
+2. save every word of the adventure's vocabulary,
+3. save the vocabulary,
+4. save the adventure document, with everything embedded in it.
 
-| Parent → child field | Effect |
-|----------------------|--------|
-| `AdventureData.playerPocket` (`@DBRef(lazy=true)`) | Saves the pocket container before the adventure. |
-| `AdventureData.locationData` (`@DBRef(lazy=false)`) — Map | Saves every location. |
-| `AdventureData.vocabularyData` (`@DBRef(lazy=false), transient`) | Saves the vocabulary. |
-| `LocationData.itemContainerData` (`@DBRef(lazy=false)`) | Saves the location's container. |
-| `ItemContainerData.items` (`@DBRef(lazy=false)`) — List | Saves every contained item. |
-| `VocabularyData.words` (`@DBRef(lazy=false)`) — Map | Saves every word. |
+**Rule: a word that a text or a command refers to must be in the adventure's
+vocabulary**, because only the vocabulary's words are saved. A word that is not
+in it would be stored as a reference to nothing.
 
-### Cascade delete
+Pictures and sounds are saved on their own, before the adventure that refers to
+them: `PictureService.save` and `SoundService.save` write the content document
+first, then the picture or sound.
 
-`CascadeDeleteHelper` (a `@Component`) walks `@CascadeDelete` fields
-recursively and removes the referenced documents from their respective
-collections. Unlike save, delete is invoked **explicitly** from service
-methods (`AdventureService.deleteAdventure`) before the parent itself is
-removed; it is not an event-driven listener. The helper uses
-`MongoTemplate.remove(Query.query(Criteria.where("_id").is(id)), childClass)`.
+### Deleting an adventure
 
-`@CascadeDelete` applies to the same fields as `@CascadeSave` listed above,
-plus `AdventureData.pictureData`, giving Adventure root-deletion these effects:
+`AdventureService.deleteAdventure` deletes the parts first, so a failure
+part-way leaves an adventure that can be deleted again:
 
-```
-delete adventures/<id>
-  ├── delete containers/<pocketId>          (and nested items)
-  ├── delete locations/<each>                (and each location's container & items)
-  ├── delete vocabularies/<id>               (and every word in it)
-  └── delete pictures/<each>                 (and each picture's picturecontent)
-```
+1. each picture with its `picturecontent` (`PictureService.delete`),
+2. each sound with its `soundcontent` (`SoundService.delete`),
+3. the words, then the vocabulary,
+4. the saved games of all its players,
+5. the adventure document, and with it everything embedded.
 
-Pictures are the one `@DBRef` collection with delete-only cascade: there is no
-`@CascadeSave` on `AdventureData.pictureData`, so `PictureEditorView` saves each
-`PictureData` explicitly (`PictureService.save`, which writes the `picturecontent` document first) before
-saving the adventure, and `PictureMenuView` removes the picture (and, by cascade, its bytes) with
-`PictureService.delete` when a picture is deleted.
+Deleting a location or an item is removing it from the loaded adventure and
+saving that. The content of a picture or sound is found through
+`LazyReferences.idOf`, which does not load the bytes.
 
-`messages` and `systemMessages` are embedded in the adventure document, so they
-go with it and need neither cascade annotation.
+### Listing adventures
+
+Lists never load adventures. `AdventureRepository.findSummaries` and
+`findSummariesByIds` are aggregations that return `AdventureSummary(id, title,
+notes, startable)`; the database computes `startable` by the rule of
+`AdventureData.hasStartLocation()`. It is a type of its own, so a partly loaded
+adventure can never be saved over a complete one.
 
 ### Word lifecycle
 
 Words are first-class documents because synonym chains and reuse across
-commands require sharing. Deleting the adventure's vocabulary also deletes
-the words via cascade; **author-driven word deletion** (via the editor) is
+commands require sharing. Deleting an adventure deletes its vocabulary with
+all its words; **author-driven word deletion** (via the editor) is
 refused while any command, item, location, or direction references the word
 (see [`02-functional-requirements.md` § B9](02-functional-requirements.md#b9-manage-vocabulary)).
 
@@ -238,12 +263,14 @@ All MongoDB repositories sit in `server.storage.repository` and extend
 
 | Repository | Document | Custom methods |
 |------------|----------|----------------|
-| `AdventureRepository` | `AdventureData` | (Spring Data defaults) |
-| `LocationRepository` | `LocationData` | (Spring Data defaults) |
-| `ItemRepository` | `ItemData` | `findByAdventureIdAndLocationId(...)`, `findByAdventureIdAndId(...)`, etc. (named-method derivations) |
+| `AdventureRepository` | `AdventureData` | `findSummaries()`, `findSummariesByIds(Collection<String>)` (aggregations, see [Listing adventures](#listing-adventures)) |
 | `VocabularyRepository` | `VocabularyData` | (Spring Data defaults) |
-| `PictureRepository` | `PictureData` | (Spring Data defaults) |
+| `PictureRepository`, `PictureContentRepository` | `PictureData`, `PictureContentData` | (Spring Data defaults) |
+| `SoundRepository`, `SoundContentRepository` | `SoundData`, `SoundContentData` | (Spring Data defaults) |
+| `SavedGameRepository` | `SavedGameData` | `findByUserIdAndAdventureId(...)`, `deleteByAdventureId(...)` |
 | `WordRepository` | `Word` | (Spring Data defaults) |
+
+Locations, containers and items have no repository: they are part of the adventure document.
 
 All MySQL repositories sit in `server.security.repository` and extend
 `JpaRepository<TEntity, TId>`:
@@ -263,11 +290,9 @@ on this contract and never observe `null`.
 
 | Service | Responsibility |
 |---------|---------------|
-| `AdventureService` | Top-level CRUD over adventures, locations, vocabulary, words and pictures (`savePictureData`, `deletePicture`). Calls `CascadeDeleteHelper` before deleting an adventure. Saves emit DEBUG / INFO logs. Pre/post-process hooks (`preProcess`, `postProcess`) are present but currently empty (the previous logic is commented out, awaiting redesign). |
-| `ItemService` | Item CRUD scoped by `(adventureId, locationId)`. `@Transactional updateItem(...)` reads the existing item then saves. |
-
-`DataManager` exists in `server.storage` but is a thin wrapper / transitional
-class; new code should call the typed services above.
+| `AdventureService` | Saves, finds, lists and deletes whole adventures (`saveAdventureData`, `findAdventureById`, `getAdventureSummaries`, `deleteAdventure`) and deletes a single word (`deleteWord`). |
+| `PictureService`, `SoundService` | Save and delete a picture or sound together with its content document. |
+| `SavedGameService` | A player's saved games per adventure. |
 
 ### MySQL-side
 
@@ -275,12 +300,12 @@ class; new code should call the typed services above.
 |---------|---------------|
 | `CustomUserDetailsService` | Implements `UserDetailsService.loadUserByUsername`; throws `UsernameNotFoundException` on miss. |
 | `UserService` | User CRUD + role assignment; enforces username uniqueness; encodes passwords via `PasswordEncoder`. |
-| `AdventureDuplicator` | Copies an adventure at raw-document level: follows every `@DBRef` from the `adventures` document, gives each reached document a new ULID, and rewrites every string value and map key that equals an old id through one old→new map (so `destinationId`, `currentLocationId`, `adventureId`, the `locationData` keys and the DBRef `$id`s all point at the copy). Embedded documents keep their ids. Working on raw documents is deliberate: ids are fixed at construction and `save` upserts by id, so a copy that kept an id would overwrite the original. Inserts the copy collection by collection and removes the partial copy if an insert fails. The graph walking, id rewriting and rollback live in `AdventureDocumentGraph`, shared with export and import. |
-| `AdventureDocumentGraph` | Not a bean; each of the three services below creates one around its `MongoTemplate`. The raw-document operations duplicate, export and import share: find the adventure document, collect every document reachable through a `$ref`/`$id` DBRef (transitively, adventure first), copy them under new ULIDs with the one old→new id map, list DBRefs that point at a document not in the set (`findDanglingReferences`), insert collection by collection with manual rollback, and delete a set of documents by their raw ids (no mapping, so it also works for content the builder cannot read). |
-| `AdventureExporter` | `export(adventureId)` returns the UTF-8 bytes of an adventure file (format below): the adventure plus everything it reaches, written as canonical Extended JSON through the database's own codec registry (the default `Document` codec cannot write a DBRef). Throws `IllegalArgumentException` for an unknown adventure and `IllegalStateException` if the adventure already refers to a document that no longer exists, rather than write a file that could not be imported again. |
+| `AdventureDuplicator` | Copies an adventure at raw-document level: follows every `@DBRef` from the `adventures` document, gives each reached document and each location, container and item embedded in the adventure a new ULID, and rewrites every string value and map key that equals an old id through one old→new map (so `destinationId`, `currentLocationId`, `adventureId`, the `locationData` keys and the DBRef `$id`s all point at the copy). Other embedded documents (commands, messages, …) keep their ids. Working on raw documents is deliberate: ids are fixed at construction and `save` upserts by id, so a copy that kept an id would overwrite the original. Inserts the copy collection by collection and removes the partial copy if an insert fails. The graph walking, id rewriting and rollback live in `AdventureDocumentGraph`, shared with export and import. |
+| `AdventureDocumentGraph` | Not a bean; each of the three services below creates one around its `MongoTemplate`. The raw-document operations duplicate, export and import share: find the adventure document, collect every document reachable through a `$ref`/`$id` DBRef (transitively, adventure first), copy them (and the embedded locations, containers and items) under new ULIDs with the one old→new id map, list DBRefs that point at a document not in the set (`findDanglingReferences`), insert collection by collection with manual rollback, and delete a set of documents by their raw ids (no mapping, so it also works for content the builder cannot read). |
+| `AdventureExporter` | `export(adventureId)` returns the UTF-8 bytes of an adventure file (format below): the adventure plus everything it reaches, written as canonical Extended JSON through the database's own codec registry (the default `Document` codec cannot write a DBRef). Throws `IllegalArgumentException` for an unknown adventure and `IllegalStateException` if the adventure already refers to a document that no longer exists, rather than write a file that could not be imported again, or if it is still stored in the old form because it could not be converted at startup. |
 | `AdventureImporter` | `importAdventure(bytes)` turns an adventure file into a new, independent adventure and returns its id plus whether the file's `builderVersion` differs from this build. The file is untrusted: everything is validated before the first insert (below), every document then receives a new id like in a duplicate, `createdAt`/`updatedAt` are stamped with the import time, and the title is kept. After inserting it reads the adventure back through the mapping layer; if that fails (valid JSON the model cannot map, e.g. an unknown font) the new documents are deleted again by id. Failures raise `AdventureImportException`, whose message is written for the author. The size limit is `adventure.import.max-bytes` (default 50 MB). |
 | `BuilderVersion` | The pom version from Spring Boot's `BuildProperties`; empty when the app runs without generated build info. Written into exports and compared on import. |
-| `AdventureAccessService` | The cross-store coordinator. Read/write checks (`canRead`, `canWrite`); creates an adventure in MongoDB **then** writes the `AdventureAuthor` row in MySQL, all inside `@Transactional`. Lists adventures visible to a given user (ADMIN sees all; AUTHOR sees authored; PLAYER sees assigned). |
+| `AdventureAccessService` | The cross-store coordinator. Read/write checks (`canRead`, `canWrite`); creates an adventure in MongoDB **then** writes the `AdventureAuthor` row in MySQL, all inside `@Transactional`. Lists the summaries of the adventures visible to a given user (ADMIN sees all; AUTHOR sees authored; PLAYER sees assigned). |
 
 ### Adventure files: export and import
 
@@ -291,13 +316,13 @@ classes, so it follows the model without per-type code.
 ```json
 {
   "format": "adventurebuilder-adventure",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "builderVersion": "1.2.3",
   "exportedAt": "2026-10-09T12:00:00Z",
   "documents": {
-    "adventures": [ { "...": "exactly one" } ],
-    "locations":  [ ],
-    "items":      [ ]
+    "adventures":   [ { "...": "exactly one, with its locations, containers and items" } ],
+    "vocabularies": [ ],
+    "words":        [ ]
   }
 }
 ```
@@ -306,21 +331,25 @@ classes, so it follows the model without per-type code.
   `{"$ref": …, "$id": …}`), so dates, picture `byte[]` content (base64) and
   DBRefs keep their types.
 - `documents` is keyed by collection name and holds only collections from the
-  allowlist `AdventureImporter.ALLOWED_COLLECTIONS`: `adventures`, `locations`,
-  `containers`, `items`, `pictures`, `vocabularies`, `words`. `savedgames` is
+  allowlist `AdventureImporter.ALLOWED_COLLECTIONS`: `adventures`, `pictures`,
+  `picturecontent`, `sounds`, `soundcontent`, `vocabularies`, `words`. Files in
+  format 1 or 2 may also hold `locations`, `containers` and `items`. `savedgames` is
   deliberately absent, and nothing from MySQL (users, author/player
   assignments) is exported. A test fails when a new `@Document` collection
   appears without a decision on it.
 - `formatVersion` is bumped when the envelope or the stored form of the documents changes incompatibly.
-  The importer brings an older file up to date with `ExportFormatUpgrades`, one step per version
-  (1 → 2: type aliases and renamed reference fields, via `ActionConditionDocumentUpgrade`), before any
-  other check. Format 1 files therefore still import.
+  The importer brings an older file up to date with `ExportFormatUpgrades`, one step per version, so files in
+  formats 1 and 2 still import:
+  - 1 → 2: type aliases and renamed reference fields, via `ActionConditionDocumentUpgrade`;
+  - 2 → 3: locations, containers and items moved into the adventure, via `OwnedDocuments.embed`. Documents are looked
+    up in the file only, never in the database. One that the adventure does not refer to is left out and logged.
 - Sub-workflows are embedded in the adventure document (`workflowData.subWorkflows`), so they travel with it.
   Import and duplication renumber document ids only: a Sub-workflow keeps its id and the Call actions that
   name it stay valid.
 
 **Import validation.** Nothing is inserted unless the whole file passes; each
-failure is an `AdventureImportException` with a message fit to show:
+failure is an `AdventureImportException` with a message fit to show. The checks
+run in this order:
 
 | Check | Rejects |
 |-------|---------|
@@ -328,11 +357,13 @@ failure is an `AdventureImportException` with a message fit to show:
 | Syntax | text that does not parse as JSON (a leading byte-order mark is tolerated) |
 | Envelope | `format` other than `adventurebuilder-adventure`, a missing or non-numeric `formatVersion` or one below 1, no `documents` object |
 | Version | a `formatVersion` newer than `AdventureExporter.FORMAT_VERSION` |
-| Collections | any collection name outside the allowlist, so a crafted file cannot write elsewhere; a value that is not a list |
+| Collections | any collection name outside the allowlist for the file's format version, so a crafted file cannot write elsewhere; a value that is not a list |
 | Documents | an element that is not a document, or lacks a string `_id`, or repeats an `_id` within its collection |
 | Adventures | anything but exactly one document in `adventures` |
 | Shape | a sub-document with a reference key (`$ref`, `$id`, `$db`) that does not have exactly two keys, a `$ref` naming an allowed collection and a string `$id` (MongoDB resolves other id types and a `$db` itself, which could reach documents the file does not contain), and any other field name starting with `$` |
 | References | a DBRef that points at a document missing from the file |
+| Upgrade | (formats 1 and 2) locations, containers or items that cannot be put together: one referenced twice, a container inside itself, more than 30 containers inside each other, or a reference in an unexpected place. The references are checked once more afterwards. |
+| Embedded ids | a location, container or item without a string `_id` or with one used twice in the adventure; a `locationData` key that is not the location's id |
 | Readability | (after inserting) content the mapping layer cannot read; the new documents are removed again |
 
 A `builderVersion` that differs from the running build is **not** an error:
@@ -454,9 +485,8 @@ AdventureAccessService.createAdventure(data, currentUser)            ← @Transa
 AdventureService.saveAdventureData(data)
    ↓ (Mongo lifecycle)
    • UuidIdGenerationMongoEventListener fills missing ids
-   • CascadeSaveMongoEventListener saves children: pocket, locations, vocabulary
    ↓
-AdventureRepository.save(data)
+WordRepository.saveAll(words) → VocabularyRepository.save(vocabulary) → AdventureRepository.save(data)
    ↓
 AdventureAccessService inserts AdventureAuthor(adventureId, currentUser)
 ```
@@ -468,13 +498,11 @@ AdventuresMenuView.delete()
    ↓
 AdventureAccessService.deleteAdventure(id, currentUser)              ← @Transactional
    ↓ canWrite check
+   • deletes the AdventureAuthor + AdventurePlayer rows
+   ↓
 AdventureService.deleteAdventure(id)
-   ↓
-   • findAdventureById → CascadeDeleteHelper.cascadeDelete(data)
-       (deletes children before parent)
-   • adventureRepository.deleteById(id)
-   ↓
-AdventureAccessService deletes AdventureAuthor + AdventurePlayer rows
+   • pictures, sounds, words, vocabulary, saved games
+   • the adventure document
 ```
 
 ## Source pointers
@@ -482,12 +510,13 @@ AdventureAccessService deletes AdventureAuthor + AdventurePlayer rows
 - `src/main/java/com/pdg/adventure/config/DatabaseConfig.java`
 - `src/main/resources/application.properties`
 - `src/main/java/com/pdg/adventure/server/storage/mongo/`:
-  `MongoDbConfig.java`, `UuidIdGenerationMongoEventListener.java`,
-  `CascadeSave.java`, `CascadeSaveMongoEventListener.java`,
-  `CascadeDelete.java`, `CascadeDeleteHelper.java`.
+  `MongoDbConfig.java`, `MongoTypeAliasConfig.java`,
+  `UuidIdGenerationMongoEventListener.java`, `LazyReferences.java`.
 - `src/main/java/com/pdg/adventure/server/storage/repository/` (Mongo repos).
 - `src/main/java/com/pdg/adventure/server/storage/service/` —
-  `AdventureService`, `ItemService`, `DataManager`.
+  `AdventureService`, `PictureService`, `SoundService`, `SavedGameService`, the
+  migrations, and duplicate / export / import with `AdventureDocumentGraph`,
+  `OwnedDocuments` and `ExportFormatUpgrades`.
 - `src/main/java/com/pdg/adventure/server/security/repository/` (JPA repos).
 - `src/main/java/com/pdg/adventure/server/security/service/` —
   `CustomUserDetailsService`, `UserService`, `AdventureAccessService`.
@@ -520,10 +549,6 @@ AdventureAccessService deletes AdventureAuthor + AdventurePlayer rows
 - **Cross-store atomicity.** `AdventureAccessService.createAdventure` writes
   Mongo before MySQL; on MySQL failure the document leaks. Either compensate
   on rollback or document the trade-off.
-- **Pre-/post-process hooks empty.** `AdventureService.preProcess` and
-  `postProcess` have their bodies commented out. They are placeholders for
-  vocabulary normalisation that needs re-implementing once `CommandMapper`
-  is finished.
 - **Stray `MongoTestConfiguration`** in
   `test/.../server/testhelper/` mocks `MongoTemplate` for some tests; it is
   not used by the production path.

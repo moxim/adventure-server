@@ -38,7 +38,7 @@ role of a type.
 |------|--------|---------|
 | Business Object | *(none)* | `Location`, `Item`, `Adventure` |
 | Persistence Document / JPA Entity | `*Data` | `LocationData`, `ItemData`, `UserData` |
-| Spring Data Repository | `*Repository` | `LocationRepository`, `UserRepository` |
+| Spring Data Repository | `*Repository` | `AdventureRepository`, `UserRepository` |
 | Service | `*Service` | `AdventureService`, `UserService` |
 | Mapper | `*Mapper` | `LocationMapper`, `CommandMapper` |
 | Action / condition mappings | `*Mappings` catalogue | `ItemActionMappings`, `ConditionMappings` |
@@ -70,7 +70,7 @@ BasicData            (Ided; has @Id String id assigned to ULID)
     └── ThingData     (+DescriptionData, CommandProviderData)
         ├── LocationData
         └── ItemData      (+adventureId, locationId, isContainable, parentContainerId, isWearable, isWorn)
-            └── ItemContainerData  (+items: List<ItemData>, maxSize, holdingDirections)
+            └── ItemContainerData  (+items: List<ItemData>, maxSize, maxWeight)
 └── DatedData
     └── AdventureData
 └── DatedData
@@ -132,36 +132,41 @@ Fields:
 | Field | Type | Notes |
 |-------|------|-------|
 | `title` | `String` | Display name. |
-| `playerPocket` | `@DBRef(lazy=true) ItemContainerData` | The player's pocket. Cascade save & delete. |
-| `locationData` | `@DBRef(lazy=false) Map<String, LocationData>` | All locations, keyed by id. Cascade save & delete. |
+| `playerPocket` | `ItemContainerData` | The player's pocket. Embedded. |
+| `locationData` | `Map<String, LocationData>` | All locations, keyed by their id. Embedded, with their containers and items. |
 | `currentLocationId` | `String` | Resolves into `locationData`. |
-| `vocabularyData` | `@DBRef(lazy=false, transient) VocabularyData` | The adventure's vocabulary. Cascade save & delete. |
-| `messages` | `Map<String, MessageData>` | Author-authored reusable text, keyed by each message's `id`. Embedded (owned 1:1 by the adventure) — no `@DBRef`, no cascade annotations. See [§ MessageData](#messagedata). |
-| `systemMessages` | `Map<String, SystemMessageData>` | Sparse per-adventure overrides of engine text; keyed by `SystemMessageKey.id()`. Embedded — no `@DBRef`, no cascade annotations. A key with no entry reads as its catalog default. See [§ System messages](#system-messages) below. |
-| `pictureData` | `@DBRef(lazy=false) Map<String, PictureData>` | The adventure's uploaded pictures, keyed by id. `@CascadeDelete` only — **no** `@CascadeSave`: `PictureEditorView` saves each picture explicitly (`PictureService.save`) before saving the adventure. See [§ PictureData](#picturedata). |
+| `vocabularyData` | `@DBRef(lazy=false) VocabularyData` | The adventure's vocabulary. Saved and deleted with the adventure. Every word a text or command refers to must be in it. |
+| `messages` | `Map<String, MessageData>` | Author-authored reusable text, keyed by each message's `id`. Embedded (owned 1:1 by the adventure). See [§ MessageData](#messagedata). |
+| `systemMessages` | `Map<String, SystemMessageData>` | Sparse per-adventure overrides of engine text; keyed by `SystemMessageKey.id()`. Embedded. A key with no entry reads as its catalog default. See [§ System messages](#system-messages) below. |
+| `pictureData` | `@DBRef(lazy=false) Map<String, PictureData>` | The adventure's uploaded pictures, keyed by id. `PictureEditorView` saves each picture on its own (`PictureService.save`) before saving the adventure; deleting the adventure deletes them. See [§ PictureData](#picturedata). |
+| `soundData` | `@DBRef(lazy=false) Map<String, SoundData>` | The adventure's uploaded sounds, keyed by id; saved and deleted like the pictures (`SoundService`). |
 | `font` | `AdventureFont`, default `DEFAULT` | The font of the run view's game text, stored as the constant's **name** (`DEFAULT`, `INTER`, `LORA`, `IBM_PLEX_MONO`, `MEDIEVAL_SHARP`, `CINZEL`, `OXANIUM`, `SHARE_TECH_MONO`, `SPECIAL_ELITE`, `IM_FELL_ENGLISH`, `COURIER_PRIME`, `ASIMOVIAN`, `AUDIOWIDE`, `UNIFRAKTUR_MAGUNTIA`) — never rename or remove a constant. `AdventureFont.cssFontFamily()` is empty for `DEFAULT` (no override). Documents saved before the field existed have no `font` and load as `DEFAULT`; `getFont()` never returns null. Applied by `AdventureRunView` as Lumo's `--lumo-font-family` on the message list and input only; the web fonts (latin subset, SIL OFL except Special Elite which is Apache 2.0, with licence texts) are bundled under `META-INF/resources/styles/fonts/` and declared in `styles/adventure-fonts.css`, loaded globally by `@StyleSheet` on `AdventureBuilderServer`. Edited with the "Run Font" `Select` in `AdventureEditorView`. |
 | `worldMapPictureId` | `String`, default `null` | The id (a key of `pictureData`) of the picture the author shows as the adventure's world map, or `null` while none is chosen. A plain id like `LocationData.pictureId`, not a DBRef; a missing picture is treated as none. Edited with the "World Map" `ComboBox` in `AdventureEditorView`, shown by `LocationMapView`; `PictureUsageTracker` reports it as a usage so the picture cannot be deleted while it is the map. |
 | `notes` | `String` | Free-text outline; not used at runtime. Surfaced as a quick preview in `AdventuresMenuView`'s right-click context menu. |
 | `variables` | `List<VariableData>`, default empty | The variables the author has defined — embedded (owned 1:1 by the adventure, like `messages`), as a list rather than a map because variable names are free text and may be illegal as Mongo field names. `defineVariable(name)` adds one (trimmed, case-sensitive, idempotent); `variableNames()` lists them. Created when a Set Variable action names a variable, see [`07-ui-and-navigation.md`](07-ui-and-navigation.md). |
-| `workflowData` | `WorkflowData`, default `new WorkflowData()` | The adventure's global commands — **Workflow II** (`commands`), **Responses** (`interceptorCommands`) and **Workflow I** (`workflowOne`, stored as `arrivalProcesses`), plus the named **Sub-workflows** (`subWorkflows`). Plain embedded field — no `@DBRef`, no cascade annotations (unlike every other nested collection above); it round-trips as part of the `AdventureData` document itself. See [§ Workflow](#workflow) below. |
+| `workflowData` | `WorkflowData`, default `new WorkflowData()` | The adventure's global commands — **Workflow II** (`commands`), **Responses** (`interceptorCommands`) and **Workflow I** (`workflowOne`, stored as `arrivalProcesses`), plus the named **Sub-workflows** (`subWorkflows`). Embedded. See [§ Workflow](#workflow) below. |
 | `builderVersion` | `String`, default `null` | The version of the adventure builder that last wrote this adventure, stamped by `AdventureService.saveAdventureData` from Spring Boot build info (the pom version). `null` means unknown. Saved games record it so `load` can warn when the adventure changed version since the save. |
 
 Constructors initialise empty maps (including `systemMessages`) and an empty
 `ItemContainerData("your pocket")`.
+
+`model/AdventureSummary.java` is a read-only record (`id`, `title`, `notes`,
+`startable`) for the lists of adventures; it is never saved. See
+[`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#listing-adventures).
 
 ## Locations and the world
 
 ### Location (BO) / LocationData (DO)
 
 `server/location/Location.java` extends the runtime `Thing`. `LocationData`
-extends `ThingData`, collection `locations`.
+extends `ThingData` and is embedded in the adventure.
 
 DO fields beyond `ThingData`:
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `itemContainerData` | `@DBRef ItemContainerData` | Items in the location. |
-| `directionsData` | `Set<DirectionData>` | Exits (embedded, not @DBRef). |
+| `itemContainerData` | `ItemContainerData` | Items in the location. Embedded. |
+| `directionsData` | `Set<DirectionData>` | Exits. Embedded. |
 | `timesVisited` | `int` | Increments on entry. |
 | `lumen` | `int`, default 50 | Light level; see `HasLight` API and `DescribeAction` semantics. |
 | `pictureId` | `String`, optional | Id of the location's *default picture* (a key of `AdventureData.pictureData`); `null` = none. See [§ PictureData](#picturedata). |
@@ -215,22 +220,22 @@ authored to apply to any item (e.g., a single `examine` command for all pickable
 
 ### Item (BO) / ItemData (DO)
 
-`server/tangible/Item.java` (BO). `model/ItemData.java`, collection `items`,
-extends `ThingData`.
+`server/tangible/Item.java` (BO). `model/ItemData.java`,
+extends `ThingData`, embedded in the list of the container it lies in.
 
 DO fields beyond `ThingData`:
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `adventureId` | `String` | Scope. Compound index `(adventureId, locationId)`. |
-| `locationId` | `String` | Scope. Indexed alongside `adventureId`. |
+| `adventureId` | `String` | The adventure it belongs to. |
+| `locationId` | `String` | The location it is in; null in the pocket. |
 | `isContainable` | `boolean` | Can be placed in a container. |
 | `parentContainerId` | `String` | Current parent. Empty/null when in a location. |
 | `isWearable` | `boolean` | Can be worn. |
 | `isWorn` | `boolean` | Is currently worn. Implies carried. While worn, the item's short, long **and** enriched-short descriptions get the `SystemMessageKey.SM10` marker (default `" (worn)"`) appended by `Item`. |
 
-Items are stored in their **own collection** (not embedded in locations) so
-that ownership transfer is a single document update.
+Items have no collection of their own: moving one is taking it out of one
+container's list, putting it into another's and saving the adventure.
 
 Every item also has an **Orders** table (`ItemData.ordersData`, a
 `CommandProviderData`; `Item.getOrders()` at runtime): what it does when told to.
@@ -240,7 +245,7 @@ wildcard noun (`CommandLookup`).
 ### ItemContainer (BO) / ItemContainerData (DO)
 
 `server/tangible/GenericContainer.java` (BO). `model/ItemContainerData.java`,
-collection `containers`, extends `ItemData` (a container *is* a wearable/
+embedded in the adventure, extends `ItemData` (a container *is* a wearable/
 containable item).
 
 An item that **holds things** (a bag, a character) is an `ItemContainerData` in
@@ -254,10 +259,9 @@ DO fields beyond `ItemData`:
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `items` | `@DBRef(lazy=false) List<ItemData>` | Contents. Cascade save & delete. |
+| `items` | `List<ItemData>` | Contents: plain items and containers. Embedded. |
 | `maxSize` | `int`, default 10 | Capacity; exceeding raises `ContainerFullException`. |
 | `maxWeight` | `Integer`, may be null | Weight limit of an item that holds things; null is unlimited. Checked when taking (`CarryLimits`), not by Move Item. |
-| `holdingDirections` | `boolean` | Used for the special location-direction container. |
 
 ## Vocabulary, words, command descriptions
 
@@ -285,7 +289,7 @@ DO fields:
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `words` | `@DBRef(lazy=false) Map<String, Word>` | All words keyed by text. Cascade save & delete. |
+| `words` | `@DBRef(lazy=false) Map<String, Word>` | All words keyed by text. Saved and deleted with the adventure. |
 
 The class also exposes a comprehensive list of **string constants** for UI
 labels (e.g. `BACK_TEXT`, `SAVE_TEXT`, `UNKNOWN_WORD_TEXT`). Centralising these
@@ -403,7 +407,7 @@ owned by one adventure and referenced from `AdventureData.pictureData`.
 |-------|------|-------|
 | `adventureId` | `String` | The owning adventure (set by `PictureEditorView`). |
 | `name` | `String` | Author-chosen label; required; shown in lists and pickers. Need not be unique. |
-| `pictureContent` | `@DBRef(lazy=true) PictureContentData` | The image bytes, in a document of their own (`picturecontent`, `{id, content: byte[]}`), so loading an adventure never loads images. `@CascadeDelete`; resolved only when a picture is shown (`imageBytes()`). |
+| `pictureContent` | `@DBRef(lazy=true) PictureContentData` | The image bytes, in a document of their own (`picturecontent`, `{id, content: byte[]}`), so loading an adventure never loads images. Deleted with the picture; resolved only when a picture is shown (`imageBytes()`). |
 | `legacyContent` | `byte[]`, stored as `content` | Only for pictures stored before the split, whose bytes sat inline in the picture document. Read, never written: `PictureContentMigration` moves them at startup and `PictureService.save` does so on a save. `imageBytes()` falls back to it. |
 | `contentType` | `String` | `image/png`, `image/jpeg` or `image/webp` — sniffed from the bytes' magic numbers at upload, never taken from the file name. |
 
@@ -467,7 +471,7 @@ Two collaborating types back the "Manage System Messages" screen:
   its own. Stores only the mutable text for one catalog `key`. Storage is
   **sparse**: an entry is written the first time an adventure edits a key away
   from its default; an unedited key has no entry. Embedded in
-  `AdventureData.systemMessages` (a plain map — no `@DBRef`, no cascade), so
+  `AdventureData.systemMessages` (a plain map), so
   the overrides are per adventure by construction.
 
 `server/support/PlaceholderSpec.java` validates that an edited override keeps
@@ -589,13 +593,12 @@ Cross-store
 
 ## Lifecycle and ownership invariants
 
-1. **Adventure-owned cascade.** Saving an `AdventureData` cascades to
-   `playerPocket`, `locationData` and `vocabularyData` via the
-   custom `@CascadeSave` machinery. Deleting cascades likewise via
-   `@CascadeDelete` (see [`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#cascade-save)).
-2. **Item scoping.** An `ItemData` is uniquely identified by its `id`, but
-   queries that list items at a location MUST filter by `(adventureId, locationId)`
-   — the compound index supports this.
+1. **One aggregate.** Locations, containers and items live inside the
+   `AdventureData` document and are saved and deleted with it. Words, pictures
+   and sounds are documents of their own that belong to one adventure; saving and
+   deleting them is explicit (see [`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#saving-an-adventure)).
+2. **Ids are unique in an adventure.** Every location, container and item keeps its
+   `id` for life, and no two in one adventure share one: commands refer to them by it.
 3. **Vocabulary uniqueness.** Two `Word` documents with the same `(text, type)`
    cannot coexist in one adventure's `VocabularyData.words`.
 4. **Special-word completeness.** Before play begins, every special-word slot on
@@ -605,10 +608,11 @@ Cross-store
    `NotContainableException`.
 6. **Worn ⇒ Carried.** An item with `isWorn = true` MUST be in the player's
    pocket (or one of its sub-containers). Drop-while-worn auto-runs `RemoveAction`.
-7. **Pictures are saved explicitly and deleted by cascade.** `AdventureData.pictureData` carries
-   `@CascadeDelete` but not `@CascadeSave`: deleting an adventure removes its `pictures`
-   documents and their `picturecontent` documents, while creating or changing one goes
-   through `PictureEditorView` → `PictureService.save` (then the adventure is saved).
+7. **Pictures and sounds are saved on their own.** Creating or changing one goes
+   through its editor → `PictureService.save` / `SoundService.save` (then the adventure
+   is saved). Deleting an adventure removes them with their content documents.
+8. **Words belong to the vocabulary.** A word that a description or command refers to
+   MUST be in the adventure's `VocabularyData`, because only the words in it are saved.
 
 ## Source pointers
 
@@ -645,6 +649,3 @@ Cross-store
 - **`Variable` state is saved with a saved game** (`GameSnapshotData.variables`); it
   is otherwise in memory only. The `saveWord` / `loadWord` slots on `VocabularyData`
   are not used by the engine: the author binds `save ~` / `load ~` Responses instead.
-- **`ItemContainerData.holdingDirections` flag is not consistently used.** It
-  hints at a planned use (a container that holds directions) that is currently
-  inactive.

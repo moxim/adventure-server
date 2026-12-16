@@ -338,7 +338,7 @@ mvn test
 mvn test -Dtest=GameLoopTest
 
 # Single test method
-mvn test -Dtest=LocationServiceTest#shouldReturnEmptyWhenNotFound
+mvn test -Dtest=AdventureServiceTest#findAdventureById_notFound_returnsEmpty
 
 # Integration tests (boots Spring Boot, runs Failsafe *IT.java)
 mvn verify -Pit

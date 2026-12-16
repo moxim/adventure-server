@@ -121,6 +121,7 @@ the reason:
 | *The file uses format version N, but this builder reads up to version M. Please update the builder.* | The file comes from a newer Adventure Builder than the one you are using. |
 | *The file must contain exactly one adventure.* | An export holds a single adventure; this file holds none or several. |
 | *The file is incomplete: it refers to documents it does not contain (…).* | Part of the adventure is missing from the file. Export it again from the source. |
+| *The file contains locations or items that cannot be put together: …* | Only for files from an earlier Adventure Builder: the adventure in it is damaged, for example an item lies in two places at once. |
 | *The file contains data this builder cannot read.* | The file is well-formed, but something in it (a font, say) isn't one this version understands. Nothing is left behind. |
 | *The file contains a damaged or duplicated document…*, *…a reference that is not valid*, *…a field name '…', which adventures do not use*, or *…data for '…', which adventures do not use* | The file was changed after it was exported, or wasn't made by Adventure Builder. |
 
