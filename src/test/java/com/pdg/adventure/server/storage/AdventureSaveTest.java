@@ -16,7 +16,6 @@ import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.service.AdventureService;
@@ -24,7 +23,7 @@ import com.pdg.adventure.server.testhelper.TestSupporter;
 
 /** Saving an adventure stores the words of its vocabulary, so every text that refers to one finds it again. */
 @DataMongoTest
-@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class AdventureSaveTest {
 

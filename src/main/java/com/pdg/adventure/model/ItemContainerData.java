@@ -2,31 +2,18 @@ package com.pdg.adventure.model;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.springframework.data.mongodb.core.mapping.DBRef;
-import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import com.pdg.adventure.server.storage.mongo.CascadeDelete;
-import com.pdg.adventure.server.storage.mongo.CascadeSave;
 
 /**
- * Container data that holds references to items.
- * Items themselves are stored in the separate "items" collection and referenced by ID.
+ * A container with the items in it: a location's, the player's pocket, or an item that holds things. It is stored
+ * inside its adventure. Among the items of another container, its stored class name tells it from a plain item.
  */
-@Document(collection = "containers")
 @Data
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class ItemContainerData extends ItemData {
-    /**
-     * List of item IDs contained in this container.
-     * The actual ItemData objects are stored separately in the items collection.
-     */
-
-    @DBRef(lazy = false)
-    @CascadeSave
-    @CascadeDelete
     private List<ItemData> items = new ArrayList<>();
 
     private int maxSize;

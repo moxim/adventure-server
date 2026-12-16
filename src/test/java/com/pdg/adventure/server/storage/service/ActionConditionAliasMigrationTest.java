@@ -15,13 +15,12 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.action.IncrementVariableActionData;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 
 /** Bringing stored actions and conditions to their aliases and renamed reference fields at startup. */
 @DataMongoTest
-@Import({MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
+@Import({MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
          de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class ActionConditionAliasMigrationTest {
 

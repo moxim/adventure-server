@@ -2,22 +2,15 @@ package com.pdg.adventure.model;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.springframework.data.mongodb.core.mapping.DBRef;
-import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.HashSet;
 import java.util.Set;
 
-import com.pdg.adventure.server.storage.mongo.CascadeDelete;
-import com.pdg.adventure.server.storage.mongo.CascadeSave;
 
-@Document(collection = "locations")
+/** A location. It is stored inside its adventure, together with its container and the items in it. */
 @Data
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class LocationData extends ThingData {
-    @DBRef(lazy = false)
-    @CascadeSave
-    @CascadeDelete
     private ItemContainerData itemContainerData;
     private Set<DirectionData> directionsData = new HashSet<>();
 

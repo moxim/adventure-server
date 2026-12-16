@@ -17,7 +17,6 @@ import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.PictureContentData;
 import com.pdg.adventure.model.PictureData;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.repository.PictureContentRepository;
 import com.pdg.adventure.server.storage.repository.PictureRepository;
@@ -28,7 +27,7 @@ import com.pdg.adventure.server.testhelper.TestSupporter;
  * editor works on a picture whose content is a lazy proxy - unlike the mocks of PictureServiceTest.
  */
 @DataMongoTest
-@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class PictureServiceMongoTest {
 

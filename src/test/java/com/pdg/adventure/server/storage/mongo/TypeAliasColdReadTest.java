@@ -24,7 +24,7 @@ import com.pdg.adventure.model.condition.NotConditionData;
  * a cached context in which another test already wrote these types would hide a missing alias registration.
  */
 @DataMongoTest
-@Import({MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
+@Import({MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
          de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
 class TypeAliasColdReadTest {

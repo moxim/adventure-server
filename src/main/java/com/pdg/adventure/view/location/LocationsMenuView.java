@@ -318,7 +318,6 @@ public class LocationsMenuView extends VerticalLayout implements BeforeLeaveObse
                     adventureData.setCurrentLocationId("");
                     entryLocationSelector.clear();
                 }
-                adventureService.deleteLocation(locationId);
                 adventureService.saveAdventureData(adventureData);
 
                 // Refresh the grid

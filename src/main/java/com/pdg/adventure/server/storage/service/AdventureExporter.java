@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -28,8 +29,8 @@ public class AdventureExporter {
     private static final Logger LOG = LoggerFactory.getLogger(AdventureExporter.class);
 
     public static final String FORMAT = "adventurebuilder-adventure";
-    /** 2: actions and conditions under their type alias, renamed reference fields (see {@link ExportFormatUpgrades}). */
-    public static final int FORMAT_VERSION = 2;
+    /** 3: locations, containers and items inside the adventure document (see {@link ExportFormatUpgrades}). */
+    public static final int FORMAT_VERSION = 3;
 
     private static final JsonWriterSettings JSON_SETTINGS =
             JsonWriterSettings.builder().outputMode(JsonMode.EXTENDED).indent(true).build();
@@ -48,7 +49,7 @@ public class AdventureExporter {
      * @return the UTF-8 JSON file content
      * @throws IllegalArgumentException if there is no adventure with the given id
      * @throws IllegalStateException    if the adventure refers to documents that no longer exist (the file could
-     *                                  not be imported again)
+     *                                  not be imported again), or was not converted at startup
      */
     public byte[] export(String anAdventureId) {
         Document source = graph.findAdventure(anAdventureId);
@@ -62,6 +63,11 @@ public class AdventureExporter {
             // TODO: Review needed — refusing keeps an un-importable file from being written; alternative: export anyway and let the import reject it
             throw new IllegalStateException("Adventure " + anAdventureId
                                             + " refers to documents that no longer exist: " + dangling);
+        }
+
+        if (!Collections.disjoint(reachable.keySet(), OwnedDocuments.COLLECTIONS)) {
+            throw new IllegalStateException("Adventure " + anAdventureId + " is still stored the way an earlier "
+                                            + "builder did, because it could not be converted at startup");
         }
 
         Document documents = new Document();

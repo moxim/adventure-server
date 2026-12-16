@@ -288,7 +288,8 @@ public final class ActionScanner {
             return;
         }
         for (ItemData item : items) {
-            // Items can be null when a @DBRef fails to resolve; the identity set guards against shared items.
+            // Items can be null when an earlier builder's reference leads nowhere;
+            // the identity set guards against shared items.
             if (item == null || !visitedItems.add(item)) {
                 continue;
             }

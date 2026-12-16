@@ -17,14 +17,15 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.service.AdventureExporter;
 import com.pdg.adventure.server.storage.service.BuilderVersion;
+import com.pdg.adventure.server.storage.service.EmbeddedKeys;
+import com.pdg.adventure.server.testhelper.StoredAdventures;
 import com.pdg.adventure.server.testhelper.TestSupporter;
 
 @DataMongoTest
-@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class AdventureExporterTest {
 
@@ -48,10 +49,10 @@ class AdventureExporterTest {
     }
 
     @Test
-    void writesFormatTwoWithAliases() {
+    void writesFormatThree() {
         String json = new String(exporter.export(original.getId()), StandardCharsets.UTF_8);
 
-        assertThat(Document.parse(json).getInteger("formatVersion")).isEqualTo(2);
+        assertThat(Document.parse(json).getInteger("formatVersion")).isEqualTo(3);
         assertThat(json).doesNotContain("com.pdg.adventure.model.action.", "com.pdg.adventure.model.condition.");
     }
 
@@ -61,7 +62,7 @@ class AdventureExporterTest {
 
         assertSoftly(softly -> {
             softly.assertThat(envelope.getString("format")).isEqualTo("adventurebuilder-adventure");
-            softly.assertThat(envelope.getInteger("formatVersion")).isEqualTo(2);
+            softly.assertThat(envelope.getInteger("formatVersion")).isEqualTo(3);
             softly.assertThat(envelope.getString("builderVersion")).isEqualTo("1.2.3");
             softly.assertThat(envelope.getString("exportedAt")).isNotBlank();
         });
@@ -73,12 +74,10 @@ class AdventureExporterTest {
 
         assertSoftly(softly -> {
             softly.assertThat(documents.keySet()).containsExactlyInAnyOrder(
-                    "adventures", "locations", "containers", "items", "pictures", "picturecontent", "vocabularies",
-                    "words");
+                    "adventures", "pictures", "picturecontent", "vocabularies", "words");
             softly.assertThat(documents.getList("adventures", Document.class)).hasSize(1);
-            softly.assertThat(documents.getList("locations", Document.class)).hasSize(2);
-            softly.assertThat(documents.getList("containers", Document.class)).hasSize(3);
-            softly.assertThat(documents.getList("items", Document.class)).hasSize(2);
+            softly.assertThat(EmbeddedKeys.of(documents.getList("adventures", Document.class).getFirst()))
+                  .containsExactlyInAnyOrderElementsOf(EmbeddedKeys.of(mongoTemplate, original.getId())).hasSize(7);
             softly.assertThat(documents.getList("pictures", Document.class)).hasSize(1);
             softly.assertThat(documents.getList("picturecontent", Document.class)).hasSize(1);
             softly.assertThat(documents.getList("vocabularies", Document.class)).hasSize(1);
@@ -94,11 +93,10 @@ class AdventureExporterTest {
 
         Document pictureContent = documents.getList("picturecontent", Document.class).getFirst();
         Document adventure = documents.getList("adventures", Document.class).getFirst();
-        Document aLocationReference = adventure.get("locationData", Document.class).values().stream()
-                                               .map(Document.class::cast).findFirst().orElseThrow();
+        Document vocabularyReference = adventure.get("vocabularyData", Document.class);
         assertSoftly(softly -> {
             softly.assertThat(pictureContent.get("content", Binary.class).getData()).containsExactly(1, 2, 3);
-            softly.assertThat(aLocationReference.getString("$ref")).isEqualTo("locations");
+            softly.assertThat(vocabularyReference.getString("$ref")).isEqualTo("vocabularies");
             softly.assertThat(adventure.getDate("createdAt")).isNotNull();
         });
     }
@@ -112,10 +110,20 @@ class AdventureExporterTest {
 
     @Test
     void exportRefusesAnAdventureWhoseReferencesAreBroken() {
-        mongoTemplate.getCollection("locations").deleteMany(new Document());
+        mongoTemplate.getCollection("words").deleteOne(new Document());
 
         assertThatThrownBy(() -> exporter.export(original.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("no longer exist");
+    }
+
+    @Test
+    void anAdventureThatCouldNotBeConverted_isNotExported() {
+        mongoTemplate.getDb().drop();
+        StoredAdventures.insertFormatTwo(mongoTemplate);
+
+        assertThatThrownBy(() -> exporter.export("adventure-nested"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("earlier builder");
     }
 }

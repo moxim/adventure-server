@@ -35,9 +35,7 @@ import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.repository.AdventureRepository;
-import com.pdg.adventure.server.storage.repository.LocationRepository;
 import com.pdg.adventure.server.storage.repository.PictureContentRepository;
 import com.pdg.adventure.server.storage.repository.PictureRepository;
 import com.pdg.adventure.server.storage.repository.SavedGameRepository;
@@ -104,8 +102,8 @@ public class TestSupporter {
     /**
      * An adventure with two locations (cellar -> attic), a lamp in the cellar, a key in the pocket, a picture on the
      * cellar, a "take"/"grab" vocabulary, a message and the variable score=3. Not persisted: save the picture(s)
-     * first, then the adventure. Persisted it spans 1 adventure, 2 locations, 3 containers, 2 items, 1 picture,
-     * 1 vocabulary and 2 words.
+     * first, then the adventure. Persisted it is 1 adventure (which holds 2 locations, 3 containers and 2 items),
+     * 1 picture, 1 vocabulary and 2 words.
      */
     public static AdventureData createSampleAdventure(String aTitle) {
         AdventureData adventure = new AdventureData();
@@ -247,8 +245,7 @@ public class TestSupporter {
     /** The service as the application wires it, for tests that only start the Mongo part of the context. */
     public static AdventureService adventureService(MongoTemplate aMongoTemplate) {
         MongoRepositoryFactory factory = new MongoRepositoryFactory(aMongoTemplate);
-        return new AdventureService(factory.getRepository(LocationRepository.class),
-                                    factory.getRepository(AdventureRepository.class),
+        return new AdventureService(factory.getRepository(AdventureRepository.class),
                                     factory.getRepository(WordRepository.class),
                                     factory.getRepository(VocabularyRepository.class),
                                     new PictureService(factory.getRepository(PictureRepository.class),
@@ -256,7 +253,7 @@ public class TestSupporter {
                                     new SoundService(factory.getRepository(SoundRepository.class),
                                                      factory.getRepository(SoundContentRepository.class)),
                                     factory.getRepository(SavedGameRepository.class),
-                                    new CascadeDeleteHelper(aMongoTemplate), aMongoTemplate, BuilderVersion.of("1.2.3"));
+                                    BuilderVersion.of("1.2.3"));
     }
 
     /** The words the adventure's texts and commands refer to that its vocabulary lacks, and so would not be saved. */

@@ -328,8 +328,7 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         try {
             if (binder.validate().isOk() && !refusesToStopHolding()) {
                 binder.writeBean(anItemViewModel);
-                final ItemData modelItemData = anItemViewModel.getData();
-                final ItemData form = inChosenForm(modelItemData, anItemViewModel);
+                final ItemData form = inChosenForm(anItemViewModel.getData(), anItemViewModel);
 
                 form.setAdventureId(adventureData.getId());
                 form.setLocationId(locationData.getId());
@@ -338,11 +337,6 @@ public abstract class AbstractItemEditorView extends VerticalLayout
                 putIntoParent(form);
                 adventureData.getLocationData().put(locationData.getId(), locationData);
                 adventureService.saveAdventureData(adventureData);
-
-                // only now does nothing refer to the document of the item's former shape
-                if (existingItem && form != modelItemData) {
-                    adventureService.removeSupersededItem(modelItemData);
-                }
 
                 navigateBack();
             }

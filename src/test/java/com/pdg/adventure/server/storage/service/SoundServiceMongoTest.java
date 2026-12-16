@@ -15,7 +15,6 @@ import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.SoundContentData;
 import com.pdg.adventure.model.SoundData;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.repository.SoundContentRepository;
 import com.pdg.adventure.server.storage.repository.SoundRepository;
@@ -26,7 +25,7 @@ import com.pdg.adventure.server.testhelper.TestSupporter;
  * whose content is a lazy proxy - unlike the mocks of SoundServiceTest, only this shows what saving does to it.
  */
 @DataMongoTest
-@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class SoundServiceMongoTest {
 

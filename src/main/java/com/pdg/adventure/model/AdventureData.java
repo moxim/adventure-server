@@ -10,8 +10,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.pdg.adventure.model.basic.DatedData;
-import com.pdg.adventure.server.storage.mongo.CascadeDelete;
-import com.pdg.adventure.server.storage.mongo.CascadeSave;
 
 @Document(collection = "adventures")
 @Data
@@ -19,14 +17,9 @@ import com.pdg.adventure.server.storage.mongo.CascadeSave;
 public class AdventureData extends DatedData {
     private String title;
 
-    @DBRef(lazy = true)
-    @CascadeSave
-    @CascadeDelete
+    // Embedded, like the locations with their containers and items: they belong to this adventure only.
     private ItemContainerData playerPocket;
 
-    @DBRef(lazy = false)
-    @CascadeSave
-    @CascadeDelete
     private Map<String, LocationData> locationData;
 
     @DBRef(lazy = false)

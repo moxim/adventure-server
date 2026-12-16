@@ -3,10 +3,13 @@ package com.pdg.adventure.server.storage.service;
 import org.bson.Document;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.pdg.adventure.server.testhelper.StoredAdventures;
 
 /** Bringing the documents of an older export file up to the current format, one version step at a time. */
 class ExportFormatUpgradesTest {
@@ -22,7 +25,11 @@ class ExportFormatUpgradesTest {
         Document location = new Document("_id", "l1").append("commands", List.of(
                 new Document("preConditions", List.of(carried))));
 
-        ExportFormatUpgrades.upgrade(1, Map.of("locations", List.of(location)));
+        Document adventure = new Document("_id", "a1")
+                .append("locationData", new Document("l1", new Document("$ref", "locations").append("$id", "l1")));
+
+        ExportFormatUpgrades.upgrade(1, new HashMap<>(Map.of("adventures", List.of(adventure),
+                                                             "locations", List.of(location))));
 
         assertThat(carried).containsEntry("_class", "condition.Carried").containsEntry("thingId", "i1")
                            .doesNotContainKey("itemId");
@@ -35,5 +42,18 @@ class ExportFormatUpgradesTest {
         ExportFormatUpgrades.upgrade(AdventureExporter.FORMAT_VERSION, Map.of("items", List.of(carried)));
 
         assertThat(carried).isEqualTo(oldCarried());
+    }
+
+    @Test
+    void upgradesVersionTwoToThree() {
+        Map<String, List<Document>> documents = StoredAdventures.formatTwoDocuments();
+        documents.get("items").add(new Document("_id", "item-stray"));
+
+        ExportFormatUpgrades.upgrade(2, documents);
+
+        assertThat(documents).containsOnlyKeys("adventures", "pictures", "picturecontent", "sounds", "soundcontent",
+                                               "vocabularies", "words");
+        assertThat(EmbeddedKeys.of(documents.get("adventures").getFirst())).hasSize(10)
+                                                                           .doesNotContain("items/item-stray");
     }
 }

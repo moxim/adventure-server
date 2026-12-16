@@ -15,13 +15,13 @@ import static com.pdg.adventure.server.storage.service.AdventureDocumentGraph.ID
 
 /**
  * Copies a complete adventure: the adventure document plus every document it reaches through a
- * {@code @DBRef} (locations, containers, items, pictures, vocabulary, words, ...).
+ * {@code @DBRef} (pictures, sounds, vocabulary, words, ...).
  * <p>
  * The copy works on the raw documents, not on the {@code *Data} objects. Ids are fixed at
  * construction ({@code BasicData}) and {@code save} upserts by id, so a copy that kept any id
  * would silently overwrite the original's documents. Working on raw documents also copies
- * whatever the object model leaves out of cascade-save (e.g. pictures) or hides behind lazy
- * proxies, without knowing any of the classes.
+ * whatever the object model hides behind lazy proxies (e.g. picture content), without knowing
+ * any of the classes.
  * <p>
  * Every document that gets copied receives a new id. All references between them are plain id
  * strings - {@code destinationId}, {@code currentLocationId}, {@code adventureId}, the keys of

@@ -2,7 +2,6 @@ package com.pdg.adventure.server.storage.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.mongodb.core.MongoOperations;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -11,13 +10,9 @@ import java.util.Objects;
 import java.util.Optional;
 
 import com.pdg.adventure.model.AdventureData;
-import com.pdg.adventure.model.ItemData;
-import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.repository.AdventureRepository;
-import com.pdg.adventure.server.storage.repository.LocationRepository;
 import com.pdg.adventure.server.storage.repository.SavedGameRepository;
 import com.pdg.adventure.server.storage.repository.VocabularyRepository;
 import com.pdg.adventure.server.storage.repository.WordRepository;
@@ -27,35 +22,26 @@ public class AdventureService {
     private static final Logger LOG = LoggerFactory.getLogger(AdventureService.class);
 
     private final AdventureRepository adventureRepository;
-    private final LocationRepository locationRepository;
     private final WordRepository wordRepository;
     private final VocabularyRepository vocabularyRepository;
     private final PictureService pictureService;
     private final SoundService soundService;
     private final SavedGameRepository savedGameRepository;
-    private final CascadeDeleteHelper cascadeDeleteHelper;
-    private final MongoOperations mongoOperations;
     private final BuilderVersion builderVersion;
 
-    public AdventureService(LocationRepository aLocationRepository,
-                            AdventureRepository anAdventureRepository,
+    public AdventureService(AdventureRepository anAdventureRepository,
                             WordRepository aWordRepository,
                             VocabularyRepository aVocabularyRepository,
                             PictureService aPictureService,
                             SoundService aSoundService,
                             SavedGameRepository aSavedGameRepository,
-                            CascadeDeleteHelper aCascadeDeleteHelper,
-                            MongoOperations aMongoOperations,
                             BuilderVersion aBuilderVersion) {
-        locationRepository = aLocationRepository;
         adventureRepository = anAdventureRepository;
         wordRepository = aWordRepository;
         vocabularyRepository = aVocabularyRepository;
         pictureService = aPictureService;
         soundService = aSoundService;
         savedGameRepository = aSavedGameRepository;
-        cascadeDeleteHelper = aCascadeDeleteHelper;
-        mongoOperations = aMongoOperations;
         builderVersion = aBuilderVersion;
     }
 
@@ -101,33 +87,6 @@ public class AdventureService {
         return adventureRepository.findAllById(ids);
     }
 
-    public void deleteLocation(String anId) {
-        LOG.info("Deleting location: {}", anId);
-
-        Optional<LocationData> locationOpt = locationRepository.findById(anId);
-
-        if (locationOpt.isPresent()) {
-            LocationData location = locationOpt.get();
-
-            // A location owns its item container (and the items in it); without the cascade
-            // those documents become unreachable orphans once the location is gone.
-            cascadeDeleteHelper.cascadeDelete(location);
-            locationRepository.delete(location);
-        } else {
-            LOG.warn("Location not found for deletion: {}", anId);
-        }
-    }
-
-    /**
-     * Removes the document an item had before it changed between a plain item and one that holds things: the two forms
-     * are stored in different collections under the same id. Nothing the item refers to is deleted.
-     *
-     * @param anOldForm the superseded form of the item
-     */
-    public void removeSupersededItem(ItemData anOldForm) {
-        mongoOperations.remove(anOldForm);
-    }
-
     /** Deletes the adventure and every document that belongs to it, its players' saved games included. */
     public void deleteAdventure(String anId) {
         Optional<AdventureData> found = adventureRepository.findById(anId);
@@ -144,7 +103,6 @@ public class AdventureService {
             wordRepository.deleteAll(wordsOf(vocabulary));
             vocabularyRepository.delete(vocabulary);
         }
-        cascadeDeleteHelper.cascadeDelete(adventure); // the locations and the pocket, with their containers and items
         savedGameRepository.deleteByAdventureId(anId);
         adventureRepository.delete(adventure);
         LOG.info("Adventure deleted: {}", anId);

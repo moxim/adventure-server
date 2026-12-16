@@ -17,7 +17,6 @@ import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -101,9 +100,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
             assertThat(holder.getDescriptionData()).isSameAs(lamp.getDescriptionData());
             assertThat(holder.getCommandProviderData()).isSameAs(lamp.getCommandProviderData());
         });
-        InOrder order = inOrder(adventureService);
-        order.verify(adventureService).saveAdventureData(adventure);
-        order.verify(adventureService).removeSupersededItem(lamp);
+        verify(adventureService).saveAdventureData(adventure);
         assertThat(TestSupporter.wordsOutsideVocabulary(adventure)).isEmpty();
     }
 
@@ -118,18 +115,18 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         ItemData saved = hall.getItemContainerData().getItems().get(1);
         assertThat(saved.getClass()).isEqualTo(ItemData.class);
         assertThat(saved.getId()).isEqualTo("cat");
-        verify(adventureService).removeSupersededItem(cat);
+        verify(adventureService).saveAdventureData(adventure);
     }
 
     @Test
-    void anItemThatStaysWhatItIs_isNotRemoved() {
+    void anItemThatStaysWhatItIs_isSavedAsItself() {
         ItemEditorView view = openEditor("cat");
         number(view, "Weight").setValue(4);
 
         save(view);
 
         assertThat(hall.getItemContainerData().getItems().get(1)).isSameAs(cat);
-        verify(adventureService, never()).removeSupersededItem(any());
+        verify(adventureService).saveAdventureData(adventure);
     }
 
     @Test
