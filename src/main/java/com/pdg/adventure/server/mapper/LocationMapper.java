@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Set;
 
 import com.pdg.adventure.api.Container;
-import com.pdg.adventure.api.Mapper;
 import com.pdg.adventure.model.CommandProviderData;
 import com.pdg.adventure.model.DirectionData;
 import com.pdg.adventure.model.ItemContainerData;

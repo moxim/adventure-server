@@ -41,7 +41,7 @@ import com.pdg.adventure.server.mapping.ItemActionMappings;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.support.VariableProvider;
 
-/** RunLoader builds a fresh run from stored adventure data, in the order LoadAdventureAction and the factory used. */
+/** RunLoader builds a fresh run from stored adventure data, in the order loading has always used. */
 @ExtendWith(SpringExtension.class)
 @Import({RunLoader.class, AdventureMapper.class, WorkflowMapper.class, ActionMappingRegistry.class,
          ConditionMappingRegistry.class, ItemActionMappings.class, ConditionMappings.class, VocabularyMapper.class,

@@ -363,7 +363,7 @@ public interface Mapper<DO, BO> {
 }
 ```
 
-(`api/Mapper.java`.) Every mapping call gets the run it builds for: the
+(`server/mapper/Mapper.java`.) Every mapping call gets the run it builds for: the
 `RunContext` (`server/engine/RunContext.java`) holds the run's `World`
 (locations, items, containers by id), its `GameContext`, `Vocabulary`,
 `VariableProvider`, `MessagesHolder` and the adventure's system-message
@@ -500,7 +500,7 @@ AdventureAccessService deletes AdventureAuthor + AdventurePlayer rows
 - `src/main/java/com/pdg/adventure/model/SystemMessageData.java`,
   `src/main/java/com/pdg/adventure/server/storage/message/SystemMessageKey.java`
   — the sparse per-adventure engine-text override store.
-- `src/main/java/com/pdg/adventure/api/Mapper.java`.
+- `src/main/java/com/pdg/adventure/server/mapper/Mapper.java`.
 
 ## Known gaps
 

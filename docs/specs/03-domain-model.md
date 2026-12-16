@@ -614,8 +614,8 @@ Cross-store
 
 - `src/main/java/com/pdg/adventure/api/` — `Action`, `PreCondition`, `Command`,
   `CommandDescription`, `Container`, `Containable`, `Wearable`, `Direction`,
-  `Visitable`, `HasLight`, `HasCommands`, `Describable`, `Ided`, `Mapper`,
-  `ExecutionResult`.
+  `Visitable`, `HasLight`, `HasCommands`, `Describable`, `Ided`,
+  `ExecutionResult` (`Mapper` lives in `server/mapper/`).
 - `src/main/java/com/pdg/adventure/model/basic/` — `BasicData`, `DatedData`,
   `BasicDescriptionData`, `DescriptionData`, `CommandDescriptionData`.
 - `src/main/java/com/pdg/adventure/model/` — `AdventureData`, `LocationData`,

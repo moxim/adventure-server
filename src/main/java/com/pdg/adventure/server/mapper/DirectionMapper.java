@@ -3,7 +3,6 @@ package com.pdg.adventure.server.mapper;
 import org.springframework.stereotype.Service;
 
 import com.pdg.adventure.api.Command;
-import com.pdg.adventure.api.Mapper;
 import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.DirectionData;

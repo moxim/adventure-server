@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.CommandChain;
-import com.pdg.adventure.api.Mapper;
 import com.pdg.adventure.model.CommandChainData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.CommandProviderData;

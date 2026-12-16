@@ -38,7 +38,7 @@ import com.pdg.adventure.support.TestRuns;
  * Integration tests for reference resolution during adventure mapping.
  * <p>
  * Conditions and actions reference items by id and resolve them against
- * {@code AdventureConfig.allItems()} while the adventure is being mapped. These tests
+ * the run's world ({@code RunContext.world()}) while the adventure is being mapped. These tests
  * pin down that such references resolve regardless of where the referenced item lives
  * (same location, another location, the player's pocket) — i.e. that all items are
  * registered before any command is mapped.

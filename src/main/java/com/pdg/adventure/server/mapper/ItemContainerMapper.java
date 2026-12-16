@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.pdg.adventure.api.Container;
-import com.pdg.adventure.api.Mapper;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.server.engine.RunContext;

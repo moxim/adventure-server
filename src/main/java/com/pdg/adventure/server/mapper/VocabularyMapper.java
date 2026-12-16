@@ -4,7 +4,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 
-import com.pdg.adventure.api.Mapper;
 import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;

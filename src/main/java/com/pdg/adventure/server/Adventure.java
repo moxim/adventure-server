@@ -2,7 +2,6 @@ package com.pdg.adventure.server;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.*;
 
@@ -40,7 +39,6 @@ public class Adventure implements Ided {
     @Setter
     private VariableProvider variableProvider;
 
-    @Autowired
     public Adventure(Vocabulary aBagOfAllWords, Map<String, Container> aContainerBag,
                      Map<String, Item> aContainerForAllItems) {
         id = UUID.randomUUID().toString();

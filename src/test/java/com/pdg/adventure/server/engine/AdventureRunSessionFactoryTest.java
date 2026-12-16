@@ -100,7 +100,7 @@ class AdventureRunSessionFactoryTest {
 
     @Test
     void start_thenInventory_includesTheGenericCarryHeaderMessage() {
-        // LoadAdventureAction clears allMessages and repopulates only from the adventure's own
+        // RunLoader fills a run's messages only from the adventure's own
         // persisted messages - without also re-seeding this generic, adventure-independent id,
         // the header silently disappears (WearAction/RemoveAction/CreateAction/MoveItemAction/
         // DestroyAction go further and throw NPE, since they call .formatted() on the result).
@@ -472,6 +472,21 @@ class AdventureRunSessionFactoryTest {
         adventure.setCurrentLocationId(aStartLocationId);
         adventure.setLocations(List.of(aStartLocation));
         return adventure;
+    }
+
+    @Test
+    void aTakeoverStartsWithNoneOfTheOldRunsVariablesOrPicture() {
+        AdventureData adventureData = startableAdventure();
+        start(adventureData, new RunOwner("player-1"));
+        run().variables().set("score", 10);
+        run().game().setCurrentPictureId("pic-old");
+        run().game().setPictureMode(PictureMode.OFF);
+
+        startReplacing(adventureData, new RunOwner("player-1"));
+
+        assertThat(run().variables().isDefined("score")).isFalse();
+        assertThat(run().game().getCurrentPictureId()).isNull();
+        assertThat(run().game().getPictureMode()).isEqualTo(PictureMode.DEFAULT);
     }
 
     private AdventureRunSession start(AdventureData anAdventureData, RunOwner anOwner) {

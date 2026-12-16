@@ -146,11 +146,11 @@ Implement runtime BOs in `server/`:
 - The `api/` interfaces (`Action`, `PreCondition`, `Command`,
   `CommandChain`, `CommandDescription`, `Container`, `Containable`,
   `Wearable`, `Visitable`, `Actionable`, `HasCommands`, `HasLight`,
-  `Describable`, `Ided`, `Mapper`, `ExecutionResult`).
+  `Describable`, `Ided`, `ExecutionResult`).
 
 ### Step 7 — Mapper layer
 
-1. Implement `api/Mapper<DO, BO>` with `mapToBO(DO, RunContext)`.
+1. Implement `server/mapper/Mapper<DO, BO>` with `mapToBO(DO, RunContext)`.
 2. Implement the action and condition mapping registries in
    `server/mapping/` (`ActionMappingRegistry`, `ConditionMappingRegistry`)
    and their catalogues (one `map(Class, (data, run) -> …)` line per type).

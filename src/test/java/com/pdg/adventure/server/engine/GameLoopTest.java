@@ -97,7 +97,7 @@ class GameLoopTest {
         cellar.setTimesVisited(1);
         gameContext.setCurrentLocation(cellar);
 
-        // No examine fallback registered here: LoadAdventureAction no longer registers one on
+        // No examine fallback registered here: loading an adventure registers none on
         // locations (see describe_onARevisitedLocationWithExamineWordSetToDescribe_stillSetsThePicture
         // for why), so the built-in "describe" workflow Response (wired in setUp()) is the only
         // thing this test exercises, and it must still show the long description on its own.
@@ -113,13 +113,13 @@ class GameLoopTest {
     void describe_onARevisitedLocationWithExamineWordSetToDescribe_stillSetsThePicture() {
         // Root cause of a reported bug: when an adventure's author-configured "examine word"
         // is literally "describe" (a real, persisted demo-adventure configuration) and
-        // LoadAdventureAction also registered an examine fallback for every location, that
+        // adventure loading (then LoadAdventureAction) also registered an examine fallback for every location, that
         // fallback matched a bare "describe"/"look" locally in CommandExecutor - since an empty
         // command noun trivially satisfies CommandHandler.ownerNounMatches() - winning over the
         // built-in workflow Response before it's ever consulted. The fallback only ever returns
         // text, so the picture-setting in LookAction never ran,
         // even though the text looked identical (both ultimately call getLongDescription()).
-        // Fixed by no longer registering locations for the examine fallback (LoadAdventureAction);
+        // Fixed by no longer registering locations for the examine fallback when loading;
         // this test pins that down by NOT registering one here either, matching current
         // production wiring, and confirms the built-in Response alone sets the picture.
         DescriptionProvider cellarDescription = new DescriptionProvider("dark", "cellar");

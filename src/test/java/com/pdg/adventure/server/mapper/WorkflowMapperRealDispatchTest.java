@@ -32,7 +32,7 @@ import com.pdg.adventure.server.mapping.VariableActionMappings;
 import com.pdg.adventure.server.storage.service.SavedGameService;
 
 /**
- * Exercises the full, real mapper-dispatch chain that WorkflowMapperTest and LoadAdventureActionTest
+ * Exercises the full, real mapper-dispatch chain that WorkflowMapperTest and AdventureRunSessionFactoryTest
  * each mock away: authored WorkflowData -> real CommandMapper.mapToBO -> real
  * ActionMappingRegistry.toAction -> the Message mapping ->
  * a runtime Command executed by gameContext.runWorkflowTwo(), the exact call

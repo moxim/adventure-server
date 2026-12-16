@@ -1,4 +1,4 @@
-package com.pdg.adventure.api;
+package com.pdg.adventure.server.mapper;
 
 import java.util.ArrayList;
 import java.util.List;
