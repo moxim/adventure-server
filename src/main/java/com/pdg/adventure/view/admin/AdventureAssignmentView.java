@@ -20,7 +20,7 @@ import org.springframework.security.access.AccessDeniedException;
 import java.util.Map;
 import java.util.Optional;
 
-import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.security.model.Role;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
@@ -37,10 +37,10 @@ public class AdventureAssignmentView extends VerticalLayout {
     private final transient AdventureAccessService accessService;
     private final transient UserService userService;
 
-    private final Grid<AdventureData> adventureGrid = new Grid<>(AdventureData.class, false);
+    private final Grid<AdventureSummary> adventureGrid = new Grid<>(AdventureSummary.class, false);
     private final VerticalLayout detailPanel = new VerticalLayout();
 
-    private transient AdventureData selectedAdventure;
+    private transient AdventureSummary selectedAdventure;
     private transient Map<String, String> authorNames;
 
     public AdventureAssignmentView(AdventureAccessService accessService, UserService userService) {
@@ -65,9 +65,9 @@ public class AdventureAssignmentView extends VerticalLayout {
     // -------------------------------------------------------------------------
 
     private VerticalLayout buildAdventurePanel() {
-        adventureGrid.addColumn(AdventureData::getTitle)
+        adventureGrid.addColumn(AdventureSummary::title)
                      .setHeader("Title").setSortable(true).setAutoWidth(true);
-        adventureGrid.addColumn(a -> authorNames.getOrDefault(a.getId(), "—"))
+        adventureGrid.addColumn(a -> authorNames.getOrDefault(a.id(), "—"))
                      .setHeader("Author").setAutoWidth(true);
 
         adventureGrid.asSingleSelect().addValueChangeListener(e -> {
@@ -113,7 +113,7 @@ public class AdventureAssignmentView extends VerticalLayout {
             return;
         }
 
-        detailPanel.add(new H3(selectedAdventure.getTitle()));
+        detailPanel.add(new H3(selectedAdventure.title()));
         detailPanel.add(buildAuthorSection());
         detailPanel.add(buildPlayersSection());
     }
@@ -128,7 +128,7 @@ public class AdventureAssignmentView extends VerticalLayout {
         section.add(new H3("Author"));
 
         Optional<UserData> currentAuthorOpt =
-                accessService.findAuthorForAdventure(selectedAdventure.getId());
+                accessService.findAuthorForAdventure(selectedAdventure.id());
 
         // Current author row with Remove button (only when an author is assigned)
         currentAuthorOpt.ifPresent(author -> {
@@ -171,14 +171,14 @@ public class AdventureAssignmentView extends VerticalLayout {
     private void confirmRemoveAuthor(UserData author) {
         confirmRemoval("Remove Author",
                 "Remove " + author.getUsername() + " as author of \""
-                        + selectedAdventure.getTitle() + "\"?",
+                        + selectedAdventure.title() + "\"?",
                 this::doRemoveAuthor);
     }
 
     private void confirmRemovePlayer(UserData player) {
         confirmRemoval("Remove Player",
                 "Remove " + player.getUsername() + " as player of \""
-                        + selectedAdventure.getTitle() + "\"?",
+                        + selectedAdventure.title() + "\"?",
                 () -> doRemovePlayer(player));
     }
 
@@ -198,7 +198,7 @@ public class AdventureAssignmentView extends VerticalLayout {
         ConfirmDialog dialog = new ConfirmDialog();
         dialog.setHeader("Reassign Author");
         dialog.setText("Replace " + current.getUsername() + " with " + selected.getUsername()
-                + " as author of \"" + selectedAdventure.getTitle() + "\"?");
+                + " as author of \"" + selectedAdventure.title() + "\"?");
         dialog.setConfirmText("Reassign");
         dialog.setCancelable(true);
         dialog.setCancelText("Cancel");
@@ -208,8 +208,8 @@ public class AdventureAssignmentView extends VerticalLayout {
 
     private void doAssignAuthor(UserData author) {
         try {
-            accessService.assignAuthor(selectedAdventure.getId(), author);
-            authorNames.put(selectedAdventure.getId(), author.getUsername());
+            accessService.assignAuthor(selectedAdventure.id(), author);
+            authorNames.put(selectedAdventure.id(), author.getUsername());
             adventureGrid.getDataProvider().refreshAll();
             refreshDetailPanel();
             Notification notification = Notification.show("Author assigned.", 2000, Notification.Position.BOTTOM_START);
@@ -221,8 +221,8 @@ public class AdventureAssignmentView extends VerticalLayout {
     }
 
     private void doReassignAuthor(UserData newAuthor) {
-        accessService.reassignAuthor(selectedAdventure.getId(), newAuthor);
-        authorNames.put(selectedAdventure.getId(), newAuthor.getUsername());
+        accessService.reassignAuthor(selectedAdventure.id(), newAuthor);
+        authorNames.put(selectedAdventure.id(), newAuthor.getUsername());
         adventureGrid.getDataProvider().refreshAll();
         refreshDetailPanel();
         Notification notification = Notification.show("Author reassigned.", 2000, Notification.Position.BOTTOM_START);
@@ -230,8 +230,8 @@ public class AdventureAssignmentView extends VerticalLayout {
     }
 
     private void doRemoveAuthor() {
-        accessService.removeAuthor(selectedAdventure.getId());
-        authorNames.remove(selectedAdventure.getId());
+        accessService.removeAuthor(selectedAdventure.id());
+        authorNames.remove(selectedAdventure.id());
         adventureGrid.getDataProvider().refreshAll();
         refreshDetailPanel();
         Notification notification = Notification.show("Author removed.", 2000, Notification.Position.BOTTOM_START);
@@ -256,7 +256,7 @@ public class AdventureAssignmentView extends VerticalLayout {
             return remove;
         }).setAutoWidth(true).setFlexGrow(0);
 
-        playersGrid.setItems(accessService.findPlayersForAdventure(selectedAdventure.getId()));
+        playersGrid.setItems(accessService.findPlayersForAdventure(selectedAdventure.id()));
         playersGrid.setMaxHeight("250px");
         playersGrid.setWidthFull();
 
@@ -283,14 +283,14 @@ public class AdventureAssignmentView extends VerticalLayout {
     }
 
     private void doAddPlayer(UserData player) {
-        accessService.assignPlayer(selectedAdventure.getId(), player);
+        accessService.assignPlayer(selectedAdventure.id(), player);
         refreshDetailPanel();
         Notification notification = Notification.show("Player assigned.", 2000, Notification.Position.BOTTOM_START);
         notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
     }
 
     private void doRemovePlayer(UserData player) {
-        accessService.removePlayer(selectedAdventure.getId(), player);
+        accessService.removePlayer(selectedAdventure.id(), player);
         refreshDetailPanel();
         Notification notification = Notification.show("Player removed.", 2000, Notification.Position.BOTTOM_START);
         notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);

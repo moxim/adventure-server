@@ -18,8 +18,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.pdg.adventure.model.AdventureData;
-import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.view.support.ViewSupporter;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
@@ -27,22 +26,15 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 class PlayerLibraryViewTest extends BrowserlessTest {
 
     private AdventureAccessService accessService;
-    private AdventureData adventure1;
-    private AdventureData adventure2;
+    private AdventureSummary adventure1;
+    private AdventureSummary adventure2;
 
     @BeforeEach
     void setUp() {
         accessService = mock(AdventureAccessService.class);
 
-        adventure1 = new AdventureData();
-        adventure1.setId("adv-1");
-        adventure1.setTitle("The Demo");
-        adventure1.getLocationData().put("loc-1", new LocationData());
-        adventure1.setCurrentLocationId("loc-1");
-
-        adventure2 = new AdventureData();
-        adventure2.setId("adv-2");
-        adventure2.setTitle("A Second Adventure");
+        adventure1 = new AdventureSummary("adv-1", "The Demo", "", true);
+        adventure2 = new AdventureSummary("adv-2", "A Second Adventure", "", false);
 
         UserData testUser = new UserData();
         testUser.setUsername("test-player");
@@ -65,8 +57,8 @@ class PlayerLibraryViewTest extends BrowserlessTest {
     }
 
     @SuppressWarnings("unchecked")
-    private Grid<AdventureData> theGrid(PlayerLibraryView view) {
-        return (Grid<AdventureData>) find(Grid.class, view).single();
+    private Grid<AdventureSummary> theGrid(PlayerLibraryView view) {
+        return (Grid<AdventureSummary>) find(Grid.class, view).single();
     }
 
     @Test

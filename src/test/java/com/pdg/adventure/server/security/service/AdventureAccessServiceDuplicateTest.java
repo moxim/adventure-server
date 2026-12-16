@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -18,7 +19,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.security.model.AdventureAuthor;
 import com.pdg.adventure.security.model.Role;
 import com.pdg.adventure.security.model.UserData;
@@ -37,8 +38,7 @@ class AdventureAccessServiceDuplicateTest {
     private AdventureAccessService accessService;
 
     private UserData author;
-    private AdventureData source;
-    private AdventureData copy;
+    private AdventureSummary copy;
 
     @BeforeEach
     void setUp() {
@@ -51,15 +51,11 @@ class AdventureAccessServiceDuplicateTest {
 
         author = user("anna-id", Role.AUTHOR);
 
-        source = new AdventureData();
-        source.setId("src");
-        source.setTitle("The Demo");
-        copy = new AdventureData();
-        copy.setId("dup");
-        copy.setTitle("The Demo (copy)");
+        AdventureSummary source = new AdventureSummary("src", "The Demo", "", true);
+        copy = new AdventureSummary("dup", "The Demo (copy)", "", true);
 
-        when(adventureService.findAdventureById("src")).thenReturn(Optional.of(source));
-        when(adventureService.findAdventureById("dup")).thenReturn(Optional.of(copy));
+        when(adventureService.getAdventureSummaries(List.of("src"))).thenReturn(List.of(source));
+        when(adventureService.getAdventureSummaries(List.of("dup"))).thenReturn(List.of(copy));
         when(adventureDuplicator.duplicate("src", "The Demo (copy)")).thenReturn("dup");
     }
 
@@ -71,7 +67,7 @@ class AdventureAccessServiceDuplicateTest {
     void duplicate_copiesTheAdventureAndMakesTheCurrentUserItsAuthor() {
         authorOwnsSource();
 
-        AdventureData result = accessService.duplicateAdventure("src", author);
+        AdventureSummary result = accessService.duplicateAdventure("src", author);
 
         assertThat(result).isSameAs(copy);
         ArgumentCaptor<AdventureAuthor> saved = ArgumentCaptor.forClass(AdventureAuthor.class);
@@ -95,7 +91,7 @@ class AdventureAccessServiceDuplicateTest {
     void duplicate_isAllowedForAnAdmin() {
         UserData admin = user("admin-id", Role.ADMIN);
 
-        AdventureData result = accessService.duplicateAdventure("src", admin);
+        AdventureSummary result = accessService.duplicateAdventure("src", admin);
 
         assertThat(result).isSameAs(copy);
     }

@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.storage.repository.AdventureRepository;
@@ -79,12 +80,13 @@ public class AdventureService {
         return adventureRepository.findById(anId);
     }
 
-    public List<AdventureData> getAdventures() {
-        return adventureRepository.findAll();
+    public List<AdventureSummary> getAdventureSummaries() {
+        return adventureRepository.findSummaries();
     }
 
-    public List<AdventureData> getAdventuresByIds(Collection<String> ids) {
-        return adventureRepository.findAllById(ids);
+    /** The summaries of those adventures that exist, in no particular order. */
+    public List<AdventureSummary> getAdventureSummaries(Collection<String> someIds) {
+        return adventureRepository.findSummariesByIds(someIds);
     }
 
     /** Deletes the adventure and every document that belongs to it, its players' saved games included. */

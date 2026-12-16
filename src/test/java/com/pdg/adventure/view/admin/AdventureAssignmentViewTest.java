@@ -25,7 +25,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.security.model.Role;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
@@ -36,7 +36,7 @@ class AdventureAssignmentViewTest extends BrowserlessTest {
     private AdventureAccessService accessService;
     private UserService userService;
     private AdventureAssignmentView view;
-    private AdventureData adventure;
+    private AdventureSummary adventure;
     private UserData admin;
     private UserData paul;
 
@@ -48,9 +48,7 @@ class AdventureAssignmentViewTest extends BrowserlessTest {
         admin = TestUsers.user("admin-id", "admin", Role.ADMIN, Role.AUTHOR, Role.PLAYER);
         paul = TestUsers.user("paul-id", "paul", Role.PLAYER);
 
-        adventure = new AdventureData();
-        adventure.setId("adv-1");
-        adventure.setTitle("The Demo");
+        adventure = new AdventureSummary("adv-1", "The Demo", "", true);
 
         when(accessService.getAuthorNamesByAdventureId()).thenReturn(new HashMap<>());
         when(accessService.getAdventuresForUser(any())).thenReturn(List.of(adventure));

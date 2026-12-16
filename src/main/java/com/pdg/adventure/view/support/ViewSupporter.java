@@ -128,10 +128,9 @@ public class ViewSupporter {
      * Enables a button that starts a run only when the adventure has a start location; otherwise disables it and
      * explains why in its tooltip.
      */
-    public static void enableIfStartable(Button aButton, AdventureData anAdventure, String anEnabledTooltip) {
-        boolean startable = anAdventure != null && anAdventure.hasStartLocation();
-        aButton.setEnabled(startable);
-        aButton.setTooltipText(startable ? anEnabledTooltip : NO_START_LOCATION_TEXT);
+    public static void enableIfStartable(Button aButton, boolean isStartable, String anEnabledTooltip) {
+        aButton.setEnabled(isStartable);
+        aButton.setTooltipText(isStartable ? anEnabledTooltip : NO_START_LOCATION_TEXT);
     }
 
     public static Span doubleClickEditHint() {

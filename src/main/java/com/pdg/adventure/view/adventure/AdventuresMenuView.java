@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
-import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.server.exception.AdventureImportException;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.view.support.RouteIds;
@@ -55,7 +55,7 @@ public class AdventuresMenuView extends VerticalLayout {
     private String targetAdventureId;
     private final Button runAdventure;
     private final Anchor exportLink = new Anchor();
-    private Grid<AdventureData> adventureGrid;
+    private Grid<AdventureSummary> adventureGrid;
 
     public AdventuresMenuView(AdventureAccessService anAccessService) {
 
@@ -79,7 +79,7 @@ public class AdventuresMenuView extends VerticalLayout {
         exportLink.setRouterIgnore(true);
         leftSide.add(exportLink);
 
-        List<AdventureData> adventures = accessService.getAdventuresForUser(ViewSupporter.getCurrentUser());
+        List<AdventureSummary> adventures = accessService.getAdventuresForUser(ViewSupporter.getCurrentUser());
         Div gridContainer = getGridContainer(adventures);
         VerticalLayout rightSide = new VerticalLayout(ViewSupporter.doubleClickEditHint(), gridContainer);
         rightSide.setSizeFull();
@@ -89,21 +89,21 @@ public class AdventuresMenuView extends VerticalLayout {
         add(jumpRow);
     }
 
-    private Div getGridContainer(List<AdventureData> adventures) {
-        Grid<AdventureData> grid = new Grid<>(AdventureData.class, false);
+    private Div getGridContainer(List<AdventureSummary> adventures) {
+        Grid<AdventureSummary> grid = new Grid<>(AdventureSummary.class, false);
         adventureGrid = grid;
-        grid.addColumn(AdventureData::getTitle).setHeader("Title").setSortable(true).setAutoWidth(true);
+        grid.addColumn(AdventureSummary::title).setHeader("Title").setSortable(true).setAutoWidth(true);
         grid.addSelectionListener(selection -> {
-            Optional<AdventureData> optionalAdventure = selection.getFirstSelectedItem();
+            Optional<AdventureSummary> optionalAdventure = selection.getFirstSelectedItem();
             if (optionalAdventure.isPresent()) {
-                targetAdventureId = optionalAdventure.get().getId();
-                ViewSupporter.enableIfStartable(runAdventure, optionalAdventure.get(), null);
+                targetAdventureId = optionalAdventure.get().id();
+                ViewSupporter.enableIfStartable(runAdventure, optionalAdventure.get().startable(), null);
             } else {
                 runAdventure.setEnabled(false);
             }
         });
         grid.addItemDoubleClickListener(e -> {
-            targetAdventureId = e.getItem().getId();
+            targetAdventureId = e.getItem().id();
             navigateToAdventureEditor(targetAdventureId);
         });
 
@@ -112,7 +112,7 @@ public class AdventuresMenuView extends VerticalLayout {
         ViewSupporter.setSize(grid);
         grid.setEmptyStateText("Create some adventures.");
 
-        new AdventureDataContextMenu(grid);
+        new AdventureContextMenu(grid);
 
         Div gridContainer = new Div(grid);
         gridContainer.setSizeFull();
@@ -129,12 +129,12 @@ public class AdventuresMenuView extends VerticalLayout {
         UI.getCurrent().navigate(AdventureRunView.menuRunPath(aTargetAdventureId));
     }
 
-    private class AdventureDataContextMenu extends GridContextMenu<AdventureData> {
-        public AdventureDataContextMenu(Grid<AdventureData> target) {
+    private class AdventureContextMenu extends GridContextMenu<AdventureSummary> {
+        public AdventureContextMenu(Grid<AdventureSummary> target) {
             super(target);
 
             addItem("Edit", e -> e.getItem().ifPresent(adventure -> {
-                targetAdventureId = adventure.getId();
+                targetAdventureId = adventure.id();
                 navigateToAdventureEditor(targetAdventureId);
             }));
 
@@ -144,13 +144,13 @@ public class AdventuresMenuView extends VerticalLayout {
 
             addComponent(new Hr());
 
-            GridMenuItem<AdventureData> adventureDetailItem =
-                    addItem("AdventureId", e -> e.getItem().ifPresent(adventure -> adventure.getId()));
+            GridMenuItem<AdventureSummary> adventureDetailItem =
+                    addItem("AdventureId", e -> e.getItem().ifPresent(adventure -> adventure.id()));
 
             setDynamicContentHandler(adventure -> {
                 if (adventure == null) return false;
                 adventureDetailItem.scrollIntoView();
-                adventureDetailItem.setText(adventure.getNotes());
+                adventureDetailItem.setText(adventure.notes());
                 return true;
             });
 
@@ -166,21 +166,21 @@ public class AdventuresMenuView extends VerticalLayout {
      * that triggers it can't be driven from a browserless test.
      */
     @SuppressWarnings("unchecked")
-    void duplicateAdventure(AdventureData adventure, Grid<AdventureData> grid) {
+    void duplicateAdventure(AdventureSummary adventure, Grid<AdventureSummary> grid) {
         try {
-            AdventureData copy = accessService.duplicateAdventure(adventure.getId(), ViewSupporter.getCurrentUser());
+            AdventureSummary copy = accessService.duplicateAdventure(adventure.id(), ViewSupporter.getCurrentUser());
 
-            ListDataProvider<AdventureData> dataProvider = (ListDataProvider<AdventureData>) grid.getDataProvider();
+            ListDataProvider<AdventureSummary> dataProvider = (ListDataProvider<AdventureSummary>) grid.getDataProvider();
             dataProvider.getItems().add(copy);
             dataProvider.refreshAll();
 
-            Notification notification = Notification.show(TEXT_ADVENTURE + adventure.getTitle()
-                    + "' duplicated as '" + copy.getTitle() + "'.", 2000, Notification.Position.BOTTOM_START);
+            Notification notification = Notification.show(TEXT_ADVENTURE + adventure.title()
+                    + "' duplicated as '" + copy.title() + "'.", 2000, Notification.Position.BOTTOM_START);
             notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
         } catch (RuntimeException e) {
-            LOG.error("Could not duplicate adventure {}", adventure.getId(), e);
+            LOG.error("Could not duplicate adventure {}", adventure.id(), e);
             Notification notification = Notification.show("Could not duplicate adventure '"
-                    + adventure.getTitle() + "'.", 5000, Notification.Position.MIDDLE);
+                    + adventure.title() + "'.", 5000, Notification.Position.MIDDLE);
             notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
         }
     }
@@ -189,17 +189,17 @@ public class AdventuresMenuView extends VerticalLayout {
      * Package-private for testing, like {@link #duplicateAdventure}. Fetches the file on the UI thread, so a refusal is
      * shown as a notification, then points the hidden link at it and clicks it for the browser download.
      */
-    void exportAdventure(AdventureData anAdventure) {
+    void exportAdventure(AdventureSummary anAdventure) {
         try {
-            byte[] json = accessService.exportAdventure(anAdventure.getId(), ViewSupporter.getCurrentUser());
-            String fileName = exportFileName(anAdventure.getTitle());
+            byte[] json = accessService.exportAdventure(anAdventure.id(), ViewSupporter.getCurrentUser());
+            String fileName = exportFileName(anAdventure.title());
             exportLink.setHref(DownloadHandler.fromInputStream(
                     _ -> new DownloadResponse(new ByteArrayInputStream(json), fileName, "application/json",
                                               json.length)));
             exportLink.getElement().executeJs("this.click()");
         } catch (RuntimeException e) {
-            LOG.error("Could not export adventure {}", anAdventure.getId(), e);
-            showError("Could not export adventure '" + anAdventure.getTitle() + "'.");
+            LOG.error("Could not export adventure {}", anAdventure.id(), e);
+            showError("Could not export adventure '" + anAdventure.title() + "'.");
         }
     }
 
@@ -280,11 +280,11 @@ public class AdventuresMenuView extends VerticalLayout {
             AdventureAccessService.ImportedAdventure imported =
                     accessService.importAdventure(aFile, ViewSupporter.getCurrentUser());
 
-            ListDataProvider<AdventureData> dataProvider = (ListDataProvider<AdventureData>) adventureGrid.getDataProvider();
+            ListDataProvider<AdventureSummary> dataProvider = (ListDataProvider<AdventureSummary>) adventureGrid.getDataProvider();
             dataProvider.getItems().add(imported.adventure());
             dataProvider.refreshAll();
 
-            String text = TEXT_ADVENTURE + imported.adventure().getTitle() + "' imported.";
+            String text = TEXT_ADVENTURE + imported.adventure().title() + "' imported.";
             if (imported.builderVersionDiffers()) {
                 text += " The file was written by another version of the builder - please check the adventure.";
             }
@@ -313,23 +313,23 @@ public class AdventuresMenuView extends VerticalLayout {
      * listener) in isolation from the context-menu click that triggers it.
      */
     @SuppressWarnings("unchecked")
-    ConfirmDialog buildDeleteConfirmDialog(AdventureData adventure, Grid<AdventureData> grid) {
+    ConfirmDialog buildDeleteConfirmDialog(AdventureSummary adventure, Grid<AdventureSummary> grid) {
         ConfirmDialog dialog = new ConfirmDialog();
         dialog.setHeader("Delete Adventure");
-        dialog.setText("Are you sure you want to delete '" + adventure.getTitle()
+        dialog.setText("Are you sure you want to delete '" + adventure.title()
                 + "'? This cannot be undone.");
         dialog.setCancelable(true);
         dialog.setConfirmText("Delete");
         dialog.setConfirmButtonTheme("error primary");
 
         dialog.addConfirmListener(_ -> {
-            ListDataProvider<AdventureData> dataProvider =
-                    (ListDataProvider<AdventureData>) grid.getDataProvider();
+            ListDataProvider<AdventureSummary> dataProvider =
+                    (ListDataProvider<AdventureSummary>) grid.getDataProvider();
             dataProvider.getItems().remove(adventure);
             dataProvider.refreshAll();
-            accessService.deleteAdventure(adventure.getId(), ViewSupporter.getCurrentUser());
+            accessService.deleteAdventure(adventure.id(), ViewSupporter.getCurrentUser());
 
-            Notification notification = Notification.show(TEXT_ADVENTURE + adventure.getTitle()
+            Notification notification = Notification.show(TEXT_ADVENTURE + adventure.title()
                     + "' deleted successfully.", 2000, Notification.Position.BOTTOM_START);
             notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
         });

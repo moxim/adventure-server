@@ -15,7 +15,7 @@ import jakarta.annotation.security.RolesAllowed;
 import java.util.List;
 import java.util.Optional;
 
-import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.view.adventure.AdventureRunView;
 import com.pdg.adventure.view.adventure.AdventuresMainLayout;
@@ -38,7 +38,7 @@ public class PlayerLibraryView extends VerticalLayout {
 
         VerticalLayout leftSide = new VerticalLayout(runAdventureButton);
 
-        List<AdventureData> adventures = anAccessService.getAdventuresForUser(ViewSupporter.getCurrentUser());
+        List<AdventureSummary> adventures = anAccessService.getAdventuresForUser(ViewSupporter.getCurrentUser());
         Div gridContainer = getGridContainer(adventures);
         VerticalLayout rightSide = new VerticalLayout(doubleClickRunHint(), gridContainer);
         rightSide.setSizeFull();
@@ -49,21 +49,21 @@ public class PlayerLibraryView extends VerticalLayout {
         add(layout);
     }
 
-    private Div getGridContainer(List<AdventureData> adventures) {
-        Grid<AdventureData> grid = new Grid<>(AdventureData.class, false);
-        grid.addColumn(AdventureData::getTitle).setHeader("Title").setSortable(true).setAutoWidth(true);
+    private Div getGridContainer(List<AdventureSummary> adventures) {
+        Grid<AdventureSummary> grid = new Grid<>(AdventureSummary.class, false);
+        grid.addColumn(AdventureSummary::title).setHeader("Title").setSortable(true).setAutoWidth(true);
         grid.addSelectionListener(selection -> {
-            Optional<AdventureData> optionalAdventure = selection.getFirstSelectedItem();
+            Optional<AdventureSummary> optionalAdventure = selection.getFirstSelectedItem();
             if (optionalAdventure.isPresent()) {
-                selectedAdventureId = optionalAdventure.get().getId();
-                ViewSupporter.enableIfStartable(runAdventureButton, optionalAdventure.get(), null);
+                selectedAdventureId = optionalAdventure.get().id();
+                ViewSupporter.enableIfStartable(runAdventureButton, optionalAdventure.get().startable(), null);
             } else {
                 runAdventureButton.setEnabled(false);
             }
         });
         grid.addItemDoubleClickListener(e -> {
-            if (e.getItem().hasStartLocation()) {
-                navigateToRun(e.getItem().getId());
+            if (e.getItem().startable()) {
+                navigateToRun(e.getItem().id());
             }
         });
 

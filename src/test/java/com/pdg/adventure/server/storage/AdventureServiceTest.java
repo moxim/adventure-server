@@ -7,7 +7,6 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -133,23 +132,6 @@ class AdventureServiceTest {
         Optional<AdventureData> result = adventureService.findAdventureById("adv-1");
 
         assertThat(result.get().getSystemMessages()).hasSize(1);
-    }
-
-    @Test
-    void getAdventures_returnsAll() {
-        List<AdventureData> adventures = List.of(new AdventureData(), new AdventureData());
-        when(adventureRepository.findAll()).thenReturn(adventures);
-
-        assertThat(adventureService.getAdventures()).hasSize(2);
-    }
-
-    @Test
-    void getAdventuresByIds_returnsFilteredAdventures() {
-        List<String> ids = List.of("adv-1", "adv-2");
-        List<AdventureData> adventures = List.of(new AdventureData());
-        when(adventureRepository.findAllById(ids)).thenReturn(adventures);
-
-        assertThat(adventureService.getAdventuresByIds(ids)).hasSize(1);
     }
 
     @Test
