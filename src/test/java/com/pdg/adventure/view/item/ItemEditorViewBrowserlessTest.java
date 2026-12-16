@@ -40,7 +40,6 @@ import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.support.RouteIds;
 
 /**
@@ -57,7 +56,6 @@ class ItemEditorViewBrowserlessTest extends BrowserlessTest {
     private static final String ITEM_ID = "item-1";
 
     private AdventureService adventureService;
-    private ItemService itemService;
     private AdventureAccessService accessService;
 
     private AdventureData adventureData;
@@ -68,7 +66,6 @@ class ItemEditorViewBrowserlessTest extends BrowserlessTest {
     @BeforeEach
     void setUp() {
         adventureService = mock(AdventureService.class);
-        itemService = mock(ItemService.class);
         accessService = mock(AdventureAccessService.class);
 
         adventureData = new AdventureData();
@@ -108,7 +105,7 @@ class ItemEditorViewBrowserlessTest extends BrowserlessTest {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
 
-        view = new ItemEditorView(adventureService, itemService, accessService);
+        view = new ItemEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
     }
 
@@ -313,15 +310,14 @@ class ItemEditorViewBrowserlessTest extends BrowserlessTest {
     @DisplayName("A changed weight is saved to the item")
     void changedWeight_isSaved() {
         locationData.getItemContainerData().getItems().add(existingItem);
-        when(itemService.saveItem(any(ItemData.class))).thenAnswer(invocation -> invocation.getArgument(0));
         enterWithItemId(ITEM_ID);
 
         weightField().setValue(5);
         test(find(Button.class, view).withText("Save").single()).click();
 
-        org.mockito.ArgumentCaptor<ItemData> saved = org.mockito.ArgumentCaptor.forClass(ItemData.class);
-        verify(itemService).saveItem(saved.capture());
-        assertThat(saved.getValue().getWeight()).isEqualTo(5);
+        verify(adventureService).saveAdventureData(adventureData);
+        assertThat(adventureData.getLocationData().get(locationData.getId()).getItemContainerData().getItems())
+                .singleElement().satisfies(saved -> assertThat(saved.getWeight()).isEqualTo(5));
     }
 
     @Test

@@ -2,15 +2,16 @@ package com.pdg.adventure.server.storage.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.mongodb.core.MongoOperations;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
@@ -33,6 +34,7 @@ public class AdventureService {
     private final SoundService soundService;
     private final SavedGameRepository savedGameRepository;
     private final CascadeDeleteHelper cascadeDeleteHelper;
+    private final MongoOperations mongoOperations;
     private final BuilderVersion builderVersion;
 
     public AdventureService(LocationRepository aLocationRepository,
@@ -43,6 +45,7 @@ public class AdventureService {
                             SoundService aSoundService,
                             SavedGameRepository aSavedGameRepository,
                             CascadeDeleteHelper aCascadeDeleteHelper,
+                            MongoOperations aMongoOperations,
                             BuilderVersion aBuilderVersion) {
         locationRepository = aLocationRepository;
         adventureRepository = anAdventureRepository;
@@ -52,33 +55,8 @@ public class AdventureService {
         soundService = aSoundService;
         savedGameRepository = aSavedGameRepository;
         cascadeDeleteHelper = aCascadeDeleteHelper;
+        mongoOperations = aMongoOperations;
         builderVersion = aBuilderVersion;
-    }
-
-    public LocationData findLocationById(String id) {
-        final Optional<LocationData> byId = locationRepository.findById(id);
-        LocationData result;
-        if (byId.isPresent()) {
-            result = byId.get();
-        } else {
-            result = new LocationData();
-            result.setId(UUID.randomUUID().toString());
-        }
-        return result;
-    }
-
-    public void saveLocationData(LocationData aLocationData) {
-        LOG.debug("Saving location data: {}", aLocationData);
-        LOG.info("Saving location data: {}", aLocationData.getId());
-        locationRepository.save(aLocationData);
-    }
-
-    public List<LocationData> getLocations() {
-        return locationRepository.findAll();
-    }
-
-    public int getCountOfLocations() {
-        return getLocations().size();
     }
 
     /**
@@ -138,6 +116,16 @@ public class AdventureService {
         } else {
             LOG.warn("Location not found for deletion: {}", anId);
         }
+    }
+
+    /**
+     * Removes the document an item had before it changed between a plain item and one that holds things: the two forms
+     * are stored in different collections under the same id. Nothing the item refers to is deleted.
+     *
+     * @param anOldForm the superseded form of the item
+     */
+    public void removeSupersededItem(ItemData anOldForm) {
+        mongoOperations.remove(anOldForm);
     }
 
     /** Deletes the adventure and every document that belongs to it, its players' saved games included. */

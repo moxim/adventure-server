@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.mongodb.core.MongoOperations;
 
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +43,7 @@ class AdventureServiceTest {
     @Mock private SoundService soundService;
     @Mock private SavedGameRepository savedGameRepository;
     @Mock private CascadeDeleteHelper cascadeDeleteHelper;
+    @Mock private MongoOperations mongoOperations;
 
     private AdventureService adventureService;
 
@@ -49,52 +51,7 @@ class AdventureServiceTest {
     void setUp() {
         adventureService = new AdventureService(locationRepository, adventureRepository, wordRepository,
                 vocabularyRepository, pictureService, soundService, savedGameRepository, cascadeDeleteHelper,
-                BuilderVersion.of("9.9.9"));
-    }
-
-    @Test
-    void findLocationById_found_returnsExistingLocation() {
-        LocationData location = new LocationData();
-        location.setId("loc-1");
-        when(locationRepository.findById("loc-1")).thenReturn(Optional.of(location));
-
-        LocationData result = adventureService.findLocationById("loc-1");
-
-        assertThat(result.getId()).isEqualTo("loc-1");
-    }
-
-    @Test
-    void findLocationById_notFound_returnsNewLocationWithGeneratedId() {
-        when(locationRepository.findById("missing")).thenReturn(Optional.empty());
-
-        LocationData result = adventureService.findLocationById("missing");
-
-        assertThat(result.getId()).isNotNull().isNotEmpty();
-    }
-
-    @Test
-    void saveLocationData_delegatesToRepository() {
-        LocationData location = new LocationData();
-        location.setId("loc-1");
-
-        adventureService.saveLocationData(location);
-
-        verify(locationRepository).save(location);
-    }
-
-    @Test
-    void getLocations_returnsAll() {
-        List<LocationData> locations = List.of(new LocationData(), new LocationData());
-        when(locationRepository.findAll()).thenReturn(locations);
-
-        assertThat(adventureService.getLocations()).hasSize(2);
-    }
-
-    @Test
-    void getCountOfLocations_returnsSize() {
-        when(locationRepository.findAll()).thenReturn(List.of(new LocationData(), new LocationData(), new LocationData()));
-
-        assertThat(adventureService.getCountOfLocations()).isEqualTo(3);
+                mongoOperations, BuilderVersion.of("9.9.9"));
     }
 
     @Test
@@ -113,7 +70,7 @@ class AdventureServiceTest {
         AdventureService unknownVersion = new AdventureService(locationRepository, adventureRepository,
                 wordRepository, vocabularyRepository, pictureService, soundService, savedGameRepository,
                 cascadeDeleteHelper,
-                BuilderVersion.of(null));
+                mongoOperations, BuilderVersion.of(null));
         AdventureData adventure = new AdventureData();
         adventure.setBuilderVersion("0.0.1");
 

@@ -240,7 +240,7 @@ public class DirectionEditorView extends VerticalLayout
             final DirectionData directionData = aDirectionViewModel.getData();
             DirectionBuilder.attach(directionData, locationData);
 
-            adventureService.saveLocationData(locationData);
+            adventureService.saveAdventureData(adventureData);
 
             navigateBack();
         } catch (Exception e) {

@@ -187,7 +187,7 @@ public class DirectionsMenuView extends VerticalLayout implements HasDynamicTitl
         ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete Exit", "exit", anAdapter.getShortDescription());
         dialog.addConfirmListener(_ -> {
             locationData.getDirectionsData().remove(anAdapter.getDirectionData());
-            adventureService.saveLocationData(locationData);
+            adventureService.saveAdventureData(adventureData);
             directionsDataView.removeItem(anAdapter);
         });
         return dialog;

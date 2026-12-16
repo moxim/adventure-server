@@ -26,7 +26,6 @@ import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.support.RouteIds;
 
 /**
@@ -39,9 +38,6 @@ class ItemEditorViewTest {
 
     @Mock
     private AdventureService adventureService;
-
-    @Mock
-    private ItemService itemService;
 
     @Mock
     private AdventureAccessService accessService;
@@ -119,7 +115,7 @@ class ItemEditorViewTest {
     @Test
     void constructor_shouldCreateViewWithAllComponents() {
         // when
-        view = new ItemEditorView(adventureService, itemService, accessService);
+        view = new ItemEditorView(adventureService, accessService);
 
         // then
         assertThat(view).isNotNull();
@@ -128,7 +124,7 @@ class ItemEditorViewTest {
     @Test
     void setData_shouldPopulateAdventureAndLocationData() {
         // given
-        view = new ItemEditorView(adventureService, itemService, accessService);
+        view = new ItemEditorView(adventureService, accessService);
 
         // when
         view.beforeEnter(eventWithParams(
@@ -144,7 +140,7 @@ class ItemEditorViewTest {
     @Test
     void setData_withExistingItem_shouldLoadItemFromContainer() {
         // given
-        view = new ItemEditorView(adventureService, itemService, accessService);
+        view = new ItemEditorView(adventureService, accessService);
         locationData.getItemContainerData().getItems().add(itemData);
 
         // when
@@ -163,7 +159,7 @@ class ItemEditorViewTest {
     @Test
     void getPageTitle_shouldReturnNullBeforeRouteEnter() {
         // given
-        view = new ItemEditorView(adventureService, itemService, accessService);
+        view = new ItemEditorView(adventureService, accessService);
 
         // when
         String title = view.getPageTitle();

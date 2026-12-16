@@ -29,7 +29,6 @@ import com.pdg.adventure.model.*;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 import com.pdg.adventure.view.component.ResetBackSaveView;
 import com.pdg.adventure.view.component.VocabularyPicker;
@@ -49,7 +48,6 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     private static final Logger LOG = LoggerFactory.getLogger(AbstractCommandEditorView.class);
 
     private final transient AdventureService adventureService;
-    private final transient ItemService itemService;
     private final transient AdventureAccessService accessService;
     private final Binder<CommandViewModel> binder;
     private final VocabularyPicker nounSelector;
@@ -67,7 +65,6 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     // picks to adventureData at once (so conditions can offer it); only the names the saved command keeps are stored.
     private Map<String, Integer> storedVariables = new HashMap<>();
     private ItemData itemData;
-    private boolean wildcardIsNew;
     private CommandProviderData commandProviderData;
     private transient CommandViewModel cvm;
     private transient CommandData commandData;
@@ -79,10 +76,8 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     // Not used here: handed back to the commands list, see CommandsMenuView
     private transient QueryParameters queryParameters = QueryParameters.empty();
 
-    protected AbstractCommandEditorView(AdventureService anAdventureService, ItemService anItemService,
-                             AdventureAccessService anAccessService) {
+    protected AbstractCommandEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         adventureService = anAdventureService;
-        itemService = anItemService;
         accessService = anAccessService;
         binder = new Binder<>(CommandViewModel.class);
 
@@ -250,21 +245,9 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             if (binder.validate().isOk()) {
                 binder.writeBean(cvm);
                 commandData = swivelTheSaveButton();
-                // the order's words first: the item refers to them
-                if (wildcardIsNew) {
-                    adventureService.saveAdventureData(adventureData);
-                    wildcardIsNew = false;
-                }
-                if (itemData != null) {
-                    itemService.saveItem(itemData);
-                } else {
-                    adventureService.saveLocationData(locationData);
-                }
-                // The command holds its variables' names, but the adventure document holds the list of variables
-                // that editors offer later, so a new one has to be stored there too.
-                if (storeNewVariablesOf(commandData)) {
-                    adventureService.saveAdventureData(adventureData);
-                }
+                storeNewVariablesOf(commandData);
+                // everything the command refers to is part of the adventure: its words and variables too
+                adventureService.saveAdventureData(adventureData);
 
                 // Reload the command chain from the saved data
                 currentCommandChain = commandProviderData.getAvailableCommands().get(commandId);
@@ -296,21 +279,17 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
      * Makes the adventure's variables the stored ones plus the new variables the command creates; every other
      * name the editors added while the author worked (typos, names they replaced) and any start value they
      * changed is dropped again.
-     *
-     * @return true if that adds a variable, i.e. the adventure has to be saved
      */
-    private boolean storeNewVariablesOf(CommandData aCommand) {
+    private void storeNewVariablesOf(CommandData aCommand) {
         VariableData variableData = adventureData.getVariableData();
         if (variableData == null) {
-            return false;
+            return;
         }
         Map<String, Integer> wanted = new HashMap<>(storedVariables);
         CommandVariables.definedBy(aCommand).forEach(wanted::putIfAbsent);
-        boolean hasNewVariables = !wanted.equals(storedVariables);
         variableData.getVariables().clear();
         variableData.getVariables().putAll(wanted);
         storedVariables = new HashMap<>(wanted);
-        return hasNewVariables;
     }
 
     private CommandData swivelTheSaveButton() {
@@ -477,7 +456,6 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         VocabularyData vocabularyData = adventureData.getVocabularyData();
         if (!fixesTriggerToItem()) {
             // an order is usually meant for any thing ("get ~"), so the wildcard noun has to be there to pick
-            wildcardIsNew = vocabularyData.findWord(VocabularyData.WILDCARD_NOUN).isEmpty();
             vocabularyData.ensureWildcardNoun();
         }
         nounSelector.populate(

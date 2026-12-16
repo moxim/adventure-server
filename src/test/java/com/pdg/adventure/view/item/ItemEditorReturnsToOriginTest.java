@@ -40,7 +40,6 @@ import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.command.CommandsMenuView;
 import com.pdg.adventure.view.support.HistoryNavigation;
@@ -57,14 +56,12 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
     private static final QueryParameters FROM_ALL_ITEMS = QueryParameters.of("from", "all-items");
 
     private AdventureService adventureService;
-    private ItemService itemService;
     private AdventureAccessService accessService;
     private AdventureData adventureData;
 
     @BeforeEach
     void setUp() {
         adventureService = mock(AdventureService.class);
-        itemService = mock(ItemService.class);
         accessService = mock(AdventureAccessService.class);
 
         VocabularyData vocabulary = new VocabularyData();
@@ -94,7 +91,7 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
     }
 
     private ItemEditorView openEditor(String anItemId, QueryParameters aQuery) {
-        ItemEditorView view = new ItemEditorView(adventureService, itemService, accessService);
+        ItemEditorView view = new ItemEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
         List<RouteParam> params = new ArrayList<>(List.of(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adventure-1"),
@@ -183,13 +180,12 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
 
     @Test
     void save_afterOpeningFromAllItems_returnsToAllItems() {
-        when(itemService.saveItem(any(ItemData.class))).thenAnswer(call -> call.getArgument(0));
         ItemEditorView view = openEditor("item-1", FROM_ALL_ITEMS);
         test(find(IntegerField.class, view).withCaption("Weight").single()).setValue(7);
 
         test(button(view, "Save")).click();
 
-        verify(itemService).saveItem(any(ItemData.class));
+        verify(adventureService).saveAdventureData(any());
         assertThat(requestedStepBackPaths()).containsExactly(ALL_ITEMS_PATH);
     }
 
@@ -211,7 +207,7 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
     }
 
     private AllItemsMenuView openAllItems() {
-        AllItemsMenuView view = new AllItemsMenuView(adventureService, itemService, accessService);
+        AllItemsMenuView view = new AllItemsMenuView(adventureService, accessService);
         UI.getCurrent().add(view);
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(adventureRoute());

@@ -33,7 +33,6 @@ import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.item.ItemEditorView;
 import com.pdg.adventure.view.support.HistoryNavigation;
@@ -49,13 +48,11 @@ class CommandViewsKeepTheItemEditorsOriginTest extends BrowserlessTest {
     private static final QueryParameters ORIGIN = QueryParameters.of("from", "all-items");
 
     private AdventureService adventureService;
-    private ItemService itemService;
     private AdventureAccessService accessService;
 
     @BeforeEach
     void setUp() {
         adventureService = mock(AdventureService.class);
-        itemService = mock(ItemService.class);
         accessService = mock(AdventureAccessService.class);
 
         VocabularyData vocabulary = new VocabularyData();
@@ -91,7 +88,7 @@ class CommandViewsKeepTheItemEditorsOriginTest extends BrowserlessTest {
     }
 
     private CommandsMenuView openCommandsMenu() {
-        CommandsMenuView view = new CommandsMenuView(adventureService, itemService, accessService);
+        CommandsMenuView view = new CommandsMenuView(adventureService, accessService);
         UI.getCurrent().add(view);
         view.beforeEnter(itemScopedEntry());
         return view;
@@ -142,7 +139,7 @@ class CommandViewsKeepTheItemEditorsOriginTest extends BrowserlessTest {
 
     @Test
     void commandEditor_back_returnsToTheCommandsMenuWithTheOrigin() {
-        CommandEditorView view = new CommandEditorView(adventureService, itemService, accessService);
+        CommandEditorView view = new CommandEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
         view.beforeEnter(itemScopedEntry());
         Button back = find(Button.class, view).withText("Back").single();

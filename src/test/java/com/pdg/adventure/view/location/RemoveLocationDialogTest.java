@@ -121,7 +121,7 @@ class RemoveLocationDialogTest extends BrowserlessTest {
         assertThat(x.getMapRow()).isNull();
         assertThat(x.getDirectionsData()).containsExactly(out);
         assertThat(a.getDirectionsData()).containsExactly(in);
-        verify(service).saveLocationData(x);
+        verify(service).saveAdventureData(adventure);
         verifyNoMoreInteractions(service);
         assertThat(done).isTrue();
     }
@@ -139,8 +139,7 @@ class RemoveLocationDialogTest extends BrowserlessTest {
 
         assertThat(x.getDirectionsData()).hasSize(1).doesNotContain(out);
         assertThat(a.getDirectionsData()).doesNotContain(in).isEmpty();
-        verify(service).saveLocationData(x);
-        verify(service).saveLocationData(a);
+        verify(service).saveAdventureData(adventure);
         assertThat(done).isTrue();
     }
 

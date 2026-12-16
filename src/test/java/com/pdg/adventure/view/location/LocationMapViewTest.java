@@ -26,6 +26,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -204,7 +205,8 @@ class LocationMapViewTest extends BrowserlessTest {
 
         assertThat(unplaced.getMapColumn()).isEqualTo(7);
         assertThat(unplaced.getMapRow()).isEqualTo(3);
-        verify(adventureService).saveLocationData(unplaced);
+        verify(adventureService).saveAdventureData(
+                argThat(saved -> saved.getLocationData().get(unplaced.getId()) == unplaced));
         assertThat(cells().get(3 * PictureGrid.SIZE + 7).hasClassName("world-map-cell-occupied")).isTrue();
     }
 
@@ -311,7 +313,7 @@ class LocationMapViewTest extends BrowserlessTest {
 
     @Test
     void placingWhenTheSaveFailsReportsItAndClosesTheDialog() {
-        doThrow(new IllegalStateException("db down")).when(adventureService).saveLocationData(any());
+        doThrow(new IllegalStateException("db down")).when(adventureService).saveAdventureData(any());
         enterAdventure("MAP", location("u1", "attic", null, null));
         click(0, 0);
         Dialog dialog = find(Dialog.class).single();
@@ -432,7 +434,8 @@ class LocationMapViewTest extends BrowserlessTest {
 
         assertThat(placed.getMapColumn()).isNull();
         assertThat(cell.hasClassName("world-map-cell-occupied")).isFalse();
-        verify(adventureService).saveLocationData(placed);
+        verify(adventureService).saveAdventureData(
+                argThat(saved -> saved.getLocationData().get(placed.getId()) == placed));
     }
 
     private long starredCells() {

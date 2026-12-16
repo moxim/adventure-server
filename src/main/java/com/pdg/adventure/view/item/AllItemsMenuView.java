@@ -26,7 +26,6 @@ import java.util.Optional;
 import com.pdg.adventure.model.*;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.adventure.AdventureEditorView;
 import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
@@ -55,8 +54,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
     private transient AdventureData adventureData;
     private ListDataProvider<ItemLocationPairAdapter> dataProvider;
 
-    public AllItemsMenuView(AdventureService anAdventureService, ItemService anItemService,
-                            AdventureAccessService anAccessService) {
+    public AllItemsMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         setSizeFull();
 
         adventureService = anAdventureService;

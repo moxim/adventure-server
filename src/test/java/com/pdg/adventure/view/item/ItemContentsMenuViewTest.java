@@ -35,7 +35,6 @@ import com.pdg.adventure.model.action.MoveItemActionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
@@ -48,7 +47,6 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     private static final String ITEMS_PATH = "author/adventures/adventure-1/locations/location-1/items";
 
     private AdventureService adventureService;
-    private ItemService itemService;
     private AdventureAccessService accessService;
     private VocabularyData vocabulary;
     private AdventureData adventure;
@@ -60,9 +58,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     @BeforeEach
     void setUp() {
         adventureService = mock(AdventureService.class);
-        itemService = mock(ItemService.class);
         accessService = mock(AdventureAccessService.class);
-        when(itemService.saveItem(any(ItemData.class))).thenAnswer(call -> call.getArgument(0));
 
         vocabulary = new VocabularyData();
         lamp = TestSupporter.createItem("lamp", "lamp", vocabulary);
@@ -105,10 +101,10 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
             assertThat(holder.getDescriptionData()).isSameAs(lamp.getDescriptionData());
             assertThat(holder.getCommandProviderData()).isSameAs(lamp.getCommandProviderData());
         });
-        InOrder order = inOrder(itemService, adventureService);
-        order.verify(itemService).saveItem(saved);
+        InOrder order = inOrder(adventureService);
         order.verify(adventureService).saveAdventureData(adventure);
-        order.verify(itemService).removeSupersededDocument(lamp);
+        order.verify(adventureService).removeSupersededItem(lamp);
+        assertThat(TestSupporter.wordsOutsideVocabulary(adventure)).isEmpty();
     }
 
     @Test
@@ -122,7 +118,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         ItemData saved = hall.getItemContainerData().getItems().get(1);
         assertThat(saved.getClass()).isEqualTo(ItemData.class);
         assertThat(saved.getId()).isEqualTo("cat");
-        verify(itemService).removeSupersededDocument(cat);
+        verify(adventureService).removeSupersededItem(cat);
     }
 
     @Test
@@ -133,7 +129,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         save(view);
 
         assertThat(hall.getItemContainerData().getItems().get(1)).isSameAs(cat);
-        verify(itemService, never()).removeSupersededDocument(any());
+        verify(adventureService, never()).removeSupersededItem(any());
     }
 
     @Test
@@ -185,7 +181,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     @Test
     void newItemFromContents_isPutIntoTheHolder() {
         Word coinWord = vocabulary.findWord("coin").orElseThrow();
-        HeldItemEditorView view = new HeldItemEditorView(adventureService, itemService, accessService);
+        HeldItemEditorView view = new HeldItemEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
         view.beforeEnter(event("cat"));
         find(VocabularyPickerField.class, view).all().stream().filter(field -> "Noun".equals(field.getLabel()))
@@ -268,7 +264,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
 
         assertThat(notificationText()).contains("still holds 1 thing(s)");
         assertThat(hall.getItemContainerData().getItems().get(1)).isSameAs(cat);
-        verify(itemService, never()).saveItem(any());
+        verify(adventureService, never()).saveAdventureData(any());
     }
 
     @Test
@@ -283,7 +279,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         save(view);
 
         assertThat(notificationText()).contains("1 command(s) use its contents");
-        verify(itemService, never()).saveItem(any());
+        verify(adventureService, never()).saveAdventureData(any());
     }
 
     @Test
@@ -312,14 +308,14 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     }
 
     private ItemEditorView openEditor(String anItemId) {
-        ItemEditorView view = new ItemEditorView(adventureService, itemService, accessService);
+        ItemEditorView view = new ItemEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
         view.beforeEnter(event(anItemId));
         return view;
     }
 
     private ItemContentsMenuView openContents(String aHolderId) {
-        ItemContentsMenuView view = new ItemContentsMenuView(adventureService, itemService, accessService);
+        ItemContentsMenuView view = new ItemContentsMenuView(adventureService, accessService);
         UI.getCurrent().add(view);
         view.beforeEnter(event(aHolderId));
         return view;
@@ -376,7 +372,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
 
         assertThat(button(openEditor("lamp"), "Orders (1)").isEnabled()).isTrue();
         assertThat(button(openEditor("cat"), "Orders (0)").isEnabled()).isTrue();
-        HeldItemEditorView unsaved = new HeldItemEditorView(adventureService, itemService, accessService);
+        HeldItemEditorView unsaved = new HeldItemEditorView(adventureService, accessService);
         UI.getCurrent().add(unsaved);
         unsaved.beforeEnter(event("cat"));
         assertThat(button(unsaved, "Orders (0)").isEnabled()).isFalse();

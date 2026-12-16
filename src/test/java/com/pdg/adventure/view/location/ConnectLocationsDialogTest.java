@@ -130,7 +130,7 @@ class ConnectLocationsDialogTest extends BrowserlessTest {
         assertThat(moveTarget(created)).isEqualTo("target");
         assertThat(created.getCommandData().getCommandDescription().getVerb()).isEqualTo(go);
         assertThat(created.getCommandData().getCommandDescription().getNoun()).isEqualTo(north);
-        verify(service).saveLocationData(source);
+        verify(service).saveAdventureData(adventure);
         assertThat(done).isTrue();
     }
 
@@ -155,8 +155,7 @@ class ConnectLocationsDialogTest extends BrowserlessTest {
         DirectionData back = target.getDirectionsData().iterator().next();
         assertThat(back.getDestinationId()).isEqualTo("source");
         assertThat(back.getCommandData().getCommandDescription().getNoun()).isEqualTo(south);
-        verify(service).saveLocationData(source);
-        verify(service).saveLocationData(target);
+        verify(service).saveAdventureData(adventure);
     }
 
     @Test
@@ -199,13 +198,13 @@ class ConnectLocationsDialogTest extends BrowserlessTest {
 
         ConfirmDialog confirm = find(ConfirmDialog.class).single();
         assertThat(test(confirm).getText()).contains("go");
-        verify(service, never()).saveLocationData(any());
+        verify(service, never()).saveAdventureData(any());
         assertThat(source.getDirectionsData()).hasSize(1);
 
         test(confirm).confirm();
 
         assertThat(source.getDirectionsData()).hasSize(2);
-        verify(service).saveLocationData(source);
+        verify(service).saveAdventureData(adventure);
     }
 
     @Test
@@ -228,7 +227,7 @@ class ConnectLocationsDialogTest extends BrowserlessTest {
         test(save()).click();
 
         ConfirmDialog confirm = find(ConfirmDialog.class).single();
-        verify(service, never()).saveLocationData(any());
+        verify(service, never()).saveAdventureData(any());
         test(confirm).cancel();
         assertThat(source.getDirectionsData()).isEmpty();
         assertThat(target.getDirectionsData()).hasSize(1);
@@ -245,9 +244,9 @@ class ConnectLocationsDialogTest extends BrowserlessTest {
 
         ConfirmDialog confirm = find(ConfirmDialog.class).single();
         assertThat(test(confirm).getHeader()).isEqualTo("Dangerous Destination");
-        verify(service, never()).saveLocationData(any());
+        verify(service, never()).saveAdventureData(any());
         test(confirm).confirm();
-        verify(service).saveLocationData(source);
+        verify(service).saveAdventureData(adventure);
         assertThat(source.getDirectionsData()).hasSize(1);
     }
 
@@ -262,7 +261,7 @@ class ConnectLocationsDialogTest extends BrowserlessTest {
 
     @Test
     void aFailedSaveIsReportedAndTheDialogClosedSoNothingCanBeReplayed() {
-        doThrow(new IllegalStateException("db down")).when(service).saveLocationData(any());
+        doThrow(new IllegalStateException("db down")).when(service).saveAdventureData(any());
         open(source, target);
         picker("Verb").setValue(go);
 

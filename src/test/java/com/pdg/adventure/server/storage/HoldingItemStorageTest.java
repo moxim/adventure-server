@@ -14,10 +14,10 @@ import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
-import com.pdg.adventure.server.storage.service.ItemService;
+import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 /**
  * An item that holds things is stored as an {@link ItemContainerData}, in the containers collection, among plain items
@@ -25,19 +25,18 @@ import com.pdg.adventure.server.storage.service.ItemService;
  */
 @DataMongoTest
 @Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class, ItemService.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class HoldingItemStorageTest {
 
     @Autowired
     private MongoTemplate mongoTemplate;
 
-    @Autowired
-    private ItemService itemService;
+    private AdventureService adventureService;
 
     @BeforeEach
     void dropDatabase() {
         mongoTemplate.getDb().drop();
+        adventureService = TestSupporter.adventureService(mongoTemplate);
     }
 
     @Test
@@ -47,8 +46,8 @@ class HoldingItemStorageTest {
         ItemContainerData cat = new ItemContainerData("cat");
         ItemData coin = new ItemData();
         cat.getItems().add(coin);
-        itemService.saveItem(lamp);
-        itemService.saveItem(cat);
+        mongoTemplate.save(lamp);
+        mongoTemplate.save(cat);
         hall.getItemContainerData().getItems().add(lamp);
         hall.getItemContainerData().getItems().add(cat);
         mongoTemplate.save(hall);
@@ -65,18 +64,18 @@ class HoldingItemStorageTest {
     }
 
     @Test
-    void removeSupersededDocument_deletesTheOldFormOnly() {
+    void removeSupersededItem_deletesTheOldFormOnly() {
         ItemData lamp = new ItemData();
         lamp.setWeight(7);
         lamp.setContainable(true);
-        itemService.saveItem(lamp);
+        mongoTemplate.save(lamp);
         ItemContainerData holder = new ItemContainerData("lamp");
         lamp.copyAttributesTo(holder);
         ItemData coin = new ItemData();
         holder.getItems().add(coin);
-        itemService.saveItem(holder);
+        mongoTemplate.save(holder);
 
-        itemService.removeSupersededDocument(lamp);
+        adventureService.removeSupersededItem(lamp);
 
         assertThat(holder.getId()).isEqualTo(lamp.getId());
         assertThat(holder.getWeight()).isEqualTo(7);
@@ -93,28 +92,28 @@ class HoldingItemStorageTest {
         ItemContainerData bag = new ItemContainerData("bag");
         ItemData cat = new ItemData();
         bag.getItems().add(cat);
-        itemService.saveItem(cat);
-        itemService.saveItem(bag);
+        mongoTemplate.save(cat);
+        mongoTemplate.save(bag);
         hall.getItemContainerData().getItems().add(bag);
         mongoTemplate.save(hall);
 
         // what the item editor does: save the new form, replace it in its parent, save, drop the old document
         ItemContainerData holder = new ItemContainerData("cat");
         cat.copyAttributesTo(holder);
-        itemService.saveItem(holder);
+        mongoTemplate.save(holder);
         bag.getItems().set(0, holder);
         mongoTemplate.save(hall);
-        itemService.removeSupersededDocument(cat);
+        adventureService.removeSupersededItem(cat);
 
         assertThat(firstHeldBy(hall, bag)).isInstanceOf(ItemContainerData.class)
                                           .extracting(ItemData::getId).isEqualTo(cat.getId());
 
         ItemData plain = new ItemData();
         holder.copyAttributesTo(plain);
-        itemService.saveItem(plain);
+        mongoTemplate.save(plain);
         bag.getItems().set(0, plain);
         mongoTemplate.save(hall);
-        itemService.removeSupersededDocument(holder);
+        adventureService.removeSupersededItem(holder);
 
         assertThat(firstHeldBy(hall, bag).getClass()).isEqualTo(ItemData.class);
         assertThat(firstHeldBy(hall, bag).getId()).isEqualTo(cat.getId());

@@ -6,7 +6,6 @@ import jakarta.annotation.security.RolesAllowed;
 
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.location.LocationsMainLayout;
 
 /** The editor of a location's or an item's command. */
@@ -17,8 +16,7 @@ import com.pdg.adventure.view.location.LocationsMainLayout;
 @RolesAllowed("ROLE_AUTHOR")
 public class CommandEditorView extends AbstractCommandEditorView {
 
-    public CommandEditorView(AdventureService anAdventureService, ItemService anItemService,
-                             AdventureAccessService anAccessService) {
-        super(anAdventureService, anItemService, anAccessService);
+    public CommandEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
+        super(anAdventureService, anAccessService);
     }
 }

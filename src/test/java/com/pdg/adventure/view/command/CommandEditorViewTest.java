@@ -44,7 +44,6 @@ import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.support.RouteIds;
 
 /**
@@ -57,8 +56,6 @@ class CommandEditorViewTest {
 
     @Mock
     private AdventureService adventureService;
-    @Mock
-    private ItemService itemService;
     @Mock
     private AdventureAccessService accessService;
 
@@ -142,7 +139,7 @@ class CommandEditorViewTest {
     @Test
     void constructor_shouldCreateViewWithAllComponents() {
         // when
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
 
         // then
         assertThat(view).isNotNull();
@@ -151,7 +148,7 @@ class CommandEditorViewTest {
     @Test
     void setData_shouldPopulateAdventureAndLocationData() {
         // given
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
 
         // when
         enterWithCommandId(null);
@@ -165,7 +162,7 @@ class CommandEditorViewTest {
     @Test
     void getPageTitle_shouldReturnNullBeforeRouteEnter() {
         // given
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
 
         // when
         String title = view.getPageTitle();
@@ -198,7 +195,7 @@ class CommandEditorViewTest {
         commandProviderData.add(commandWithAction);
         String chainId = commandProviderData.findChainIdContaining(commandWithAction).orElseThrow();
 
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
 
         assertThatCode(() -> enterWithCommandId(chainId))
                 .doesNotThrowAnyException();
@@ -237,7 +234,7 @@ class CommandEditorViewTest {
         commandProviderData.add(command);
         String chainId = commandProviderData.findChainIdContaining(command).orElseThrow();
 
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
         enterWithCommandId(chainId);
 
         // when
@@ -251,7 +248,7 @@ class CommandEditorViewTest {
 
     @Test
     void commandChainGrid_hasPreconditionsAndActionsColumns() throws Exception {
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
         enterWithCommandId(null);
 
         Field gridField = AbstractCommandEditorView.class.getDeclaredField("commandChainGrid");
@@ -280,7 +277,7 @@ class CommandEditorViewTest {
         commandProviderData.add(second);
         String chainId = commandProviderData.findChainIdContaining(first).orElseThrow();
 
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
         enterWithCommandId(chainId); // loads the chain; selects `first` (index 0) into the editor
 
         // when: the selected command's verb is changed (as if the user re-picked it) and saved
@@ -319,7 +316,7 @@ class CommandEditorViewTest {
         commandProviderData.add(third);
         String chainId = commandProviderData.findChainIdContaining(first).orElseThrow();
 
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
         enterWithCommandId(chainId); // loads the chain; selects `first` (index 0) into the editor
 
         Method moveCommandInChain = AbstractCommandEditorView.class.getDeclaredMethod(
@@ -353,7 +350,7 @@ class CommandEditorViewTest {
         commandProviderData.add(only);
         String chainId = commandProviderData.findChainIdContaining(only).orElseThrow();
 
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
         enterWithCommandId(chainId); // loads the chain; selects `only` into the editor
 
         // when: the author deletes the only command in the chain (via the grid's context menu),
@@ -399,7 +396,7 @@ class CommandEditorViewTest {
         CommandData command = new CommandData(new CommandDescriptionData(go, null, north));
         command.setActions(new java.util.ArrayList<>(List.of(someActions)));
         commandProviderData.add(command);
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
         enterWithCommandId(commandProviderData.findChainIdContaining(command).orElseThrow());
     }
 
@@ -434,13 +431,14 @@ class CommandEditorViewTest {
     }
 
     @Test
-    void savingACommandThatNamesOnlyKnownVariables_doesNotSaveTheAdventure() throws Exception {
+    void savingACommandThatNamesOnlyKnownVariables_leavesTheVariablesAsTheyAre() throws Exception {
+        rememberVariablesWhenTheAdventureIsSaved();
         adventureData.getVariableData().addVariable("machine", 3);
         openCommandWith(new SetVariableActionData("machine", 3));
 
         pressSave();
 
-        verify(adventureService, never()).saveAdventureData(any());
+        assertThat(variablesWhenAdventureWasSaved).containsExactly(Map.entry("machine", 3));
     }
 
     @Test

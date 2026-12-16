@@ -7,7 +7,6 @@ import com.pdg.adventure.model.CommandProviderData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 
 /** The orders of an item: what it does when told to. */
@@ -16,9 +15,8 @@ import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 @RolesAllowed("ROLE_AUTHOR")
 public class OrdersMenuView extends AbstractCommandsMenuView {
 
-    public OrdersMenuView(AdventureService anAdventureService, ItemService anItemService,
-                          AdventureAccessService anAccessService) {
-        super(anAdventureService, anItemService, anAccessService);
+    public OrdersMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
+        super(anAdventureService, anAccessService);
     }
 
     @Override

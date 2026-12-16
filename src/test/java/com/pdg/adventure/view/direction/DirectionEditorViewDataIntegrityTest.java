@@ -131,8 +131,8 @@ class DirectionEditorViewDataIntegrityTest {
         view.validateSave(directionViewModel);
 
         // then
-        // Verify that the service was called to save the location data
-        verify(adventureService).saveLocationData(locationData);
+        verify(adventureService).saveAdventureData(adventureData);
+        assertThat(adventureData.getLocationData().get("location-1").getDirectionsData()).contains(directionData);
     }
 
     @Test

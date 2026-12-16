@@ -47,7 +47,6 @@ import static com.pdg.adventure.model.Word.Type.NOUN;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
 import com.pdg.adventure.view.item.ItemsMenuView;
@@ -59,21 +58,19 @@ import com.pdg.adventure.view.support.RouteIds;
 class CommandEditorViewRoutingTest extends BrowserlessTest {
 
     private AdventureService adventureService;
-    private ItemService itemService;
     private AdventureAccessService accessService;
     private CommandEditorView view;
 
     @BeforeEach
     void setUp() {
         adventureService = mock(AdventureService.class);
-        itemService = mock(ItemService.class);
         accessService = mock(AdventureAccessService.class);
         UserData testUser = new UserData();
         testUser.setUsername("test-author");
         testUser.setRoles(Set.of());
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
-        view = new CommandEditorView(adventureService, itemService, accessService);
+        view = new CommandEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
     }
 

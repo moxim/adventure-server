@@ -25,7 +25,6 @@ import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.support.RouteIds;
 
 /**
@@ -38,9 +37,6 @@ class AllItemsMenuViewTest {
 
     @Mock
     private AdventureService adventureService;
-
-    @Mock
-    private ItemService itemService;
 
     @Mock
     private AdventureAccessService accessService;
@@ -105,7 +101,7 @@ class AllItemsMenuViewTest {
     @Test
     void constructor_shouldCreateViewWithAllComponents() {
         // when
-        view = new AllItemsMenuView(adventureService, itemService, accessService);
+        view = new AllItemsMenuView(adventureService, accessService);
 
         // then
         assertThat(view).isNotNull();
@@ -114,7 +110,7 @@ class AllItemsMenuViewTest {
     @Test
     void setData_shouldPopulateGridWithItemsFromMultipleLocations() {
         // given
-        view = new AllItemsMenuView(adventureService, itemService, accessService);
+        view = new AllItemsMenuView(adventureService, accessService);
 
         // Add items to location 1
         ItemContainerData container1 = new ItemContainerData("19");
@@ -151,7 +147,7 @@ class AllItemsMenuViewTest {
     @Test
     void setData_shouldFilterOutNullItemsFromAllLocations() {
         // given
-        view = new AllItemsMenuView(adventureService, itemService, accessService);
+        view = new AllItemsMenuView(adventureService, accessService);
 
         // Add items with nulls to location 1
         ItemContainerData container1 = new ItemContainerData("19");
@@ -189,7 +185,7 @@ class AllItemsMenuViewTest {
     @Test
     void setData_withEmptyAdventure_shouldHandleEmptyState() {
         // given
-        view = new AllItemsMenuView(adventureService, itemService, accessService);
+        view = new AllItemsMenuView(adventureService, accessService);
 
         // Both locations have empty item containers
         ItemContainerData container1 = new ItemContainerData("19");

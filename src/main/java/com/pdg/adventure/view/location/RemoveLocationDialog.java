@@ -90,8 +90,8 @@ public class RemoveLocationDialog extends Dialog {
     private void onRemove() {
         Collection<DirectionData> removed = new ArrayList<>(outgoing.getValue());
         incoming.getValue().forEach(entry -> removed.add(entry.direction()));
-        // Not transactional: a failure part-way leaves the map half-updated (see the design document).
-        LocationMapSaver.saveAll(service, LocationMapPlacement.remove(adventure, location, removed));
+        LocationMapPlacement.remove(adventure, location, removed);
+        LocationMapSaver.saveAdventure(service, adventure);
         close();
         onDone.run();
     }

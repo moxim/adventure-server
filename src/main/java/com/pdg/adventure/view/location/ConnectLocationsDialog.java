@@ -13,9 +13,7 @@ import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.DirectionData;
@@ -175,15 +173,12 @@ public class ConnectLocationsDialog extends Dialog {
     }
 
     private void create() {
-        Set<LocationData> owners = new LinkedHashSet<>();
         DirectionBuilder.create(source, target.getId(), verb.getValue(), adjective.getValue(), noun.getValue());
-        owners.add(source);
         if (opposite.getValue()) {
             DirectionBuilder.create(target, source.getId(), oppositeVerb.getValue(), oppositeAdjective.getValue(),
                                     oppositeNoun.getValue());
-            owners.add(target);
         }
-        LocationMapSaver.saveAll(service, owners);
+        LocationMapSaver.saveAdventure(service, adventure);
         close();
         onDone.run();
     }

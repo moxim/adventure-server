@@ -2,11 +2,9 @@ package com.pdg.adventure.view.location;
 
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.DirectionData;
@@ -70,23 +68,17 @@ public final class LocationMapPlacement {
 
     /**
      * Takes the location off the map and removes the given directions, but only those that lead away from the
-     * location or to it. The location itself stays in the adventure, unplaced. Returns the locations that changed,
-     * each once, for the caller to save.
+     * location or to it. The location itself stays in the adventure, unplaced.
      */
-    public static List<LocationData> remove(AdventureData anAdventure, LocationData aLocation,
-                                            Collection<DirectionData> aRemovedDirections) {
-        final Set<LocationData> changed = new LinkedHashSet<>();
+    public static void remove(AdventureData anAdventure, LocationData aLocation,
+                              Collection<DirectionData> aRemovedDirections) {
         aLocation.setMapColumn(null);
         aLocation.setMapRow(null);
-        changed.add(aLocation);
         for (LocationData owner : anAdventure.getLocationData().values()) {
             final boolean ownerIsTheLocation = owner.getId().equals(aLocation.getId());
-            if (owner.getDirectionsData().removeIf(direction -> aRemovedDirections.contains(direction)
-                    && (ownerIsTheLocation || aLocation.getId().equals(direction.getDestinationId())))) {
-                changed.add(owner);
-            }
+            owner.getDirectionsData().removeIf(direction -> aRemovedDirections.contains(direction)
+                    && (ownerIsTheLocation || aLocation.getId().equals(direction.getDestinationId())));
         }
-        return List.copyOf(changed);
     }
 
     /** A direction of the owner that is followed with the same verb, adjective and noun. */
@@ -116,27 +108,20 @@ public final class LocationMapPlacement {
     /**
      * Y takes over the cell of X: every direction that led to X leads to Y, Y's own directions to X are dropped and
      * the given directions of X (except those that lead to Y) move to Y, replacing Y's directions with the same words.
-     * Returns the locations that changed, each once, for the caller to save.
      */
-    public static List<LocationData> replace(AdventureData anAdventure, LocationData anX, LocationData aY,
-                                             Collection<DirectionData> aMovedDirections) {
-        final Set<LocationData> changed = new LinkedHashSet<>();
+    public static void replace(AdventureData anAdventure, LocationData anX, LocationData aY,
+                               Collection<DirectionData> aMovedDirections) {
         final List<DirectionData> dropped = directionsToDrop(anX, aY);
         final List<DirectionData> unmovable = unmovable(anX, aY);
         final List<DirectionData> toMove = aMovedDirections.stream().filter(direction -> !unmovable.contains(direction))
                                                           .toList();
 
-        if (!dropped.isEmpty()) {
-            aY.getDirectionsData().removeAll(dropped);
-            changed.add(aY);
-        }
+        aY.getDirectionsData().removeAll(dropped);
 
         aY.setMapColumn(anX.getMapColumn());
         aY.setMapRow(anX.getMapRow());
         anX.setMapColumn(null);
         anX.setMapRow(null);
-        changed.add(anX);
-        changed.add(aY);
 
         // TODO: Review needed — a direction of X that leads to X is re-pointed to Y; if it is moved, it loops on Y
         for (LocationData owner : anAdventure.getLocationData().values()) {
@@ -144,7 +129,6 @@ public final class LocationMapPlacement {
                 if (anX.getId().equals(direction.getDestinationId())) {
                     direction.setDestinationId(aY.getId());
                     DirectionBuilder.attach(direction, owner);
-                    changed.add(owner);
                 }
             }
         }
@@ -155,7 +139,6 @@ public final class LocationMapPlacement {
             anX.getDirectionsData().remove(direction);
             DirectionBuilder.attach(direction, aY);
         }
-        return List.copyOf(changed);
     }
 
     private static boolean sameWords(DirectionData aDirection, DirectionData anOther) {

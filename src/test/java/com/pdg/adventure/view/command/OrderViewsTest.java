@@ -13,7 +13,7 @@ import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,7 +30,6 @@ import com.pdg.adventure.model.*;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.item.ItemEditorView;
 import com.pdg.adventure.view.support.HistoryNavigation;
@@ -40,7 +39,6 @@ import com.pdg.adventure.view.support.RouteIds;
 class OrderViewsTest extends BrowserlessTest {
 
     private AdventureService adventureService;
-    private ItemService itemService;
     private AdventureAccessService accessService;
     private VocabularyData vocabulary;
     private AdventureData adventure;
@@ -49,7 +47,6 @@ class OrderViewsTest extends BrowserlessTest {
     @BeforeEach
     void setUp() {
         adventureService = mock(AdventureService.class);
-        itemService = mock(ItemService.class);
         accessService = mock(AdventureAccessService.class);
 
         vocabulary = new VocabularyData();
@@ -91,7 +88,7 @@ class OrderViewsTest extends BrowserlessTest {
 
         assertThat(cat.getOrdersData().countCommands()).isZero();
         assertThat(cat.getCommandProviderData().countCommands()).isEqualTo(1);
-        verify(itemService).saveItem(cat);
+        verify(adventureService).saveAdventureData(adventure);
     }
 
     @Test
@@ -109,10 +106,22 @@ class OrderViewsTest extends BrowserlessTest {
 
         assertThat(cat.getOrdersData().countCommands()).isEqualTo(2);
         assertThat(cat.getCommandProviderData().countCommands()).isEqualTo(1);
-        // the wildcard noun was new to this vocabulary, so it has to be stored with the order
-        InOrder order = inOrder(adventureService, itemService);
-        order.verify(adventureService).saveAdventureData(adventure);
-        order.verify(itemService).saveItem(cat);
+        verify(adventureService).saveAdventureData(adventure);
+    }
+
+    @Test
+    void savingAnOrderWithTheNewWildcard_savesAVocabularyThatHoldsIt() {
+        assertThat(vocabulary.findWord(VocabularyData.WILDCARD_NOUN)).isEmpty();
+        OrderEditorView view = openEditor();
+        view.getNounSelector().setValue(vocabulary.findWord(VocabularyData.WILDCARD_NOUN).orElseThrow());
+        verbSelector(view).setValue(vocabulary.findWord("get_verb").orElseThrow());
+
+        test(button(view, "Save")).click();
+
+        ArgumentCaptor<AdventureData> saved = ArgumentCaptor.forClass(AdventureData.class);
+        verify(adventureService).saveAdventureData(saved.capture());
+        assertThat(saved.getValue().getVocabularyData().findWord(VocabularyData.WILDCARD_NOUN)).isPresent();
+        assertThat(TestSupporter.wordsOutsideVocabulary(saved.getValue())).isEmpty();
     }
 
     @Test
@@ -172,14 +181,14 @@ class OrderViewsTest extends BrowserlessTest {
     }
 
     private OrdersMenuView openList() {
-        OrdersMenuView view = new OrdersMenuView(adventureService, itemService, accessService);
+        OrdersMenuView view = new OrdersMenuView(adventureService, accessService);
         UI.getCurrent().add(view);
         view.beforeEnter(entry());
         return view;
     }
 
     private OrderEditorView openEditor() {
-        OrderEditorView view = new OrderEditorView(adventureService, itemService, accessService);
+        OrderEditorView view = new OrderEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
         view.beforeEnter(entry());
         return view;

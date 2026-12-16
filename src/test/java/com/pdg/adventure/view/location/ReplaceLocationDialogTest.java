@@ -84,7 +84,7 @@ class ReplaceLocationDialogTest extends BrowserlessTest {
     }
 
     @Test
-    void replaceWithoutClashSavesEveryChangedLocationOnceAndRepointsIncomingDirections() {
+    void replaceWithoutClashSavesTheAdventureOnceAndRepointsIncomingDirections() {
         DirectionData aToX = DirectionBuilder.create(a, "x", go, null, north);
         open();
         test(unplacedGrid()).select(0);
@@ -92,9 +92,7 @@ class ReplaceLocationDialogTest extends BrowserlessTest {
         test(button("Replace")).click();
 
         assertThat(aToX.getDestinationId()).isEqualTo("y");
-        verify(service).saveLocationData(a);
-        verify(service).saveLocationData(x);
-        verify(service).saveLocationData(y);
+        verify(service).saveAdventureData(adventure);
         assertThat(done).isTrue();
     }
 
@@ -119,11 +117,11 @@ class ReplaceLocationDialogTest extends BrowserlessTest {
 
         ConfirmDialog confirm = find(ConfirmDialog.class).single();
         assertThat(test(confirm).getText()).contains(describe(moved));
-        verify(service, never()).saveLocationData(any());
+        verify(service, never()).saveAdventureData(any());
 
         test(confirm).confirm();
 
-        verify(service).saveLocationData(y);
+        verify(service).saveAdventureData(adventure);
         assertThat(y.getDirectionsData()).containsExactly(moved);
         assertThat(done).isTrue();
     }
@@ -139,7 +137,7 @@ class ReplaceLocationDialogTest extends BrowserlessTest {
 
         test(find(ConfirmDialog.class).single()).cancel();
 
-        verify(service, never()).saveLocationData(any());
+        verify(service, never()).saveAdventureData(any());
         assertThat(x.getDirectionsData()).containsExactly(moved);
         assertThat(y.getDirectionsData()).containsExactly(clashing);
         assertThat(x.getMapColumn()).isEqualTo(5);
@@ -173,7 +171,7 @@ class ReplaceLocationDialogTest extends BrowserlessTest {
 
     @Test
     void aFailedSaveIsReportedAndTheDialogClosedSoNothingCanBeReplayed() {
-        doThrow(new IllegalStateException("db down")).when(service).saveLocationData(any());
+        doThrow(new IllegalStateException("db down")).when(service).saveAdventureData(any());
         open();
         test(unplacedGrid()).select(0);
 

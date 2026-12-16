@@ -256,7 +256,7 @@ public class TestSupporter {
                                     new SoundService(factory.getRepository(SoundRepository.class),
                                                      factory.getRepository(SoundContentRepository.class)),
                                     factory.getRepository(SavedGameRepository.class),
-                                    new CascadeDeleteHelper(aMongoTemplate), BuilderVersion.of("1.2.3"));
+                                    new CascadeDeleteHelper(aMongoTemplate), aMongoTemplate, BuilderVersion.of("1.2.3"));
     }
 
     /** The words the adventure's texts and commands refer to that its vocabulary lacks, and so would not be saved. */
