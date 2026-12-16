@@ -1,0 +1,925 @@
+{
+  "format": "adventurebuilder-adventure",
+  "formatVersion": {
+    "$numberInt": "2"
+  },
+  "builderVersion": "1.2.3",
+  "exportedAt": "2026-12-16T19:49:37.736465Z",
+  "documents": {
+    "adventures": [
+      {
+        "_id": "adventure-nested",
+        "title": "Nested",
+        "playerPocket": {
+          "$ref": "containers",
+          "$id": "box-pocket"
+        },
+        "locationData": {
+          "loc-cellar": {
+            "$ref": "locations",
+            "$id": "loc-cellar"
+          },
+          "loc-attic": {
+            "$ref": "locations",
+            "$id": "loc-attic"
+          }
+        },
+        "pictureData": {
+          "picture-cellar": {
+            "$ref": "pictures",
+            "$id": "picture-cellar"
+          }
+        },
+        "soundData": {
+          "sound-door": {
+            "$ref": "sounds",
+            "$id": "sound-door"
+          }
+        },
+        "currentLocationId": "loc-cellar",
+        "vocabularyData": {
+          "$ref": "vocabularies",
+          "$id": "vocabulary-nested"
+        },
+        "messages": {},
+        "systemMessages": {},
+        "variableData": {
+          "_id": "01ma06edegpyhqghwg1tf7skzv",
+          "variables": {}
+        },
+        "notes": "",
+        "workflowData": {
+          "commands": [],
+          "interceptorCommands": [],
+          "arrivalProcesses": [],
+          "subWorkflows": []
+        },
+        "font": "DEFAULT",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.AdventureData"
+      }
+    ],
+    "containers": [
+      {
+        "_id": "box-pocket",
+        "items": [
+          {
+            "$ref": "items",
+            "$id": "item-key"
+          }
+        ],
+        "maxSize": {
+          "$numberInt": "10"
+        },
+        "isContainable": false,
+        "isWearable": false,
+        "isWorn": false,
+        "lumen": {
+          "$numberInt": "0"
+        },
+        "weight": {
+          "$numberInt": "1"
+        },
+        "ordersData": {
+          "_id": "01ma06edej28wwnff6yfjmf2ck",
+          "availableCommands": {}
+        },
+        "descriptionData": {
+          "_id": "01ma06edejq672drd4p5tgkgvm",
+          "shortDescription": "Items of your pocket",
+          "longDescription": ""
+        },
+        "commandProviderData": {
+          "_id": "01ma06edej4mh31wrfcc9xwfds",
+          "availableCommands": {}
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "_class": "com.pdg.adventure.model.ItemContainerData"
+      },
+      {
+        "_id": "box-cellar",
+        "items": [
+          {
+            "$ref": "items",
+            "$id": "item-lamp"
+          },
+          {
+            "$ref": "containers",
+            "$id": "item-chest"
+          }
+        ],
+        "maxSize": {
+          "$numberInt": "10"
+        },
+        "isContainable": false,
+        "isWearable": false,
+        "isWorn": false,
+        "lumen": {
+          "$numberInt": "0"
+        },
+        "weight": {
+          "$numberInt": "1"
+        },
+        "ordersData": {
+          "_id": "01ma06edejgfg0rp2dsebnrpt2",
+          "availableCommands": {}
+        },
+        "descriptionData": {
+          "_id": "01ma06edejhnyb3he5dqjwgy0y",
+          "shortDescription": "Items of loc-cellar",
+          "longDescription": ""
+        },
+        "commandProviderData": {
+          "_id": "01ma06edejy1542xt2w55e3xkd",
+          "availableCommands": {}
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "_class": "com.pdg.adventure.model.ItemContainerData"
+      },
+      {
+        "_id": "box-attic",
+        "items": [],
+        "maxSize": {
+          "$numberInt": "10"
+        },
+        "isContainable": false,
+        "isWearable": false,
+        "isWorn": false,
+        "lumen": {
+          "$numberInt": "0"
+        },
+        "weight": {
+          "$numberInt": "1"
+        },
+        "ordersData": {
+          "_id": "01ma06edejgwj2knb70413jtaj",
+          "availableCommands": {}
+        },
+        "descriptionData": {
+          "_id": "01ma06edejzhrgrmdqk8jdtzk8",
+          "shortDescription": "Items of loc-attic",
+          "longDescription": ""
+        },
+        "commandProviderData": {
+          "_id": "01ma06edej8846dwjs1s60kkzn",
+          "availableCommands": {}
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "_class": "com.pdg.adventure.model.ItemContainerData"
+      },
+      {
+        "_id": "item-chest",
+        "items": [
+          {
+            "$ref": "containers",
+            "$id": "item-bag"
+          }
+        ],
+        "maxSize": {
+          "$numberInt": "10"
+        },
+        "maxWeight": {
+          "$numberInt": "40"
+        },
+        "adventureId": "adventure-nested",
+        "locationId": "loc-cellar",
+        "isContainable": false,
+        "parentContainerId": "box-cellar",
+        "isWearable": false,
+        "isWorn": false,
+        "lumen": {
+          "$numberInt": "0"
+        },
+        "weight": {
+          "$numberInt": "1"
+        },
+        "ordersData": {
+          "_id": "01ma06edeh6eymzvm6hxrnwtc7",
+          "availableCommands": {
+            "chest-order": {
+              "_id": "chest-order",
+              "commands": [
+                {
+                  "_id": "command-order",
+                  "commandDescription": {
+                    "_id": "01ma06edeh9hev67se5dzrrfm3",
+                    "verb": {
+                      "$ref": "words",
+                      "$id": "word-grab"
+                    },
+                    "noun": {
+                      "$ref": "words",
+                      "$id": "word-coin"
+                    }
+                  },
+                  "preConditions": [],
+                  "actions": []
+                }
+              ]
+            }
+          }
+        },
+        "descriptionData": {
+          "_id": "description-chest",
+          "shortDescription": "the chest",
+          "longDescription": "A long look at the chest.",
+          "adjective": {
+            "$ref": "words",
+            "$id": "word-old"
+          },
+          "noun": {
+            "$ref": "words",
+            "$id": "word-chest"
+          }
+        },
+        "commandProviderData": {
+          "_id": "01ma06edegwf60f6fc6h26sr8s",
+          "availableCommands": {}
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.ItemContainerData"
+      },
+      {
+        "_id": "item-bag",
+        "items": [
+          {
+            "$ref": "items",
+            "$id": "item-coin"
+          }
+        ],
+        "maxSize": {
+          "$numberInt": "3"
+        },
+        "adventureId": "adventure-nested",
+        "locationId": "loc-cellar",
+        "isContainable": true,
+        "parentContainerId": "item-chest",
+        "isWearable": false,
+        "isWorn": false,
+        "lumen": {
+          "$numberInt": "0"
+        },
+        "weight": {
+          "$numberInt": "1"
+        },
+        "ordersData": {
+          "_id": "01ma06edegh5sqbj2k6jy56pke",
+          "availableCommands": {}
+        },
+        "descriptionData": {
+          "_id": "description-bag",
+          "shortDescription": "the bag",
+          "longDescription": "A long look at the bag.",
+          "noun": {
+            "$ref": "words",
+            "$id": "word-bag"
+          }
+        },
+        "commandProviderData": {
+          "_id": "01ma06edegpe4qpsje1ge42ayy",
+          "availableCommands": {}
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.ItemContainerData"
+      }
+    ],
+    "locations": [
+      {
+        "_id": "loc-cellar",
+        "itemContainerData": {
+          "$ref": "containers",
+          "$id": "box-cellar"
+        },
+        "directionsData": [
+          {
+            "_id": "exit-up",
+            "descriptionData": {
+              "_id": "01ma06edej5zrbnmh58mtp02bp",
+              "shortDescription": "",
+              "longDescription": "",
+              "noun": {
+                "$ref": "words",
+                "$id": "word-attic"
+              }
+            },
+            "destinationId": "loc-attic",
+            "destinationMustBeMentioned": false,
+            "commandData": {
+              "_id": "command-up",
+              "commandDescription": {
+                "_id": "01ma06edejtr63pfcewr92nayr",
+                "verb": {
+                  "$ref": "words",
+                  "$id": "word-go"
+                },
+                "noun": {
+                  "$ref": "words",
+                  "$id": "word-attic"
+                }
+              },
+              "preConditions": [],
+              "actions": []
+            }
+          }
+        ],
+        "timesVisited": {
+          "$numberInt": "0"
+        },
+        "lumen": {
+          "$numberInt": "10"
+        },
+        "pictureId": "picture-cellar",
+        "mapColumn": {
+          "$numberInt": "2"
+        },
+        "mapRow": {
+          "$numberInt": "3"
+        },
+        "descriptionData": {
+          "_id": "description-cellar",
+          "shortDescription": "the cellar",
+          "longDescription": "A long look at the cellar.",
+          "adjective": {
+            "$ref": "words",
+            "$id": "word-old"
+          },
+          "noun": {
+            "$ref": "words",
+            "$id": "word-cellar"
+          }
+        },
+        "commandProviderData": {
+          "_id": "01ma06edejph5vkz69a587g2dw",
+          "availableCommands": {
+            "chain-take": {
+              "_id": "chain-take",
+              "commands": [
+                {
+                  "_id": "command-take",
+                  "commandDescription": {
+                    "_id": "01ma06edejn441pcadj253an7v",
+                    "verb": {
+                      "$ref": "words",
+                      "$id": "word-take"
+                    },
+                    "adjective": {
+                      "$ref": "words",
+                      "$id": "word-old"
+                    },
+                    "noun": {
+                      "$ref": "words",
+                      "$id": "word-coin"
+                    }
+                  },
+                  "preConditions": [],
+                  "actions": [
+                    {
+                      "_id": "01ma06edej0a10e5awx4jehers",
+                      "thingId": "item-coin",
+                      "destinationId": "box-pocket",
+                      "typedItem": false,
+                      "_class": "action.MoveItem"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577361"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577361"
+          }
+        },
+        "_class": "com.pdg.adventure.model.LocationData"
+      },
+      {
+        "_id": "loc-attic",
+        "itemContainerData": {
+          "$ref": "containers",
+          "$id": "box-attic"
+        },
+        "directionsData": [],
+        "timesVisited": {
+          "$numberInt": "0"
+        },
+        "lumen": {
+          "$numberInt": "50"
+        },
+        "descriptionData": {
+          "_id": "description-attic",
+          "shortDescription": "the attic",
+          "longDescription": "A long look at the attic.",
+          "noun": {
+            "$ref": "words",
+            "$id": "word-attic"
+          }
+        },
+        "commandProviderData": {
+          "_id": "01ma06edejfeqcja6vrqd08t19",
+          "availableCommands": {}
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "_class": "com.pdg.adventure.model.LocationData"
+      }
+    ],
+    "pictures": [
+      {
+        "_id": "picture-cellar",
+        "adventureId": "adventure-nested",
+        "name": "cellar.png",
+        "contentType": "image/png",
+        "pictureContent": {
+          "$ref": "picturecontent",
+          "$id": "content-cellar"
+        },
+        "_class": "com.pdg.adventure.model.PictureData"
+      }
+    ],
+    "sounds": [
+      {
+        "_id": "sound-door",
+        "adventureId": "adventure-nested",
+        "name": "door",
+        "sizeBytes": {
+          "$numberLong": "0"
+        },
+        "content": {
+          "$ref": "soundcontent",
+          "$id": "content-door"
+        },
+        "_class": "com.pdg.adventure.model.SoundData"
+      }
+    ],
+    "vocabularies": [
+      {
+        "_id": "vocabulary-nested",
+        "words": {
+          "take": {
+            "$ref": "words",
+            "$id": "word-take"
+          },
+          "chest": {
+            "$ref": "words",
+            "$id": "word-chest"
+          },
+          "cellar": {
+            "$ref": "words",
+            "$id": "word-cellar"
+          },
+          "old": {
+            "$ref": "words",
+            "$id": "word-old"
+          },
+          "attic": {
+            "$ref": "words",
+            "$id": "word-attic"
+          },
+          "go": {
+            "$ref": "words",
+            "$id": "word-go"
+          },
+          "bag": {
+            "$ref": "words",
+            "$id": "word-bag"
+          },
+          "lamp": {
+            "$ref": "words",
+            "$id": "word-lamp"
+          },
+          "grab": {
+            "$ref": "words",
+            "$id": "word-grab"
+          },
+          "key": {
+            "$ref": "words",
+            "$id": "word-key"
+          },
+          "coin": {
+            "$ref": "words",
+            "$id": "word-coin"
+          }
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.VocabularyData"
+      }
+    ],
+    "items": [
+      {
+        "_id": "item-key",
+        "adventureId": "adventure-nested",
+        "isContainable": false,
+        "parentContainerId": "box-pocket",
+        "isWearable": false,
+        "isWorn": false,
+        "lumen": {
+          "$numberInt": "0"
+        },
+        "weight": {
+          "$numberInt": "1"
+        },
+        "ordersData": {
+          "_id": "01ma06edej1tm4spk6q95049kr",
+          "availableCommands": {}
+        },
+        "descriptionData": {
+          "_id": "description-key",
+          "shortDescription": "the key",
+          "longDescription": "A long look at the key.",
+          "noun": {
+            "$ref": "words",
+            "$id": "word-key"
+          }
+        },
+        "commandProviderData": {
+          "_id": "01ma06edejm2skb62jyc9ktdsv",
+          "availableCommands": {}
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "_class": "com.pdg.adventure.model.ItemData"
+      },
+      {
+        "_id": "item-lamp",
+        "adventureId": "adventure-nested",
+        "locationId": "loc-cellar",
+        "isContainable": false,
+        "parentContainerId": "box-cellar",
+        "isWearable": true,
+        "isWorn": false,
+        "lumen": {
+          "$numberInt": "60"
+        },
+        "weight": {
+          "$numberInt": "1"
+        },
+        "ordersData": {
+          "_id": "01ma06edeh7qz4et6gh9kbz3gx",
+          "availableCommands": {}
+        },
+        "descriptionData": {
+          "_id": "description-lamp",
+          "shortDescription": "the lamp",
+          "longDescription": "A long look at the lamp.",
+          "noun": {
+            "$ref": "words",
+            "$id": "word-lamp"
+          }
+        },
+        "commandProviderData": {
+          "_id": "01ma06edeh10jpqcxzhz69g2sd",
+          "availableCommands": {}
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577361"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577361"
+          }
+        },
+        "_class": "com.pdg.adventure.model.ItemData"
+      },
+      {
+        "_id": "item-coin",
+        "adventureId": "adventure-nested",
+        "locationId": "loc-cellar",
+        "isContainable": true,
+        "parentContainerId": "item-bag",
+        "isWearable": false,
+        "isWorn": false,
+        "lumen": {
+          "$numberInt": "0"
+        },
+        "weight": {
+          "$numberInt": "2"
+        },
+        "ordersData": {
+          "_id": "01ma06edegq19xahkgyvg82tp7",
+          "availableCommands": {}
+        },
+        "descriptionData": {
+          "_id": "description-coin",
+          "shortDescription": "the coin",
+          "longDescription": "A long look at the coin.",
+          "adjective": {
+            "$ref": "words",
+            "$id": "word-old"
+          },
+          "noun": {
+            "$ref": "words",
+            "$id": "word-coin"
+          }
+        },
+        "commandProviderData": {
+          "_id": "01ma06edegkxzfn45dv7dbmwrb",
+          "availableCommands": {}
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.ItemData"
+      }
+    ],
+    "words": [
+      {
+        "_id": "word-attic",
+        "text": "attic",
+        "type": "NOUN",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      },
+      {
+        "_id": "word-go",
+        "text": "go",
+        "type": "VERB",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      },
+      {
+        "_id": "word-old",
+        "text": "old",
+        "type": "ADJECTIVE",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      },
+      {
+        "_id": "word-cellar",
+        "text": "cellar",
+        "type": "NOUN",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      },
+      {
+        "_id": "word-take",
+        "text": "take",
+        "type": "VERB",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      },
+      {
+        "_id": "word-coin",
+        "text": "coin",
+        "type": "NOUN",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      },
+      {
+        "_id": "word-chest",
+        "text": "chest",
+        "type": "NOUN",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      },
+      {
+        "_id": "word-bag",
+        "text": "bag",
+        "type": "NOUN",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      },
+      {
+        "_id": "word-lamp",
+        "text": "lamp",
+        "type": "NOUN",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577361"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577361"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      },
+      {
+        "_id": "word-grab",
+        "text": "grab",
+        "type": "VERB",
+        "synonym": {
+          "$ref": "words",
+          "$id": "word-take"
+        },
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577360"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      },
+      {
+        "_id": "word-key",
+        "text": "key",
+        "type": "NOUN",
+        "createdAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "updatedAt": {
+          "$date": {
+            "$numberLong": "1797450577362"
+          }
+        },
+        "_class": "com.pdg.adventure.model.Word"
+      }
+    ],
+    "picturecontent": [
+      {
+        "_id": "content-cellar",
+        "content": {
+          "$binary": {
+            "base64": "AQID",
+            "subType": "00"
+          }
+        },
+        "_class": "com.pdg.adventure.model.PictureContentData"
+      }
+    ],
+    "soundcontent": [
+      {
+        "_id": "content-door",
+        "content": {
+          "$binary": {
+            "base64": "BAUG",
+            "subType": "00"
+          }
+        },
+        "_class": "com.pdg.adventure.model.SoundContentData"
+      }
+    ]
+  }
+}

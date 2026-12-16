@@ -26,8 +26,10 @@ import static com.pdg.adventure.server.storage.service.AdventureDocumentGraph.ID
  * Every document that gets copied receives a new id. All references between them are plain id
  * strings - {@code destinationId}, {@code currentLocationId}, {@code adventureId}, the keys of
  * the {@code locationData} map, the {@code $id} of each DBRef, ... - so one old-to-new id map,
- * applied to every string value and map key, rewires the whole copy. Documents embedded in a
- * copied document keep their ids: they are only meaningful inside their owner.
+ * applied to every string value and map key, rewires the whole copy. Locations, containers and
+ * items get new ids wherever they are stored, also inside the adventure document. Other
+ * documents embedded in a copied one (commands, messages, ...) keep their ids: they are only
+ * meaningful inside their owner.
  * <p>
  * The graph walking itself lives in {@link AdventureDocumentGraph}, shared with export and import.
  */
