@@ -17,8 +17,6 @@ of their section.
   the comparison or reject a null key in the record.
 - **`view.support` depends on `view.command`.** `ActionScanner` uses `ActionEditorRegistry` /
   `ConditionEditorRegistry` for the usage labels, which loads every editor class. Layering only; nothing is built.
-- **`CreateActionMapper` still says `containerProviderId`** in a parameter name and an error text
-  ("Cannot resolve containerProviderId"); the field is `containerId` since the rename.
 
 ## Found while checking the MongoDB collections (2026-12-15)
 

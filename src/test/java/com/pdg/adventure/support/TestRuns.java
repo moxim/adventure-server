@@ -9,7 +9,7 @@ import com.pdg.adventure.server.storage.message.MessagesHolder;
 import com.pdg.adventure.server.support.VariableProvider;
 import com.pdg.adventure.server.vocabulary.Vocabulary;
 
-/** Run contexts for tests: fresh parts, no system-message overrides. */
+/** Run contexts for tests: fresh parts, no system-message overrides unless given. */
 public final class TestRuns {
 
     private TestRuns() {
@@ -28,6 +28,11 @@ public final class TestRuns {
     }
 
     public static RunContext with(World aWorld, GameContext aGameContext, VariableProvider aVariables) {
-        return new RunContext(aWorld, aGameContext, new Vocabulary(), aVariables, new MessagesHolder(), Map.of());
+        return with(aWorld, aGameContext, aVariables, Map.of());
+    }
+
+    public static RunContext with(World aWorld, GameContext aGameContext, VariableProvider aVariables,
+                                  Map<String, String> someOverrides) {
+        return new RunContext(aWorld, aGameContext, new Vocabulary(), aVariables, new MessagesHolder(), someOverrides);
     }
 }

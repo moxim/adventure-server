@@ -14,6 +14,8 @@ import com.pdg.adventure.server.engine.AdventureRunSession.RunResult;
 import com.pdg.adventure.server.parser.Parser;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.vocabulary.Vocabulary;
+import com.pdg.adventure.server.support.VariableProvider;
+import com.pdg.adventure.support.TestRuns;
 
 class AdventureRunSessionOverridesTest {
 
@@ -38,7 +40,7 @@ class AdventureRunSessionOverridesTest {
                 return CommandOutcome.CONTINUE;
             }
         };
-        return new AdventureRunSession(recordingLoop, gameContext, overrides);
+        return new AdventureRunSession(recordingLoop, TestRuns.with(new World(), gameContext, new VariableProvider(), overrides));
     }
 
     @Test
@@ -70,7 +72,8 @@ class AdventureRunSessionOverridesTest {
                 throw new IllegalStateException("boom");
             }
         };
-        AdventureRunSession session = new AdventureRunSession(throwingLoop, gameContext, Map.of(ID, "Carrying:"));
+        AdventureRunSession session = new AdventureRunSession(throwingLoop,
+                TestRuns.with(new World(), gameContext, new VariableProvider(), Map.of(ID, "Carrying:")));
 
         assertThatThrownBy(() -> session.submit("anything")).isInstanceOf(IllegalStateException.class);
 

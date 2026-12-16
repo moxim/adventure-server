@@ -443,6 +443,8 @@ class AdventureRunSessionFactoryTest {
         assertThat(runB.variables().getAllAsMap()).containsEntry("score", 3)
                                                   .containsEntry(VariableProvider.TURNS_VARIABLE_NAME, 0);
         assertThat(sessionB.isGameOver()).isFalse();
+        assertThatThrownBy(() -> factory.start("adv-1", new RunOwner("player-1")))
+                .isInstanceOf(RunAlreadyActiveException.class);
     }
 
     @Test

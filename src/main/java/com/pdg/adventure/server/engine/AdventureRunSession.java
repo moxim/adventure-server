@@ -5,16 +5,13 @@ import lombok.Getter;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.support.Variable;
-import com.pdg.adventure.server.storage.message.MessagesHolder;
 import com.pdg.adventure.server.support.VariableProvider;
-import com.pdg.adventure.server.vocabulary.Vocabulary;
 
 /**
  * A single interactive play session, driving the browser session's GameLoop/GameContext one command at a
@@ -42,21 +39,6 @@ public class AdventureRunSession {
     @Getter
     private boolean gameOver;
     private boolean supersededElsewhere;
-
-    AdventureRunSession(GameLoop aGameLoop, GameContext aGameContext) {
-        this(aGameLoop, aGameContext, Map.of());
-    }
-
-    AdventureRunSession(GameLoop aGameLoop, GameContext aGameContext, Map<String, String> anOverridesByKeyId) {
-        this(aGameLoop, aGameContext, anOverridesByKeyId, new VariableProvider());
-    }
-
-    /** @param aVariableProvider the one the game's actions and conditions use; its PROMPT variable steers {@link #prompt()} */
-    AdventureRunSession(GameLoop aGameLoop, GameContext aGameContext, Map<String, String> anOverridesByKeyId,
-                        VariableProvider aVariableProvider) {
-        this(aGameLoop, new RunContext(new World(new HashMap<>(), new HashMap<>(), new HashMap<>()), aGameContext,
-                                       new Vocabulary(), aVariableProvider, new MessagesHolder(), anOverridesByKeyId));
-    }
 
     /** A session that plays {@code aRun}; its PROMPT variable steers {@link #prompt()}. */
     AdventureRunSession(GameLoop aGameLoop, RunContext aRun) {

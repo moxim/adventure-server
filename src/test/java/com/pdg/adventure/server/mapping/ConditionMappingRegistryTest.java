@@ -28,14 +28,12 @@ class ConditionMappingRegistryTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void everyConditionTypeHasAMapping() {
         ConditionMappingRegistry registry = allMappings();
 
         for (Class<?> type : TypeAliasTest.concreteSubclassesOf(PreConditionData.class,
                                                                 "com.pdg.adventure.model.condition")) {
-            assertThat(registry.forType((Class<? extends PreConditionData>) type)).as(type.getSimpleName())
-                                                                                     .isPresent();
+            assertThat(registry.isMapped(type)).as(type.getSimpleName()).isTrue();
         }
     }
 
@@ -68,6 +66,16 @@ class ConditionMappingRegistryTest {
         assertThatThrownBy(() -> new ConditionMappingRegistry(List.of(chanceOnly, chanceOnly)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("ChanceConditionData");
+    }
+
+    @Test
+    void aCatalogueCannotMapNotItself() {
+        ConditionMappingCatalogue notAgain = () -> List.of(
+                ConditionMapping.map(NotConditionData.class, (d, run) -> new ChanceCondition(50)));
+
+        assertThatThrownBy(() -> new ConditionMappingRegistry(List.of(notAgain)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("NotConditionData");
     }
 
     @Test

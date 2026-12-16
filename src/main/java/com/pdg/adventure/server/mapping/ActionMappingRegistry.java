@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.Ided;
@@ -31,8 +30,9 @@ public class ActionMappingRegistry {
         }
     }
 
-    public Optional<ActionMapping<?>> forType(Class<? extends ActionData> aType) {
-        return Optional.ofNullable(byType.get(aType));
+    /** Whether {@link #toAction} can map data of {@code aType}. */
+    public boolean isMapped(Class<?> aType) {
+        return byType.containsKey(aType);
     }
 
     /** The runtime action for {@code aData} in {@code aRun}; it carries the data's id. */

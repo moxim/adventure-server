@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import com.pdg.adventure.api.PreCondition;
 import com.pdg.adventure.model.condition.NotConditionData;
@@ -21,25 +20,22 @@ import com.pdg.adventure.server.engine.RunContext;
 @Component
 public class ConditionMappingRegistry {
 
-    private static final ConditionMapping<NotConditionData> NOT = ConditionMapping.map(NotConditionData.class, (d, run) -> {
-        throw new IllegalStateException("Not conditions are mapped by the registry itself");
-    });
-
     private final Map<Class<?>, ConditionMapping<?>> byType = new HashMap<>();
 
     public ConditionMappingRegistry(List<ConditionMappingCatalogue> aCatalogues) {
-        byType.put(NotConditionData.class, NOT);
         for (ConditionMappingCatalogue catalogue : aCatalogues) {
             for (ConditionMapping<?> mapping : catalogue.mappings()) {
-                if (byType.putIfAbsent(mapping.dataType(), mapping) != null) {
+                if (isMapped(mapping.dataType())) {
                     throw new IllegalStateException("Condition type mapped twice: " + mapping.dataType().getName());
                 }
+                byType.put(mapping.dataType(), mapping);
             }
         }
     }
 
-    public Optional<ConditionMapping<?>> forType(Class<? extends PreConditionData> aType) {
-        return Optional.ofNullable(byType.get(aType));
+    /** Whether {@link #toCondition} can map data of {@code aType}; a Not condition always can be. */
+    public final boolean isMapped(Class<?> aType) {
+        return aType == NotConditionData.class || byType.containsKey(aType);
     }
 
     /** The runtime condition for {@code aData} in {@code aRun}; it carries the data's id. */

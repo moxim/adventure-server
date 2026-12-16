@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pdg.adventure.server.parser.Parser;
 import com.pdg.adventure.server.vocabulary.Vocabulary;
+import com.pdg.adventure.support.TestRuns;
 
 class ActiveRunTest {
 
@@ -13,7 +14,8 @@ class ActiveRunTest {
     private final GameContext gameContext = new GameContext();
 
     private AdventureRunSession newSession() {
-        return new AdventureRunSession(new GameLoop(new Parser(new Vocabulary()), gameContext), gameContext);
+        return new AdventureRunSession(new GameLoop(new Parser(new Vocabulary()), gameContext),
+                                       TestRuns.with(new World(), gameContext));
     }
 
     @Test

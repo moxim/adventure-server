@@ -25,6 +25,7 @@ import com.pdg.adventure.server.support.DescriptionProvider;
 import com.pdg.adventure.server.tangible.GenericContainer;
 import com.pdg.adventure.server.testhelper.StandardResponses;
 import com.pdg.adventure.server.vocabulary.Vocabulary;
+import com.pdg.adventure.support.TestRuns;
 
 class AdventureRunSessionTest {
 
@@ -48,7 +49,7 @@ class AdventureRunSessionTest {
         Workflow workflow = gameContext.setUpWorkflows();
         StandardResponses.register(workflow, gameContext);
 
-        session = new AdventureRunSession(new GameLoop(new Parser(vocabulary), gameContext), gameContext);
+        session = new AdventureRunSession(new GameLoop(new Parser(vocabulary), gameContext), TestRuns.with(new World(), gameContext));
     }
 
     @Test
@@ -85,7 +86,7 @@ class AdventureRunSessionTest {
         VariableProvider variables = new VariableProvider();
         variables.set(VariableProvider.PROMPT_VARIABLE_NAME, steering);
         AdventureRunSession steered = new AdventureRunSession(new GameLoop(new Parser(new Vocabulary()), gameContext),
-                                                              gameContext, java.util.Map.of(), variables);
+                                                              TestRuns.with(new World(), gameContext, variables));
 
         for (int i = 0; i < 20; i++) {
             assertThat(steered.prompt()).isEqualTo(expected);
@@ -98,7 +99,7 @@ class AdventureRunSessionTest {
         VariableProvider variables = new VariableProvider();
         variables.set(VariableProvider.PROMPT_VARIABLE_NAME, steering);
         AdventureRunSession unsteered = new AdventureRunSession(new GameLoop(new Parser(new Vocabulary()), gameContext),
-                                                                gameContext, java.util.Map.of(), variables);
+                                                                TestRuns.with(new World(), gameContext, variables));
 
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (int i = 0; i < 400; i++) {
@@ -112,7 +113,7 @@ class AdventureRunSessionTest {
     void prompt_followsTheVariableAsItChanges() {
         VariableProvider variables = new VariableProvider();
         AdventureRunSession steered = new AdventureRunSession(new GameLoop(new Parser(new Vocabulary()), gameContext),
-                                                              gameContext, java.util.Map.of(), variables);
+                                                              TestRuns.with(new World(), gameContext, variables));
 
         variables.set(VariableProvider.PROMPT_VARIABLE_NAME, 3);
         assertThat(steered.prompt()).isEqualTo("What next?");
@@ -162,7 +163,7 @@ class AdventureRunSessionTest {
     /** A session reading the given variables, on the same context and workflow as {@code session}. */
     private AdventureRunSession sessionWith(VariableProvider someVariables, java.util.Map<String, String> overrides) {
         return new AdventureRunSession(new GameLoop(new Parser(new Vocabulary()), gameContext, someVariables),
-                                       gameContext, overrides, someVariables);
+                                       TestRuns.with(new World(), gameContext, someVariables, overrides));
     }
 
     private static VariableProvider timeout(int seconds, int startOnly) {

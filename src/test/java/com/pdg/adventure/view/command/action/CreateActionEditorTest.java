@@ -79,7 +79,7 @@ class CreateActionEditorTest {
 
     @Test
     void validate_withOnlyItemSelected_shouldReturnFalse() {
-        // Given — pre-set thingId only, no containerProviderId
+        // Given — pre-set thingId only, no containerId
         createActionData.setThingId(item1.getId());
         CreateActionEditor editor = new CreateActionEditor(createActionData, adventureData);
         editor.initialize();
@@ -93,7 +93,7 @@ class CreateActionEditorTest {
 
     @Test
     void validate_withOnlyContainerSelected_shouldReturnFalse() {
-        // Given — pre-set containerProviderId to an existing location ID, no thingId
+        // Given — pre-set containerId to an existing location ID, no thingId
         createActionData.setContainerId(location1.getId());
         CreateActionEditor editor = new CreateActionEditor(createActionData, adventureData);
         editor.initialize();

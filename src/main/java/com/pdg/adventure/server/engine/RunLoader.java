@@ -3,7 +3,6 @@ package com.pdg.adventure.server.engine;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -56,7 +55,7 @@ public class RunLoader {
                 messages.addMessage(messageData.getId(), messageData.getText(), messageData.getFont());
             }
             GameContext game = new GameContext();
-            RunContext run = new RunContext(new World(new HashMap<>(), new HashMap<>(), new HashMap<>()), game,
+            RunContext run = new RunContext(new World(), game,
                                             new Vocabulary(), new VariableProvider(), messages, someOverrides);
 
             Adventure adventure = adventureMapper.mapToBO(anAdventureData, run);

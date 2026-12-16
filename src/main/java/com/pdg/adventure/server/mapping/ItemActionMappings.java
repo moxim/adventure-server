@@ -116,7 +116,7 @@ public class ItemActionMappings implements ActionMappingCatalogue {
         if (location != null) {
             return location.getItemContainer();
         }
-        throw new IllegalStateException("Cannot resolve containerProviderId: " + aContainerId);
+        throw new IllegalStateException("Cannot resolve containerId: " + aContainerId);
     }
 
     private static String describe(World aWorld, String aTargetId) {

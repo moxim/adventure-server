@@ -147,7 +147,6 @@ public class GameStateSnapshotter {
                 location.setTimesVisited(visits);
             }
         });
-        VariableProvider variableProvider = aVariables;
-        aSnapshot.getVariables().forEach(variableProvider::set);
+        aSnapshot.getVariables().forEach(aVariables::set);
     }
 }

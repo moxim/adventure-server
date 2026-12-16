@@ -26,12 +26,11 @@ class ActionMappingRegistryTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void everyActionTypeHasAMapping() {
         ActionMappingRegistry registry = allMappings();
 
         for (Class<?> type : TypeAliasTest.concreteSubclassesOf(ActionData.class, "com.pdg.adventure.model.action")) {
-            assertThat(registry.forType((Class<? extends ActionData>) type)).as(type.getSimpleName()).isPresent();
+            assertThat(registry.isMapped(type)).as(type.getSimpleName()).isTrue();
         }
     }
 
