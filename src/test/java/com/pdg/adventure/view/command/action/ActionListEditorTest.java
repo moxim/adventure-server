@@ -9,6 +9,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -34,6 +35,12 @@ class ActionListEditorTest {
         adventureData.setId("test-adventure");
         adventureData.setLocationData(new HashMap<>());
         adventureData.setPlayerPocket(new ItemContainerData("pocket"));
+    }
+
+    /** The current UI is thread-bound and would otherwise leak into the test classes that run after this one. */
+    @AfterEach
+    void clearCurrentUi() {
+        UI.setCurrent(null);
     }
 
     @Test
