@@ -2,58 +2,41 @@ package com.pdg.adventure.server.mapper;
 
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import com.pdg.adventure.api.*;
+import com.pdg.adventure.api.Command;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.action.ActionData;
-import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.model.condition.PreConditionData;
-import com.pdg.adventure.server.annotation.AutoRegisterMapper;
+import com.pdg.adventure.server.engine.RunContext;
+import com.pdg.adventure.server.mapping.ActionMappingRegistry;
+import com.pdg.adventure.server.mapping.ConditionMappingRegistry;
 import com.pdg.adventure.server.parser.GenericCommand;
-import com.pdg.adventure.server.support.MapperSupporter;
 
+/** Maps a command: its description, its actions in order and its conditions, the latter two through the registries. */
 @Service
-@AutoRegisterMapper(priority = 50, description = "Command mapping with dynamic action resolution")
 public class CommandMapper implements Mapper<CommandData, Command> {
 
-    private final MapperSupporter mapperSupporter;
-    private final Mapper<CommandDescriptionData, CommandDescription> commandDescriptionMapper;
+    private final CommandDescriptionMapper commandDescriptionMapper;
+    private final ActionMappingRegistry actionMappings;
+    private final ConditionMappingRegistry conditionMappings;
 
-    public CommandMapper(MapperSupporter aMapperSupporter,
-                         CommandDescriptionMapper aCommandDescriptionMapper) {
-        mapperSupporter = aMapperSupporter;
+    public CommandMapper(CommandDescriptionMapper aCommandDescriptionMapper, ActionMappingRegistry anActionMappings,
+                         ConditionMappingRegistry aConditionMappings) {
         commandDescriptionMapper = aCommandDescriptionMapper;
+        actionMappings = anActionMappings;
+        conditionMappings = aConditionMappings;
     }
 
-    public Command mapToBO(CommandData aCommandData) {
-        CommandDescription description = commandDescriptionMapper.mapToBO(aCommandData.getCommandDescription());
-        Command result = new GenericCommand(description);
+    @Override
+    public Command mapToBO(CommandData aCommandData, RunContext aRun) {
+        Command result = new GenericCommand(commandDescriptionMapper.mapToBO(aCommandData.getCommandDescription(),
+                                                                             aRun));
         result.setId(aCommandData.getId());
         for (ActionData actionData : aCommandData.getActions()) {
-            Mapper<ActionData, Action> actionMapper = mapperSupporter.getMapper(actionData.getClass());
-            result.addAction(actionMapper.mapToBO(actionData));
+            result.addAction(actionMappings.toAction(actionData, aRun));
         }
         for (PreConditionData condition : aCommandData.getPreConditions()) {
-            Mapper<PreConditionData, PreCondition> conditionMapper = mapperSupporter.getMapper(condition.getClass());
-            result.addPreCondition(conditionMapper.mapToBO(condition));
+            result.addPreCondition(conditionMappings.toCondition(condition, aRun));
         }
-        return result;
-    }
-
-    // TODO: round-trip preconditions/actions fully. Currently maps actions only (compile-safe analog of the old getAction mapping).
-    public CommandData mapToDO(Command aCommand) {
-        CommandData result = new CommandData();
-        result.setId(aCommand.getId());
-        result.setCommandDescription(commandDescriptionMapper.mapToDO(aCommand.getDescription()));
-        result.setPreConditions(null);
-        List<ActionData> actions = new ArrayList<>();
-        for (Action action : aCommand.getActions()) {
-            Mapper<ActionData, Action> actionMapper = mapperSupporter.getMapper(action.getClass());
-            actions.add(actionMapper.mapToDO(action));
-        }
-        result.setActions(actions);
         return result;
     }
 }

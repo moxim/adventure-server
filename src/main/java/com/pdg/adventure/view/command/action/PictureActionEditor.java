@@ -12,7 +12,6 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.model.action.PictureActionData;
 
-@AutoRegisterActionEditor
 public class PictureActionEditor extends ActionEditorComponent<PictureActionData> {
     private final PictureActionData pictureActionData;
     private final AdventureData adventureData;

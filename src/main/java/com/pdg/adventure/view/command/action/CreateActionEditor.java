@@ -15,7 +15,6 @@ import com.pdg.adventure.model.ThingData;
 import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.view.support.ViewSupporter;
 
-@AutoRegisterActionEditor
 public class CreateActionEditor extends ActionEditorComponent<CreateActionData> {
     private final AdventureData adventureData;
     private final CreateActionData createActionData;
@@ -70,18 +69,18 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
         containerSelector.setWidthFull();
         containerSelector.setRequired(true);
 
-        if (createActionData.getContainerProviderId() != null) {
+        if (createActionData.getContainerId() != null) {
             places.stream()
-                  .filter(place -> place.getId().equals(createActionData.getContainerProviderId()))
+                  .filter(place -> place.getId().equals(createActionData.getContainerId()))
                         .findFirst()
                         .ifPresent(containerSelector::setValue);
         }
 
         containerSelector.addValueChangeListener(e -> {
             if (e.getValue() != null) {
-                createActionData.setContainerProviderId(e.getValue().getId());
+                createActionData.setContainerId(e.getValue().getId());
             } else {
-                createActionData.setContainerProviderId(null);
+                createActionData.setContainerId(null);
             }
         });
 

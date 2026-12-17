@@ -4,7 +4,6 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.condition.Noun2ConditionData;
 
-@AutoRegisterConditionEditor
 public class Noun2ConditionEditor extends AbstractSingleWordConditionEditor<Noun2ConditionData> {
 
     public Noun2ConditionEditor(Noun2ConditionData conditionData, AdventureData adventureData) {

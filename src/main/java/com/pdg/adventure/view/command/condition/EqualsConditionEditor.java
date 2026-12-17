@@ -7,7 +7,6 @@ import com.pdg.adventure.model.condition.EqualsConditionData;
 import com.pdg.adventure.view.command.VariableNameSelector;
 import com.pdg.adventure.view.support.VariableChoices;
 
-@AutoRegisterConditionEditor
 public class EqualsConditionEditor extends ConditionEditorComponent<EqualsConditionData> {
     private final EqualsConditionData equalsData;
     private VariableNameSelector variableNameField;

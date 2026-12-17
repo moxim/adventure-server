@@ -29,8 +29,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.CommandData;
+import com.pdg.adventure.model.action.MoveItemActionData;
+import com.pdg.adventure.model.action.SetVariableActionData;
+import com.pdg.adventure.model.condition.CarriedConditionData;
+import com.pdg.adventure.model.condition.NotConditionData;
 import com.pdg.adventure.model.AdventureFont;
+import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.SoundContentData;
@@ -38,29 +45,25 @@ import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.exception.AdventureImportException;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.service.AdventureExporter;
 import com.pdg.adventure.server.storage.service.AdventureImporter;
 import com.pdg.adventure.server.storage.service.BuilderVersion;
+import com.pdg.adventure.server.storage.service.EmbeddedKeys;
+import com.pdg.adventure.server.testhelper.StoredAdventures;
 import com.pdg.adventure.server.testhelper.TestSupporter;
 
 @DataMongoTest
-@Import(value = {UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class AdventureImporterTest {
 
     private static final List<String> COLLECTIONS =
-            List.of("adventures", "locations", "containers", "items", "pictures", "picturecontent", "vocabularies",
-                    "words");
+            List.of("adventures", "locations", "containers", "items", "pictures", "picturecontent", "sounds",
+                    "soundcontent", "vocabularies", "words");
 
     @Autowired
     private MongoTemplate mongoTemplate;
-
-    @Autowired
-    private CascadeDeleteHelper cascadeDeleteHelper;
 
     private AdventureData original;
     private AdventureExporter exporter;
@@ -80,8 +83,7 @@ class AdventureImporterTest {
     }
 
     private void persist(AdventureData anAdventure) {
-        TestSupporter.savePictures(mongoTemplate, anAdventure);
-        mongoTemplate.save(anAdventure);
+        TestSupporter.save(mongoTemplate, anAdventure);
     }
 
     private Map<String, Long> counts() {
@@ -94,12 +96,22 @@ class AdventureImporterTest {
         Set<String> ids = new HashSet<>();
         COLLECTIONS.forEach(c -> mongoTemplate.getCollection(c).find()
                                               .forEach(doc -> ids.add(doc.get("_id").toString())));
+        ids.addAll(EmbeddedKeys.ofAll(mongoTemplate));
         return ids;
     }
 
     /** The exported file with the parsed envelope edited by the given change. */
     private byte[] editedExport(Consumer<Document> aChange) {
-        Document envelope = Document.parse(new String(exporter.export(original.getId()), StandardCharsets.UTF_8));
+        return edited(exporter.export(original.getId()), aChange);
+    }
+
+    /** The recorded file of an earlier builder (format 2), edited by the given change. */
+    private static byte[] editedFormatTwo(Consumer<Document> aChange) {
+        return edited(StoredAdventures.formatTwoFile(), aChange);
+    }
+
+    private static byte[] edited(byte[] aFile, Consumer<Document> aChange) {
+        Document envelope = Document.parse(new String(aFile, StandardCharsets.UTF_8));
         aChange.accept(envelope);
         return envelope.toJson(JsonWriterSettings.builder().outputMode(JsonMode.EXTENDED).build())
                        .getBytes(StandardCharsets.UTF_8);
@@ -117,7 +129,7 @@ class AdventureImporterTest {
         original.getSoundData().put(sound.getId(), sound);
         mongoTemplate.save(content);
         mongoTemplate.save(sound);
-        mongoTemplate.save(original);
+        TestSupporter.save(mongoTemplate, original);
         byte[] file = exporter.export(original.getId());
         mongoTemplate.getDb().drop();
 
@@ -191,20 +203,18 @@ class AdventureImporterTest {
             softly.assertThat(newIds).hasSize(idsBefore.size() * 2);
         });
 
-        AdventureData first = mongoTemplate.findById(firstId, AdventureData.class);
-        cascadeDeleteHelper.cascadeDelete(first);
-        mongoTemplate.remove(first);
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(firstId);
         AdventureData survivor = mongoTemplate.findById(original.getId(), AdventureData.class);
         assertThat(survivor).isNotNull();
         assertThat(survivor.getLocationData()).hasSize(2);
-        assertThat(mongoTemplate.getCollection("locations").countDocuments()).isEqualTo(4);
+        assertThat(EmbeddedKeys.ofAll(mongoTemplate)).hasSize(14);
     }
 
     @Test
     void aBrandNewEmptyAdventureCanBeExportedAndImported() {
         AdventureData empty = new AdventureData();
         empty.setTitle("Empty");
-        mongoTemplate.save(empty);
+        TestSupporter.save(mongoTemplate, empty);
 
         AdventureImporter.ImportResult result = importer.importAdventure(exporter.export(empty.getId()));
 
@@ -252,10 +262,48 @@ class AdventureImporterTest {
 
     @Test
     void aFileFromANewerFormatVersionIsRejected() {
-        byte[] file = editedExport(envelope -> envelope.put("formatVersion", 2));
+        int newer = AdventureExporter.FORMAT_VERSION + 1;
+        byte[] file = editedExport(envelope -> envelope.put("formatVersion", newer));
 
         assertThatThrownBy(() -> importer.importAdventure(file))
-                .isInstanceOf(AdventureImportException.class).hasMessageContaining("version 2");
+                .isInstanceOf(AdventureImportException.class).hasMessageContaining("version " + newer);
+    }
+
+    /** A file written before the type aliases and the renamed reference fields (format 1) is upgraded on import. */
+    @Test
+    void importsAVersionOneFile() {
+        Document carried = new Document("_id", "c1")
+                .append("_class", "com.pdg.adventure.model.condition.CarriedConditionData").append("itemId", "i1");
+        Document not = new Document("_id", "n1")
+                .append("_class", "com.pdg.adventure.model.condition.NotConditionData").append("preCondition", carried);
+        Document setVariable = new Document("_id", "s1")
+                .append("_class", "com.pdg.adventure.model.action.SetVariableActionData")
+                .append("variableName", "score").append("variableValue", 3);
+        Document command = new Document("_id", "cmd-v1").append("preConditions", List.of(not))
+                                                        .append("actions", List.of(setVariable));
+        byte[] recorded = new String(StoredAdventures.formatTwoFile(), StandardCharsets.UTF_8)
+                .replace("\"action.MoveItem\"", "\"com.pdg.adventure.model.action.MoveItemActionData\"")
+                .getBytes(StandardCharsets.UTF_8);
+        byte[] file = edited(recorded, envelope -> {
+            envelope.put("formatVersion", 1);
+            Document adventure = adventureIn(envelope);
+            Document workflow = adventure.get("workflowData", Document.class);
+            List<Object> commands = new ArrayList<>(workflow.getList("commands", Object.class, List.of()));
+            commands.add(command);
+            workflow.put("commands", commands);
+        });
+
+        String id = importer.importAdventure(file).adventureId();
+
+        AdventureData adventure = mongoTemplate.findById(id, AdventureData.class);
+        assertNested(adventure);
+        CommandData imported = adventure.getWorkflowData().getCommands().getLast();
+        assertThat(imported.getPreConditions().getFirst())
+                .isInstanceOfSatisfying(NotConditionData.class, notData -> assertThat(notData.getPreCondition())
+                        .isInstanceOfSatisfying(CarriedConditionData.class,
+                                                c -> assertThat(c.getThingId()).isEqualTo("i1")));
+        assertThat(imported.getActions().getFirst())
+                .isInstanceOfSatisfying(SetVariableActionData.class, a -> assertThat(a.getValue()).isEqualTo(3));
     }
 
     @Test
@@ -293,7 +341,7 @@ class AdventureImporterTest {
 
     @Test
     void aFileMissingADocumentItReferencesIsRejectedAndNothingIsInserted() {
-        byte[] file = editedExport(envelope -> envelope.get("documents", Document.class).remove("locations"));
+        byte[] file = editedExport(envelope -> envelope.get("documents", Document.class).remove("words"));
         Map<String, Long> countsBefore = counts();
 
         assertThatThrownBy(() -> importer.importAdventure(file))
@@ -310,11 +358,31 @@ class AdventureImporterTest {
                 .isInstanceOf(AdventureImportException.class).hasMessageContaining("damaged");
     }
 
-    private static Document firstLocationReference(Document anEnvelope) {
-        Document adventure = anEnvelope.get("documents", Document.class)
-                                       .getList("adventures", Document.class).getFirst();
-        return adventure.get("locationData", Document.class).values().stream()
-                        .map(Document.class::cast).findFirst().orElseThrow();
+    private static Document vocabularyReference(Document anEnvelope) {
+        return adventureIn(anEnvelope).get("vocabularyData", Document.class);
+    }
+
+    private static Document adventureIn(Document anEnvelope) {
+        return anEnvelope.get("documents", Document.class).getList("adventures", Document.class).getFirst();
+    }
+
+    private static Document documentIn(Document anEnvelope, String aCollection, String anId) {
+        return anEnvelope.get("documents", Document.class).getList(aCollection, Document.class).stream()
+                         .filter(document -> anId.equals(document.get("_id"))).findFirst().orElseThrow();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> itemsOf(Document aContainer) {
+        return (List<Object>) aContainer.get("items");
+    }
+
+    private void assertRejected(byte[] aFile, String aMessagePart) {
+        Map<String, Long> countsBefore = counts();
+
+        assertThatThrownBy(() -> importer.importAdventure(aFile))
+                .isInstanceOf(AdventureImportException.class).hasMessageContaining(aMessagePart);
+
+        assertThat(counts()).isEqualTo(countsBefore);
     }
 
     // A reference whose id is not a string can pass a toString() comparison and still be resolved by MongoDB
@@ -322,7 +390,7 @@ class AdventureImporterTest {
     @Test
     void aReferenceWhoseIdIsNotAStringIsRejected() {
         byte[] file = editedExport(envelope -> {
-            Document reference = firstLocationReference(envelope);
+            Document reference = vocabularyReference(envelope);
             reference.put("$id", new Symbol(reference.getString("$id")));
         });
         Map<String, Long> countsBefore = counts();
@@ -334,7 +402,7 @@ class AdventureImporterTest {
 
     @Test
     void aReferenceThatNamesAnotherDatabaseIsRejected() {
-        byte[] file = editedExport(envelope -> firstLocationReference(envelope).put("$db", "someone-elses"));
+        byte[] file = editedExport(envelope -> vocabularyReference(envelope).put("$db", "someone-elses"));
 
         assertThatThrownBy(() -> importer.importAdventure(file))
                 .isInstanceOf(AdventureImportException.class).hasMessageContaining("reference");
@@ -402,5 +470,110 @@ class AdventureImporterTest {
         AdventureData imported = mongoTemplate.findById(result.adventureId(), AdventureData.class);
         assertThat(imported.getPictureData().values()).hasSize(1)
                 .allSatisfy(picture -> assertThat(picture.imageBytes()).containsExactly(1, 2, 3));
+    }
+
+    @Test
+    void importsAVersionTwoFile() {
+        Set<String> idsInTheFile = new HashSet<>();
+        StoredAdventures.formatTwoDocuments().values().forEach(
+                documents -> documents.forEach(document -> idsInTheFile.add(document.getString("_id"))));
+        mongoTemplate.getDb().drop();
+
+        String id = importer.importAdventure(StoredAdventures.formatTwoFile()).adventureId();
+
+        assertNested(mongoTemplate.findById(id, AdventureData.class));
+        assertThat(EmbeddedKeys.of(mongoTemplate, id)).hasSize(10).allSatisfy(
+                key -> assertThat(idsInTheFile).doesNotContain(key.substring(key.indexOf('/') + 1)));
+        assertThat(allIds()).doesNotContainAnyElementsOf(idsInTheFile);
+        assertThat(mongoTemplate.getCollectionNames()).doesNotContain("locations", "containers", "items");
+    }
+
+    @Test
+    void importingAVersionTwoFileTwice_givesTwoIndependentAdventures() {
+        String firstId = importer.importAdventure(StoredAdventures.formatTwoFile()).adventureId();
+        String secondId = importer.importAdventure(StoredAdventures.formatTwoFile()).adventureId();
+
+        assertThat(EmbeddedKeys.of(mongoTemplate, firstId))
+                .doesNotContainAnyElementsOf(EmbeddedKeys.of(mongoTemplate, secondId));
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(firstId);
+        assertNested(mongoTemplate.findById(secondId, AdventureData.class));
+    }
+
+    @Test
+    void aVersionTwoFileMissingAnItem_isRejected() {
+        assertRejected(editedFormatTwo(envelope -> envelope.get("documents", Document.class)
+                .getList("items", Document.class).removeIf(item -> "item-coin".equals(item.get("_id")))),
+                       "does not contain");
+    }
+
+    @Test
+    void aVersionTwoFileWithAContainerInsideItself_isRejected() {
+        assertRejected(editedFormatTwo(envelope -> itemsOf(documentIn(envelope, "containers", "item-bag"))
+                .add(new Document("$ref", "containers").append("$id", "item-chest"))), "cannot be put together");
+    }
+
+    @Test
+    void aVersionTwoReferenceThatNamesAnotherDatabase_isRejected() {
+        assertRejected(editedFormatTwo(envelope -> adventureIn(envelope).get("playerPocket", Document.class)
+                                                                        .put("$db", "someone-elses")), "reference");
+    }
+
+    @Test
+    void aVersionThreeFileWithALocationsCollection_isRejected() {
+        assertRejected(editedExport(envelope -> envelope.get("documents", Document.class)
+                .put("locations", List.of(new Document("_id", "evil")))), "locations");
+    }
+
+    @Test
+    void aVersionThreeReferenceToAStoredItem_isRejected() {
+        assertRejected(editedExport(envelope -> itemsOf(adventureIn(envelope).get("playerPocket", Document.class))
+                .add(new Document("$ref", "items").append("$id", "someone-elses"))), "reference");
+    }
+
+    @Test
+    void anEmbeddedItemWithoutAnId_isRejected() {
+        assertRejected(editedExport(envelope -> ((Document) itemsOf(
+                adventureIn(envelope).get("playerPocket", Document.class)).getFirst()).remove("_id")), "damaged");
+    }
+
+    @Test
+    void twoEmbeddedItemsWithTheSameId_areRejected() {
+        assertRejected(editedExport(envelope -> {
+            List<Object> items = itemsOf(adventureIn(envelope).get("playerPocket", Document.class));
+            items.add(new Document((Document) items.getFirst()));
+        }), "damaged");
+    }
+
+    @Test
+    void aLocationStoredUnderAnotherId_isRejected() {
+        assertRejected(editedExport(envelope -> {
+            Document locations = adventureIn(envelope).get("locationData", Document.class);
+            locations.put("another-id", locations.remove(locations.keySet().iterator().next()));
+        }), "damaged");
+    }
+
+    /** The places of everything in {@link StoredAdventures#nested()}, found by the nouns because the ids are new. */
+    private static void assertNested(AdventureData anAdventure) {
+        LocationData cellar = anAdventure.getLocationData().get(anAdventure.getCurrentLocationId());
+        assertThat(cellar.getDescriptionData().getSafeNoun()).isEqualTo("cellar");
+        assertThat(nouns(cellar.getItemContainerData())).containsExactly("lamp", "chest");
+        ItemContainerData chest = (ItemContainerData) cellar.getItemContainerData().getItems().get(1);
+        assertThat(nouns(chest)).containsExactly("bag");
+        ItemContainerData bag = (ItemContainerData) chest.getItems().getFirst();
+        assertThat(nouns(bag)).containsExactly("coin");
+        assertThat(nouns(anAdventure.getPlayerPocket())).containsExactly("key");
+        LocationData attic = anAdventure.getLocationData()
+                                        .get(cellar.getDirectionsData().iterator().next().getDestinationId());
+        assertThat(attic.getDescriptionData().getSafeNoun()).isEqualTo("attic");
+        assertThat(attic.getItemContainerData().getItems()).isEmpty();
+        assertThat(cellar.getCommandProviderData().getAvailableCommands().get("chain-take").getCommands().getFirst()
+                         .getActions().getFirst()).isInstanceOfSatisfying(MoveItemActionData.class, move -> {
+            assertThat(move.getThingId()).isEqualTo(bag.getItems().getFirst().getId());
+            assertThat(move.getDestinationId()).isEqualTo(anAdventure.getPlayerPocket().getId());
+        });
+    }
+
+    private static List<String> nouns(ItemContainerData aContainer) {
+        return aContainer.getItems().stream().map(item -> item.getDescriptionData().getSafeNoun()).toList();
     }
 }

@@ -44,7 +44,7 @@ Explicitly out of scope:
 | [02](02-functional-requirements.md) | Functional requirements | The user stories per role and the editor navigation contract (BACK/SAVE/CANCEL/RESET, unsaved-change handling). |
 | [03](03-domain-model.md) | Domain model | The Adventure aggregate, every business object and persistence document, and how they relate. |
 | [04](04-runtime-engine.md) | Runtime engine | How a typed line becomes a parsed *sequence* of sub-commands (conjunctions, `.`, pronoun `it`), gets routed through the engine, and is dispatched to an Action. Catalog of all 17 Actions and 11 PreConditions. |
-| [05](05-persistence-and-mappers.md) | Persistence & mappers | MongoDB collections, MySQL schema, the cascade-save/delete machinery, and the auto-registered mapper layer. |
+| [05](05-persistence-and-mappers.md) | Persistence & mappers | MongoDB collections, MySQL schema, how an adventure is saved, deleted, converted and exported, and the auto-registered mapper layer. |
 | [06](06-security-and-access-control.md) | Security & access control | Spring Security wiring, role hierarchy, URL guards, login flow, the `AdventureAccessService` rules, and seeded users. |
 | [07](07-ui-and-navigation.md) | UI & navigation | The full Vaadin view tree, the `@Route` × role matrix, layouts, reusable components, and the view-model pattern. |
 | [08](08-build-test-and-ops.md) | Build, test & ops | Maven profiles, dependency choices, Docker compose for the two databases, CI, OWASP, JaCoCo, the testing strategy. |
@@ -83,9 +83,9 @@ This list is just the most-cross-referenced terms.
 | **Direction** | An exit from a location; resolved by a verb-noun command. |
 | **Vocabulary** | The set of `Word`s an adventure understands, plus the canonical *special verbs* (take, drop, look, etc.). |
 | **Command** | A vocabulary-described trigger that, when matched, runs an `Action` after passing all `PreCondition`s. |
-| **Action** | An executable side-effect (move player, take item, set variable, break the chain, …). 23 concrete kinds today; 22 are author-placeable (`LoadAdventureAction` is engine-managed). |
+| **Action** | An executable side-effect (move player, take item, set variable, break the chain, …). 22 concrete kinds today, all author-placeable. |
 | **PreCondition** | A boolean predicate gating an Action (carried, here, worn, variable comparisons, `not` composite). 11 concrete kinds today; 10 are author-selectable (`NotCondition` is applied via a per-row Negate toggle). |
-| **Mapper** | A bidirectional translator between a `*Data` document and a business object. Auto-registered via `@AutoRegisterMapper`. |
+| **Mapper** | A one-way translator from a `*Data` document to a runtime business object. Takes the run it maps into; actions and conditions go through the mapping registries (one line per type in a catalogue). |
 | **Workflow** | The engine subsystem holding an adventure's *global* commands: **Workflow I** (run when a location is described), **Workflow II** (run after every parsed sub-command) and **Responses** (a *fallback* tried only when no location/item command matched the typed verb — help, inventory, quit, look, plus any the author adds). Authored via `WorkflowTwoEditorView` / `ResponsesEditorView`. |
 | **System message** | One entry in the fixed engine-text catalog (`SystemMessageKey`), reworded/translated per adventure via `SystemMessagesView`. Distinct from an author-authored **Message**. |
 

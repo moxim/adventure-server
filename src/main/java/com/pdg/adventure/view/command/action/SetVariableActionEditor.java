@@ -11,7 +11,6 @@ import com.pdg.adventure.model.action.SetVariableActionData;
 import com.pdg.adventure.view.command.VariableNameSelector;
 import com.pdg.adventure.view.support.VariableChoices;
 
-@AutoRegisterActionEditor
 public class SetVariableActionEditor extends ActionEditorComponent<SetVariableActionData> {
     private final SetVariableActionData setVariableActionData;
     private VariableNameSelector variableNameField;
@@ -42,8 +41,8 @@ public class SetVariableActionEditor extends ActionEditorComponent<SetVariableAc
         variableValueField.setWidthFull();
         variableValueField.setRequired(true);
 
-        if (setVariableActionData.getVariableValue() != null) {
-            variableValueField.setValue(setVariableActionData.getVariableValue());
+        if (setVariableActionData.getValue() != null) {
+            variableValueField.setValue(setVariableActionData.getValue());
         }
 
         variableNameField.addValueChangeListener(e -> {
@@ -54,7 +53,7 @@ public class SetVariableActionEditor extends ActionEditorComponent<SetVariableAc
             }
         });
         variableValueField.addValueChangeListener(e ->
-                                                          setVariableActionData.setVariableValue(e.getValue()));
+                                                          setVariableActionData.setValue(e.getValue()));
 
         add(title, description, variableNameField, variableValueField);
     }

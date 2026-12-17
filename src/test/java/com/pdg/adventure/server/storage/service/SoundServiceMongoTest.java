@@ -11,22 +11,21 @@ import org.springframework.data.mongodb.core.convert.LazyLoadingProxy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.SoundContentData;
 import com.pdg.adventure.model.SoundData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.repository.SoundContentRepository;
 import com.pdg.adventure.server.storage.repository.SoundRepository;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 /**
  * SoundService against a real (embedded) MongoDB. The editor works on a sound the adventure loaded from the database,
  * whose content is a lazy proxy - unlike the mocks of SoundServiceTest, only this shows what saving does to it.
  */
 @DataMongoTest
-@Import(value = {UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class SoundServiceMongoTest {
 
@@ -36,9 +35,6 @@ class SoundServiceMongoTest {
     private SoundRepository soundRepository;
     @Autowired
     private SoundContentRepository contentRepository;
-    @Autowired
-    private CascadeDeleteHelper cascadeDeleteHelper;
-
     private SoundService service;
     private AdventureData adventure;
     private SoundData savedSound;
@@ -46,13 +42,13 @@ class SoundServiceMongoTest {
     @BeforeEach
     void saveAnAdventureWithOneSound() {
         mongoTemplate.getDb().drop();
-        service = new SoundService(soundRepository, contentRepository, cascadeDeleteHelper);
+        service = new SoundService(soundRepository, contentRepository);
         savedSound = new SoundData();
         savedSound.setName("pirate_bay");
         service.save(savedSound, new byte[] {1, 2, 3});
         adventure = new AdventureData();
         adventure.getSoundData().put(savedSound.getId(), savedSound);
-        mongoTemplate.save(adventure);
+        TestSupporter.save(mongoTemplate, adventure);
     }
 
     private SoundData reloadedSound() {
@@ -91,5 +87,13 @@ class SoundServiceMongoTest {
             softly.assertThat(afterwards.audioBytes()).containsExactly(1, 2, 3);
             softly.assertThat(mongoTemplate.findAll(SoundContentData.class)).hasSize(1);
         });
+    }
+
+    @Test
+    void deletingASound_deletesItsContentDocument() {
+        service.delete(savedSound.getId());
+
+        assertThat(mongoTemplate.findAll(SoundData.class)).isEmpty();
+        assertThat(mongoTemplate.findAll(SoundContentData.class)).isEmpty();
     }
 }

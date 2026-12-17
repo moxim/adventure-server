@@ -8,7 +8,6 @@ import com.pdg.adventure.model.condition.SameConditionData;
 import com.pdg.adventure.view.command.VariableNameSelector;
 import com.pdg.adventure.view.support.VariableChoices;
 
-@AutoRegisterConditionEditor
 public class SameConditionEditor extends ConditionEditorComponent<SameConditionData> {
     private final SameConditionData sameData;
     private VariableNameSelector varOneField;
@@ -29,11 +28,11 @@ public class SameConditionEditor extends ConditionEditorComponent<SameConditionD
     protected void buildUI() {
         Supplier<Collection<String>> defined =
                 adventureData == null ? null : () -> VariableChoices.of(adventureData);
-        varOneField = new VariableNameSelector("Variable 1", defined, false, sameData.getVariableNameOne());
-        varTwoField = new VariableNameSelector("Variable 2", defined, false, sameData.getVariableNameTwo());
+        varOneField = new VariableNameSelector("Variable 1", defined, false, sameData.getFirstVariableName());
+        varTwoField = new VariableNameSelector("Variable 2", defined, false, sameData.getSecondVariableName());
 
-        varOneField.addValueChangeListener(e -> sameData.setVariableNameOne(e.getValue()));
-        varTwoField.addValueChangeListener(e -> sameData.setVariableNameTwo(e.getValue()));
+        varOneField.addValueChangeListener(e -> sameData.setFirstVariableName(e.getValue()));
+        varTwoField.addValueChangeListener(e -> sameData.setSecondVariableName(e.getValue()));
 
         add(varOneField, varTwoField);
     }

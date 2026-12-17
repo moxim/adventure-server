@@ -16,6 +16,7 @@ import com.pdg.adventure.model.*;
 import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.model.basic.DescriptionData;
+import com.pdg.adventure.model.action.MesActionData;
 
 class MessageUsageTrackerTest {
 
@@ -191,10 +192,8 @@ class MessageUsageTrackerTest {
         // When
         String displayText = usage.getDisplayText();
 
-        // Then
-        assertThat(displayText).contains("Great Hall");
-        assertThat(displayText).contains("open door");
-        assertThat(displayText).contains("Primary Action");
+        // Then - the type first, as in the item and variable usage dialogs
+        assertThat(displayText).isEqualTo("Message Action: In 'Great Hall' | Command: open door | Primary Action");
     }
 
     @Test
@@ -234,7 +233,7 @@ class MessageUsageTrackerTest {
             assertThat(usage.source()).isEqualTo("Item 'brass key'");
             assertThat(usage.locationId()).isEqualTo("loc1");
             assertThat(usage.commandSpecification()).isEqualTo("unlock||");
-            assertThat(usage.getDisplayText()).isEqualTo("Item 'brass key' in 'Hall' | Command: unlock|| | Action #1");
+            assertThat(usage.getDisplayText()).isEqualTo("Message Action: Item 'brass key' in 'Hall' | Command: unlock|| | Action #1");
         });
     }
 
@@ -265,7 +264,7 @@ class MessageUsageTrackerTest {
         // Then
         assertThat(usages).singleElement().satisfies(usage -> {
             assertThat(usage.source()).isEqualTo("Item 'torch' (in pocket)");
-            assertThat(usage.getDisplayText()).isEqualTo("Item 'torch' (in pocket) | Command: light|| | Action #1");
+            assertThat(usage.getDisplayText()).isEqualTo("Message Action: Item 'torch' (in pocket) | Command: light|| | Action #1");
         });
     }
 
@@ -333,7 +332,7 @@ class MessageUsageTrackerTest {
         assertThat(usages).singleElement().satisfies(usage -> {
             assertThat(usage.source()).isEqualTo("Direction 'north'");
             assertThat(usage.locationId()).isEqualTo("loc1");
-            assertThat(usage.getDisplayText()).isEqualTo("Direction 'north' in 'Hall' | Command: go north|| | Action #1");
+            assertThat(usage.getDisplayText()).isEqualTo("Message Action: Direction 'north' in 'Hall' | Command: go north|| | Action #1");
         });
     }
 
@@ -353,7 +352,7 @@ class MessageUsageTrackerTest {
         // Then
         assertThat(usages).extracting(MessageUsageTracker.MessageUsage::source)
                           .containsExactly("Workflow II entry", "Response", "Workflow I entry");
-        assertThat(usages.get(2).getDisplayText()).isEqualTo("Workflow I entry | Command: welcome|| | Action #1");
+        assertThat(usages.get(2).getDisplayText()).isEqualTo("Message Action: Workflow I entry | Command: welcome|| | Action #1");
     }
 
     @Test
@@ -455,5 +454,23 @@ class MessageUsageTrackerTest {
 
         location.setCommandProviderData(commandProvider);
         return location;
+    }
+
+    @Test
+    void countsAMsgAction() {
+        CommandData command = new CommandData(new CommandDescriptionData(new Word("tick", Word.Type.VERB), null, null));
+        MesActionData msg = new MesActionData();
+        msg.setMessageId("m1");
+        command.addAction(msg);
+        WorkflowData workflow = new WorkflowData();
+        workflow.getCommands().add(command);
+        adventureData.setWorkflowData(workflow);
+
+        assertThat(MessageUsageTracker.findMessageUsages(adventureData, "m1")).singleElement()
+                .satisfies(usage -> {
+                    assertThat(usage.actionType()).isEqualTo("Msg Action");
+                    assertThat(usage.context()).isEqualTo("Action #1");
+                    assertThat(usage.getDisplayText()).isEqualTo("Msg Action: Workflow II entry | Command: tick|| | Action #1");
+                });
     }
 }

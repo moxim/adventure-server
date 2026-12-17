@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.GameSnapshotData;
 import com.pdg.adventure.model.SavedGameData;
 import com.pdg.adventure.server.storage.repository.SavedGameRepository;
@@ -20,7 +21,7 @@ import com.pdg.adventure.server.storage.service.SavedGameService;
 
 /** Proves the Mongo mapping of a saved game and its nested snapshot, and the upsert-by-deterministic-id slot rule. */
 @DataMongoTest
-@Import(value = {de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
+@Import(value = {MongoTypeAliasConfig.class, de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class SavedGamePersistenceTest {
 
     @BeforeEach

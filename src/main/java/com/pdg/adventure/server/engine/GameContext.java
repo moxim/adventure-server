@@ -1,6 +1,5 @@
 package com.pdg.adventure.server.engine;
 
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,8 +22,6 @@ import com.pdg.adventure.server.tangible.Item;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
 import com.pdg.adventure.server.location.Location;
 
-@Component
-@PerBrowserSession
 public class GameContext {
 
     // The picture grid is 20 x 20 (see PictureGrid.SIZE, in the view package, which the engine must not depend on:

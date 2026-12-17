@@ -28,8 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.pdg.adventure.model.AdventureData;
-import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.view.support.ViewSupporter;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.exception.AdventureImportException;
@@ -38,17 +37,13 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 class AdventuresMenuViewTest extends BrowserlessTest {
 
     private AdventureAccessService accessService;
-    private AdventureData adventure;
+    private AdventureSummary adventure;
 
     @BeforeEach
     void setUp() {
         accessService = mock(AdventureAccessService.class);
 
-        adventure = new AdventureData();
-        adventure.setId("adv-1");
-        adventure.setTitle("The Demo");
-        adventure.getLocationData().put("loc-1", new LocationData());
-        adventure.setCurrentLocationId("loc-1");
+        adventure = new AdventureSummary("adv-1", "The Demo", "", true);
 
         UserData testUser = new UserData();
         testUser.setUsername("test-author");
@@ -74,7 +69,7 @@ class AdventuresMenuViewTest extends BrowserlessTest {
         Button runButton = find(Button.class, view).withText("Run Adventure").single();
         assertThat(runButton.isEnabled()).isFalse();
 
-        Grid<AdventureData> grid = (Grid<AdventureData>) find(Grid.class, view).single();
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
         test(grid).select(0);
 
         assertThat(runButton.isEnabled()).isTrue();
@@ -83,11 +78,12 @@ class AdventuresMenuViewTest extends BrowserlessTest {
     @SuppressWarnings("unchecked")
     @Test
     void runAdventureButton_staysDisabledWithATooltip_whenTheAdventureHasNoStartLocation() {
-        adventure.setCurrentLocationId("");
+        when(accessService.getAdventuresForUser(any(UserData.class)))
+                .thenReturn(List.of(new AdventureSummary("adv-1", "The Demo", "", false)));
         AdventuresMenuView view = new AdventuresMenuView(accessService);
         UI.getCurrent().add(view);
 
-        test((Grid<AdventureData>) find(Grid.class, view).single()).select(0);
+        test((Grid<AdventureSummary>) find(Grid.class, view).single()).select(0);
 
         Button runButton = find(Button.class, view).withText("Run Adventure").single();
         assertThat(runButton.isEnabled()).isFalse();
@@ -103,7 +99,7 @@ class AdventuresMenuViewTest extends BrowserlessTest {
     void deleteConfirmDialog_showsTheAdventuresTitleAndDoesNotDeleteUntilConfirmed() {
         AdventuresMenuView view = new AdventuresMenuView(accessService);
         UI.getCurrent().add(view);
-        Grid<AdventureData> grid = (Grid<AdventureData>) find(Grid.class, view).single();
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
 
         ConfirmDialog dialog = view.buildDeleteConfirmDialog(adventure, grid);
         UI.getCurrent().add(dialog);
@@ -119,7 +115,7 @@ class AdventuresMenuViewTest extends BrowserlessTest {
     void confirmingDeleteDialog_removesTheAdventureAndCallsAccessService() {
         AdventuresMenuView view = new AdventuresMenuView(accessService);
         UI.getCurrent().add(view);
-        Grid<AdventureData> grid = (Grid<AdventureData>) find(Grid.class, view).single();
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
 
         ConfirmDialog dialog = view.buildDeleteConfirmDialog(adventure, grid);
         UI.getCurrent().add(dialog);
@@ -135,7 +131,7 @@ class AdventuresMenuViewTest extends BrowserlessTest {
     void cancelingDeleteDialog_deletesNothing() {
         AdventuresMenuView view = new AdventuresMenuView(accessService);
         UI.getCurrent().add(view);
-        Grid<AdventureData> grid = (Grid<AdventureData>) find(Grid.class, view).single();
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
 
         ConfirmDialog dialog = view.buildDeleteConfirmDialog(adventure, grid);
         UI.getCurrent().add(dialog);
@@ -151,18 +147,16 @@ class AdventuresMenuViewTest extends BrowserlessTest {
     @SuppressWarnings("unchecked")
     @Test
     void duplicate_addsTheCopyToTheGridAndAsksTheAccessServiceToCopyTheSelectedAdventure() {
-        AdventureData copy = new AdventureData();
-        copy.setId("adv-2");
-        copy.setTitle("The Demo (copy)");
+        AdventureSummary copy = new AdventureSummary("adv-2", "The Demo (copy)", "", true);
         when(accessService.duplicateAdventure(eq("adv-1"), any(UserData.class))).thenReturn(copy);
         AdventuresMenuView view = new AdventuresMenuView(accessService);
         UI.getCurrent().add(view);
-        Grid<AdventureData> grid = (Grid<AdventureData>) find(Grid.class, view).single();
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
 
         view.duplicateAdventure(adventure, grid);
 
         verify(accessService).duplicateAdventure(eq("adv-1"), any(UserData.class));
-        assertThat(grid.getListDataView().getItems()).extracting(AdventureData::getId)
+        assertThat(grid.getListDataView().getItems()).extracting(AdventureSummary::id)
                                                        .containsExactly("adv-1", "adv-2");
     }
 
@@ -173,11 +167,11 @@ class AdventuresMenuViewTest extends BrowserlessTest {
                 .thenThrow(new IllegalStateException("boom"));
         AdventuresMenuView view = new AdventuresMenuView(accessService);
         UI.getCurrent().add(view);
-        Grid<AdventureData> grid = (Grid<AdventureData>) find(Grid.class, view).single();
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
 
         view.duplicateAdventure(adventure, grid);
 
-        assertThat(grid.getListDataView().getItems()).extracting(AdventureData::getId).containsExactly("adv-1");
+        assertThat(grid.getListDataView().getItems()).extracting(AdventureSummary::id).containsExactly("adv-1");
     }
 
     // The Upload component's own maximum is only checked by the browser; the server must refuse a larger body itself.
@@ -216,20 +210,18 @@ class AdventuresMenuViewTest extends BrowserlessTest {
     @SuppressWarnings("unchecked")
     @Test
     void importAdventure_addsTheImportedAdventureToTheGridAndPassesTheFileOn() {
-        AdventureData imported = new AdventureData();
-        imported.setId("adv-9");
-        imported.setTitle("From Elsewhere");
+        AdventureSummary imported = new AdventureSummary("adv-9", "From Elsewhere", "", true);
         byte[] file = {1, 2, 3};
         when(accessService.importAdventure(eq(file), any(UserData.class)))
                 .thenReturn(new AdventureAccessService.ImportedAdventure(imported, false));
         AdventuresMenuView view = new AdventuresMenuView(accessService);
         UI.getCurrent().add(view);
-        Grid<AdventureData> grid = (Grid<AdventureData>) find(Grid.class, view).single();
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
 
         boolean imports = view.importAdventure(file);
 
         assertThat(imports).isTrue();
-        assertThat(grid.getListDataView().getItems()).extracting(AdventureData::getId)
+        assertThat(grid.getListDataView().getItems()).extracting(AdventureSummary::id)
                                                       .containsExactly("adv-1", "adv-9");
     }
 
@@ -240,12 +232,12 @@ class AdventuresMenuViewTest extends BrowserlessTest {
                 .thenThrow(new AdventureImportException("This is not an adventure file."));
         AdventuresMenuView view = new AdventuresMenuView(accessService);
         UI.getCurrent().add(view);
-        Grid<AdventureData> grid = (Grid<AdventureData>) find(Grid.class, view).single();
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
 
         boolean imports = view.importAdventure(new byte[] {1});
 
         assertThat(imports).isFalse();
-        assertThat(grid.getListDataView().getItems()).extracting(AdventureData::getId).containsExactly("adv-1");
+        assertThat(grid.getListDataView().getItems()).extracting(AdventureSummary::id).containsExactly("adv-1");
     }
 
     @Test

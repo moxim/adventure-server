@@ -12,13 +12,13 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.PictureData;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 
 /** Moving the image bytes of pictures stored before the split (inline in the picture document) to their own documents. */
 @DataMongoTest
-@Import(value = {UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class PictureContentMigrationTest {
 

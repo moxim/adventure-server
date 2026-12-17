@@ -21,6 +21,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.mock;
@@ -167,12 +168,12 @@ class DirectionsMenuViewTest extends BrowserlessTest {
 
         assertThat(test(dialog).getHeader()).isEqualTo("Delete Exit");
         assertThat(test(dialog).getText()).contains("go north");
-        verify(adventureService, never()).saveLocationData(any());
+        verify(adventureService, never()).saveAdventureData(any());
         assertThat(location.getDirectionsData()).containsExactly(direction);
     }
 
     @Test
-    void confirmingDeleteDialog_removesTheExitAndPersistsTheLocation() {
+    void confirmingDeleteDialog_removesTheExitAndSavesTheAdventure() {
         DirectionData direction = new DirectionData();
         LocationData location = enterLocationWithOneExit(direction);
 
@@ -182,7 +183,8 @@ class DirectionsMenuViewTest extends BrowserlessTest {
         test(dialog).confirm();
 
         assertThat(location.getDirectionsData()).isEmpty();
-        verify(adventureService).saveLocationData(location);
+        verify(adventureService).saveAdventureData(
+                argThat(saved -> saved.getLocationData().get(location.getId()) == location));
         Grid<?> grid = find(Grid.class, view).single();
         assertThat(test(grid).size()).isZero();
     }
@@ -198,6 +200,6 @@ class DirectionsMenuViewTest extends BrowserlessTest {
         test(dialog).cancel();
 
         assertThat(location.getDirectionsData()).containsExactly(direction);
-        verify(adventureService, never()).saveLocationData(any());
+        verify(adventureService, never()).saveAdventureData(any());
     }
 }

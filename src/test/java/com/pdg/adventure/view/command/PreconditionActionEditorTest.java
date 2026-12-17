@@ -19,7 +19,7 @@ class PreconditionActionEditorTest {
         PreconditionActionEditor editor = new PreconditionActionEditor(new AdventureData());
 
         CarriedConditionData carried = new CarriedConditionData();
-        carried.setItemId("sword");
+        carried.setThingId("sword");
         CommandData source = new CommandData();
         source.setPreConditions(List.of(carried));
         editor.setCommand(source);

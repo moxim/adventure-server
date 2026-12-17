@@ -13,7 +13,6 @@ import com.pdg.adventure.view.support.VariableChoices;
  * Allows choosing the variable the game sets to a random number from 0 to 99. Like Set Variable, it may name a
  * new variable, which is defined in the adventure straight away so conditions can pick it.
  */
-@AutoRegisterActionEditor
 public class RandomActionEditor extends ActionEditorComponent<RandomActionData> {
     private final RandomActionData randomActionData;
     private final AdventureData adventureData;
@@ -37,12 +36,12 @@ public class RandomActionEditor extends ActionEditorComponent<RandomActionData> 
 
         variableNameField = new VariableNameSelector("Variable Name",
                 adventureData == null ? null : () -> VariableChoices.of(adventureData), true,
-                randomActionData.getName());
+                randomActionData.getVariableName());
         variableNameField.setPlaceholder("Select a variable or type a new name");
         variableNameField.setHelperText("A name that does not exist yet creates the variable.");
 
         variableNameField.addValueChangeListener(e -> {
-            randomActionData.setName(e.getValue());
+            randomActionData.setVariableName(e.getValue());
             defineVariable(e.getValue());
         });
 

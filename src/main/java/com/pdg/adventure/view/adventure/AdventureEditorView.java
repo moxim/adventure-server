@@ -390,8 +390,8 @@ public class AdventureEditorView extends VerticalLayout
         checkIfTestAvailable();
     }
 
-    // The start-location check matters because LoadAdventureAction silently fails to load an adventure with no
-    // locations (returns normally instead of throwing), and the player would have nowhere to begin without one.
+    // The start-location check matters because a run of an adventure with no locations is refused
+    // (RunLoader throws AdventureNotRunnableException), and the player would have nowhere to begin without one.
     private void checkIfTestAvailable() {
         boolean saved = !isNewAdventure && !unsavedChanges;
         boolean canTest = saved && adventureData.hasStartLocation();

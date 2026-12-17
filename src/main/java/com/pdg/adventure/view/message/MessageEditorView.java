@@ -201,7 +201,7 @@ public class MessageEditorView extends VerticalLayout
                 // Add/update message in adventure's messages Map, keyed by its id
                 adventureData.getMessages().put(message.getId(), message);
 
-                // Save adventure (triggers cascade save for message via @CascadeSave)
+                // The message is part of the adventure document
                 adventureService.saveAdventureData(adventureData);
 
                 // Update tracking variables

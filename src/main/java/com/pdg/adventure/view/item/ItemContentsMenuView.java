@@ -16,7 +16,6 @@ import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.RouteIds;
@@ -30,9 +29,8 @@ public class ItemContentsMenuView extends ItemsMenuView {
 
     private transient String holderId;
 
-    public ItemContentsMenuView(AdventureService anAdventureService, ItemService anItemService,
-                                AdventureAccessService anAccessService) {
-        super(anAdventureService, anItemService, anAccessService);
+    public ItemContentsMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
+        super(anAdventureService, anAccessService);
         backButton.setText("Back to Item");
     }
 

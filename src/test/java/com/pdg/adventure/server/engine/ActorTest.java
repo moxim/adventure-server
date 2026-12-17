@@ -17,26 +17,23 @@ import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.action.DropActionData;
 import com.pdg.adventure.model.action.InventoryActionData;
 import com.pdg.adventure.model.action.TakeActionData;
-import com.pdg.adventure.server.AdventureConfig;
 import com.pdg.adventure.server.action.AutoDropAction;
 import com.pdg.adventure.server.action.AutoTakeAction;
 import com.pdg.adventure.server.condition.CarriedCondition;
 import com.pdg.adventure.server.condition.HereCondition;
 import com.pdg.adventure.server.location.Location;
-import com.pdg.adventure.server.mapper.action.DropActionMapper;
-import com.pdg.adventure.server.mapper.action.InventoryActionMapper;
-import com.pdg.adventure.server.mapper.action.TakeActionMapper;
 import com.pdg.adventure.server.support.DescriptionProvider;
-import com.pdg.adventure.server.support.MapperSupporter;
 import com.pdg.adventure.server.tangible.GenericContainer;
 import com.pdg.adventure.server.tangible.Item;
+import com.pdg.adventure.support.TestMappings;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 
 /** While a character is the actor, "carried", "the pocket" and "here" are the character's, not the player's. */
 class ActorTest {
 
     private final Map<String, Item> allItems = new HashMap<>();
-    private final MapperSupporter mapperSupporter = mock(MapperSupporter.class);
+    private final World world = new World(new HashMap<>(), allItems, new HashMap<>());
 
     private GameContext gameContext;
     private GenericContainer pocket;
@@ -110,11 +107,11 @@ class ActorTest {
     void drop_putsTheThingWhereTheCatIs() {
         move(cat, hallItems, cellarItems);
         move(coin, hallItems, cat);
-        when(mapperSupporter.requireMappedItem(eq(coin.getId()), any())).thenReturn(coin);
+        world.add(coin);
         DropActionData data = new DropActionData();
         data.setThingId(coin.getId());
 
-        new DropActionMapper(mapperSupporter, mock(AdventureConfig.class), gameContext).mapToBO(data).execute();
+        TestMappings.action(data, TestRuns.with(world, gameContext)).execute();
 
         assertThat(cellarItems.getContents()).contains(coin);
         assertThat(cat.getContents()).isEmpty();
@@ -136,11 +133,11 @@ class ActorTest {
 
     @Test
     void takeAndInventory_followTheCat() {
-        when(mapperSupporter.requireMappedItem(eq(coin.getId()), any())).thenReturn(coin);
+        world.add(coin);
         TakeActionData data = new TakeActionData();
         data.setThingId(coin.getId());
 
-        new TakeActionMapper(mapperSupporter, mock(AdventureConfig.class), gameContext).mapToBO(data).execute();
+        TestMappings.action(data, TestRuns.with(world, gameContext)).execute();
         String inventory = inventory().getResultMessage();
 
         assertThat(cat.getContents()).containsExactly(coin);
@@ -162,12 +159,12 @@ class ActorTest {
     void anActorThatHoldsNothing_cannotTake() {
         Item rock = item("grey", "rock", hallItems);
         gameContext.setActor(rock);
-        when(mapperSupporter.requireMappedItem(eq(coin.getId()), any())).thenReturn(coin);
+        world.add(coin);
         TakeActionData data = new TakeActionData();
         data.setThingId(coin.getId());
 
         assertThat(autoTake("coin").getResultMessage()).isEqualTo(SystemMessageKey.SM8.defaultText());
-        assertThat(new TakeActionMapper(mapperSupporter, mock(AdventureConfig.class), gameContext).mapToBO(data)
+        assertThat(TestMappings.action(data, TestRuns.with(world, gameContext))
                                                                                                  .execute()
                                                                                                  .getResultMessage())
                 .isEqualTo(SystemMessageKey.SM8.defaultText());
@@ -181,13 +178,13 @@ class ActorTest {
         hallItems.remove(cat);
         cat.add(coin);
         gameContext.setCurrentNoun("coin");
-        when(mapperSupporter.requireMappedItem(eq(coin.getId()), any())).thenReturn(coin);
+        world.add(coin);
         DropActionData data = new DropActionData();
         data.setThingId(coin.getId());
 
         assertThat(new AutoDropAction(gameContext, allItems).execute().getResultMessage())
                 .isEqualTo(SystemMessageKey.SM8.defaultText());
-        assertThat(new DropActionMapper(mapperSupporter, mock(AdventureConfig.class), gameContext).mapToBO(data)
+        assertThat(TestMappings.action(data, TestRuns.with(world, gameContext))
                                                                                                  .execute()
                                                                                                  .getResultMessage())
                 .isEqualTo(SystemMessageKey.SM8.defaultText());
@@ -225,8 +222,7 @@ class ActorTest {
     }
 
     private ExecutionResult inventory() {
-        return new InventoryActionMapper(mapperSupporter, mock(AdventureConfig.class), gameContext)
-                .mapToBO(new InventoryActionData()).execute();
+        return TestMappings.action(new InventoryActionData(), TestRuns.with(world, gameContext)).execute();
     }
 
     private static boolean succeeds(ExecutionResult aResult) {
@@ -236,12 +232,12 @@ class ActorTest {
     @Test
     void anActorThatHoldsNothing_cannotDropWhatThePlayerCarries() {
         gameContext.setActor(item("grey", "rock", hallItems));
-        when(mapperSupporter.requireMappedItem(eq(key.getId()), any())).thenReturn(key);
+        world.add(key);
         DropActionData data = new DropActionData();
         data.setThingId(key.getId());
 
         ExecutionResult result =
-                new DropActionMapper(mapperSupporter, mock(AdventureConfig.class), gameContext).mapToBO(data).execute();
+                TestMappings.action(data, TestRuns.with(world, gameContext)).execute();
 
         assertThat(result.getResultMessage()).isEqualTo(SystemMessageKey.SM8.defaultText());
         assertThat(pocket.getContents()).containsExactly(key);

@@ -5,11 +5,14 @@ import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.api.PreCondition;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.repository.support.MongoRepositoryFactory;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.Set;
 
@@ -27,10 +30,24 @@ import com.pdg.adventure.model.MessageData;
 import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
+import com.pdg.adventure.model.basic.BasicDescriptionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
+import com.pdg.adventure.server.storage.repository.AdventureRepository;
+import com.pdg.adventure.server.storage.repository.PictureContentRepository;
+import com.pdg.adventure.server.storage.repository.PictureRepository;
+import com.pdg.adventure.server.storage.repository.SavedGameRepository;
+import com.pdg.adventure.server.storage.repository.SoundContentRepository;
+import com.pdg.adventure.server.storage.repository.SoundRepository;
+import com.pdg.adventure.server.storage.repository.VocabularyRepository;
+import com.pdg.adventure.server.storage.repository.WordRepository;
+import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.server.storage.service.BuilderVersion;
+import com.pdg.adventure.server.storage.service.PictureService;
+import com.pdg.adventure.server.storage.service.SoundService;
+import com.pdg.adventure.view.support.ActionScanner;
 
 public class TestSupporter {
     private TestSupporter() {
@@ -85,8 +102,8 @@ public class TestSupporter {
     /**
      * An adventure with two locations (cellar -> attic), a lamp in the cellar, a key in the pocket, a picture on the
      * cellar, a "take"/"grab" vocabulary, a message and the variable score=3. Not persisted: save the picture(s)
-     * first, then the adventure. Persisted it spans 1 adventure, 2 locations, 3 containers, 2 items, 1 picture,
-     * 1 vocabulary and 2 words.
+     * first, then the adventure. Persisted it is 1 adventure (which holds 2 locations, 3 containers and 2 items),
+     * 1 picture, 1 vocabulary and 2 words.
      */
     public static AdventureData createSampleAdventure(String aTitle) {
         AdventureData adventure = new AdventureData();
@@ -209,5 +226,73 @@ public class TestSupporter {
             }
             aMongoTemplate.save(picture);
         });
+    }
+
+    /** Saves the adventure and all it needs to be read again: pictures, sounds and words first, then the adventure. */
+    public static void save(MongoTemplate aMongoTemplate, AdventureData anAdventure) {
+        savePictures(aMongoTemplate, anAdventure);
+        anAdventure.getSoundData().values().forEach(sound -> {
+            if (sound.getContent() != null) {
+                aMongoTemplate.save(sound.getContent());
+            }
+            aMongoTemplate.save(sound);
+        });
+        anAdventure.getVocabularyData().getWords().forEach(aMongoTemplate::save);
+        aMongoTemplate.save(anAdventure.getVocabularyData());
+        aMongoTemplate.save(anAdventure);
+    }
+
+    /** The service as the application wires it, for tests that only start the Mongo part of the context. */
+    public static AdventureService adventureService(MongoTemplate aMongoTemplate) {
+        return adventureService(aMongoTemplate,
+                                new MongoRepositoryFactory(aMongoTemplate).getRepository(SavedGameRepository.class));
+    }
+
+    /** The same with another saved game repository, e.g. one that fails. */
+    public static AdventureService adventureService(MongoTemplate aMongoTemplate,
+                                                    SavedGameRepository aSavedGameRepository) {
+        MongoRepositoryFactory factory = new MongoRepositoryFactory(aMongoTemplate);
+        return new AdventureService(factory.getRepository(AdventureRepository.class),
+                                    factory.getRepository(WordRepository.class),
+                                    factory.getRepository(VocabularyRepository.class),
+                                    new PictureService(factory.getRepository(PictureRepository.class),
+                                                       factory.getRepository(PictureContentRepository.class)),
+                                    new SoundService(factory.getRepository(SoundRepository.class),
+                                                     factory.getRepository(SoundContentRepository.class)),
+                                    aSavedGameRepository,
+                                    BuilderVersion.of("1.2.3"), aMongoTemplate);
+    }
+
+    /** The words the adventure's texts and commands refer to that its vocabulary lacks, and so would not be saved. */
+    public static List<Word> wordsOutsideVocabulary(AdventureData anAdventure) {
+        List<Word> used = new ArrayList<>();
+        anAdventure.getLocationData().values().forEach(location -> {
+            addWords(location.getDescriptionData(), used);
+            location.getDirectionsData().forEach(direction -> addWords(direction.getDescriptionData(), used));
+            addWordsOfItems(location.getItemContainerData(), used);
+        });
+        addWordsOfItems(anAdventure.getPlayerPocket(), used);
+        ActionScanner.scanCommands(anAdventure).forEach(scanned -> {
+            CommandDescriptionData description = scanned.command().getCommandDescription();
+            addWords(description, used);
+            used.add(description.getVerb());
+        });
+        List<String> known = anAdventure.getVocabularyData().getWords().stream().map(Word::getId).toList();
+        return used.stream().filter(Objects::nonNull).filter(word -> !word.getText().isEmpty())
+                   .filter(word -> !known.contains(word.getId())).toList();
+    }
+
+    private static void addWords(BasicDescriptionData aDescription, List<Word> someWords) {
+        someWords.add(aDescription.getNoun());
+        someWords.add(aDescription.getAdjective());
+    }
+
+    private static void addWordsOfItems(ItemContainerData aContainer, List<Word> someWords) {
+        for (ItemData item : aContainer.getItems()) {
+            addWords(item.getDescriptionData(), someWords);
+            if (item instanceof ItemContainerData holder) {
+                addWordsOfItems(holder, someWords);
+            }
+        }
     }
 }

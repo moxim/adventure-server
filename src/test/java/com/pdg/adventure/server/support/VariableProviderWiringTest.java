@@ -4,33 +4,26 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.pdg.adventure.server.AdventureConfig;
-import com.pdg.adventure.support.FakeSessionScopeConfig;
-
 /**
- * Guards against the {@link VariableProvider} bean being registered twice in the real
- * (full component-scan) Spring context - once via {@link AdventureConfig#allVariables()} and
- * once via component-scanning {@link VariableProvider} itself. A duplicate silently splits
- * writers (variable-mutating actions) from readers (variable-comparing conditions) across two
- * unrelated instances, so variables set at runtime are invisible to conditions checking them.
+ * Guards that {@link VariableProvider} stays a plain object: every run gets its own from
+ * {@link com.pdg.adventure.server.engine.RunLoader}. A {@link VariableProvider} bean (for instance by
+ * component-scanning the class) would be one instance shared across runs, and its writers and readers could end up
+ * on different instances.
  */
 class VariableProviderWiringTest {
 
     @Configuration
-    @Import({FakeSessionScopeConfig.class, AdventureConfig.class})
     @ComponentScan(basePackages = "com.pdg.adventure.server.support")
     static class ProbeConfig {
     }
 
     @Test
-    void onlyOneVariableProviderBeanExists() {
+    void noVariableProviderBeanExists() {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(ProbeConfig.class)) {
-            String[] names = context.getBeanNamesForType(VariableProvider.class);
-            assertThat(names).filteredOn(name -> !name.startsWith("scopedTarget.")).hasSize(1);
+            assertThat(context.getBeanNamesForType(VariableProvider.class)).isEmpty();
         }
     }
 }

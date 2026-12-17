@@ -1,5 +1,10 @@
 # Per-session engine isolation
 
+> **Superseded mechanism (2026-12-15).** The session-scoped `GameContext` and `AdventureConfig` registries described
+> here were replaced by one `RunContext` per run, built by `RunLoader` (see
+> `2026-12-14-run-context-design.md` and `docs/specs/04-runtime-engine.md`). The behaviour this spec asked for is
+> kept: runs never share state, and one game per browser session is still enforced by the session-scoped `ActiveRun`.
+
 ## Problem
 
 The play engine's state lives in process-wide singletons. `AdventureRunSessionFactory.start` drives the shared `GameContext` and `AdventureConfig` beans (see `AdventureRunSessionFactory` Javadoc: "no per-session engine isolation, so at most one run session is meaningfully active at a time"). With more than one player in the process this breaks in five ways:

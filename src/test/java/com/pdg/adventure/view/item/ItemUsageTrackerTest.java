@@ -25,6 +25,9 @@ import com.pdg.adventure.model.action.LightActionData;
 import com.pdg.adventure.model.action.TakeActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.model.basic.DescriptionData;
+import com.pdg.adventure.model.WorkflowData;
+import com.pdg.adventure.model.condition.CarriedConditionData;
+import com.pdg.adventure.model.condition.NotConditionData;
 
 /**
  * Unit tests for ItemUsageTracker focusing on location-based item tracking.
@@ -361,5 +364,21 @@ class ItemUsageTrackerTest {
         location.setItemContainerData(itemContainer);
 
         return location;
+    }
+
+    @Test
+    void countsANegatedConditionOnce() {
+        CarriedConditionData carried = new CarriedConditionData();
+        carried.setThingId("lamp");
+        NotConditionData not = new NotConditionData();
+        not.setPreCondition(carried);
+        CommandData command = new CommandData(new CommandDescriptionData(new Word("go", Word.Type.VERB), null, null));
+        command.getPreConditions().add(not);
+        WorkflowData workflow = new WorkflowData();
+        workflow.getCommands().add(command);
+        adventureData.setWorkflowData(workflow);
+
+        assertThat(ItemUsageTracker.findItemUsages(adventureData, "lamp")).singleElement()
+                .satisfies(usage -> assertThat(usage.getUsageType()).isEqualTo("Carried Condition"));
     }
 }

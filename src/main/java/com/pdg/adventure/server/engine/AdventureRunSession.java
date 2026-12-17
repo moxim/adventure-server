@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-import com.pdg.adventure.server.exception.ReloadAdventureException;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.support.Variable;
 import com.pdg.adventure.server.support.VariableProvider;
@@ -33,7 +32,7 @@ public class AdventureRunSession {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final GameLoop gameLoop;
-    @Getter
+    private final RunContext run;
     private final GameContext gameContext;
     private final Map<String, String> systemMessageOverrides;
     private final VariableProvider variableProvider;
@@ -41,21 +40,22 @@ public class AdventureRunSession {
     private boolean gameOver;
     private boolean supersededElsewhere;
 
-    AdventureRunSession(GameLoop aGameLoop, GameContext aGameContext) {
-        this(aGameLoop, aGameContext, Map.of());
-    }
-
-    AdventureRunSession(GameLoop aGameLoop, GameContext aGameContext, Map<String, String> anOverridesByKeyId) {
-        this(aGameLoop, aGameContext, anOverridesByKeyId, new VariableProvider());
-    }
-
-    /** @param aVariableProvider the one the game's actions and conditions use; its PROMPT variable steers {@link #prompt()} */
-    AdventureRunSession(GameLoop aGameLoop, GameContext aGameContext, Map<String, String> anOverridesByKeyId,
-                        VariableProvider aVariableProvider) {
+    /** A session that plays {@code aRun}; its PROMPT variable steers {@link #prompt()}. */
+    AdventureRunSession(GameLoop aGameLoop, RunContext aRun) {
         gameLoop = aGameLoop;
-        gameContext = aGameContext;
-        systemMessageOverrides = Map.copyOf(anOverridesByKeyId);
-        variableProvider = aVariableProvider;
+        run = aRun;
+        gameContext = aRun.game();
+        systemMessageOverrides = Map.copyOf(aRun.systemMessageOverrides());
+        variableProvider = aRun.variables();
+    }
+
+    /** The run this session plays: its world, game context, vocabulary, variables and messages. */
+    public RunContext run() {
+        return run;
+    }
+
+    public GameContext getGameContext() {
+        return gameContext;
     }
 
     public RunResult submit(String rawInput) {
@@ -166,12 +166,6 @@ public class AdventureRunSession {
         try {
             GameLoop.CommandOutcome outcome = aStep.get();
             gameOver = outcome != GameLoop.CommandOutcome.CONTINUE;
-        } catch (ReloadAdventureException unexpected) {
-            // A run session never registers the cross-adventure "load X" command, so this
-            // should be unreachable — guarded so a surprise author workflow entry can't leak
-            // an uncaught exception into the Vaadin listener.
-            lines.add("Something interrupted the game unexpectedly. Ending this session.");
-            gameOver = true;
         } finally {
             gameContext.setOutputSink(null);
         }

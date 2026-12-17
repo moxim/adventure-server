@@ -9,46 +9,34 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.mockito.Mockito.when;
 
-import com.pdg.adventure.api.Mapper;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
-import com.pdg.adventure.server.support.MapperSupporter;
+import com.pdg.adventure.server.engine.RunContext;
+import com.pdg.adventure.server.engine.World;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.vocabulary.Vocabulary;
 
 @ExtendWith(MockitoExtension.class)
 class VocabularyMapperTest {
-
-    @Mock
-    private MapperSupporter mapperSupporter;
+    private final World world = new World();
+    private final RunContext run = TestRuns.with(world);
 
     private VocabularyMapper vocabularyMapper;
 
     @BeforeEach
     void setUp() {
-        when(mapperSupporter.getVocabulary()).thenReturn(new Vocabulary());
-        vocabularyMapper = new VocabularyMapper(mapperSupporter);
+        vocabularyMapper = new VocabularyMapper();
     }
 
     @Test
-    void mapToDOandThenToBO() {
+    void mapToBO_takesOverTheWords() {
         // given
-        Vocabulary vocabulary = mapperSupporter.getVocabulary();
-
-        // then
-        assertThat(vocabulary).isNotNull();
-
-        // when
-        vocabulary.createNewWord("word1", Word.Type.NOUN);
         final Mapper<VocabularyData, Vocabulary> sut = vocabularyMapper;
-        final VocabularyData vocabularyData = sut.mapToDO(vocabulary);
-
-        // then
-        assertThat(vocabularyData).isNotNull();
-        assertThat(vocabularyData.findWord("word1")).isNotNull();
+        VocabularyData vocabularyData = new VocabularyData();
+        vocabularyData.createWord("word1", Word.Type.NOUN);
 
         // when
-        when(mapperSupporter.getVocabulary()).thenReturn(new Vocabulary());
-        final Vocabulary vocabulary1 = sut.mapToBO(vocabularyData);
+        final Vocabulary vocabulary1 = sut.mapToBO(vocabularyData, run);
 
         // then
         assertThat(vocabulary1).isNotNull();

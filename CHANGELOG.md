@@ -24,8 +24,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The image bytes of a picture now sit in a document of their own, as the sounds' audio does, so opening an adventure no longer loads every picture (an adventure with hundreds of pictures would have loaded hundreds of megabytes on each view). Pictures are read from the database only when one is shown. Pictures saved before this are moved automatically when the application starts; adventure files exported by an earlier version still import.
 - The command lists and the command chain write preconditions and actions in plainer words: `VAR score >? 3` (instead of `GT score 3`), `PLAYER AT cave`, `ITEM gem AT vault`, `CHANCE <? 75`, `PREPOSITION =? on`, `SETVAR b_fill = 1`, `INCVAR score += 2`, `ADD bonus TO score`, `DEDUCT cost FROM score`, `RANDOM -> dice`, `MOVE apple TO basket` and `MOVE PLAYER TO cave`.
 - The command chain in the command editor now lists all preconditions and all actions of each command, one per line like the command lists do, under the headers "Preconditions" and "Actions" (before: only the "First Precondition" and "First Action").
+- In **Workflow I** and **Workflow II**, an entry whose condition fails is skipped silently, as in PAW: a Here condition no longer prints "There isn't one of those here." on every turn. An entry whose action fails still says why, also when a later entry with the same words fails its condition.
+- Locations, containers and items are now stored inside their adventure instead of in collections of their own. Stored adventures are converted once, when the builder starts. A database converted this way can no longer be read by an older builder, so back it up before the first start.
+- Adventure files are now written in format version 3 (actions and conditions under short type names, consistent field names, locations, containers and items inside the adventure). This builder still imports files in versions 1 and 2, but an older builder cannot import files exported by this one.
+- The lists of adventures no longer load every adventure in full.
+- Stored adventures are converted to the new type and field names when the builder starts, once. A database converted this way can no longer be read by an older builder.
+- Each start of an adventure (Test or Run) reads the adventure once and gets its own, fresh game state, which is dropped as a whole when the game ends. Nothing changes in play.
 
 ### Fixed
+- Deleting an adventure now also deletes its saved games. Before, they stayed in the database for good.
+- Saving in a browser tab that was open while a picture or sound was deleted in another tab no longer makes the adventure impossible to open.
+- An adventure with a missing picture, sound or word can now be deleted.
+- Taking over a game from another tab ("End the other game and start here") now starts a fresh game: before, the new game kept the old game's variables (a score, say) and could still show its picture.
+- A message that only a **Msg** action uses now shows up under **Find Usage** and can no longer be deleted while it is used.
+- **Find Usage** for a message now names the action that uses it ("Message Action" or "Msg Action"), as it does for items and variables.
 - A Workflow I or Workflow II entry without a verb can be saved. The editor showed the verb as optional but still required it.
 - The item and container pickers, the command lists and the deletion checks also cover things that an item holds.
 - **Create** no longer makes an item vanish when the destination refuses it, for example a holder that is full.

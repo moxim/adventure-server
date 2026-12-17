@@ -11,4 +11,6 @@ import com.pdg.adventure.model.SavedGameData;
 public interface SavedGameRepository extends MongoRepository<SavedGameData, String> {
 
     List<SavedGameData> findByUserIdAndAdventureId(String aUserId, String anAdventureId);
+
+    void deleteByAdventureId(String anAdventureId);
 }

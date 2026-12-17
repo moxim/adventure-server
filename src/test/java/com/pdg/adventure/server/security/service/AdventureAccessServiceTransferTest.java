@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -17,7 +18,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.security.model.AdventureAuthor;
 import com.pdg.adventure.security.model.Role;
 import com.pdg.adventure.security.model.UserData;
@@ -40,7 +41,7 @@ class AdventureAccessServiceTransferTest {
     private AdventureAccessService accessService;
 
     private UserData author;
-    private AdventureData imported;
+    private AdventureSummary imported;
 
     @BeforeEach
     void setUp() {
@@ -52,9 +53,8 @@ class AdventureAccessServiceTransferTest {
                                                    importer, authorRepository, mock(AdventurePlayerRepository.class));
 
         author = user("anna-id", Role.AUTHOR);
-        imported = new AdventureData();
-        imported.setId("new-id");
-        when(adventureService.findAdventureById("new-id")).thenReturn(Optional.of(imported));
+        imported = new AdventureSummary("new-id", "The Demo", "", true);
+        when(adventureService.getAdventureSummaries(List.of("new-id"))).thenReturn(List.of(imported));
         when(importer.importAdventure(FILE)).thenReturn(new AdventureImporter.ImportResult("new-id", true));
         when(exporter.export("src")).thenReturn(FILE);
     }

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.pdg.adventure.model.PictureContentData;
 import com.pdg.adventure.model.PictureData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
+import com.pdg.adventure.server.storage.mongo.LazyReferences;
 import com.pdg.adventure.server.storage.repository.PictureContentRepository;
 import com.pdg.adventure.server.storage.repository.PictureRepository;
 
@@ -18,13 +18,10 @@ public class PictureService {
 
     private final PictureRepository pictureRepository;
     private final PictureContentRepository contentRepository;
-    private final CascadeDeleteHelper cascadeDeleteHelper;
 
-    public PictureService(PictureRepository aPictureRepository, PictureContentRepository aContentRepository,
-                          CascadeDeleteHelper aCascadeDeleteHelper) {
+    public PictureService(PictureRepository aPictureRepository, PictureContentRepository aContentRepository) {
         pictureRepository = aPictureRepository;
         contentRepository = aContentRepository;
-        cascadeDeleteHelper = aCascadeDeleteHelper;
     }
 
     /**
@@ -50,11 +47,14 @@ public class PictureService {
         pictureRepository.save(aPicture);
     }
 
-    /** Deletes the picture and, through the cascade, its image bytes. */
+    /** Deletes the picture and the document with its image bytes. */
     public void delete(String aPictureId) {
         LOG.info("Deleting picture: {}", aPictureId);
         pictureRepository.findById(aPictureId).ifPresentOrElse(picture -> {
-            cascadeDeleteHelper.cascadeDelete(picture);
+            String contentId = LazyReferences.idOf(picture.getPictureContent(), PictureContentData::getId);
+            if (contentId != null) {
+                contentRepository.deleteById(contentId);
+            }
             pictureRepository.delete(picture);
         }, () -> LOG.warn("Picture not found for deletion: {}", aPictureId));
     }

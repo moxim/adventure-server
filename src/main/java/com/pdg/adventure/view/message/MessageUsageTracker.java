@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.pdg.adventure.model.AdventureData;
-import com.pdg.adventure.model.action.MessageActionData;
+import com.pdg.adventure.model.reference.Reference;
 import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.TrackedUsage;
 
@@ -29,13 +29,16 @@ public class MessageUsageTracker {
             this(locationId, locationDescription, commandSpecification, actionType, context, null);
         }
 
+        /** Like the item and variable usages: the action type first, e.g. {@code Msg Action: In 'Hall' | ...}. */
         public String getDisplayText() {
             String location = locationDescription != null ? locationDescription : locationId;
             if (source == null) {
-                return "Location: %s | Command: %s | %s".formatted(location, commandSpecification, context);
+                return "%s: In '%s' | Command: %s | %s".formatted(actionType, location, commandSpecification,
+                                                                  context);
             }
-            return "%s%s | Command: %s | %s".formatted(source, location == null ? "" : " in '" + location + "'",
-                                                       commandSpecification, context);
+            return "%s: %s%s | Command: %s | %s".formatted(actionType, source,
+                                                           location == null ? "" : " in '" + location + "'",
+                                                           commandSpecification, context);
         }
     }
 
@@ -53,12 +56,12 @@ public class MessageUsageTracker {
             return usages;
         }
 
-        for (ActionScanner.ScannedAction scanned : ActionScanner.scan(adventureData, MessageActionData.class)) {
-            if (messageId.equals(((MessageActionData) scanned.action()).getMessageId())) {
+        for (ActionScanner.ScannedReference scanned : ActionScanner.scanReferences(adventureData)) {
+            if (scanned.is(Reference.Kind.MESSAGE, messageId)) {
                 ActionScanner.Origin origin = scanned.origin();
                 usages.add(new MessageUsage(origin.locationId(), origin.locationDescription(),
-                                            scanned.commandSpecification(), "Message Action",
-                                            "Action #" + scanned.actionNumber(), origin.source()));
+                                            scanned.commandSpecification(), scanned.usageLabel(),
+                                            scanned.context(), origin.source()));
             }
         }
         return usages;

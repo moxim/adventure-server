@@ -14,14 +14,14 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.action.OverlayActionData;
 import com.pdg.adventure.model.action.PictureActionData;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 
 /** Giving Overlay actions stored before they covered an area (cell and picture only) a width and a height of 1. */
 @DataMongoTest
-@Import(value = {UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class OverlayActionSizeMigrationTest {
 
@@ -107,6 +107,23 @@ class OverlayActionSizeMigrationTest {
         assertSoftly(softly -> {
             softly.assertThat(migrated).isZero();
             softly.assertThat(stored("items", "i")).isEqualTo(holder("i", picture));
+        });
+    }
+
+    @Test
+    void overlayMigrationRecognisesTheAlias() {
+        Document aliased = new Document("_id", "a").append("_class", "action.Overlay")
+                                                   .append("x", 3).append("y", 4).append("pictureId", "p");
+        insert("items", holder("i", aliased));
+
+        int migrated = migration.migrate();
+
+        Document action = stored("items", "i").get("workflow", Document.class)
+                                              .getList("commands", Document.class).getFirst()
+                                              .getList("actions", Document.class).getFirst();
+        assertSoftly(softly -> {
+            softly.assertThat(migrated).isEqualTo(1);
+            softly.assertThat(action).containsEntry("width", 1).containsEntry("height", 1);
         });
     }
 

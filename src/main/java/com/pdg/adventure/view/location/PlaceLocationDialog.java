@@ -115,7 +115,7 @@ public class PlaceLocationDialog extends Dialog {
         } else {
             unplacedGrid.getSelectedItems().stream().findFirst().ifPresent(location -> {
                 LocationMapPlacement.place(location, cell);
-                LocationMapSaver.saveAll(service, List.of(location));
+                LocationMapSaver.saveAdventure(service, adventure);
             });
         }
         close();

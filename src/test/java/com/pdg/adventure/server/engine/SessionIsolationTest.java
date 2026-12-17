@@ -1,94 +1,122 @@
 package com.pdg.adventure.server.engine;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.AdventureFont;
+import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.MessageData;
 import com.pdg.adventure.model.VocabularyData;
-import com.pdg.adventure.server.AdventureConfig;
+import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.location.Location;
-import com.pdg.adventure.server.support.MapperSupporter;
-import com.pdg.adventure.support.FakeSessionScope;
-import com.pdg.adventure.support.FakeSessionScopeConfig;
+import com.pdg.adventure.server.mapper.AdventureMapper;
+import com.pdg.adventure.server.mapper.CommandChainMapper;
+import com.pdg.adventure.server.mapper.CommandDescriptionMapper;
+import com.pdg.adventure.server.mapper.CommandMapper;
+import com.pdg.adventure.server.mapper.CommandProviderMapper;
+import com.pdg.adventure.server.mapper.DescriptionMapper;
+import com.pdg.adventure.server.mapper.DirectionMapper;
+import com.pdg.adventure.server.mapper.ItemContainerMapper;
+import com.pdg.adventure.server.mapper.ItemMapper;
+import com.pdg.adventure.server.mapper.LocationMapper;
+import com.pdg.adventure.server.mapper.VariableMapper;
+import com.pdg.adventure.server.mapper.VocabularyMapper;
+import com.pdg.adventure.server.mapper.WorkflowMapper;
+import com.pdg.adventure.server.mapping.ActionMappingRegistry;
+import com.pdg.adventure.server.mapping.ConditionMappingRegistry;
+import com.pdg.adventure.server.mapping.ConditionMappings;
+import com.pdg.adventure.server.mapping.ItemActionMappings;
+import com.pdg.adventure.server.storage.message.SystemMessageKey;
+import com.pdg.adventure.server.support.VariableProvider;
 
-/** Two fake browser sessions against the real scoped beans: nothing one session does shows up in the other. */
+/** Two players' runs of the same adventure: nothing one run does shows up in the other. */
+@ExtendWith(SpringExtension.class)
+@Import({RunLoader.class, AdventureMapper.class, WorkflowMapper.class, ActionMappingRegistry.class,
+         ConditionMappingRegistry.class, ItemActionMappings.class, ConditionMappings.class, VocabularyMapper.class,
+         LocationMapper.class, ItemContainerMapper.class, ItemMapper.class, DirectionMapper.class, CommandMapper.class,
+         CommandDescriptionMapper.class, CommandChainMapper.class, CommandProviderMapper.class,
+         DescriptionMapper.class, VariableMapper.class})
 class SessionIsolationTest {
 
-    private AnnotationConfigApplicationContext context;
-    private FakeSessionScope sessions;
+    @Autowired
+    private RunLoader runLoader;
+
+    private RunContext annasRun;
+    private RunContext bensRun;
 
     @BeforeEach
     void setUp() {
-        context = new AnnotationConfigApplicationContext();
-        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
-                         MapperSupporter.class);
-        context.refresh();
-        sessions = context.getBean(FakeSessionScope.class);
-    }
-
-    @AfterEach
-    void tearDown() {
-        context.close();
+        annasRun = runLoader.load(adventure("hall"), new GameContext.RunIdentity("anna", "adv-1", "Demo", "1.0"),
+                                  Map.of());
+        bensRun = runLoader.load(adventure("hall"), new GameContext.RunIdentity("ben", "adv-1", "Demo", "1.0"),
+                                 Map.of());
     }
 
     @Test
     void gameContextFields_areIndependentPerSession() {
-        GameContext gameContext = context.getBean(GameContext.class);
+        annasRun.game().setCurrentNoun("lamp");
+        assertThat(bensRun.game().getCurrentNoun()).isEqualTo(VocabularyData.EMPTY_STRING);
+        bensRun.game().setCurrentNoun("key");
 
-        sessions.useSession("anna");
-        gameContext.setCurrentNoun("lamp");
-        sessions.useSession("ben");
-        assertThat(gameContext.getCurrentNoun()).isEqualTo(VocabularyData.EMPTY_STRING);
-        gameContext.setCurrentNoun("key");
-        sessions.useSession("anna");
-
-        assertThat(gameContext.getCurrentNoun()).isEqualTo("lamp");
+        assertThat(annasRun.game().getCurrentNoun()).isEqualTo("lamp");
     }
 
     @Test
     void outputSink_ofOneSessionNeverReceivesTheOtherSessionsOutput() {
-        GameContext gameContext = context.getBean(GameContext.class);
         List<String> annasOutput = new ArrayList<>();
 
-        sessions.useSession("anna");
-        gameContext.setOutputSink(annasOutput::add);
-        sessions.useSession("ben");
-        gameContext.tell("for ben");
+        annasRun.game().setOutputSink(annasOutput::add);
+        bensRun.game().tell("for ben");
 
         assertThat(annasOutput).isEmpty();
     }
 
     @Test
     void variables_areIndependentPerSession() {
-        AdventureConfig config = context.getBean(AdventureConfig.class);
+        annasRun.variables().set("score", 5);
 
-        sessions.useSession("anna");
-        config.allVariables().set("score", 5);
-        sessions.useSession("ben");
-
-        assertThat(config.allVariables().isDefined("score")).isFalse();
+        assertThat(bensRun.variables().isDefined("score")).isFalse();
     }
 
     @Test
-    void mapperSupportersRegistries_followTheCurrentSession() {
-        MapperSupporter supporter = context.getBean(MapperSupporter.class);
+    void locationRegistry_followsTheCurrentSession() {
         Location annasRoom = mock(Location.class);
-        when(annasRoom.getId()).thenReturn("room");
 
-        sessions.useSession("anna");
-        supporter.addMappedLocation(annasRoom);
-        sessions.useSession("ben");
-        assertThat(supporter.getMappedLocation("room")).isNull();
-        sessions.useSession("anna");
+        annasRun.world().locations().put("room", annasRoom);
+        assertThat(bensRun.world().location("room")).isNull();
 
-        assertThat(supporter.getMappedLocation("room")).isSameAs(annasRoom);
+        assertThat(annasRun.world().location("room")).isSameAs(annasRoom);
+        assertThat(annasRun.world().location("hall")).isNotSameAs(bensRun.world().location("hall"));
+    }
+
+    private static AdventureData adventure(String... someLocationIds) {
+        AdventureData data = new AdventureData();
+        data.setId("adv-1");
+        data.setCurrentLocationId(someLocationIds[0]);
+        data.getPlayerPocket().setId("pocket");
+        for (String id : someLocationIds) {
+            LocationData location = new LocationData();
+            location.setId(id);
+            location.getDescriptionData().setNoun(new Word(id, Word.Type.NOUN));
+            location.getDescriptionData().setShortDescription(id);
+            location.getItemContainerData().setId(id + "-items");
+            data.getLocationData().put(id, location);
+        }
+        return data;
     }
 }

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import com.pdg.adventure.api.Ided;
 
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)  // Runs before cascade listener (default order 0)
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class UuidIdGenerationMongoEventListener extends AbstractMongoEventListener<Ided> {
     Logger LOG = LoggerFactory.getLogger(UuidIdGenerationMongoEventListener.class);
 

@@ -35,7 +35,6 @@ import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
 import com.pdg.adventure.view.location.LocationsMenuView;
 import com.pdg.adventure.view.support.FlashNotifier;
@@ -44,21 +43,19 @@ import com.pdg.adventure.view.support.RouteIds;
 class ItemEditorViewRoutingTest extends BrowserlessTest {
 
     private AdventureService adventureService;
-    private ItemService itemService;
     private AdventureAccessService accessService;
     private ItemEditorView view;
 
     @BeforeEach
     void setUp() {
         adventureService = mock(AdventureService.class);
-        itemService = mock(ItemService.class);
         accessService = mock(AdventureAccessService.class);
         UserData testUser = new UserData();
         testUser.setUsername("test-author");
         testUser.setRoles(Set.of());
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
-        view = new ItemEditorView(adventureService, itemService, accessService);
+        view = new ItemEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
     }
 

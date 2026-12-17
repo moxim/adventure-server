@@ -84,7 +84,6 @@ public class ItemViewSupporter {
 
             dialog.addConfirmListener(_ -> {
                 aParent.getItems().removeIf(i -> i != null && itemId.equals(i.getId()));
-                // Save adventure to update @DBRef references
                 adventureService.saveAdventureData(adventureData);
 
                 aAfterDelete.run();
@@ -95,7 +94,8 @@ public class ItemViewSupporter {
     }
 
     Grid<ItemData> fillGUI() {
-        // Use items already loaded in memory; leave out null items (can occur if @DBRef fails to resolve)
+        // Use items already loaded in memory; leave out null items (they come from an earlier builder's reference
+        // that leads nowhere)
         List<ItemData> items = listedContainer == null ? List.of()
                 : listedContainer.getItems().stream().filter(Objects::nonNull).toList();
 

@@ -185,15 +185,15 @@ This is the canonical list. Other chapters reference it.
 | **Command** | A unit composed of a `CommandDescription` (verb/adjective/noun), a list of `PreCondition`s, and an ordered list of `Action`s (all run in sequence when the command fires). |
 | **Command Chain** | Multiple `Command`s that share one `CommandDescription`; the engine tries them in order and runs every one whose `PreCondition`s all pass (a `BreakAction` stops the walk). This is how one verb/noun pair can behave differently depending on game state. |
 | **CommandDescription** | A 3-slot tuple `(verb, adjective?, noun?)` produced by the parser and used by the matcher to find a `Command`. |
-| **Action** | A side-effect executed when a Command's PreConditions all pass. Returns an `ExecutionResult`. 23 concrete kinds, 22 of them directly authorable — `LoadAdventureAction` is engine-managed (see [`04-runtime-engine.md`](04-runtime-engine.md#action-catalog)). |
+| **Action** | A side-effect executed when a Command's PreConditions all pass. Returns an `ExecutionResult`. 22 concrete kinds, all authorable (see [`04-runtime-engine.md`](04-runtime-engine.md#action-catalog)). |
 | **PreCondition** | A boolean predicate evaluated in the current `GameContext`; gates an Action. 11 concrete kinds, 10 of them directly selectable — `NotCondition` is applied via a per-row Negate toggle instead (see [`04-runtime-engine.md`](04-runtime-engine.md#precondition-catalog)). |
 | **GameContext** | The runtime carrier: current location, player pocket, message holder, workflow, variable provider, and an injectable output sink (default `java.lang.IO::println`). |
 | **Workflow** | The engine's holder of an adventure's *global* commands: **Workflow I** (the `workflowOne` table, run when a location is described), **Workflow II** (the `workflowTwo` table, run after every parsed sub-command) and **Responses** (the `responses` table, tried as a *fallback* only when no location/pocket command matched the typed verb). The engine plants none of them: help / inventory / quit / look and every other Response, Process and Workflow I entry is the author's, layered on by `WorkflowMapper.populate`. |
 | **Variable** | A named integer/value tracked in the `VariableProvider`; readable/writable by Actions and PreConditions. |
 | **Message** | A reusable text snippet with a generated id and a free-text summary; referenced by id from `MessageAction`. |
 | **Picture** | An uploaded image (`PictureData`) owned by one adventure. A location may name one as its default picture; a `PictureAction` shows one on demand. |
-| **Mapper** | A `Mapper<DO, BO>` bidirectional translator. Auto-registered into `MapperSupporter` by an `@AutoRegisterMapper` annotation processed by a `BeanPostProcessor`. |
-| **MapperSupporter** | The central registry of mappers and shared collections (locations, items, containers, vocabulary, messages, variables) used during BO ↔ DO conversion. |
+| **Mapper** | A `Mapper<DO, BO>` one-way translator (data → business object) that maps into a given run (`mapToBO(data, run)`). Actions and conditions are mapped by the action and condition mapping registries instead, from one mapping line per type in a catalogue. |
+| **RunContext** | Everything one run of an adventure has: its world (locations, items, containers by id), `GameContext`, vocabulary, variables, messages and system-message overrides. Built fresh by `RunLoader` for every start. |
 | **AdventureAuthor / AdventurePlayer** | JPA rows linking a `UserData` (MySQL) to an `AdventureData` (MongoDB) by adventure ID. Implements ownership and access rights respectively. |
 
 ## Source pointers

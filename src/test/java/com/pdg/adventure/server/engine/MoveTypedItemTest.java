@@ -14,21 +14,20 @@ import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.action.MoveItemActionData;
-import com.pdg.adventure.server.AdventureConfig;
 import com.pdg.adventure.server.action.MoveItemAction;
 import com.pdg.adventure.server.location.Location;
-import com.pdg.adventure.server.mapper.action.MoveItemActionMapper;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.support.DescriptionProvider;
-import com.pdg.adventure.server.support.MapperSupporter;
 import com.pdg.adventure.server.tangible.GenericContainer;
 import com.pdg.adventure.server.tangible.Item;
+import com.pdg.adventure.support.TestMappings;
+import com.pdg.adventure.support.TestRuns;
 
 /** "give ~": a Move Item action that moves the item the player typed, whichever it is. */
 class MoveTypedItemTest {
 
     private final Map<String, Item> allItems = new HashMap<>();
-    private final MapperSupporter mapperSupporter = mock(MapperSupporter.class);
+    private final World world = new World(new HashMap<>(), allItems, new HashMap<>());
 
     private GameContext gameContext;
     private GenericContainer pocket;
@@ -45,10 +44,10 @@ class MoveTypedItemTest {
         gameContext.setCurrentLocation(new Location(new DescriptionProvider("great", "hall"), hallItems));
         pirate = new GenericContainer(new DescriptionProvider("old", "pirate"), 10, true);
         hallItems.add(pirate);
-        when(mapperSupporter.requireMappedContainer(eq("pirate-contents"), any())).thenReturn(pirate);
+        world.containers().put("pirate-contents", pirate);
         MoveItemActionData data = new MoveItemActionData(null, "pirate-contents");
         data.setTypedItem(true);
-        action = new MoveItemActionMapper(mapperSupporter, gameContext, adventureConfig()).mapToBO(data);
+        action = TestMappings.<MoveItemAction>map(data, TestRuns.with(world, gameContext));
     }
 
     @Test
@@ -132,14 +131,13 @@ class MoveTypedItemTest {
     @Test
     void aFullDestination_keepsTheItemWhereItWas() {
         GenericContainer fullPirate = new GenericContainer(new DescriptionProvider("pirate"), 0, true);
-        when(mapperSupporter.requireMappedContainer(eq("full"), any())).thenReturn(fullPirate);
+        world.containers().put("full", fullPirate);
         MoveItemActionData data = new MoveItemActionData(null, "full");
         data.setTypedItem(true);
         Item coin = item("gold", "coin", pocket);
         type("give", "", "coin");
 
-        ExecutionResult result = new MoveItemActionMapper(mapperSupporter, gameContext, adventureConfig())
-                .mapToBO(data).execute();
+        ExecutionResult result = TestMappings.<MoveItemAction>map(data, TestRuns.with(world, gameContext)).execute();
 
         assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
         assertThat(pocket.getContents()).containsExactly(coin);
@@ -158,25 +156,6 @@ class MoveTypedItemTest {
 
         assertThat(pirate.getContents()).containsExactly(catsCoin);
         assertThat(pocket.getContents()).hasSize(1);
-    }
-
-    @Test
-    void theChoiceSurvivesMappingBackAndForth() {
-        MoveItemActionMapper mapper = new MoveItemActionMapper(mapperSupporter, gameContext, adventureConfig());
-        when(mapperSupporter.requireMappedContainer(eq("pirate-contents"), any())).thenReturn(pirate);
-        pirate.setId("pirate-contents");
-
-        MoveItemActionData data = mapper.mapToDO(action);
-
-        assertThat(data.isTypedItem()).isTrue();
-        assertThat(data.getThingId()).isNull();
-        assertThat(data.getDestinationId()).isEqualTo("pirate-contents");
-    }
-
-    private AdventureConfig adventureConfig() {
-        AdventureConfig config = mock(AdventureConfig.class);
-        when(config.allItems()).thenReturn(allItems);
-        return config;
     }
 
     private void type(String aVerb, String anAdjective, String aNoun) {

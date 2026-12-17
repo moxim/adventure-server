@@ -17,7 +17,6 @@ import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.action.MoveItemActionData;
 import com.pdg.adventure.view.support.ViewSupporter;
 
-@AutoRegisterActionEditor
 public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionData> {
     private final AdventureData adventureData;
     private final MoveItemActionData moveActionData;

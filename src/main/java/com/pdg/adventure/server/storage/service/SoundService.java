@@ -10,7 +10,7 @@ import java.util.Map;
 
 import com.pdg.adventure.model.SoundContentData;
 import com.pdg.adventure.model.SoundData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
+import com.pdg.adventure.server.storage.mongo.LazyReferences;
 import com.pdg.adventure.server.storage.repository.SoundContentRepository;
 import com.pdg.adventure.server.storage.repository.SoundRepository;
 
@@ -24,13 +24,10 @@ public class SoundService {
 
     private final SoundRepository soundRepository;
     private final SoundContentRepository contentRepository;
-    private final CascadeDeleteHelper cascadeDeleteHelper;
 
-    public SoundService(SoundRepository aSoundRepository, SoundContentRepository aContentRepository,
-                        CascadeDeleteHelper aCascadeDeleteHelper) {
+    public SoundService(SoundRepository aSoundRepository, SoundContentRepository aContentRepository) {
         soundRepository = aSoundRepository;
         contentRepository = aContentRepository;
-        cascadeDeleteHelper = aCascadeDeleteHelper;
     }
 
     /**
@@ -54,11 +51,14 @@ public class SoundService {
         soundRepository.save(aSound);
     }
 
-    /** Deletes the sound and, through the cascade, its audio bytes. */
+    /** Deletes the sound and the document with its audio bytes. */
     public void delete(String aSoundId) {
         LOG.info("Deleting sound: {}", aSoundId);
         soundRepository.findById(aSoundId).ifPresentOrElse(sound -> {
-            cascadeDeleteHelper.cascadeDelete(sound);
+            String contentId = LazyReferences.idOf(sound.getContent(), SoundContentData::getId);
+            if (contentId != null) {
+                contentRepository.deleteById(contentId);
+            }
             soundRepository.delete(sound);
         }, () -> LOG.warn("Sound not found for deletion: {}", aSoundId));
     }

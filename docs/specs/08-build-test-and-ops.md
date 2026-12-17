@@ -172,7 +172,8 @@ src/test/java/com/pdg/adventure/
 │   ├── condition/
 │   ├── engine/                       ← GameLoopTest, AdventureRunSession(Factory)Test, WearMachineScenarioTest
 │   ├── location/
-│   ├── mapper/                       ← + mapper/action, mapper/condition
+│   ├── mapper/                       ← structural mappers, incl. the *RealDispatchTests
+│   ├── mapping/                      ← the registries and one test per catalogue
 │   ├── parser/                       ← incl. compound-command / pronoun / verb-inference tests
 │   ├── storage/
 │   │   └── message/                  ← SystemMessageKeyTest
@@ -337,7 +338,7 @@ mvn test
 mvn test -Dtest=GameLoopTest
 
 # Single test method
-mvn test -Dtest=LocationServiceTest#shouldReturnEmptyWhenNotFound
+mvn test -Dtest=AdventureServiceTest#findAdventureById_notFound_returnsEmpty
 
 # Integration tests (boots Spring Boot, runs Failsafe *IT.java)
 mvn verify -Pit

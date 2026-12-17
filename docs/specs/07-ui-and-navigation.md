@@ -292,20 +292,26 @@ adventure and surfaces them via `ViewSupporter.showUsages(...)`.
 | `ItemUsageTracker` (`view/item/`) | A location holding the item, and actions that name it (Take, Drop, Wear, Remove, Move Item, Create, Destroy, Light, Describe) anywhere a command can hold actions (see below). The item's own commands do not count: they are deleted with it. Preconditions that name an item (Carried, Here, Worn, Item At, also inside a Not) count as well. |
 | `VariableUsageTracker` (`view/variable/`) | Actions that name a variable (Set, Increment, Decrement, Add, Subtract, Random, Print, Diagnose) and Equals, Greater than, Less than and Same conditions (also inside a Not), anywhere a command can live (see below). `findAllUsages` does one pass for all variables. |
 | `PictureUsageTracker` (`view/picture/`) | A location's default picture, the adventure's world map, and `PictureAction`s and `OverlayAction`s anywhere a command can hold actions (see below). |
-| `MessageUsageTracker` (`view/message/`) | `MessageAction`s referencing a message by its id, anywhere a command can hold actions (see below). |
+| `MessageUsageTracker` (`view/message/`) | Message and Msg actions referencing a message by its id, anywhere a command can hold actions (see below). Msg actions count since December 2026; before, a message used only by a Msg could be deleted. |
 | `SubWorkflowUsageTracker` (`view/workflow/`) | The Call actions that name a Sub-workflow, anywhere a command can hold actions (see below). Calls from the table's own entries do not count: they are deleted with it. |
 
 `MessageUsageTracker`, `PictureUsageTracker`, `ItemUsageTracker`,
 `LocationUsageTracker`, `WordUsageTracker`, `VariableUsageTracker` and `SubWorkflowUsageTracker` share one traversal, `view/support/ActionScanner`, which
 finds every action (`scan`), precondition (`scanConditions`, also those inside
-a Not) or command (`scanCommands`) of a given type in the seven places a command can live: a location's own commands, its exits, items lying
+a Not), command (`scanCommands`) or reference (`scanReferences`) in the seven places a command can live: a location's own commands, its exits, items lying
 in a location (including items nested in containers), items in the player's
 pocket, the Workflow I, Workflow II and Response lists, and the Sub-workflows. An item reachable
 twice is visited once, and an unresolved (`null`) item is skipped. Each usage
 names its source, e.g. `Item 'brass key' in 'Hall'`, `Direction 'north' in
-'Hall'`, `Item 'torch' (in pocket)`, `Workflow I entry` or `Sub-workflow 'wizard moves' entry`. It does not read what
-an action or condition says beyond its type: the tracker decides which fields name
-its object. The item and location trackers leave out what is deleted together
+'Hall'`, `Item 'torch' (in pocket)`, `Workflow I entry` or `Sub-workflow 'wizard moves' entry`. What an action or condition points at comes from the data itself:
+`references()` (see 03-domain-model) gives kind and key, and `scanReferences` pairs each reference with the usage
+label of the type's editor entry (`ActionEditorRegistry.usageLabel` / `ConditionEditorRegistry.usageLabel`, e.g.
+`Move Item Action`) and its context (`Action #2`, `Condition #1`). A Not is not listed itself; its wrapped
+condition is. The trackers filter by kind and key: ITEM for the item tracker, CONTAINER for both the item and the
+location tracker, LOCATION, VARIABLE, MESSAGE, PICTURE, SOUND, SUB_WORKFLOW, and the four word kinds (matched by
+text and type) for the word tracker. Action references come before condition references, each in the order the
+commands are found; so a picture's Picture and Overlay usages are now listed in that order, mixed, not first all
+Pictures and then all Overlays. The item and location trackers leave out what is deleted together
 with the object (an item's own commands; a location's commands, exits and
 items).
 
@@ -392,7 +398,7 @@ it. Without a chosen picture it shows a hint and a button to the adventure edito
 
 | Mode | Click | Result |
 |------|-------|--------|
-| `PLACE` | empty cell | `PlaceLocationDialog`: two tabs, *Unplaced locations* (choose one) and *New location* (a required noun picker over the vocabulary's nouns, an optional adjective picker and a short-description field). With no unplaced location only the new-location form is shown; with no noun in the vocabulary it says so and **Place** stays disabled. A new location is made by `LocationCreator.create` (also used by the location editor for the item container's description), placed on the cell and stored by saving the adventure (`LocationMapSaver.saveAdventure`; the adventure cascade-saves its `locationData`), whereas an existing one is saved on its own. The start location is not offered. |
+| `PLACE` | empty cell | `PlaceLocationDialog`: two tabs, *Unplaced locations* (choose one) and *New location* (a required noun picker over the vocabulary's nouns, an optional adjective picker and a short-description field). With no unplaced location only the new-location form is shown; with no noun in the vocabulary it says so and **Place** stays disabled. A new location is made by `LocationCreator.create` (also used by the location editor for the item container's description), placed on the cell and stored, like an existing one, by saving the adventure (`LocationMapSaver.saveAdventure`). The start location is not offered. |
 | `PLACE` | occupied cell | `ReplaceLocationDialog`: an unplaced location takes the cell; directions that led to the old one lead to the new one, the ticked directions of the old one move over (`LocationMapPlacement.replace`). |
 | `CONNECT` | a location, then another | `ConnectLocationsDialog`: lists existing directions between them, adds one, optionally with the opposite direction. Words are chosen from the vocabulary. |
 | `REMOVE` | occupied cell | `RemoveLocationDialog`; also works when no location is unplaced. An empty cell only shows "Click a cell that holds a location." |
@@ -404,8 +410,8 @@ it. Without a chosen picture it shows a hint and a button to the adventure edito
   a **Select all**. Nothing is ticked at first and a section without directions is not shown. Only ticked
   directions are deleted, and only if they lead away from or to the location; unticked ones stay and keep
   pointing at the now unplaced location. The start location is not special-cased (no warning; it stays the
-  start). The changed locations are saved one by one through `LocationMapSaver.saveAll`.
-- `LocationMapPlacement` holds these rules on plain data and never saves; the dialogs save what it returns.
+  start). Everything is saved in one go through `LocationMapSaver.saveAdventure`.
+- `LocationMapPlacement` holds these rules on plain data and never saves; the dialogs save the adventure afterwards.
 
 ### Locations list and editor: counts
 
@@ -585,7 +591,7 @@ tests can drive them without a context-menu click.
   **Edit**, **Find Usage**, **Delete**. Deleting a picture that has usages shows
   the usage dialog instead of a confirmation; otherwise the confirm dialog
   removes it from `AdventureData.pictureData`, saves the adventure and deletes the
-  `PictureData` document (`AdventureService.deletePicture`).
+  `PictureData` document (`PictureService.delete`).
 - **`PictureEditorView`** (`…/pictures/:pictureId/edit`, alias
   `…/pictures/new`) — a required **Name** `TextField` and a single-file
   `Upload` (accepts `image/png`, `image/jpeg`, `image/webp`; at most 2 MB) with a
@@ -608,7 +614,7 @@ tests can drive them without a context-menu click.
   (`stagePendingUpload`), not written. **Save** is enabled
   only when the name is valid, an image exists (stored or staged) and something
   changed; saving applies the staged bytes, puts the `PictureData` into
-  `AdventureData.pictureData`, then calls `AdventureService.savePictureData`
+  `AdventureData.pictureData`, then calls `PictureService.save`
   followed by `saveAdventureData`. **Reset** drops the staged upload; leaving
   with a staged upload or edited name raises the unsaved-changes prompt.
 - **Where pictures are chosen** — `LocationEditorView` has an optional
@@ -677,9 +683,9 @@ grid/dialog read-model record.
 |-------|------|
 | `ActionEditorComponent` | Abstract base for all per-action sub-editors. Validation (`validate()`, which marks the empty required fields invalid) is not run while the author edits: the command editor's Save button is enabled by the changes and the command's own fields alone, and pressing Save validates all conditions and all actions at once (`PreconditionActionEditor.validate()`), marking every invalid field and not saving. `focusFirstSelectBox()` puts the cursor into the editor's first select box (`ComboBox` or `Select`, found in display order) and scrolls it into view; an editor without a select box ignores it. `ActionListEditor` calls it for a freshly added action (not for actions loaded into folded rows), so the author can start choosing right away. |
 | `AbstractSingleItemActionEditor<T extends ActionData>` | Generic abstract mid-layer for the 8 editors that need one `ItemData` selector (title, description, label, placeholder, error text customised per subclass). |
-| `ActionSelector` | A combo-box of the 45 authorable `Action` kinds, sorted alphabetically by display name. Picking one and clicking **Add** doesn't build an editor itself — it calls `ActionEditorSelectedListener.onEditorSelected(ActionData)` with a freshly-constructed, empty `ActionData`; the listener (`ActionListEditor`) turns that into the matching editor via `ActionEditorFactory`. This mirrors `ConditionSelector` / `ConditionListEditor` exactly. |
-| `ActionEditorFactory` | `createEditor(ActionData, AdventureData)` — the stable entry point every call site uses. Delegates lookup to `ActionEditorRegistry` (package-private); covers all 45 authorable action types. |
-| `ActionEditorRegistry` | One-time classpath scan (`ClassPathScanningCandidateComponentProvider`) for `@AutoRegisterActionEditor`-annotated `ActionEditorComponent`s, keyed by the `ActionData` subtype resolved from each editor's generic type argument. Replaced a hand-maintained `switch` statement — adding a new action editor means writing the class and annotating it, not touching the factory. Reflectively picks a `(ActionData)` or `(ActionData, AdventureData)` constructor to instantiate. |
+| `ActionSelector` | A combo-box of the 45 authorable `Action` kinds, the entries of `ActionEditorRegistry` in their `pickerOrder` (alphabetical by display name). Picking one and clicking **Add** doesn't build an editor itself — it calls `ActionEditorSelectedListener.onEditorSelected(ActionData)` with a freshly-constructed, empty `ActionData`; the listener (`ActionListEditor`) turns that into the matching editor via `ActionEditorFactory`. This mirrors `ConditionSelector` / `ConditionListEditor` exactly. |
+| `ActionEditorFactory` | `createEditor(ActionData, AdventureData)` — the stable entry point every call site uses. Looks the type up in `ActionEditorRegistry` and builds the editor with the entry's `editor` function; an unknown type throws `UnsupportedOperationException`. |
+| `ActionEditorRegistry` | Static registry of `ActionEditorEntry` records, collected from `ItemActionEditors`, `VariableActionEditors`, `MediaActionEditors` and `FlowActionEditors`. An entry holds the data type, picker order, label and description, the usage label of the "used where?" panels, a factory for new data, the editor constructor and the one-line text of the command grids (`format(action, NameResolver)`, used by `PreconditionActionFormatter`). A duplicate type fails on class initialisation; `ActionEditorRegistryTest` fails for an action type without an entry. |
 | `PictureActionEditor` | Required **Picture** combo box over the adventure's pictures (sorted by name, labelled by name); stores the picture's id. |
 | `OverlayActionEditor` | Required integer fields "X (column, 0–19)", "Y (row, 0–19)", "Width (cells)" and "Height (cells)" (both 1 in a new action), and a required **Overlay picture** combo box (like `PictureActionEditor`'s). The largest width is `PictureGrid.SIZE - x` and the largest height `PictureGrid.SIZE - y`, shown as helper text ("At most 4 from column 16"); a width or height that does not fit, also after x or y moved, is marked invalid and blocks saving, never cut. 0 is accepted. Summary: `x, y, width x height name`. Shown in the selector as "Overlay". |
 | `MessageActionEditor` | Combo box over the adventure's messages — stores the chosen message's id, shows its summary — with a live preview of the text. A typed custom value is kept as literal text. |
@@ -739,8 +745,8 @@ it needs two fields). Sets an item's light level. |
 | `AbstractNumericComparisonConditionEditor` | Abstract mid-layer for the 2 numeric-comparison conditions (GreaterThan / LessThan) that share a variable-name field and a numeric value field. |
 | `AbstractSingleWordConditionEditor<T extends PreConditionData>` | Generic abstract mid-layer for the 4 conditions that pick one `Word` of a fixed `Word.Type` via a `VocabularyPickerField` (Preposition, Adverb, Noun 2, Adjective 2). |
 | `ConditionSelector` | A combo-box of the 14 selectable `PreCondition` kinds (16 with "Clicked (matches a click on the picture)" and "Timeout (the player did nothing in time)", which `new ConditionSelector(true)` adds and only the Workflow II and sub-workflow entry editors ask for: `SingleCommandEditorView` passes `PreconditionActionEditor(adventureData, offersClickedAndTimeout)` down through `ConditionListEditor`; Responses, Workflow I and location/item commands use the one-argument forms, which leave it out), sorted alphabetically by display name; `NotCondition` is not among them (see below). Picking one and clicking **Add** calls `ConditionSelectedListener.onConditionSelected(PreConditionData)` with a freshly-constructed, empty data object — the listener (`ConditionListEditor`) builds the matching editor via `ConditionEditorFactory`. |
-| `ConditionEditorFactory` | Entry point for condition editors, mirroring `ActionEditorFactory`'s shape. Delegates to `ConditionEditorRegistry`; covers all 14 selectable condition types. |
-| `ConditionEditorRegistry` | Classpath scan for `@AutoRegisterConditionEditor`-annotated `ConditionEditorComponent`s, the condition-side twin of `ActionEditorRegistry` above — same replaced-the-switch-statement story. |
+| `ConditionEditorFactory` | Entry point for condition editors, mirroring `ActionEditorFactory`'s shape. Looks the type up in `ConditionEditorRegistry` and builds the editor with the entry's `editor` function; covers all 16 condition types an author can add. |
+| `ConditionEditorRegistry` | The condition-side twin of `ActionEditorRegistry`: static `ConditionEditorEntry` records from `ConditionEditors` (16, all but Not), each with picker order and label, usage label, `workflowTwoOnly` (Clicked, Timeout), new data, editor constructor and grid text. `available(forWorkflowTwo)` feeds `ConditionSelector`; `format` writes a Not as `NOT_` plus the wrapped condition. |
 | `CarriedConditionEditor` | Item selector (via `AbstractSingleItemConditionEditor`). |
 | `HereConditionEditor` | Item selector (via `AbstractSingleItemConditionEditor`). |
 | `WornConditionEditor` | Item selector (via `AbstractSingleItemConditionEditor`). |
@@ -819,9 +825,9 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - **`VocabularyMenuView` has a commented-out `@RouteAlias`**
   (`adventures/vocabulary`). Decide whether to keep the alias for
   bookmark-friendly URLs and re-enable it, or remove the dead annotation.
-- **World-map changes are not transactional.** The place / replace / connect / remove dialogs save the
-  changed locations one by one (`LocationMapSaver.saveAll`); a failure part-way leaves the map half-updated and
-  tells the author to reload it. Two locations stored on one cell: the first one wins and the other is not shown.
+- **World-map changes that cannot be saved.** The dialogs save the whole adventure
+  (`LocationMapSaver.saveAdventure`); if that fails, the author is told to reload the map, which still shows the
+  change. Two locations stored on one cell: the first one wins and the other is not shown.
 - **Unsaved-changes prompt and browser history.** After one Cancel on the prompt, Flow ignores further
   client-side navigations (browser Back, drawer links) on that view; BACK buttons are unaffected because they
   navigate on the server when there are unsaved changes (see [Browser history](#browser-history)).

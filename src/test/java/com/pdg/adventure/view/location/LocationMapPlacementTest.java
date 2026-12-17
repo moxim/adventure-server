@@ -90,7 +90,7 @@ class LocationMapPlacementTest {
     void replaceMovesCellAndRepointsIncomingDirectionsAndTheirMoveActions() {
         DirectionData aToX = DirectionBuilder.create(a, "x", go, null, north);
 
-        List<LocationData> changed = LocationMapPlacement.replace(adventure, x, y, List.of());
+        LocationMapPlacement.replace(adventure, x, y, List.of());
 
         assertThat(y.getMapColumn()).isEqualTo(5);
         assertThat(y.getMapRow()).isEqualTo(5);
@@ -98,7 +98,6 @@ class LocationMapPlacementTest {
         assertThat(x.getMapRow()).isNull();
         assertThat(aToX.getDestinationId()).isEqualTo("y");
         assertThat(moveTarget(aToX)).isEqualTo("y");
-        assertThat(changed).contains(a, x, y);
     }
 
     @Test
@@ -152,16 +151,6 @@ class LocationMapPlacementTest {
     }
 
     @Test
-    void replaceReturnsEveryChangedLocationOnce() {
-        DirectionBuilder.create(a, "x", go, null, north);
-        DirectionBuilder.create(a, "x", enter, null, door);
-
-        List<LocationData> changed = LocationMapPlacement.replace(adventure, x, y, List.of());
-
-        assertThat(changed).doesNotHaveDuplicates().containsExactlyInAnyOrder(a, x, y);
-    }
-
-    @Test
     void replaceKeepsTwoMovedDirectionsThatShareTheirWords() {
         DirectionData first = DirectionBuilder.create(x, "a", go, null, north);
         DirectionData second = DirectionBuilder.create(x, "b", go, null, north);
@@ -188,20 +177,21 @@ class LocationMapPlacementTest {
         DirectionData in = DirectionBuilder.create(a, "x", go, null, north);
         DirectionData keptIn = DirectionBuilder.create(a, "x", enter, null, door);
 
-        List<LocationData> changed = LocationMapPlacement.remove(adventure, x, List.of(out, in));
+        LocationMapPlacement.remove(adventure, x, List.of(out, in));
 
         assertThat(x.getMapColumn()).isNull();
         assertThat(x.getMapRow()).isNull();
         assertThat(x.getDirectionsData()).containsExactly(keptOut);
         assertThat(a.getDirectionsData()).containsExactly(keptIn);
-        assertThat(changed).containsExactlyInAnyOrder(x, a);
     }
 
     @Test
     void removeWithoutDirectionsOnlyChangesTheLocation() {
         DirectionBuilder.create(a, "x", go, null, north);
 
-        assertThat(LocationMapPlacement.remove(adventure, x, List.of())).containsExactly(x);
+        LocationMapPlacement.remove(adventure, x, List.of());
+
+        assertThat(x.getMapColumn()).isNull();
         assertThat(a.getDirectionsData()).hasSize(1);
     }
 
@@ -209,7 +199,8 @@ class LocationMapPlacementTest {
     void removeLeavesDirectionsAloneThatHaveNothingToDoWithTheLocation() {
         DirectionData unrelated = DirectionBuilder.create(a, "y", go, null, north);
 
-        assertThat(LocationMapPlacement.remove(adventure, x, List.of(unrelated))).containsExactly(x);
+        LocationMapPlacement.remove(adventure, x, List.of(unrelated));
+
         assertThat(a.getDirectionsData()).containsExactly(unrelated);
     }
 

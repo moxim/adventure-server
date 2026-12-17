@@ -10,7 +10,6 @@ import com.pdg.adventure.model.action.SpeakActionData;
  * The action has no configurable parameters: it talks to whichever character the player named, so it is
  * meant for a response keyed on the wildcard noun (~), e.g. "SAY ~".
  */
-@AutoRegisterActionEditor
 public class SpeakActionEditor extends ActionEditorComponent<SpeakActionData> {
 
     public SpeakActionEditor(SpeakActionData actionData) {

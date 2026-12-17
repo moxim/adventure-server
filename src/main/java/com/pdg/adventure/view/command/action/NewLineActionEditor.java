@@ -9,7 +9,6 @@ import com.pdg.adventure.model.action.NewLineActionData;
  * Editor component for NewLineActionData.
  * The action has no configurable parameters: it ends the line, so the next text starts on a new line.
  */
-@AutoRegisterActionEditor
 public class NewLineActionEditor extends ActionEditorComponent<NewLineActionData> {
 
     public NewLineActionEditor(NewLineActionData actionData) {

@@ -10,7 +10,6 @@ import com.pdg.adventure.model.action.AutoRemoveActionData;
  * The action has no configurable parameters: it acts on whichever item the player named, so it is
  * meant for a response keyed on the wildcard noun (~), e.g. "REMOVE ~".
  */
-@AutoRegisterActionEditor
 public class AutoRemoveActionEditor extends ActionEditorComponent<AutoRemoveActionData> {
 
     public AutoRemoveActionEditor(AutoRemoveActionData actionData) {

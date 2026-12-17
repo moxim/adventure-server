@@ -4,7 +4,6 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.condition.PrepositionConditionData;
 
-@AutoRegisterConditionEditor
 public class PrepositionConditionEditor extends AbstractSingleWordConditionEditor<PrepositionConditionData> {
 
     public PrepositionConditionEditor(PrepositionConditionData conditionData, AdventureData adventureData) {

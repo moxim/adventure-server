@@ -9,6 +9,7 @@ import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.SavedGameData;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.GameStateSnapshotter;
+import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.storage.service.SavedGameService;
@@ -20,13 +21,15 @@ import com.pdg.adventure.server.storage.service.SavedGameService;
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class SaveGameAction extends AbstractAction {
 
+    private final transient RunContext run;
     private final transient GameContext gameContext;
     private final transient GameStateSnapshotter snapshotter;
     private final transient SavedGameService savedGameService;
 
-    public SaveGameAction(GameContext aGameContext, GameStateSnapshotter aSnapshotter,
+    public SaveGameAction(RunContext aRun, GameStateSnapshotter aSnapshotter,
                           SavedGameService aSavedGameService) {
-        gameContext = aGameContext;
+        run = aRun;
+        gameContext = aRun.game();
         snapshotter = aSnapshotter;
         savedGameService = aSavedGameService;
     }
@@ -54,7 +57,7 @@ public class SaveGameAction extends AbstractAction {
             }
             slot = requested.getAsInt();
         }
-        savedGameService.save(who.playerId(), who.adventureId(), slot, who.builderVersion(), snapshotter.capture(),
+        savedGameService.save(who.playerId(), who.adventureId(), slot, who.builderVersion(), snapshotter.capture(run),
                               Instant.now());
         return new CommandExecutionResult(ExecutionResult.State.SUCCESS,
                                           SystemMessageKey.SM68.defaultText().formatted(slot));

@@ -10,7 +10,6 @@ import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.condition.ItemAtConditionData;
 import com.pdg.adventure.view.support.ViewSupporter;
 
-@AutoRegisterConditionEditor
 public class ItemAtConditionEditor extends ConditionEditorComponent<ItemAtConditionData> {
     private final AdventureData adventureData;
     private final ItemAtConditionData itemAtData;

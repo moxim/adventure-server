@@ -6,7 +6,6 @@ import com.pdg.adventure.model.action.SubtractVariableActionData;
 /**
  * Editor component for SubtractVariableActionData.
  */
-@AutoRegisterActionEditor
 public class SubtractVariableActionEditor extends AbstractTwoVariablesActionEditor<SubtractVariableActionData> {
 
     public SubtractVariableActionEditor(SubtractVariableActionData anActionData) {
@@ -34,21 +33,21 @@ public class SubtractVariableActionEditor extends AbstractTwoVariablesActionEdit
 
     @Override
     String firstName() {
-        return actionData.getFirstName();
+        return actionData.getFirstVariableName();
     }
 
     @Override
     String secondName() {
-        return actionData.getSecondName();
+        return actionData.getSecondVariableName();
     }
 
     @Override
     void setFirstName(String aName) {
-        actionData.setFirstName(aName);
+        actionData.setFirstVariableName(aName);
     }
 
     @Override
     void setSecondName(String aName) {
-        actionData.setSecondName(aName);
+        actionData.setSecondVariableName(aName);
     }
 }

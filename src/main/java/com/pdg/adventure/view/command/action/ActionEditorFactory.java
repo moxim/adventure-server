@@ -4,11 +4,8 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.action.ActionData;
 
 /**
- * Factory for creating action editor components.
- * The concrete editor for a given action data type is discovered via {@link ActionEditorRegistry},
- * which scans for {@link AutoRegisterActionEditor}-annotated {@link ActionEditorComponent}
- * implementations. To add support for a new action type, write the editor class and annotate it -
- * no changes needed here.
+ * Creates the editor component for an action. Which editor belongs to which action type is listed in
+ * {@link ActionEditorRegistry}; a new action type adds its entry there, not here.
  */
 public class ActionEditorFactory {
 
@@ -21,14 +18,15 @@ public class ActionEditorFactory {
      * @return the appropriate editor component, fully initialized
      * @throws UnsupportedOperationException if no editor is available for the action type
      */
+    @SuppressWarnings("unchecked")
     public static ActionEditorComponent<ActionData> createEditor(ActionData actionData, AdventureData adventureData) {
-        Class<? extends ActionEditorComponent<ActionData>> editorClass = ActionEditorRegistry.editorClassFor(actionData.getClass());
-        if (editorClass == null) {
-            throw new UnsupportedOperationException(
-                    "No editor available for action type: " + actionData.getClass().getSimpleName());
-        }
+        ActionEditorEntry<?> entry = ActionEditorRegistry.find(actionData.getClass()).orElseThrow(
+                () -> new UnsupportedOperationException(
+                        "No editor available for action type: " + actionData.getClass().getSimpleName()));
 
-        ActionEditorComponent<ActionData> editor = ActionEditorRegistry.instantiate(editorClass, actionData, adventureData);
+        ActionEditorComponent<ActionData> editor =
+                (ActionEditorComponent<ActionData>) (ActionEditorComponent<?>) ActionEditorRegistry.createEditor(
+                        entry, actionData, adventureData);
 
         // Initialize the UI after construction (all fields are now set)
         editor.initialize();

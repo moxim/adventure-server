@@ -6,12 +6,7 @@ import java.util.Map;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.LocationData;
-import com.pdg.adventure.model.action.*;
-import com.pdg.adventure.model.condition.CarriedConditionData;
-import com.pdg.adventure.model.condition.HereConditionData;
-import com.pdg.adventure.model.condition.ItemAtConditionData;
-import com.pdg.adventure.model.condition.PreConditionData;
-import com.pdg.adventure.model.condition.WornConditionData;
+import com.pdg.adventure.model.reference.Reference;
 import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.TrackedUsage;
@@ -119,14 +114,13 @@ public class ItemUsageTracker {
             }
         }
 
-        for (ActionScanner.ScannedAction scanned : ActionScanner.scan(adventureData, ActionData.class)) {
-            checkItemAction(scanned, itemId, usages);
-            addIfNamed(containerReference(scanned.action()), "Action #" + scanned.actionNumber(),
-                       scanned.commandSpecification(), scanned.origin(), itemId, usages);
-        }
-        for (ActionScanner.ScannedCondition scanned : ActionScanner.scanConditions(adventureData,
-                                                                                    PreConditionData.class)) {
-            checkItemCondition(scanned, itemId, usages);
+        // The item's own commands do not count: they are deleted together with it, and typically refer to it (its
+        // "take" command takes it, its conditions ask whether it is here).
+        for (ActionScanner.ScannedReference scanned : ActionScanner.scanReferences(adventureData)) {
+            boolean isOwnCommand = itemId.equals(scanned.origin().holderItemId());
+            if (!isOwnCommand && (scanned.is(Reference.Kind.ITEM, itemId) || isContainerAction(scanned, itemId))) {
+                usages.add(usageOf(scanned));
+            }
         }
 
         return usages;
@@ -165,75 +159,23 @@ public class ItemUsageTracker {
         if (adventureData == null || itemId == null || itemId.isEmpty()) {
             return usages;
         }
-        for (ActionScanner.ScannedAction scanned : ActionScanner.scan(adventureData, ActionData.class)) {
-            ItemReference reference = containerReference(scanned.action());
-            if (reference != null && itemId.equals(reference.itemId())) {
-                ActionScanner.Origin origin = scanned.origin();
-                usages.add(new ItemUsage(reference.actionType(), origin.locationId(), origin.locationDescription(),
-                                         "Action #" + scanned.actionNumber(), scanned.commandSpecification(),
-                                         origin.source()));
+        for (ActionScanner.ScannedReference scanned : ActionScanner.scanReferences(adventureData)) {
+            if (isContainerAction(scanned, itemId)) {
+                usages.add(usageOf(scanned));
             }
         }
         return usages;
     }
 
-    private static ItemReference containerReference(ActionData anAction) {
-        return switch (anAction) {
-            case MoveItemActionData move -> new ItemReference(move.getDestinationId(), "Move Item Action");
-            case ListAtActionData listAt -> new ItemReference(listAt.getContainerId(), "List At Action");
-            case CreateActionData create -> new ItemReference(create.getContainerProviderId(), "Create Action");
-            default -> null;
-        };
+    /** An action that puts something into the item, or lists what it holds (Move Item, Create, List At). */
+    private static boolean isContainerAction(ActionScanner.ScannedReference scanned, String itemId) {
+        return !scanned.fromCondition() && scanned.is(Reference.Kind.CONTAINER, itemId);
     }
 
-    /**
-     * Check if an action references the target item and add to usages list if it does. The item's own commands do
-     * not count: they are deleted together with it, and typically refer to it (its "take" command takes it, its
-     * conditions ask whether it is here).
-     */
-    private static void checkItemAction(ActionScanner.ScannedAction scanned, String targetItemId,
-                                        List<ItemUsage> usages) {
-        ItemReference reference = switch (scanned.action()) {
-            case TakeActionData take -> new ItemReference(take.getThingId(), "Take Action");
-            case DropActionData drop -> new ItemReference(drop.getThingId(), "Drop Action");
-            case WearActionData wear -> new ItemReference(wear.getThingId(), "Wear Action");
-            case MoveItemActionData move -> new ItemReference(move.getThingId(), "Move Item Action");
-            case CreateActionData create -> new ItemReference(create.getThingId(), "Create Action");
-            case DestroyActionData destroy -> new ItemReference(destroy.getThingId(), "Destroy Action");
-            case RemoveActionData remove -> new ItemReference(remove.getThingId(), "Remove Action");
-            case LightActionData light -> new ItemReference(light.getThingId(), "Light Action");
-            case DescribeActionData describe -> new ItemReference(describe.getTargetId(), "Describe Action");
-            default -> null;
-        };
-
-        addIfNamed(reference, "Action #" + scanned.actionNumber(), scanned.commandSpecification(),
-                   scanned.origin(), targetItemId, usages);
-    }
-
-    /** Check if a precondition (also one wrapped in a Not) names the target item. */
-    private static void checkItemCondition(ActionScanner.ScannedCondition scanned, String targetItemId,
-                                           List<ItemUsage> usages) {
-        ItemReference reference = switch (scanned.condition()) {
-            case CarriedConditionData carried -> new ItemReference(carried.getItemId(), "Carried Condition");
-            case HereConditionData here -> new ItemReference(here.getThingId(), "Here Condition");
-            case WornConditionData worn -> new ItemReference(worn.getThingId(), "Worn Condition");
-            case ItemAtConditionData itemAt -> new ItemReference(itemAt.getThingId(), "Item At Condition");
-            default -> null;
-        };
-        addIfNamed(reference, "Condition #" + scanned.conditionNumber(), scanned.commandSpecification(),
-                   scanned.origin(), targetItemId, usages);
-    }
-
-    private static void addIfNamed(ItemReference reference, String context, String commandSpecification,
-                                   ActionScanner.Origin origin, String targetItemId, List<ItemUsage> usages) {
-        boolean isOwnCommand = targetItemId.equals(origin.holderItemId());
-        if (!isOwnCommand && reference != null && targetItemId.equals(reference.itemId())) {
-            usages.add(new ItemUsage(reference.actionType(), origin.locationId(), origin.locationDescription(),
-                                     context, commandSpecification, origin.source()));
-        }
-    }
-
-    private record ItemReference(String itemId, String actionType) {
+    private static ItemUsage usageOf(ActionScanner.ScannedReference scanned) {
+        ActionScanner.Origin origin = scanned.origin();
+        return new ItemUsage(scanned.usageLabel(), origin.locationId(), origin.locationDescription(),
+                             scanned.context(), scanned.commandSpecification(), origin.source());
     }
 
     /**

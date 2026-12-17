@@ -18,14 +18,15 @@ import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.server.support.DescriptionProvider;
-import com.pdg.adventure.server.support.MapperSupporter;
+import com.pdg.adventure.server.engine.RunContext;
+import com.pdg.adventure.server.engine.World;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.tangible.Item;
 
 @ExtendWith(MockitoExtension.class)
 class ItemMapperTest {
-
-    @Mock
-    private MapperSupporter mapperSupporter;
+    private final World world = new World();
+    private final RunContext run = TestRuns.with(world);
 
     @Mock
     private DescriptionMapper descriptionMapper;
@@ -46,61 +47,7 @@ class ItemMapperTest {
 
     @BeforeEach
     void setUp() {
-        itemMapper = new ItemMapper(mapperSupporter, descriptionMapper, commandProviderMapper, commandMapper);
-    }
-
-    @Test
-    void mapToDO_convertsItemToItemData() {
-        // Given
-        Item item = new Item(descriptionProvider, true);
-        item.setId("golden-sword");
-        item.setIsWearable(false);
-        item.setIsWorn(false);
-
-        when(descriptionMapper.mapToDO(descriptionProvider)).thenReturn(descriptionData);
-
-        // When
-        ItemData result = itemMapper.mapToDO(item);
-
-        // Then
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo("golden-sword");
-        assertThat(result.isContainable()).isTrue();
-        assertThat(result.isWearable()).isFalse();
-        assertThat(result.isWorn()).isFalse();
-        assertThat(result.getDescriptionData()).isEqualTo(descriptionData);
-    }
-
-    @Test
-    void mapToDO_carriesOverTheItemsLumen() {
-        // Given: a lit torch
-        Item item = new Item(descriptionProvider, true);
-        item.setId("torch");
-        item.setLight(80);
-
-        when(descriptionMapper.mapToDO(descriptionProvider)).thenReturn(descriptionData);
-
-        // When
-        ItemData result = itemMapper.mapToDO(item);
-
-        // Then
-        assertThat(result.getLumen()).isEqualTo(80);
-    }
-
-    @Test
-    void mapToDO_carriesOverTheItemsWeight() {
-        // Given: a heavy anvil
-        Item item = new Item(descriptionProvider, true);
-        item.setId("anvil");
-        item.setWeight(40);
-
-        when(descriptionMapper.mapToDO(descriptionProvider)).thenReturn(descriptionData);
-
-        // When
-        ItemData result = itemMapper.mapToDO(item);
-
-        // Then
-        assertThat(result.getWeight()).isEqualTo(40);
+        itemMapper = new ItemMapper(descriptionMapper, commandProviderMapper);
     }
 
     @Test
@@ -111,10 +58,10 @@ class ItemMapperTest {
         itemData.setWeight(40);
         itemData.setDescriptionData(descriptionData);
 
-        when(descriptionMapper.mapToBO(descriptionData)).thenReturn(descriptionProvider);
+        when(descriptionMapper.mapToBO(descriptionData, run)).thenReturn(descriptionProvider);
 
         // When
-        Item result = itemMapper.mapToBO(itemData);
+        Item result = itemMapper.mapToBO(itemData, run);
 
         // Then
         assertThat(result.getWeight()).isEqualTo(40);
@@ -127,10 +74,10 @@ class ItemMapperTest {
         itemData.setId("key");
         itemData.setDescriptionData(descriptionData);
 
-        when(descriptionMapper.mapToBO(descriptionData)).thenReturn(descriptionProvider);
+        when(descriptionMapper.mapToBO(descriptionData, run)).thenReturn(descriptionProvider);
 
         // When
-        Item result = itemMapper.mapToBO(itemData);
+        Item result = itemMapper.mapToBO(itemData, run);
 
         // Then
         assertThat(result.getWeight()).isEqualTo(1);
@@ -146,10 +93,10 @@ class ItemMapperTest {
         itemData.setWorn(false);
         itemData.setDescriptionData(descriptionData);
 
-        when(descriptionMapper.mapToBO(descriptionData)).thenReturn(descriptionProvider);
+        when(descriptionMapper.mapToBO(descriptionData, run)).thenReturn(descriptionProvider);
 
         // When
-        Item result = itemMapper.mapToBO(itemData);
+        Item result = itemMapper.mapToBO(itemData, run);
 
         // Then
         assertThat(result).isNotNull();
@@ -167,10 +114,10 @@ class ItemMapperTest {
         itemData.setLumen(80);
         itemData.setDescriptionData(descriptionData);
 
-        when(descriptionMapper.mapToBO(descriptionData)).thenReturn(descriptionProvider);
+        when(descriptionMapper.mapToBO(descriptionData, run)).thenReturn(descriptionProvider);
 
         // When
-        Item result = itemMapper.mapToBO(itemData);
+        Item result = itemMapper.mapToBO(itemData, run);
 
         // Then
         assertThat(result.getLight()).isEqualTo(80);
@@ -183,10 +130,10 @@ class ItemMapperTest {
         itemData.setId("key");
         itemData.setDescriptionData(descriptionData);
 
-        when(descriptionMapper.mapToBO(descriptionData)).thenReturn(descriptionProvider);
+        when(descriptionMapper.mapToBO(descriptionData, run)).thenReturn(descriptionProvider);
 
         // When
-        Item result = itemMapper.mapToBO(itemData);
+        Item result = itemMapper.mapToBO(itemData, run);
 
         // Then
         assertThat(result.getLight()).isZero();
@@ -202,10 +149,10 @@ class ItemMapperTest {
         itemData.setWorn(true);
         itemData.setDescriptionData(descriptionData);
 
-        when(descriptionMapper.mapToBO(descriptionData)).thenReturn(descriptionProvider);
+        when(descriptionMapper.mapToBO(descriptionData, run)).thenReturn(descriptionProvider);
 
         // When
-        Item result = itemMapper.mapToBO(itemData);
+        Item result = itemMapper.mapToBO(itemData, run);
 
         // Then
         assertThat(result).isNotNull();
@@ -225,11 +172,11 @@ class ItemMapperTest {
         Item item = new Item(new DescriptionProvider("cat"), true);
         GenericCommandProvider commands = new GenericCommandProvider();
         GenericCommandProvider mappedOrders = new GenericCommandProvider();
-        when(mapperSupporter.getMappedItem("cat")).thenReturn(item);
-        when(commandProviderMapper.mapToBO(cat.getCommandProviderData())).thenReturn(commands);
-        when(commandProviderMapper.mapToBO(orders)).thenReturn(mappedOrders);
+        world.items().put("cat", item);
+        when(commandProviderMapper.mapToBO(cat.getCommandProviderData(), run)).thenReturn(commands);
+        when(commandProviderMapper.mapToBO(orders, run)).thenReturn(mappedOrders);
 
-        itemMapper.mapCommands(List.of(cat));
+        itemMapper.mapCommands(List.of(cat), run);
 
         assertThat(item.getCommandProvider()).isSameAs(commands);
         assertThat(item.getOrders()).isSameAs(mappedOrders);

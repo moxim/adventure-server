@@ -6,7 +6,7 @@ import java.util.List;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.action.ActionData;
-import com.pdg.adventure.model.action.CallActionData;
+import com.pdg.adventure.model.reference.Reference;
 import com.pdg.adventure.view.command.PreconditionActionFormatter;
 import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.TrackedUsage;
@@ -56,6 +56,7 @@ public final class SubWorkflowUsageTracker {
             return usages;
         }
         PreconditionActionFormatter formatter = new PreconditionActionFormatter(adventureData);
+        Reference callOf = new Reference(Reference.Kind.SUB_WORKFLOW, aSubWorkflowId);
         for (ActionScanner.ScannedCommand scanned : ActionScanner.scanCommands(adventureData)) {
             ActionScanner.Origin origin = scanned.origin();
             List<ActionData> actions = scanned.command().getActions();
@@ -63,7 +64,7 @@ public final class SubWorkflowUsageTracker {
                 continue;
             }
             for (ActionData action : actions) {
-                if (action instanceof CallActionData call && aSubWorkflowId.equals(call.getSubWorkflowId())) {
+                if (action != null && action.references().contains(callOf)) {
                     // TODO: Review needed — a location without a short description is named by its id, as elsewhere
                     String location = origin.locationDescription() != null ? origin.locationDescription()
                                                                             : origin.locationId();

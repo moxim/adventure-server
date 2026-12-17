@@ -3,47 +3,29 @@ package com.pdg.adventure.server.mapper;
 import org.springframework.stereotype.Service;
 
 import com.pdg.adventure.api.Command;
-import com.pdg.adventure.api.Mapper;
+import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.DirectionData;
-import com.pdg.adventure.server.annotation.AutoRegisterMapper;
 import com.pdg.adventure.server.location.GenericDirection;
-import com.pdg.adventure.server.support.MapperSupporter;
 
 @Service
-@AutoRegisterMapper(priority = 65, description = "Direction mapping with location references")
 public class DirectionMapper implements Mapper<DirectionData, GenericDirection> {
 
-    private final MapperSupporter mapperSupporter;
     private final Mapper<CommandData, Command> commandMapper;
 
-    public DirectionMapper(MapperSupporter aMapperSupporter,
-                           CommandMapper aCommandMapper) {
-        mapperSupporter = aMapperSupporter;
+    public DirectionMapper(CommandMapper aCommandMapper) {
         commandMapper = aCommandMapper;
     }
 
     @Override
-    public GenericDirection mapToBO(DirectionData aDirectionData) {
-        Command command = commandMapper.mapToBO(aDirectionData.getCommandData());
+    public GenericDirection mapToBO(DirectionData aDirectionData, RunContext aRun) {
+        Command command = commandMapper.mapToBO(aDirectionData.getCommandData(), aRun);
         boolean mustMentionDestination = aDirectionData.isDestinationMustBeMentioned();
         String locationId = aDirectionData.getDestinationId();
-        GenericDirection direction = new GenericDirection(mapperSupporter.getMappedLocations(), command, locationId,
+        GenericDirection direction = new GenericDirection(aRun.world().locations(), command, locationId,
                                                           mustMentionDestination);
         direction.setId(aDirectionData.getId());
         return direction;
-    }
-
-    @Override
-    public DirectionData mapToDO(GenericDirection aDirection) {
-        DirectionData directionData = new DirectionData();
-        directionData.setId(aDirection.getId());
-        String destinationId = aDirection.getDestinationId();
-        directionData.setDestinationId(destinationId);
-        directionData.setDestinationMustBeMentioned(aDirection.isDestinationMustBeMentioned());
-        // TODO: getFirst() ? Really?
-        directionData.setCommandData(commandMapper.mapToDO(aDirection.getCommands().getFirst()));
-        return directionData;
     }
 
 }

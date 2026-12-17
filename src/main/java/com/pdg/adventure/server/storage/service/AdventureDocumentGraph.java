@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -29,6 +30,7 @@ final class AdventureDocumentGraph {
     static final String ID = "_id";
     private static final String DBREF_COLLECTION = "$ref";
     private static final String DBREF_ID = "$id";
+    private static final String DBREF_DATABASE = "$db";
 
     private final MongoTemplate mongoTemplate;
 
@@ -70,12 +72,17 @@ final class AdventureDocumentGraph {
     }
 
     /**
-     * Deep copies of all the documents, each with a new id. Every string value and map key that is an old id is
-     * replaced by its new id, which rewires all references between the documents.
+     * Deep copies of all the documents, each with a new id, and so are the locations, containers and items embedded in
+     * the adventure. Every string value and map key that is an old id is replaced by its new id, which rewires all
+     * references between the documents.
      */
     static Map<String, List<Document>> copyWithNewIds(Map<String, List<Document>> anOriginals) {
         Map<String, String> idMap = new HashMap<>();
         anOriginals.values().forEach(docs -> docs.forEach(doc -> idMap.put(doc.get(ID).toString(), newId())));
+        anOriginals.getOrDefault(ADVENTURES, List.of()).stream()
+                   .flatMap(adventure -> OwnedDocuments.embeddedIn(adventure).stream())
+                   .map(owned -> owned.document().get(ID)).filter(Objects::nonNull)
+                   .forEach(id -> idMap.put(id.toString(), newId()));
 
         Map<String, List<Document>> copies = new LinkedHashMap<>();
         anOriginals.forEach((collection, docs) -> {
@@ -123,11 +130,31 @@ final class AdventureDocumentGraph {
         return Ulid.fast().toString().toLowerCase();
     }
 
-    private static void findReferences(Object aNode, Deque<DBRef> aPending) {
-        switch (aNode) {
-            case DBRef reference -> aPending.add(reference);
+    /** The reference the value is, as the database returns it or as a file holds it; null if it is none. */
+    static DBRef asReference(Object aValue) {
+        return switch (aValue) {
+            case DBRef reference -> reference;
             case Document document when document.containsKey(DBREF_COLLECTION) && document.containsKey(DBREF_ID) ->
-                    aPending.add(new DBRef(document.getString(DBREF_COLLECTION), document.get(DBREF_ID)));
+                    new DBRef(document.getString(DBREF_DATABASE), document.getString(DBREF_COLLECTION),
+                              document.get(DBREF_ID));
+            case null, default -> null;
+        };
+    }
+
+    /** Every reference in the node, at any depth; references are not followed. */
+    static List<DBRef> referencesIn(Object aNode) {
+        Deque<DBRef> result = new ArrayDeque<>();
+        findReferences(aNode, result);
+        return List.copyOf(result);
+    }
+
+    private static void findReferences(Object aNode, Deque<DBRef> aPending) {
+        DBRef found = asReference(aNode);
+        if (found != null) {
+            aPending.add(found);
+            return;
+        }
+        switch (aNode) {
             case Map<?, ?> map -> map.values().forEach(value -> findReferences(value, aPending));
             case Iterable<?> iterable -> iterable.forEach(value -> findReferences(value, aPending));
             case null, default -> { /* a leaf value */ }
@@ -156,7 +183,7 @@ final class AdventureDocumentGraph {
         };
     }
 
-    private static String key(String aCollection, Object anId) {
+    static String key(String aCollection, Object anId) {
         return aCollection + "/" + anId;
     }
 }

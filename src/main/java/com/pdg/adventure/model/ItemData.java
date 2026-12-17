@@ -2,17 +2,12 @@ package com.pdg.adventure.model;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import org.springframework.data.mongodb.core.index.CompoundIndex;
-import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
- * Item data stored in MongoDB.
- * Items are stored in their own collection for better scalability and querying.
+ * An item. It is stored inside its adventure, in the list of the container it lies in.
  */
-@Document(collection = "items")
 @Data
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
-@CompoundIndex(name = "adventure_location_item_idx", def = "{'adventureId': 1, 'locationId': 1}")
 public class ItemData extends ThingData {
 
     /**

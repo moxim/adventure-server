@@ -1,0 +1,20 @@
+package com.pdg.adventure.view.command.condition;
+
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
+
+import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.condition.PreConditionData;
+import com.pdg.adventure.view.command.NameResolver;
+
+/**
+ * Everything the views know about one condition type: its place and text in the picker, whether only Workflow II
+ * (and the sub-workflows it calls) offers it, the label the "used where?" panels show, how to make a new one, its
+ * editor and its one-line form in the command grids.
+ */
+public record ConditionEditorEntry<D extends PreConditionData>(Class<D> dataType, int pickerOrder, String label,
+                                                               String usageLabel, boolean workflowTwoOnly,
+                                                               Supplier<D> newData,
+                                                               BiFunction<D, AdventureData, ? extends ConditionEditorComponent<D>> editor,
+                                                               BiFunction<D, NameResolver, String> format) {
+}

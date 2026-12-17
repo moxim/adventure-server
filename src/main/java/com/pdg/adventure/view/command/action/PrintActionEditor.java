@@ -12,7 +12,6 @@ import com.pdg.adventure.view.support.VariableChoices;
  * Editor component for PrintActionData.
  * Allows choosing the variable whose value the game prints, e.g. "14", without ending the line.
  */
-@AutoRegisterActionEditor
 public class PrintActionEditor extends ActionEditorComponent<PrintActionData> {
     private final PrintActionData printActionData;
     private final AdventureData adventureData;
@@ -37,11 +36,11 @@ public class PrintActionEditor extends ActionEditorComponent<PrintActionData> {
 
         variableNameField = new VariableNameSelector("Variable Name",
                 adventureData == null ? null : () -> VariableChoices.of(adventureData), false,
-                printActionData.getName());
+                printActionData.getVariableName());
         variableNameField.setPlaceholder("Select a variable");
         variableNameField.setHelperText("Only defined variables can be chosen - a Set Variable action defines one.");
 
-        variableNameField.addValueChangeListener(e -> printActionData.setName(e.getValue()));
+        variableNameField.addValueChangeListener(e -> printActionData.setVariableName(e.getValue()));
 
         add(title, description, variableNameField);
     }

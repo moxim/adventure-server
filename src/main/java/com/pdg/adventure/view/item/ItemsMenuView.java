@@ -18,7 +18,6 @@ import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.location.LocationEditorView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
@@ -41,8 +40,7 @@ public class ItemsMenuView extends VerticalLayout implements BeforeEnterObserver
     private transient ItemViewSupporter itemViewSupporter;
     private transient String selectedItemId;
 
-    public ItemsMenuView(AdventureService anAdventureService, ItemService anItemService,
-                         AdventureAccessService anAccessService) {
+    public ItemsMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
 
         setSizeFull();
 

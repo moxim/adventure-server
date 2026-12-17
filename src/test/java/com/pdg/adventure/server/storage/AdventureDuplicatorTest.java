@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.AdventureFont;
 import com.pdg.adventure.model.DirectionData;
@@ -28,10 +29,9 @@ import com.pdg.adventure.model.SoundContentData;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.service.AdventureDuplicator;
+import com.pdg.adventure.server.storage.service.EmbeddedKeys;
 import com.pdg.adventure.server.testhelper.TestSupporter;
 
 /**
@@ -41,20 +41,15 @@ import com.pdg.adventure.server.testhelper.TestSupporter;
  * is that deleting the copy leaves the original untouched.
  */
 @DataMongoTest
-@Import(value = {UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class AdventureDuplicatorTest {
 
     private static final List<String> COLLECTIONS =
-            List.of("adventures", "locations", "containers", "items", "pictures", "picturecontent", "sounds",
-                    "soundcontent", "vocabularies", "words");
+            List.of("adventures", "pictures", "picturecontent", "sounds", "soundcontent", "vocabularies", "words");
 
     @Autowired
     private MongoTemplate mongoTemplate;
-
-    @Autowired
-    private CascadeDeleteHelper cascadeDeleteHelper;
 
     private AdventureData original;
     private LocationData cellar;
@@ -117,11 +112,7 @@ class AdventureDuplicatorTest {
         MessageData message = new MessageData("greeting", "hello");
         original.getMessages().put(message.getId(), message);
 
-        mongoTemplate.save(picture.getPictureContent());
-        mongoTemplate.save(picture);
-        mongoTemplate.save(soundContent);
-        mongoTemplate.save(sound);
-        mongoTemplate.save(original);
+        TestSupporter.save(mongoTemplate, original);
     }
 
     private AdventureDuplicator duplicator() {
@@ -139,9 +130,9 @@ class AdventureDuplicatorTest {
         // guards the fixture: the vocabulary must really be stored, or the copy checks prove nothing
         assertSoftly(softly -> {
             softly.assertThat(mongoTemplate.getCollection("adventures").countDocuments()).isEqualTo(1);
-            softly.assertThat(mongoTemplate.getCollection("locations").countDocuments()).isEqualTo(2);
-            softly.assertThat(mongoTemplate.getCollection("containers").countDocuments()).isEqualTo(3);
-            softly.assertThat(mongoTemplate.getCollection("items").countDocuments()).isEqualTo(2);
+            // 2 locations, 3 containers (the pocket is one) and 2 items
+            softly.assertThat(EmbeddedKeys.of(mongoTemplate, original.getId())).hasSize(7);
+            softly.assertThat(mongoTemplate.getCollectionNames()).doesNotContain("locations", "containers", "items");
             softly.assertThat(mongoTemplate.getCollection("pictures").countDocuments()).isEqualTo(1);
             softly.assertThat(mongoTemplate.getCollection("sounds").countDocuments()).isEqualTo(1);
             softly.assertThat(mongoTemplate.getCollection("soundcontent").countDocuments()).isEqualTo(1);
@@ -169,6 +160,8 @@ class AdventureDuplicatorTest {
             COLLECTIONS.forEach(c -> newIds.addAll(allIds(c)));
             newIds.removeAll(idsBefore);
             softly.assertThat(newIds).as("new ids").hasSize(idsBefore.size());
+            softly.assertThat(EmbeddedKeys.of(mongoTemplate, copyId)).hasSize(7)
+                  .doesNotContainAnyElementsOf(EmbeddedKeys.of(mongoTemplate, original.getId()));
         });
     }
 
@@ -226,9 +219,7 @@ class AdventureDuplicatorTest {
     void deletingTheCopyLeavesTheOriginalIntact() {
         String copyId = duplicator().duplicate(original.getId(), "Copy of Original");
 
-        AdventureData copy = mongoTemplate.findById(copyId, AdventureData.class);
-        cascadeDeleteHelper.cascadeDelete(copy);
-        mongoTemplate.remove(copy);
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(copyId);
 
         AdventureData survivor = mongoTemplate.findById(original.getId(), AdventureData.class);
         assertSoftly(softly -> {
@@ -241,9 +232,7 @@ class AdventureDuplicatorTest {
                   .containsExactly(key.getId());
             softly.assertThat(survivor.getVocabularyData().getWords()).hasSize(2);
             softly.assertThat(mongoTemplate.getCollection("adventures").countDocuments()).isEqualTo(1);
-            softly.assertThat(mongoTemplate.getCollection("locations").countDocuments()).isEqualTo(2);
-            softly.assertThat(mongoTemplate.getCollection("containers").countDocuments()).isEqualTo(3);
-            softly.assertThat(mongoTemplate.getCollection("items").countDocuments()).isEqualTo(2);
+            softly.assertThat(EmbeddedKeys.ofAll(mongoTemplate)).hasSize(7);
             softly.assertThat(mongoTemplate.getCollection("words").countDocuments()).isEqualTo(2);
         });
     }
@@ -273,7 +262,7 @@ class AdventureDuplicatorTest {
         ItemData coin = new ItemData();
         cat.getItems().add(coin);
         cellar.getItemContainerData().getItems().add(cat);
-        mongoTemplate.save(original);
+        TestSupporter.save(mongoTemplate, original);
 
         String copyId = duplicator().duplicate(original.getId(), "Copy of Original");
         AdventureData copy = mongoTemplate.findById(copyId, AdventureData.class);
@@ -287,9 +276,9 @@ class AdventureDuplicatorTest {
         assertThat(copiedCat.getItems()).singleElement()
                                         .satisfies(item -> assertThat(item.getId()).isNotEqualTo(coin.getId()));
 
-        cascadeDeleteHelper.cascadeDelete(copy);
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(copyId);
 
-        assertThat(allIds("items")).contains(coin.getId());
-        assertThat(allIds("containers")).contains(cat.getId());
+        assertThat(EmbeddedKeys.ofAll(mongoTemplate)).hasSize(9)
+                                                     .contains("items/" + coin.getId(), "containers/" + cat.getId());
     }
 }

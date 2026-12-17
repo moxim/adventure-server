@@ -15,7 +15,6 @@ import com.pdg.adventure.view.support.ViewSupporter;
  * Editor component for ListAtActionData: the author picks a location or the player's pocket, and the game prints
  * the items in it.
  */
-@AutoRegisterActionEditor
 public class ListAtActionEditor extends ActionEditorComponent<ListAtActionData> {
     private static final String POCKET_LABEL = "your pocket";
 

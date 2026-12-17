@@ -30,7 +30,7 @@ class PreconditionActionFormatterConditionsTest {
     @Test
     void carried() {
         CarriedConditionData c = new CarriedConditionData();
-        c.setItemId("key");
+        c.setThingId("key");
         assertThat(formatter.formatCondition(c)).isEqualTo("CARRIED key");
     }
 
@@ -96,8 +96,8 @@ class PreconditionActionFormatterConditionsTest {
     @Test
     void same() {
         SameConditionData c = new SameConditionData();
-        c.setVariableNameOne("a");
-        c.setVariableNameTwo("b");
+        c.setFirstVariableName("a");
+        c.setSecondVariableName("b");
         assertThat(formatter.formatCondition(c)).isEqualTo("VAR a =? b");
     }
 

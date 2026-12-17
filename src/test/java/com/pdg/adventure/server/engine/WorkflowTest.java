@@ -7,9 +7,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.Command;
+import com.pdg.adventure.api.PreCondition;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
+import com.pdg.adventure.server.parser.GenericCommand;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 
@@ -137,6 +140,55 @@ class WorkflowTest {
 
         assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
         assertThat(result.getResultMessage()).isEqualTo("Still not that way.");
+    }
+
+    // PAW: a condition that fails drops silently to the next entry. Only Responses tell the player why nothing happened.
+    @Test
+    void runWorkflowOne_anEntryWhoseConditionFails_printsNothing() {
+        GenericCommandDescription checkPirate = new GenericCommandDescription("check", "pirate");
+        workflow.addWorkflowOneEntry(checkPirate, entryWithUnmetCondition(checkPirate, "There isn't one of those here."));
+        addWorkflowOneEntry(new GenericCommandDescription("jump"), "Welcome.");
+
+        assertThat(workflow.runWorkflowOne().getResultMessage()).isEqualTo("Welcome.");
+    }
+
+    @Test
+    void runWorkflowTwo_anEntryWhoseConditionFails_printsNothing() {
+        GenericCommandDescription checkPirate = new GenericCommandDescription("check", "pirate");
+        workflow.addWorkflowTwoEntry(checkPirate, entryWithUnmetCondition(checkPirate, "There isn't one of those here."));
+
+        assertThat(workflow.runWorkflowTwo().getResultMessage()).isEmpty();
+    }
+
+    @Test
+    void runWorkflowTwo_aFailingActionStillTellsWhy() {
+        GenericCommandDescription takeCoin = new GenericCommandDescription("take", "coin");
+        Action failing = mock(Action.class);
+        when(failing.execute()).thenReturn(new CommandExecutionResult(ExecutionResult.State.FAILURE, "It is too heavy."));
+        workflow.addWorkflowTwoEntry(takeCoin, new GenericCommand(takeCoin, failing));
+
+        assertThat(workflow.runWorkflowTwo().getResultMessage()).isEqualTo("It is too heavy.");
+    }
+
+    /** Entries with the same words share one chain: a later entry's failing condition must not hide the reason. */
+    @Test
+    void runWorkflowTwo_aFailingActionStillTellsWhy_whenALaterEntryWithTheSameWordsFailsItsCondition() {
+        GenericCommandDescription takeCoin = new GenericCommandDescription("take", "coin");
+        Action failing = mock(Action.class);
+        when(failing.execute()).thenReturn(new CommandExecutionResult(ExecutionResult.State.FAILURE, "It is too heavy."));
+        workflow.addWorkflowTwoEntry(takeCoin, new GenericCommand(takeCoin, failing));
+        workflow.addWorkflowTwoEntry(takeCoin, entryWithUnmetCondition(takeCoin, "There isn't one of those here."));
+
+        assertThat(workflow.runWorkflowTwo().getResultMessage()).isEqualTo("It is too heavy.");
+    }
+
+    private static GenericCommand entryWithUnmetCondition(GenericCommandDescription aDescription, String aFailureText) {
+        PreCondition unmet = mock(PreCondition.class);
+        when(unmet.check()).thenReturn(new CommandExecutionResult(ExecutionResult.State.FAILURE, aFailureText));
+        Action message = mock(Action.class);
+        GenericCommand command = new GenericCommand(aDescription, message);
+        command.addPreCondition(unmet);
+        return command;
     }
 
     private void addWorkflowTwoEntry(GenericCommandDescription aDescription, String aMessage) {

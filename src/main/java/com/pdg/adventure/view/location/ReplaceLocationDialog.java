@@ -115,9 +115,8 @@ public class ReplaceLocationDialog extends Dialog {
     }
 
     private void apply(LocationData aNewLocation, Collection<DirectionData> aMovedDirections) {
-        // Not transactional: a failure part-way leaves the map half-updated (see the design document).
-        LocationMapSaver.saveAll(service, LocationMapPlacement.replace(adventure, oldLocation, aNewLocation,
-                                                                       aMovedDirections));
+        LocationMapPlacement.replace(adventure, oldLocation, aNewLocation, aMovedDirections);
+        LocationMapSaver.saveAdventure(service, adventure);
         close();
         onDone.run();
     }

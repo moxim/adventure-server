@@ -1,100 +1,86 @@
 package com.pdg.adventure.view.command.condition;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.config.BeanDefinition;
-import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
-import org.springframework.core.GenericTypeResolver;
-import org.springframework.core.type.filter.AnnotationTypeFilter;
-
-import java.lang.reflect.Constructor;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.condition.NotConditionData;
 import com.pdg.adventure.model.condition.PreConditionData;
+import com.pdg.adventure.view.command.NameResolver;
 
 /**
- * Discovers concrete {@link ConditionEditorComponent} implementations annotated with
- * {@link AutoRegisterConditionEditor} via a one-time classpath scan, keyed by the
- * {@link PreConditionData} subtype each one declares as its generic type argument. Replaces the
- * switch statement that used to live in {@link ConditionEditorFactory}: adding a new editor no
- * longer requires touching the factory.
+ * The one place that lists the condition types the builder offers: picker, editor and command-grid text come from
+ * here. Not has no entry: it wraps another condition and is formatted here as {@code NOT_} and the wrapped one.
+ * {@code ConditionEditorRegistryTest} fails for a condition type without an entry.
  */
-final class ConditionEditorRegistry {
+public final class ConditionEditorRegistry {
 
-    private static final Logger logger = LoggerFactory.getLogger(ConditionEditorRegistry.class);
-    private static final String BASE_PACKAGE = ConditionEditorRegistry.class.getPackageName();
+    private static final List<ConditionEditorEntry<?>> ALL =
+            ConditionEditors.entries().stream()
+                            .sorted(Comparator.comparingInt(ConditionEditorEntry::pickerOrder))
+                            .toList();
 
-    private static final Map<Class<? extends PreConditionData>, Class<? extends ConditionEditorComponent<PreConditionData>>> EDITORS_BY_DATA_TYPE =
-            scan();
+    private static final Map<Class<? extends PreConditionData>, ConditionEditorEntry<?>> BY_TYPE = index(ALL);
 
     private ConditionEditorRegistry() {
     }
 
-    static Class<? extends ConditionEditorComponent<PreConditionData>> editorClassFor(Class<? extends PreConditionData> dataClass) {
-        return EDITORS_BY_DATA_TYPE.get(dataClass);
+    private static Map<Class<? extends PreConditionData>, ConditionEditorEntry<?>> index(
+            List<ConditionEditorEntry<?>> someEntries) {
+        Map<Class<? extends PreConditionData>, ConditionEditorEntry<?>> byType = new HashMap<>();
+        for (ConditionEditorEntry<?> entry : someEntries) {
+            if (byType.put(entry.dataType(), entry) != null) {
+                throw new IllegalStateException("Two editor entries for " + entry.dataType().getSimpleName());
+            }
+        }
+        return Map.copyOf(byType);
     }
 
-    static ConditionEditorComponent<PreConditionData> instantiate(Class<? extends ConditionEditorComponent<PreConditionData>> editorClass,
-                                                    PreConditionData conditionData, AdventureData adventureData) {
-        try {
-            Constructor<?> twoArg = findConstructor(editorClass, conditionData.getClass(), AdventureData.class);
-            if (twoArg != null) {
-                return (ConditionEditorComponent<PreConditionData>) twoArg.newInstance(conditionData, adventureData);
-            }
-            Constructor<?> oneArg = findConstructor(editorClass, conditionData.getClass());
-            if (oneArg != null) {
-                return (ConditionEditorComponent<PreConditionData>) oneArg.newInstance(conditionData);
-            }
-            throw new IllegalStateException(
-                    "No (" + conditionData.getClass().getSimpleName() + ") or (" + conditionData.getClass().getSimpleName()
-                    + ", AdventureData) constructor found on " + editorClass.getName());
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Failed to instantiate condition editor " + editorClass.getName(), e);
-        }
+    public static Optional<ConditionEditorEntry<?>> find(Class<? extends PreConditionData> aType) {
+        return Optional.ofNullable(BY_TYPE.get(aType));
     }
 
-    private static Constructor<?> findConstructor(Class<?> type, Class<?>... paramTypes) {
-        try {
-            return type.getConstructor(paramTypes);
-        } catch (NoSuchMethodException e) {
-            return null;
-        }
+    /** All entries, in picker order. */
+    public static List<ConditionEditorEntry<?>> all() {
+        return ALL;
     }
 
-    @SuppressWarnings("unchecked")
-    private static Map<Class<? extends PreConditionData>, Class<? extends ConditionEditorComponent<PreConditionData>>> scan() {
-        ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
-        scanner.addIncludeFilter(new AnnotationTypeFilter(AutoRegisterConditionEditor.class));
-
-        Map<Class<? extends PreConditionData>, Class<? extends ConditionEditorComponent<PreConditionData>>> result = new HashMap<>();
-        for (BeanDefinition candidate : scanner.findCandidateComponents(BASE_PACKAGE)) {
-            Class<?> editorClass = resolveClass(candidate.getBeanClassName());
-            if (!ConditionEditorComponent.class.isAssignableFrom(editorClass)) {
-                logger.warn("{} is annotated with @AutoRegisterConditionEditor but does not extend "
-                            + "ConditionEditorComponent", editorClass.getName());
-                continue;
-            }
-            Class<?> dataClass = GenericTypeResolver.resolveTypeArgument(editorClass, ConditionEditorComponent.class);
-            if (dataClass == null) {
-                logger.warn("Could not resolve the PreConditionData type for {}; it must extend "
-                            + "ConditionEditorComponent<SomeConditionData> (directly or via an abstract base)",
-                            editorClass.getName());
-                continue;
-            }
-            result.put((Class<? extends PreConditionData>) dataClass, (Class<? extends ConditionEditorComponent<PreConditionData>>) editorClass);
-        }
-        logger.debug("Auto-registered {} condition editors", result.size());
-        return Collections.unmodifiableMap(result);
+    /** The entries a picker offers: Clicked and Timeout only for Workflow II and the sub-workflows it may call. */
+    public static List<ConditionEditorEntry<?>> available(boolean forWorkflowTwo) {
+        return forWorkflowTwo ? ALL : ALL.stream().filter(entry -> !entry.workflowTwoOnly()).toList();
     }
 
-    private static Class<?> resolveClass(String className) {
-        try {
-            return Class.forName(className);
-        } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("Failed to load scanned condition editor class " + className, e);
-        }
+    /** The condition as one line for the command grids, e.g. {@code NOT_HERE dragon}. */
+    public static String format(PreConditionData aCondition, NameResolver someNames) {
+        return switch (aCondition) {
+            case null -> "?";
+            case NotConditionData not -> "NOT_" + format(not.getPreCondition(), someNames);
+            default -> find(aCondition.getClass())
+                    .map(entry -> formatWith(entry, aCondition, someNames))
+                    .orElseGet(() -> aCondition.getPreconditionName().replace("ConditionData", "")
+                                               .toUpperCase(Locale.ROOT));
+        };
+    }
+
+    /** The type as the "used where?" panels name it, e.g. {@code Item At Condition}. */
+    public static String usageLabel(PreConditionData aCondition) {
+        return find(aCondition.getClass()).map(ConditionEditorEntry::usageLabel)
+                                          .orElseGet(aCondition::getPreconditionName);
+    }
+
+    static <D extends PreConditionData> ConditionEditorComponent<D> createEditor(ConditionEditorEntry<D> anEntry,
+                                                                                 PreConditionData aCondition,
+                                                                                 AdventureData anAdventure) {
+        return anEntry.editor().apply(anEntry.dataType().cast(aCondition), anAdventure);
+    }
+
+    private static <D extends PreConditionData> String formatWith(ConditionEditorEntry<D> anEntry,
+                                                                  PreConditionData aCondition,
+                                                                  NameResolver someNames) {
+        return anEntry.format().apply(anEntry.dataType().cast(aCondition), someNames);
     }
 }

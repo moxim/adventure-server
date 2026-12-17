@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.security.model.AdventureAuthor;
 import com.pdg.adventure.security.model.AdventurePlayer;
 import com.pdg.adventure.security.model.Role;
@@ -123,14 +124,14 @@ public class AdventureAccessService {
      * @return the new adventure, titled "<original title> (copy)"
      */
     @Transactional
-    public AdventureData duplicateAdventure(String adventureId, UserData user) {
+    public AdventureSummary duplicateAdventure(String adventureId, UserData user) {
         if (!canWrite(adventureId, user)) {
             throw new AccessDeniedException("No write access to adventure: " + adventureId);
         }
-        AdventureData source = adventureService.findAdventureById(adventureId).orElseThrow(
+        AdventureSummary source = findSummary(adventureId).orElseThrow(
                 () -> new IllegalArgumentException("Adventure not found: " + adventureId));
 
-        String copyId = adventureDuplicator.duplicate(adventureId, source.getTitle() + " (copy)");
+        String copyId = adventureDuplicator.duplicate(adventureId, source.title() + " (copy)");
         try {
             // flush so a failing INSERT surfaces here, not at commit time after this catch
             authorRepository.saveAndFlush(new AdventureAuthor(copyId, user));
@@ -139,12 +140,16 @@ public class AdventureAccessService {
             adventureService.deleteAdventure(copyId);
             throw e;
         }
-        return adventureService.findAdventureById(copyId).orElseThrow(
+        return findSummary(copyId).orElseThrow(
                 () -> new IllegalStateException("Duplicated adventure vanished: " + copyId));
     }
 
+    private Optional<AdventureSummary> findSummary(String anAdventureId) {
+        return adventureService.getAdventureSummaries(List.of(anAdventureId)).stream().findFirst();
+    }
+
     /** An adventure read from a file, and whether the file came from another version of the builder. */
-    public record ImportedAdventure(AdventureData adventure, boolean builderVersionDiffers) {
+    public record ImportedAdventure(AdventureSummary adventure, boolean builderVersionDiffers) {
     }
 
     /**
@@ -183,7 +188,7 @@ public class AdventureAccessService {
             adventureService.deleteAdventure(result.adventureId());
             throw e;
         }
-        AdventureData adventure = adventureService.findAdventureById(result.adventureId()).orElseThrow(
+        AdventureSummary adventure = findSummary(result.adventureId()).orElseThrow(
                 () -> new IllegalStateException("Imported adventure vanished: " + result.adventureId()));
         return new ImportedAdventure(adventure, result.builderVersionDiffers());
     }
@@ -284,9 +289,9 @@ public class AdventureAccessService {
      * - PLAYER → adventures they were assigned to
      * A user with multiple roles gets the union (most permissive wins).
      */
-    public List<AdventureData> getAdventuresForUser(UserData user) {
+    public List<AdventureSummary> getAdventuresForUser(UserData user) {
         if (user.getRoles().contains(Role.ADMIN)) {
-            return adventureService.getAdventures();
+            return adventureService.getAdventureSummaries();
         }
 
         List<String> ids = authorRepository.findByUser(user).stream()
@@ -298,6 +303,6 @@ public class AdventureAccessService {
                         .filter(id -> !ids.contains(id))
                         .forEach(ids::add);
 
-        return adventureService.getAdventuresByIds(ids);
+        return adventureService.getAdventureSummaries(ids);
     }
 }

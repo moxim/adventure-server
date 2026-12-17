@@ -79,7 +79,7 @@ class CreateActionEditorTest {
 
     @Test
     void validate_withOnlyItemSelected_shouldReturnFalse() {
-        // Given — pre-set thingId only, no containerProviderId
+        // Given — pre-set thingId only, no containerId
         createActionData.setThingId(item1.getId());
         CreateActionEditor editor = new CreateActionEditor(createActionData, adventureData);
         editor.initialize();
@@ -93,8 +93,8 @@ class CreateActionEditorTest {
 
     @Test
     void validate_withOnlyContainerSelected_shouldReturnFalse() {
-        // Given — pre-set containerProviderId to an existing location ID, no thingId
-        createActionData.setContainerProviderId(location1.getId());
+        // Given — pre-set containerId to an existing location ID, no thingId
+        createActionData.setContainerId(location1.getId());
         CreateActionEditor editor = new CreateActionEditor(createActionData, adventureData);
         editor.initialize();
 
@@ -109,7 +109,7 @@ class CreateActionEditorTest {
     void validate_withBothSelected_shouldReturnTrue() {
         // Given — pre-set both fields with valid IDs present in the test data
         createActionData.setThingId(item1.getId());
-        createActionData.setContainerProviderId(location1.getId());
+        createActionData.setContainerId(location1.getId());
         CreateActionEditor editor = new CreateActionEditor(createActionData, adventureData);
         editor.initialize();
 
@@ -152,7 +152,7 @@ class CreateActionEditorTest {
     @Test
     void getActionSummary_withItemAndContainer_returnsItemAtContainer() {
         createActionData.setThingId(item1.getId());
-        createActionData.setContainerProviderId(location1.getId());
+        createActionData.setContainerId(location1.getId());
         CreateActionEditor editor = new CreateActionEditor(createActionData, adventureData);
         editor.initialize();
 

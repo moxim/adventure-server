@@ -17,7 +17,10 @@ import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.WorkflowData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.server.engine.GameContext;
+import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.server.engine.Workflow;
+import com.pdg.adventure.support.TestMappings;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
 
@@ -32,6 +35,8 @@ class WorkflowMapperTest {
 
     private WorkflowMapper workflowMapper;
 
+    private final RunContext run = TestRuns.empty();
+
     @BeforeEach
     void setUp() {
         workflowMapper = new WorkflowMapper(commandMapper);
@@ -45,7 +50,7 @@ class WorkflowMapperTest {
         workflowData.getCommands().add(commandData);
 
         GenericCommandDescription runtimeDescription = new GenericCommandDescription("shiver", "", "");
-        when(commandMapper.mapToBO(commandData)).thenReturn(command);
+        when(commandMapper.mapToBO(commandData, run)).thenReturn(command);
         when(command.getDescription()).thenReturn(runtimeDescription);
         when(command.execute()).thenReturn(
                 new CommandExecutionResult(ExecutionResult.State.SUCCESS, "The room grows cold."));
@@ -54,13 +59,13 @@ class WorkflowMapperTest {
         Workflow workflow = gameContext.setUpWorkflows();
 
         // When: populating the runtime workflow from the authored data
-        workflowMapper.populate(workflowData, workflow);
+        workflowMapper.populate(workflowData, workflow, run);
 
         // Then: gameContext.runWorkflowTwo() - the call GameLoop.processCommand() makes before
         // each parsed sub-command - now executes the authored command.
         gameContext.runWorkflowTwo();
 
-        verify(commandMapper).mapToBO(commandData);
+        verify(commandMapper).mapToBO(commandData, run);
         verify(command).execute();
     }
 
@@ -72,7 +77,7 @@ class WorkflowMapperTest {
         workflowData.getInterceptorCommands().add(commandData);
 
         GenericCommandDescription runtimeDescription = new GenericCommandDescription("shiver", "", "");
-        when(commandMapper.mapToBO(commandData)).thenReturn(command);
+        when(commandMapper.mapToBO(commandData, run)).thenReturn(command);
         when(command.getDescription()).thenReturn(runtimeDescription);
         when(command.execute()).thenReturn(
                 new CommandExecutionResult(ExecutionResult.State.SUCCESS, "The room grows cold."));
@@ -81,13 +86,13 @@ class WorkflowMapperTest {
         Workflow workflow = gameContext.setUpWorkflows();
 
         // When: populating the runtime workflow from the authored data
-        workflowMapper.populate(workflowData, workflow);
+        workflowMapper.populate(workflowData, workflow, run);
 
         // Then: gameContext.respondTo(...) - the fallback lookup GameLoop.runOneCommandSucceeded()
         // does when nothing local matched the verb - now finds and executes the authored command.
         ExecutionResult result = gameContext.respondTo(runtimeDescription);
 
-        verify(commandMapper).mapToBO(commandData);
+        verify(commandMapper).mapToBO(commandData, run);
         verify(command).execute();
         assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.SUCCESS);
     }
@@ -102,8 +107,8 @@ class WorkflowMapperTest {
     // (see SimpleSentence's EMPTY_STRING defaults in Parser.java), not verb + null + null.
     @Test
     void populate_authoredVerbOnlyResponse_matchesParserStyleDescriptionAtRuntime() {
-        CommandDescriptionMapper realDescriptionMapper = new CommandDescriptionMapper(null);
-        CommandMapper realCommandMapper = new CommandMapper(null, realDescriptionMapper);
+        CommandDescriptionMapper realDescriptionMapper = new CommandDescriptionMapper();
+        CommandMapper realCommandMapper = new CommandMapper(realDescriptionMapper, TestMappings.actions(), TestMappings.conditions());
         WorkflowMapper realWorkflowMapper = new WorkflowMapper(realCommandMapper);
 
         CommandDescriptionData descriptionData =
@@ -115,7 +120,7 @@ class WorkflowMapperTest {
         GameContext gameContext = new GameContext();
         Workflow workflow = gameContext.setUpWorkflows();
 
-        realWorkflowMapper.populate(workflowData, workflow);
+        realWorkflowMapper.populate(workflowData, workflow, run);
 
         GenericCommandDescription parserStyleDescription = new GenericCommandDescription("shiver", "", "");
         ExecutionResult result = gameContext.respondTo(parserStyleDescription);
@@ -130,7 +135,7 @@ class WorkflowMapperTest {
         workflowData.getWorkflowOne().add(commandData);
 
         GenericCommandDescription runtimeDescription = new GenericCommandDescription("arrive", "", "");
-        when(commandMapper.mapToBO(commandData)).thenReturn(command);
+        when(commandMapper.mapToBO(commandData, run)).thenReturn(command);
         when(command.getDescription()).thenReturn(runtimeDescription);
         when(command.execute()).thenReturn(
                 new CommandExecutionResult(ExecutionResult.State.SUCCESS, "Welcome!"));
@@ -138,11 +143,11 @@ class WorkflowMapperTest {
         GameContext gameContext = new GameContext();
         Workflow workflow = gameContext.setUpWorkflows();
 
-        workflowMapper.populate(workflowData, workflow);
+        workflowMapper.populate(workflowData, workflow, run);
 
         gameContext.runWorkflowOne();
 
-        verify(commandMapper).mapToBO(commandData);
+        verify(commandMapper).mapToBO(commandData, run);
         verify(command).execute();
     }
 }

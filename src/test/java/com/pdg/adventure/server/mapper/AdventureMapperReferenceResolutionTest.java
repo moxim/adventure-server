@@ -22,31 +22,33 @@ import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.model.condition.CarriedConditionData;
 import com.pdg.adventure.server.Adventure;
-import com.pdg.adventure.server.AdventureConfig;
-import com.pdg.adventure.server.annotation.AutoMapperRegistrationProcessor;
 import com.pdg.adventure.server.condition.CarriedCondition;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.location.Location;
-import com.pdg.adventure.server.mapper.condition.CarriedConditionMapper;
-import com.pdg.adventure.server.support.MapperSupporter;
 import com.pdg.adventure.server.support.VariableProvider;
-import com.pdg.adventure.support.FakeSessionScopeConfig;
+import com.pdg.adventure.server.engine.RunContext;
+import com.pdg.adventure.server.engine.World;
+import com.pdg.adventure.server.mapping.ActionMappingRegistry;
+import com.pdg.adventure.server.mapping.ConditionMappingRegistry;
+import com.pdg.adventure.server.mapping.ConditionMappings;
+import com.pdg.adventure.server.mapping.ItemActionMappings;
+import com.pdg.adventure.support.TestRuns;
 
 /**
  * Integration tests for reference resolution during adventure mapping.
  * <p>
  * Conditions and actions reference items by id and resolve them against
- * {@code AdventureConfig.allItems()} while the adventure is being mapped. These tests
+ * the run's world ({@code RunContext.world()}) while the adventure is being mapped. These tests
  * pin down that such references resolve regardless of where the referenced item lives
  * (same location, another location, the player's pocket) — i.e. that all items are
  * registered before any command is mapped.
  */
 @ExtendWith(SpringExtension.class)
-@Import({FakeSessionScopeConfig.class, AdventureConfig.class, MapperSupporter.class, AutoMapperRegistrationProcessor.class,
-         AdventureMapper.class, VocabularyMapper.class, LocationMapper.class, ItemContainerMapper.class,
+@Import({ActionMappingRegistry.class, ConditionMappingRegistry.class, ItemActionMappings.class,
+         ConditionMappings.class, AdventureMapper.class, VocabularyMapper.class, LocationMapper.class, ItemContainerMapper.class,
          ItemMapper.class, DirectionMapper.class, CommandMapper.class, CommandDescriptionMapper.class,
          CommandChainMapper.class, CommandProviderMapper.class, DescriptionMapper.class,
-         CarriedConditionMapper.class, VariableMapper.class})
+         VariableMapper.class})
 class AdventureMapperReferenceResolutionTest {
 
     @MockitoBean
@@ -55,8 +57,11 @@ class AdventureMapperReferenceResolutionTest {
     @Autowired
     private AdventureMapper adventureMapper;
 
-    @Autowired
-    private AdventureConfig adventureConfig;
+    private final World world = new World();
+
+    private RunContext run() {
+        return TestRuns.with(world, gameContext);
+    }
 
     @Test
     @DisplayName("direction condition referencing an item in the same location resolves the item")
@@ -74,7 +79,7 @@ class AdventureMapperReferenceResolutionTest {
         adventureData.getLocationData().put("hall", hall);
         adventureData.getLocationData().put("maze", createLocation("maze"));
 
-        Adventure adventure = adventureMapper.mapToBO(adventureData);
+        Adventure adventure = adventureMapper.mapToBO(adventureData, run());
 
         CarriedCondition condition = firstCarriedCondition(adventure, "hall");
         assertThat(condition.getItem())
@@ -99,7 +104,7 @@ class AdventureMapperReferenceResolutionTest {
         adventureData.getLocationData().put("cave", cave);
         adventureData.getLocationData().put("pit", createLocation("pit"));
 
-        Adventure adventure = adventureMapper.mapToBO(adventureData);
+        Adventure adventure = adventureMapper.mapToBO(adventureData, run());
 
         CarriedCondition condition = firstCarriedCondition(adventure, "cave");
         assertThat(condition.getItem())
@@ -121,7 +126,7 @@ class AdventureMapperReferenceResolutionTest {
         adventureData.getLocationData().put("yard", yard);
         adventureData.getLocationData().put("field", createLocation("field"));
 
-        assertThatThrownBy(() -> adventureMapper.mapToBO(adventureData))
+        assertThatThrownBy(() -> adventureMapper.mapToBO(adventureData, run()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("no-such-item");
     }
@@ -135,7 +140,7 @@ class AdventureMapperReferenceResolutionTest {
         first.getLocationData().put("hall", createLocation("hall"));
         first.getVariableData().addVariable("lives", 3);
         first.getVariableData().addVariable("Intoxication");
-        Adventure firstAdventure = adventureMapper.mapToBO(first);
+        Adventure firstAdventure = adventureMapper.mapToBO(first, run());
 
         VariableProvider provider = firstAdventure.getVariableProvider();
         assertThat(provider.get("lives").get().value()).isEqualTo(3);
@@ -146,7 +151,7 @@ class AdventureMapperReferenceResolutionTest {
         second.setCurrentLocationId("hall");
         second.getLocationData().put("hall", createLocation("hall"));
         second.getVariableData().addVariable("score");
-        Adventure secondAdventure = adventureMapper.mapToBO(second);
+        Adventure secondAdventure = adventureMapper.mapToBO(second, run());
 
         assertThat(provider.getAll()).extracting(com.pdg.adventure.server.support.Variable::name)
                                      .containsExactly("lives", "Intoxication");
@@ -178,7 +183,7 @@ class AdventureMapperReferenceResolutionTest {
         CommandData commandData = directionData.getCommandData();
         commandData.setCommandDescription(new CommandDescriptionData(aCommandSpec));
         CarriedConditionData carriedConditionData = new CarriedConditionData();
-        carriedConditionData.setItemId(aRequiredItemId);
+        carriedConditionData.setThingId(aRequiredItemId);
         commandData.getPreConditions().add(carriedConditionData);
         return directionData;
     }

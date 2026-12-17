@@ -4,22 +4,20 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.condition.PreConditionData;
 
 /**
- * Factory for creating condition editor components.
- * The concrete editor for a given condition data type is discovered via
- * {@link ConditionEditorRegistry}, which scans for {@link AutoRegisterConditionEditor}-annotated
- * {@link ConditionEditorComponent} implementations. To add support for a new condition type, write
- * the editor class and annotate it - no changes needed here.
+ * Creates the editor component for a condition. Which editor belongs to which condition type is listed in
+ * {@link ConditionEditorRegistry}; a new condition type adds its entry there, not here.
  */
 public class ConditionEditorFactory {
 
+    @SuppressWarnings("unchecked")
     public static ConditionEditorComponent<PreConditionData> createEditor(PreConditionData data, AdventureData adventureData) {
-        Class<? extends ConditionEditorComponent<PreConditionData>> editorClass = ConditionEditorRegistry.editorClassFor(data.getClass());
-        if (editorClass == null) {
-            throw new UnsupportedOperationException(
-                    "No editor available for condition type: " + data.getClass().getSimpleName());
-        }
+        ConditionEditorEntry<?> entry = ConditionEditorRegistry.find(data.getClass()).orElseThrow(
+                () -> new UnsupportedOperationException(
+                        "No editor available for condition type: " + data.getClass().getSimpleName()));
 
-        ConditionEditorComponent<PreConditionData> editor = ConditionEditorRegistry.instantiate(editorClass, data, adventureData);
+        ConditionEditorComponent<PreConditionData> editor =
+                (ConditionEditorComponent<PreConditionData>) (ConditionEditorComponent<?>)
+                        ConditionEditorRegistry.createEditor(entry, data, adventureData);
         editor.initialize();
         return editor;
     }

@@ -10,7 +10,6 @@ import com.pdg.adventure.model.action.AutoDropActionData;
  * The action has no configurable parameters: it acts on whichever item the player named, so it is
  * meant for a response keyed on the wildcard noun (~), e.g. "DROP ~".
  */
-@AutoRegisterActionEditor
 public class AutoDropActionEditor extends ActionEditorComponent<AutoDropActionData> {
 
     public AutoDropActionEditor(AutoDropActionData actionData) {

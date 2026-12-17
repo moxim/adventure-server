@@ -86,7 +86,7 @@ class PreconditionActionFormatterConditionsTest {
     @Test
     void carried() {
         CarriedConditionData c = new CarriedConditionData();
-        c.setItemId("key");
+        c.setThingId("key");
         assertThat(formatter.formatCondition(c)).isEqualTo("CARRIED key");
     }
 
@@ -139,8 +139,8 @@ class PreconditionActionFormatterConditionsTest {
     @Test
     void same() {
         SameConditionData c = new SameConditionData();
-        c.setVariableNameOne("a");
-        c.setVariableNameTwo("b");
+        c.setFirstVariableName("a");
+        c.setSecondVariableName("b");
         assertThat(formatter.formatCondition(c)).isEqualTo("SAME a b");
     }
 
@@ -246,7 +246,7 @@ public class PreconditionActionFormatter {
             return "HERE " + resolveName(here.getThingId());
         }
         if (c instanceof CarriedConditionData carried) {
-            return "CARRIED " + resolveName(carried.getItemId());
+            return "CARRIED " + resolveName(carried.getThingId());
         }
         if (c instanceof WornConditionData worn) {
             return "WORN " + resolveName(worn.getThingId());
@@ -267,7 +267,7 @@ public class PreconditionActionFormatter {
             return "LT " + txt(lt.getVariableName()) + " " + num(lt.getValue());
         }
         if (c instanceof SameConditionData same) {
-            return "SAME " + txt(same.getVariableNameOne()) + " " + txt(same.getVariableNameTwo());
+            return "SAME " + txt(same.getFirstVariableName()) + " " + txt(same.getSecondVariableName());
         }
         return c.getPreconditionName().replace("ConditionData", "").toUpperCase(Locale.ROOT);
     }
@@ -376,7 +376,7 @@ class PreconditionActionFormatterActionsTest {
     @Test
     void incrementVariable() {
         IncrementVariableActionData a = new IncrementVariableActionData();
-        a.setName("score");
+        a.setVariableName("score");
         a.setValue("2");
         assertThat(formatter.formatAction(a)).isEqualTo("INCVAR score 2");
     }
@@ -384,7 +384,7 @@ class PreconditionActionFormatterActionsTest {
     @Test
     void decrementVariable() {
         DecrementVariableActionData a = new DecrementVariableActionData();
-        a.setName("score");
+        a.setVariableName("score");
         a.setValue("1");
         assertThat(formatter.formatAction(a)).isEqualTo("DECVAR score 1");
     }
@@ -400,7 +400,7 @@ class PreconditionActionFormatterActionsTest {
     void create() {
         CreateActionData a = new CreateActionData();
         a.setThingId("chest");
-        a.setContainerProviderId("room");
+        a.setContainerId("room");
         assertThat(formatter.formatAction(a)).isEqualTo("CREATE_ITEM chest");
     }
 

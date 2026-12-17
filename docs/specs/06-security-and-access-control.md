@@ -150,11 +150,11 @@ Its rules are normative.
 | `findAdventureById(id, user)` | Returns `Optional.empty()` if `canRead` is false; otherwise delegates to `AdventureService.findAdventureById`. |
 | `saveAdventureData(data, user)` | Throws `AccessDeniedException` if `canWrite` is false; otherwise delegates. |
 | `createAdventure(data, author)` | `@Transactional`. Saves the `AdventureData` first (so the ULID id is fixed), then inserts an `AdventureAuthor(adventureId, author)` row. The MongoDB write is *outside* the JPA transaction; on JPA rollback, the document is orphaned. |
-| `duplicateAdventure(id, user)` | `@Transactional`. Verifies write access (a PLAYER cannot copy). Loads the source for its title, has `AdventureDuplicator` copy it with `(copy)` appended to the title, inserts an `AdventureAuthor(copyId, user)` row (the *calling* user owns the copy, also for an ADMIN; assigned players are not copied), and returns the reloaded copy. If the author row cannot be written the MongoDB copy is deleted again. |
+| `duplicateAdventure(id, user)` | `@Transactional`. Verifies write access (a PLAYER cannot copy). Reads the source's title from its summary, has `AdventureDuplicator` copy it with `(copy)` appended to the title, inserts an `AdventureAuthor(copyId, user)` row (the *calling* user owns the copy, also for an ADMIN; assigned players are not copied), and returns the copy's `AdventureSummary`. If the author row cannot be written the MongoDB copy is deleted again. |
 | `exportAdventure(id, user)` | Verifies write access (ADMIN or the owning AUTHOR; a PLAYER cannot export), then returns `AdventureExporter.export(id)`: the adventure as a JSON file. Read-only on both stores. |
-| `importAdventure(bytes, user)` | `@Transactional`. Requires the AUTHOR or ADMIN role (`AccessDeniedException` otherwise). Has `AdventureImporter` validate and insert the file as a new adventure, then inserts an `AdventureAuthor(newId, user)` row, so the *importing* user owns it; no players are assigned. If the author row cannot be written, the MongoDB documents are deleted again. Returns the reloaded adventure plus `builderVersionDiffers`. The file is untrusted input: see the validation table in [05](05-persistence-and-mappers.md#adventure-files-export-and-import). |
+| `importAdventure(bytes, user)` | `@Transactional`. Requires the AUTHOR or ADMIN role (`AccessDeniedException` otherwise). Has `AdventureImporter` validate and insert the file as a new adventure, then inserts an `AdventureAuthor(newId, user)` row, so the *importing* user owns it; no players are assigned. If the author row cannot be written, the MongoDB documents are deleted again. Returns the new adventure's `AdventureSummary` plus `builderVersionDiffers`. The file is untrusted input: see the validation table in [05](05-persistence-and-mappers.md#adventure-files-export-and-import). |
 | `getMaxImportBytes()` | The largest file `importAdventure` accepts (`adventure.import.max-bytes`); the import dialog uses it for the upload limit. |
-| `deleteAdventure(id, user)` | `@Transactional`. Verifies write access. Deletes `AdventureAuthor` and all `AdventurePlayer` rows, then `AdventureService.deleteAdventure(id)` cascades the document tree. |
+| `deleteAdventure(id, user)` | `@Transactional`. Verifies write access. Deletes `AdventureAuthor` and all `AdventurePlayer` rows, then `AdventureService.deleteAdventure(id)` deletes its pictures, sounds, words, vocabulary and saved games and the adventure itself. |
 
 ### Assignment methods (ADMIN-only — *callers must verify the role*)
 
@@ -172,11 +172,11 @@ Its rules are normative.
 - `findPlayersForAdventure(id) → List<UserData>`.
 - `getAuthorNamesByAdventureId()` → a map from adventure id to username — handy for the
   admin assignment view.
-- `getAdventuresForUser(user)` — filtered list:
-  - ADMIN: all adventures from `AdventureService.getAdventures()`.
+- `getAdventuresForUser(user) → List<AdventureSummary>` — filtered list, without loading the adventures:
+  - ADMIN: all, from `AdventureService.getAdventureSummaries()`.
   - else: union of authored ids (`AdventureAuthorRepository.findByUser`) and
     assigned ids (`AdventurePlayerRepository.findByUser`), looked up via
-    `AdventureService.getAdventuresByIds(ids)`.
+    `AdventureService.getAdventureSummaries(ids)`.
 
 A user holding multiple roles gets the **union** of accessible adventures.
 This is by design: an author who plays as well sees both lists at once.

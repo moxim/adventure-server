@@ -1,51 +1,44 @@
 package com.pdg.adventure.server.mapper;
 
-import org.springframework.context.annotation.ComponentScan;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 
-import com.pdg.adventure.api.Mapper;
+import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.VariableData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.Adventure;
-import com.pdg.adventure.server.annotation.AutoRegisterMapper;
 import com.pdg.adventure.server.location.Location;
-import com.pdg.adventure.server.support.MapperSupporter;
 import com.pdg.adventure.server.support.VariableProvider;
 import com.pdg.adventure.server.tangible.GenericContainer;
 import com.pdg.adventure.server.vocabulary.Vocabulary;
 
 @Service
-@ComponentScan(basePackages = "com.pdg.adventure.server.support")
-@AutoRegisterMapper(priority = 100, description = "Top-level adventure mapping with all dependencies")
 public class AdventureMapper implements Mapper<AdventureData, Adventure> {
 
-    private final MapperSupporter mapperSupporter;
     private final Mapper<VocabularyData, Vocabulary> vocabularyMapper;
     private final LocationMapper locationMapper;
     private final ItemContainerMapper containerMapper;
     private final Mapper<VariableData, VariableProvider> variableMapper;
 
-    public AdventureMapper(MapperSupporter aMapperSupporter,
-                           VocabularyMapper aVocabularyMapper,
+    public AdventureMapper(VocabularyMapper aVocabularyMapper,
                            LocationMapper aLocationMapper,
                            ItemContainerMapper aContainerMapper,
                            VariableMapper aVariableMapper) {
         variableMapper = aVariableMapper;
-        mapperSupporter = aMapperSupporter;
         vocabularyMapper = aVocabularyMapper;
         locationMapper = aLocationMapper;
         containerMapper = aContainerMapper;
     }
 
-    public Adventure mapToBO(AdventureData anAdventureData) {
-        final Vocabulary vocabulary = vocabularyMapper.mapToBO(anAdventureData.getVocabularyData());
+    public Adventure mapToBO(AdventureData anAdventureData, RunContext aRun) {
+        final Vocabulary vocabulary = vocabularyMapper.mapToBO(anAdventureData.getVocabularyData(), aRun);
         Adventure adventure = new Adventure(vocabulary, HashMap.newHashMap(4), new HashMap<>());
-        adventure.setVariableProvider(variableMapper.mapToBO(anAdventureData.getVariableData()));
-        variableMapper.mapToBO(anAdventureData.getVariableData());
+        // TODO: Review needed — the authored start values land in a provider of their own, which nothing reads: the run
+        //  keeps its own variables (RunContext.variables()). Kept as it was; see docs/superpowers/open-minors.md.
+        adventure.setVariableProvider(variableMapper.mapToBO(anAdventureData.getVariableData(), aRun));
         adventure.setId((anAdventureData.getId()));
         adventure.setTitle(anAdventureData.getTitle());
         Set<LocationData> locationDataSet = new HashSet<>(anAdventureData.getLocationData().values());
@@ -53,32 +46,15 @@ public class AdventureMapper implements Mapper<AdventureData, Adventure> {
         // Commands (and their conditions/actions) resolve item references by id, and may point at
         // an item anywhere in the adventure. So: register every location, container and item first
         // — including the player's pocket — and only then map any commands.
-        List<Location> locationList = locationMapper.createLocations(locationDataList);
-        locationMapper.registerItems(locationDataList);
-        GenericContainer pocket = containerMapper.registerContainer(anAdventureData.getPlayerPocket());
-        locationMapper.mapCommands(locationDataList);
-        containerMapper.mapItemCommands(anAdventureData.getPlayerPocket());
+        List<Location> locationList = locationMapper.createLocations(locationDataList, aRun);
+        locationMapper.registerItems(locationDataList, aRun);
+        GenericContainer pocket = containerMapper.registerContainer(anAdventureData.getPlayerPocket(), aRun);
+        locationMapper.mapCommands(locationDataList, aRun);
+        containerMapper.mapItemCommands(anAdventureData.getPlayerPocket(), aRun);
         adventure.setLocations(locationList);
         adventure.setCurrentLocationId(anAdventureData.getCurrentLocationId());
         adventure.setPocket(pocket);
         return adventure;
-    }
-
-    public AdventureData mapToDO(Adventure anAdventure) {
-        final Vocabulary vocabulary = anAdventure.getVocabulary();
-        final VocabularyData vocabularyData = vocabularyMapper.mapToDO(vocabulary);
-        AdventureData adventureData = new AdventureData();
-        adventureData.setVocabularyData(vocabularyData);
-        adventureData.setId(anAdventure.getId());
-        adventureData.setTitle(anAdventure.getTitle());
-        adventureData.setCurrentLocationId(anAdventure.getCurrentLocationId());
-        List<LocationData> locationDataList = locationMapper.mapToDOs(anAdventure.getLocations());
-        Map<String, LocationData> adventureDataLocations = new HashMap<>();
-        locationDataList.forEach(locationData -> adventureDataLocations.put(locationData.getId(), locationData));
-        adventureData.setLocationData(adventureDataLocations);
-        adventureData.setPlayerPocket(containerMapper.mapToDO(anAdventure.getPocket()));
-//        adventureData.setVariableData(variableMapper.mapToDOs()
-        return adventureData;
     }
 
 }

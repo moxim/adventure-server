@@ -24,6 +24,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.mock;
@@ -41,7 +42,6 @@ import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
 import com.pdg.adventure.view.item.ItemsMenuView;
 import com.pdg.adventure.view.location.LocationsMenuView;
@@ -51,21 +51,19 @@ import com.pdg.adventure.view.support.RouteIds;
 class CommandsMenuViewRoutingTest extends BrowserlessTest {
 
     private AdventureService adventureService;
-    private ItemService itemService;
     private AdventureAccessService accessService;
     private CommandsMenuView view;
 
     @BeforeEach
     void setUp() {
         adventureService = mock(AdventureService.class);
-        itemService = mock(ItemService.class);
         accessService = mock(AdventureAccessService.class);
         UserData testUser = new UserData();
         testUser.setUsername("test-author");
         testUser.setRoles(Set.of());
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
-        view = new CommandsMenuView(adventureService, itemService, accessService);
+        view = new CommandsMenuView(adventureService, accessService);
         UI.getCurrent().add(view);
     }
 
@@ -273,12 +271,12 @@ class CommandsMenuViewRoutingTest extends BrowserlessTest {
 
         assertThat(test(dialog).getHeader()).isEqualTo("Delete Command");
         assertThat(test(dialog).getText()).contains("go north");
-        verify(adventureService, never()).saveLocationData(any());
+        verify(adventureService, never()).saveAdventureData(any());
         assertThat(location.getCommandProviderData().findChainIdContaining(command)).isPresent();
     }
 
     @Test
-    void confirmingDeleteDialog_removesTheCommandAndPersistsTheLocation() {
+    void confirmingDeleteDialog_removesTheCommandAndSavesTheAdventure() {
         LocationData location = enterLocationWithOneCommand();
         CommandData command = onlyCommandOf(location);
 
@@ -288,7 +286,8 @@ class CommandsMenuViewRoutingTest extends BrowserlessTest {
         test(dialog).confirm();
 
         assertThat(location.getCommandProviderData().getAvailableCommands()).isEmpty();
-        verify(adventureService).saveLocationData(location);
+        verify(adventureService).saveAdventureData(
+                argThat(saved -> saved.getLocationData().get(location.getId()) == location));
     }
 
     @Test
@@ -302,6 +301,6 @@ class CommandsMenuViewRoutingTest extends BrowserlessTest {
         test(dialog).cancel();
 
         assertThat(location.getCommandProviderData().findChainIdContaining(command)).isPresent();
-        verify(adventureService, never()).saveLocationData(any());
+        verify(adventureService, never()).saveAdventureData(any());
     }
 }

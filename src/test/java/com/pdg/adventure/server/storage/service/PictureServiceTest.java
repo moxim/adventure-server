@@ -17,7 +17,6 @@ import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.PictureContentData;
 import com.pdg.adventure.model.PictureData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.repository.PictureContentRepository;
 import com.pdg.adventure.server.storage.repository.PictureRepository;
 
@@ -25,15 +24,13 @@ class PictureServiceTest {
 
     private PictureRepository pictureRepository;
     private PictureContentRepository contentRepository;
-    private CascadeDeleteHelper cascadeDeleteHelper;
     private PictureService service;
 
     @BeforeEach
     void setUp() {
         pictureRepository = mock(PictureRepository.class);
         contentRepository = mock(PictureContentRepository.class);
-        cascadeDeleteHelper = mock(CascadeDeleteHelper.class);
-        service = new PictureService(pictureRepository, contentRepository, cascadeDeleteHelper);
+        service = new PictureService(pictureRepository, contentRepository);
     }
 
     private static PictureData picture(String id, String name) {
@@ -116,14 +113,17 @@ class PictureServiceTest {
     }
 
     @Test
-    void delete_cascadesThenDeletesThePicture() {
+    void delete_deletesTheContentThenThePicture() {
         PictureData picture = picture("p1", "treasure");
+        PictureContentData content = new PictureContentData();
+        content.setId("content-1");
+        picture.setPictureContent(content);
         when(pictureRepository.findById("p1")).thenReturn(Optional.of(picture));
 
         service.delete("p1");
 
-        InOrder order = inOrder(cascadeDeleteHelper, pictureRepository);
-        order.verify(cascadeDeleteHelper).cascadeDelete(picture);
+        InOrder order = inOrder(contentRepository, pictureRepository);
+        order.verify(contentRepository).deleteById("content-1");
         order.verify(pictureRepository).delete(picture);
     }
 
@@ -134,6 +134,17 @@ class PictureServiceTest {
         service.delete("nope");
 
         verify(pictureRepository, never()).delete(any());
-        verify(cascadeDeleteHelper, never()).cascadeDelete(any());
+        verify(contentRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void delete_ofAPictureWithoutContent_deletesIt() {
+        PictureData picture = picture("p1", "treasure");
+        when(pictureRepository.findById("p1")).thenReturn(Optional.of(picture));
+
+        service.delete("p1");
+
+        verify(contentRepository, never()).deleteById(any());
+        verify(pictureRepository).delete(picture);
     }
 }

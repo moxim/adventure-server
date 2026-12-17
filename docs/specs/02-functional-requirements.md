@@ -176,13 +176,13 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     independent copy titled like the original with `(copy)` appended (all locations, items, pictures,
     vocabulary, messages under new ids), owned by the current user, and adds it
     to the grid (`AdventureAccessService.duplicateAdventure`). Requires write
-    access to the source; deleting either adventure never affects the other.
+    access to the source; saved games are not copied. Deleting either adventure never affects the other.
   - The grid's right-click menu also offers **Export**: it downloads the
     adventure as one JSON file named after its title plus the suffix
     `.adventure.json` (every character that is not a letter or digit becomes
     a dash; an empty title falls back to `adventure`). The file holds the adventure and every document it
-    reaches through a `@DBRef` (locations, containers, items, pictures,
-    vocabularies, words), see the file format in
+    reaches through a `@DBRef` (pictures, sounds and their content,
+    vocabulary, words); locations, containers and items are inside the adventure. See the file format in
     [05](05-persistence-and-mappers.md#adventure-files-export-and-import). It holds
     no MySQL data (authors, players) and no saved games. Requires write
     access (`AdventureAccessService.exportAdventure`); a refusal or failure is
@@ -215,9 +215,8 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     **Workflow II**, **Responses** and **Sub-workflows**.
   - Deleting an adventure (right-click a row → **Delete** on
     `/author/adventures`) removes the `AdventureData` and all owned
-    documents (locations, items, vocabulary) via the
-    cascade-delete machinery, then removes the `AdventureAuthor` row and
-    any `AdventurePlayer` rows. A **Delete Adventure** `ConfirmDialog`
+    documents (pictures, sounds, vocabulary and words) as well as its players'
+    saved games, the `AdventureAuthor` row and any `AdventurePlayer` rows. A **Delete Adventure** `ConfirmDialog`
     (`AdventuresMenuView.buildDeleteConfirmDialog`) asks first, like every
     other delete path in the app (exits included: `DirectionsMenuView.buildDeleteConfirmDialog`).
   - Authors MUST NOT see or edit adventures they do not own
@@ -298,13 +297,12 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     variant to an existing chain, create a new command with the same
     verb/adjective/noun and save; to remove one variant, right-click its
     row in the Command Chain grid.
-  - Action sub-editors are pluggable via an annotation-driven registry
-    (`@AutoRegisterActionEditor`, discovered by `ActionEditorRegistry`) /
-    `ActionSelector`; all 22 authorable action types have editors —
+  - Action sub-editors are listed in `ActionEditorRegistry`, one entry per
+    type in four catalogues (items, variables, media, flow), which also feed
+    `ActionSelector` and the command grids' text; all 22 authorable action types have editors —
     Message, Describe, Take, Drop, Wear, Remove, MovePlayer, MoveItem,
     Inventory, Quit, SetVariable, IncrementVariable, DecrementVariable,
-    Create, Destroy, Light, and Break (`LoadAdventureAction` is
-    engine-managed and has no editor) (see
+    Create, Destroy, Light, and Break (see
     [`07-ui-and-navigation.md` § Action editor factory](07-ui-and-navigation.md#action-editor-factory)).
     `ActionSelector`'s dropdown lists them alphabetically by display name;
     picking one and clicking **Add** hands the new `ActionData` to a
@@ -312,9 +310,9 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     — the caller (`ActionListEditor`) creates the matching editor via
     `ActionEditorFactory`, mirroring how `ConditionSelector` /
     `ConditionListEditor` already worked.
-  - Condition sub-editors are pluggable the same way
-    (`@AutoRegisterConditionEditor` / `ConditionEditorRegistry`) /
-    `ConditionSelector`; all 14 selectable condition types have editors,
+  - Condition sub-editors are listed the same way, in
+    `ConditionEditorRegistry` (catalogue `ConditionEditors`), which also feeds
+    `ConditionSelector` and the command grids' text; all 14 selectable condition types have editors,
     including `ChanceCondition` (a random-roll gate) and the four
     ambient-state conditions `PrepositionCondition`, `AdverbCondition`,
     `Noun2Condition`, `Adjective2Condition`, and, in Workflow II and sub-workflow entries only,
@@ -630,9 +628,8 @@ author origins) differ by origin.
   - `save`/`load` work when the author binds `save ~` / `load ~` Responses to
     the Save Game / Load Game actions (see
     [`04-runtime-engine.md` § Saving and loading games](04-runtime-engine.md#saving-and-loading-games)):
-    each player has 10 saved games per adventure. Cross-adventure loading exists only
-    as `LoadAdventureAction` (used internally by `AdventureRunSessionFactory`
-    to load the chosen adventure into the shared engine); the former
+    each player has 10 saved games per adventure. An adventure is loaded only when a
+    run starts (`AdventureRunSessionFactory` via `RunLoader`); the former
     console `load` command (which took an adventure id) was removed with the CLI runner
     (`MiniAdventure` / `AdventureClient`).
 

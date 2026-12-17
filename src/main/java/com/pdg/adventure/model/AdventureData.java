@@ -10,8 +10,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.pdg.adventure.model.basic.DatedData;
-import com.pdg.adventure.server.storage.mongo.CascadeDelete;
-import com.pdg.adventure.server.storage.mongo.CascadeSave;
 
 @Document(collection = "adventures")
 @Data
@@ -19,24 +17,17 @@ import com.pdg.adventure.server.storage.mongo.CascadeSave;
 public class AdventureData extends DatedData {
     private String title;
 
-    @DBRef(lazy = true)
-    @CascadeSave
-    @CascadeDelete
+    // Embedded, like the locations with their containers and items: they belong to this adventure only.
     private ItemContainerData playerPocket;
 
-    @DBRef(lazy = false)
-    @CascadeSave
-    @CascadeDelete
     private Map<String, LocationData> locationData;
 
     @DBRef(lazy = false)
-    @CascadeDelete
     private Map<String, PictureData> pictureData;
 
     // The mp3 sounds of this adventure: the sound documents are loaded with it, their audio bytes are not (lazy
     // reference inside SoundData). Documents saved before sounds existed read as an empty map.
     @DBRef(lazy = false)
-    @CascadeDelete
     private Map<String, SoundData> soundData;
     // The id of the picture (a key of pictureData) the author shows as this adventure's world map; null while
     // none is chosen. A plain id like LocationData.pictureId, so deleting the picture cannot leave a broken reference.
@@ -44,9 +35,7 @@ public class AdventureData extends DatedData {
     private String currentLocationId;
 
     @DBRef(lazy = false)
-    @CascadeSave
-    @CascadeDelete
-    private transient VocabularyData vocabularyData;
+    private VocabularyData vocabularyData;
 
     // Embedded (not @DBRef): owned 1:1 by this adventure, never queried or shared independently -
     // see MessageData/SystemMessageData Javadoc.

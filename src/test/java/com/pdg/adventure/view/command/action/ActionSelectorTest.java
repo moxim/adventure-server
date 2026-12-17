@@ -73,6 +73,61 @@ class ActionSelectorTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void offersEveryActionInTodaysOrder() {
+        ComboBox<Object> typeSelector = (ComboBox<Object>) actionSelector.getChildren()
+                .filter(ComboBox.class::isInstance).findFirst().orElseThrow();
+
+        assertThat(typeSelector.getListDataView().getItems().map(typeSelector.getItemLabelGenerator()))
+                .containsExactly(
+                "Ability",
+                "Add Variable",
+                "AutoDrop",
+                "AutoRemove",
+                "AutoTake",
+                "AutoWear",
+                "Break",
+                "Call",
+                "Create Item",
+                "Decrement Variable",
+                "Describe",
+                "Destroy",
+                "Diagnose Variable",
+                "Diagnose Variables",
+                "Drop",
+                "Examine",
+                "Exit",
+                "Increment Variable",
+                "Inventory",
+                "Light",
+                "ListAt",
+                "Load Game",
+                "Look",
+                "Message",
+                "Move Item",
+                "Move Player",
+                "Msg",
+                "NewLine",
+                "Overlay",
+                "Picture",
+                "PictureMode",
+                "Play",
+                "Print",
+                "Quit",
+                "Random",
+                "Remove (Un-wear)",
+                "Save Game",
+                "Set Variable",
+                "Speak",
+                "Subtract Variable",
+                "SystemMsg",
+                "Take",
+                "Time",
+                "Turns",
+                "Wear");
+    }
+
+    @Test
     void constructor_shouldPopulateActionTypes() {
         // When
 

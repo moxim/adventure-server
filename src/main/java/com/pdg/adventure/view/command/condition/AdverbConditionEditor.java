@@ -4,7 +4,6 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.condition.AdverbConditionData;
 
-@AutoRegisterConditionEditor
 public class AdverbConditionEditor extends AbstractSingleWordConditionEditor<AdverbConditionData> {
 
     public AdverbConditionEditor(AdverbConditionData conditionData, AdventureData adventureData) {

@@ -1,6 +1,5 @@
 package com.pdg.adventure.server.storage;
 
-import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,124 +9,99 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
-import com.pdg.adventure.server.storage.mongo.CascadeSaveMongoEventListener;
+import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
-import com.pdg.adventure.server.storage.service.ItemService;
+import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 /**
- * An item that holds things is stored as an {@link ItemContainerData}, in the containers collection, among plain items
- * in the list of the container it lies in.
+ * An item that holds things is an {@link ItemContainerData} among plain items in the list of the container it lies in.
+ * Its class has to survive saving and loading the adventure.
  */
 @DataMongoTest
-@Import(value = {UuidIdGenerationMongoEventListener.class, CascadeSaveMongoEventListener.class,
-                 CascadeDeleteHelper.class, ItemService.class,
+@Import(value = {MongoTypeAliasConfig.class, UuidIdGenerationMongoEventListener.class,
                  de.flapdoodle.embed.mongo.spring.autoconfigure.EmbeddedMongoAutoConfiguration.class})
 class HoldingItemStorageTest {
 
     @Autowired
     private MongoTemplate mongoTemplate;
 
-    @Autowired
-    private ItemService itemService;
+    private AdventureService adventureService;
+    private AdventureData adventure;
+    private LocationData hall;
 
     @BeforeEach
-    void dropDatabase() {
+    void setUp() {
         mongoTemplate.getDb().drop();
+        adventureService = TestSupporter.adventureService(mongoTemplate);
+        adventure = new AdventureData();
+        hall = new LocationData();
+        adventure.getLocationData().put(hall.getId(), hall);
     }
 
     @Test
     void aListOfPlainAndHoldingItems_loadsAgainWithTheHolderAndWhatItHolds() {
-        LocationData hall = new LocationData();
         ItemData lamp = new ItemData();
         ItemContainerData cat = new ItemContainerData("cat");
         ItemData coin = new ItemData();
         cat.getItems().add(coin);
-        itemService.saveItem(lamp);
-        itemService.saveItem(cat);
         hall.getItemContainerData().getItems().add(lamp);
         hall.getItemContainerData().getItems().add(cat);
-        mongoTemplate.save(hall);
 
-        LocationData reloaded = mongoTemplate.findById(hall.getId(), LocationData.class);
+        ItemContainerData reloaded = savedAndReloaded();
 
-        assertThat(reloaded.getItemContainerData().getItems()).extracting(ItemData::getId)
-                                                             .containsExactly(lamp.getId(), cat.getId());
-        assertThat(reloaded.getItemContainerData().getItems().get(1)).isInstanceOfSatisfying(
+        assertThat(reloaded.getItems()).extracting(ItemData::getId).containsExactly(lamp.getId(), cat.getId());
+        assertThat(reloaded.getItems().getFirst().getClass()).isEqualTo(ItemData.class);
+        assertThat(reloaded.getItems().get(1)).isInstanceOfSatisfying(
                 ItemContainerData.class,
                 holder -> assertThat(holder.getItems()).extracting(ItemData::getId).containsExactly(coin.getId()));
-        assertThat(documentsWithId("containers", cat.getId())).isEqualTo(1);
-        assertThat(documentsWithId("items", cat.getId())).isZero();
     }
 
     @Test
-    void removeSupersededDocument_deletesTheOldFormOnly() {
-        ItemData lamp = new ItemData();
-        lamp.setWeight(7);
-        lamp.setContainable(true);
-        itemService.saveItem(lamp);
-        ItemContainerData holder = new ItemContainerData("lamp");
-        lamp.copyAttributesTo(holder);
-        ItemData coin = new ItemData();
-        holder.getItems().add(coin);
-        itemService.saveItem(holder);
-
-        itemService.removeSupersededDocument(lamp);
-
-        assertThat(holder.getId()).isEqualTo(lamp.getId());
-        assertThat(holder.getWeight()).isEqualTo(7);
-        assertThat(holder.isContainable()).isTrue();
-        assertThat(holder.getDescriptionData()).isSameAs(lamp.getDescriptionData());
-        assertThat(documentsWithId("items", lamp.getId())).isZero();
-        assertThat(documentsWithId("containers", lamp.getId())).isEqualTo(1);
-        assertThat(documentsWithId("items", coin.getId())).isEqualTo(1);
-    }
-
-    @Test
-    void changingAnItemsForm_andSavingWhatContainsIt_keepsItInItsPlaceBothWays() {
-        LocationData hall = new LocationData();
+    void changingAnItemsForm_keepsItInItsPlaceBothWays() {
         ItemContainerData bag = new ItemContainerData("bag");
+        ItemData before = new ItemData();
         ItemData cat = new ItemData();
+        cat.setWeight(7);
+        bag.getItems().add(before);
         bag.getItems().add(cat);
-        itemService.saveItem(cat);
-        itemService.saveItem(bag);
         hall.getItemContainerData().getItems().add(bag);
-        mongoTemplate.save(hall);
+        savedAndReloaded();
 
-        // what the item editor does: save the new form, replace it in its parent, save, drop the old document
+        // what the item editor does: replace the item by its other form in the container it lies in, then save
         ItemContainerData holder = new ItemContainerData("cat");
         cat.copyAttributesTo(holder);
-        itemService.saveItem(holder);
-        bag.getItems().set(0, holder);
-        mongoTemplate.save(hall);
-        itemService.removeSupersededDocument(cat);
+        bag.getItems().set(1, holder);
 
-        assertThat(firstHeldBy(hall, bag)).isInstanceOf(ItemContainerData.class)
-                                          .extracting(ItemData::getId).isEqualTo(cat.getId());
+        ItemData reloadedHolder = secondHeldByTheBag();
+        assertThat(reloadedHolder).isInstanceOf(ItemContainerData.class);
+        assertThat(reloadedHolder.getId()).isEqualTo(cat.getId());
+        assertThat(reloadedHolder.getWeight()).isEqualTo(7);
 
         ItemData plain = new ItemData();
         holder.copyAttributesTo(plain);
-        itemService.saveItem(plain);
-        bag.getItems().set(0, plain);
-        mongoTemplate.save(hall);
-        itemService.removeSupersededDocument(holder);
+        bag.getItems().set(1, plain);
 
-        assertThat(firstHeldBy(hall, bag).getClass()).isEqualTo(ItemData.class);
-        assertThat(firstHeldBy(hall, bag).getId()).isEqualTo(cat.getId());
-        assertThat(documentsWithId("containers", cat.getId())).isZero();
+        ItemData reloadedPlain = secondHeldByTheBag();
+        assertThat(reloadedPlain.getClass()).isEqualTo(ItemData.class);
+        assertThat(reloadedPlain.getId()).isEqualTo(cat.getId());
+        assertThat(reloadedPlain.getWeight()).isEqualTo(7);
     }
 
-    private ItemData firstHeldBy(LocationData aLocation, ItemContainerData aHolder) {
-        LocationData reloaded = mongoTemplate.findById(aLocation.getId(), LocationData.class);
-        ItemContainerData holder = (ItemContainerData) reloaded.getItemContainerData().getItems().getFirst();
-        assertThat(holder.getId()).isEqualTo(aHolder.getId());
-        return holder.getItems().getFirst();
+    /** What lies in the hall after saving the adventure and loading it again. */
+    private ItemContainerData savedAndReloaded() {
+        adventureService.saveAdventureData(adventure);
+        return adventureService.findAdventureById(adventure.getId()).orElseThrow().getLocationData().get(hall.getId())
+                               .getItemContainerData();
     }
 
-    private long documentsWithId(String aCollection, String anId) {
-        return mongoTemplate.getCollection(aCollection).countDocuments(new Document("_id", anId));
+    private ItemData secondHeldByTheBag() {
+        ItemContainerData bag = (ItemContainerData) savedAndReloaded().getItems().getFirst();
+        assertThat(bag.getItems()).hasSize(2);
+        return bag.getItems().get(1);
     }
 }

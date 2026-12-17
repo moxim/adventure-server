@@ -18,7 +18,6 @@ import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.SoundContentData;
 import com.pdg.adventure.model.SoundData;
-import com.pdg.adventure.server.storage.mongo.CascadeDeleteHelper;
 import com.pdg.adventure.server.storage.repository.SoundContentRepository;
 import com.pdg.adventure.server.storage.repository.SoundRepository;
 
@@ -26,15 +25,13 @@ class SoundServiceTest {
 
     private SoundRepository soundRepository;
     private SoundContentRepository contentRepository;
-    private CascadeDeleteHelper cascadeDeleteHelper;
     private SoundService service;
 
     @BeforeEach
     void setUp() {
         soundRepository = mock(SoundRepository.class);
         contentRepository = mock(SoundContentRepository.class);
-        cascadeDeleteHelper = mock(CascadeDeleteHelper.class);
-        service = new SoundService(soundRepository, contentRepository, cascadeDeleteHelper);
+        service = new SoundService(soundRepository, contentRepository);
     }
 
     private static SoundData sound(String id, String name) {
@@ -91,14 +88,17 @@ class SoundServiceTest {
     }
 
     @Test
-    void delete_cascadesThenDeletesTheSound() {
+    void delete_deletesTheContentThenTheSound() {
         SoundData sound = sound("s1", "pirate_bay");
+        SoundContentData content = new SoundContentData();
+        content.setId("content-1");
+        sound.setContent(content);
         when(soundRepository.findById("s1")).thenReturn(Optional.of(sound));
 
         service.delete("s1");
 
-        InOrder order = inOrder(cascadeDeleteHelper, soundRepository);
-        order.verify(cascadeDeleteHelper).cascadeDelete(sound);
+        InOrder order = inOrder(contentRepository, soundRepository);
+        order.verify(contentRepository).deleteById("content-1");
         order.verify(soundRepository).delete(sound);
     }
 
@@ -109,7 +109,7 @@ class SoundServiceTest {
         service.delete("nope");
 
         verify(soundRepository, never()).delete(any());
-        verify(cascadeDeleteHelper, never()).cascadeDelete(any());
+        verify(contentRepository, never()).deleteById(any());
     }
 
     @Test
@@ -131,5 +131,16 @@ class SoundServiceTest {
     void isNameTaken_withNullNameOrMap_isFalse() {
         assertThat(SoundService.isNameTaken(null, "x", "s1")).isFalse();
         assertThat(SoundService.isNameTaken(Map.of(), null, "s1")).isFalse();
+    }
+
+    @Test
+    void delete_ofASoundWithoutContent_deletesIt() {
+        SoundData sound = sound("s1", "treasure");
+        when(soundRepository.findById("s1")).thenReturn(Optional.of(sound));
+
+        service.delete("s1");
+
+        verify(contentRepository, never()).deleteById(any());
+        verify(soundRepository).delete(sound);
     }
 }

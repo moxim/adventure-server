@@ -2,8 +2,6 @@ package com.pdg.adventure.server;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import java.util.*;
 
@@ -16,7 +14,6 @@ import com.pdg.adventure.server.tangible.GenericContainer;
 import com.pdg.adventure.server.tangible.Item;
 import com.pdg.adventure.server.vocabulary.Vocabulary;
 
-@Component
 public class Adventure implements Ided {
 
     @Getter
@@ -42,7 +39,6 @@ public class Adventure implements Ided {
     @Setter
     private VariableProvider variableProvider;
 
-    @Autowired
     public Adventure(Vocabulary aBagOfAllWords, Map<String, Container> aContainerBag,
                      Map<String, Item> aContainerForAllItems) {
         id = UUID.randomUUID().toString();

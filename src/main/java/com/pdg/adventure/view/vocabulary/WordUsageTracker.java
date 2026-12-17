@@ -9,11 +9,6 @@ import java.util.Map;
 import java.util.Set;
 
 import com.pdg.adventure.model.*;
-import com.pdg.adventure.model.condition.Adjective2ConditionData;
-import com.pdg.adventure.model.condition.AdverbConditionData;
-import com.pdg.adventure.model.condition.Noun2ConditionData;
-import com.pdg.adventure.model.condition.PreConditionData;
-import com.pdg.adventure.model.condition.PrepositionConditionData;
 import com.pdg.adventure.view.support.ActionScanner;
 
 public class WordUsageTracker {
@@ -77,8 +72,7 @@ public class WordUsageTracker {
             checkCommandDataUsage(scanned.command(), targetWord, typeOf(scanned.origin()),
                                   idOf(scanned.commandSpecification(), scanned.origin()), usages);
         }
-        for (ActionScanner.ScannedCondition scanned : ActionScanner.scanConditions(adventureData,
-                                                                                    PreConditionData.class)) {
+        for (ActionScanner.ScannedReference scanned : ActionScanner.scanReferences(adventureData)) {
             checkConditionUsage(scanned, targetWord, usages);
         }
         return usages;
@@ -131,21 +125,18 @@ public class WordUsageTracker {
      * The conditions on the second noun, second adjective, preposition and adverb hold a word's text, not the word
      * itself. They count as a use of the word with that text and type.
      */
-    private void checkConditionUsage(final ActionScanner.ScannedCondition scanned, final Word targetWord,
+    private void checkConditionUsage(final ActionScanner.ScannedReference scanned, final Word targetWord,
                                      final List<WordUsage> usages) {
-        ActionScanner.Origin origin = scanned.origin();
-        String usageType = switch (scanned.condition()) {
-            case Noun2ConditionData c when namesWord(c.getNoun2Text(), Word.Type.NOUN, targetWord) -> "Noun2 Condition";
-            case Adjective2ConditionData c when namesWord(c.getAdjective2Text(), Word.Type.ADJECTIVE, targetWord) ->
-                    "Adjective2 Condition";
-            case PrepositionConditionData c when namesWord(c.getPrepositionText(), Word.Type.PREPOSITION,
-                                                           targetWord) -> "Preposition Condition";
-            case AdverbConditionData c when namesWord(c.getAdverbText(), Word.Type.ADVERB, targetWord) ->
-                    "Adverb Condition";
+        Word.Type type = switch (scanned.reference().kind()) {
+            case NOUN -> Word.Type.NOUN;
+            case ADJECTIVE -> Word.Type.ADJECTIVE;
+            case PREPOSITION -> Word.Type.PREPOSITION;
+            case ADVERB -> Word.Type.ADVERB;
             default -> null;
         };
-        if (usageType != null) {
-            usages.add(new WordUsage(usageType, idOf(scanned.commandSpecification(), origin),
+        if (type != null && namesWord(scanned.reference().key(), type, targetWord)) {
+            ActionScanner.Origin origin = scanned.origin();
+            usages.add(new WordUsage(scanned.usageLabel(), idOf(scanned.commandSpecification(), origin),
                                      typeOf(origin)));
         }
     }

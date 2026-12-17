@@ -14,7 +14,6 @@ import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.RouteIds;
 
@@ -27,9 +26,8 @@ import com.pdg.adventure.view.support.RouteIds;
 @RolesAllowed("ROLE_AUTHOR")
 public class HeldItemEditorView extends AbstractItemEditorView {
 
-    public HeldItemEditorView(AdventureService anAdventureService, ItemService anItemService,
-                              AdventureAccessService anAccessService) {
-        super(anAdventureService, anItemService, anAccessService);
+    public HeldItemEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
+        super(anAdventureService, anAccessService);
     }
 
     @Override

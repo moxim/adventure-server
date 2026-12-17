@@ -24,6 +24,46 @@ class ConditionSelectorTest {
     }
 
     @Test
+    void offersTodaysConditionsOutsideWorkflowTwo() {
+        assertThat(labels(new ConditionSelector(false))).containsExactly(
+                "Adjective 2 (matches typed second adjective)",
+                "Adverb (matches typed adverb)",
+                "Carried (item in inventory)",
+                "Chance (1-100)",
+                "Equals (variable = value)",
+                "Greater Than (variable > value)",
+                "Here (item at current location)",
+                "Item At (item + location)",
+                "Less Than (variable < value)",
+                "Noun 2 (matches typed second noun)",
+                "Player At (location)",
+                "Preposition (matches typed preposition)",
+                "Same (variable = variable)",
+                "Worn (item being worn)");
+    }
+
+    @Test
+    void addsClickedAndTimeoutInWorkflowTwo() {
+        assertThat(labels(new ConditionSelector(true))).containsExactly(
+                "Adjective 2 (matches typed second adjective)",
+                "Adverb (matches typed adverb)",
+                "Carried (item in inventory)",
+                "Chance (1-100)",
+                "Clicked (matches a click on the picture)",
+                "Equals (variable = value)",
+                "Greater Than (variable > value)",
+                "Here (item at current location)",
+                "Item At (item + location)",
+                "Less Than (variable < value)",
+                "Noun 2 (matches typed second noun)",
+                "Player At (location)",
+                "Preposition (matches typed preposition)",
+                "Same (variable = variable)",
+                "Timeout (the player did nothing in time)",
+                "Worn (item being worn)");
+    }
+
+    @Test
     void clicked_isOfferedWhenTheSelectorOffersIt() {
         assertThat(labels(new ConditionSelector(true))).contains(CLICKED_LABEL);
     }

@@ -14,20 +14,27 @@ import com.pdg.adventure.model.SubWorkflowData;
 import com.pdg.adventure.model.WorkflowData;
 import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
-import com.pdg.adventure.server.AdventureConfig;
-import com.pdg.adventure.server.annotation.AutoMapperRegistrationProcessor;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.Workflow;
-import com.pdg.adventure.server.mapper.action.MessageActionMapper;
 import com.pdg.adventure.server.parser.GenericCommand;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
-import com.pdg.adventure.server.support.MapperSupporter;
-import com.pdg.adventure.support.FakeSessionScopeConfig;
+import com.pdg.adventure.server.engine.World;
+import com.pdg.adventure.support.TestRuns;
+import com.pdg.adventure.server.engine.RunContext;
+import com.pdg.adventure.server.engine.GameStateSnapshotter;
+import com.pdg.adventure.server.mapping.ActionMappingRegistry;
+import com.pdg.adventure.server.mapping.ConditionMappingRegistry;
+import com.pdg.adventure.server.mapping.ConditionMappings;
+import com.pdg.adventure.server.mapping.FlowActionMappings;
+import com.pdg.adventure.server.mapping.ItemActionMappings;
+import com.pdg.adventure.server.mapping.MediaActionMappings;
+import com.pdg.adventure.server.mapping.VariableActionMappings;
+import com.pdg.adventure.server.storage.service.SavedGameService;
 
 /**
- * Exercises the full, real mapper-dispatch chain that WorkflowMapperTest and LoadAdventureActionTest
+ * Exercises the full, real mapper-dispatch chain that WorkflowMapperTest and AdventureRunSessionFactoryTest
  * each mock away: authored WorkflowData -> real CommandMapper.mapToBO -> real
- * MapperSupporter.getMapper(MessageActionData.class) -> the auto-registered MessageActionMapper ->
+ * ActionMappingRegistry.toAction -> the Message mapping ->
  * a runtime Command executed by gameContext.runWorkflowTwo(), the exact call
  * GameLoop.processCommand() makes after each parsed sub-command.
  */
@@ -45,10 +52,12 @@ class WorkflowMapperRealDispatchTest {
     @Test
     void authoredWorkflowCommand_executesThroughRealMapperRegistry_whenGameLoopPreProcessesCommands() {
         context = new AnnotationConfigApplicationContext();
-        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
-                         MapperSupporter.class,
-                         AutoMapperRegistrationProcessor.class, CommandDescriptionMapper.class,
-                         CommandMapper.class, MessageActionMapper.class, WorkflowMapper.class);
+        context.register(GameContext.class,
+                         CommandDescriptionMapper.class, CommandMapper.class, ActionMappingRegistry.class,
+                         ConditionMappingRegistry.class, ItemActionMappings.class, VariableActionMappings.class,
+                         MediaActionMappings.class, FlowActionMappings.class, ConditionMappings.class,
+                         GameStateSnapshotter.class, WorkflowMapper.class);
+        context.registerBean(SavedGameService.class, () -> mock(SavedGameService.class));
         context.refresh();
 
         GameContext gameContext = context.getBean(GameContext.class);
@@ -64,7 +73,7 @@ class WorkflowMapperRealDispatchTest {
         gameContext.setWorkflowData(workflowData);
 
         Workflow workflow = gameContext.setUpWorkflows();
-        workflowMapper.populate(gameContext.getWorkflowData(), workflow);
+        workflowMapper.populate(gameContext.getWorkflowData(), workflow, run());
 
         String resultMessage = gameContext.runWorkflowTwo().getResultMessage();
 
@@ -74,10 +83,12 @@ class WorkflowMapperRealDispatchTest {
     @Test
     void authoredWorkflowCommandWithoutAVerb_tellsItsMessage_whenWorkflowTwoRuns() {
         context = new AnnotationConfigApplicationContext();
-        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
-                         MapperSupporter.class,
-                         AutoMapperRegistrationProcessor.class, CommandDescriptionMapper.class,
-                         CommandMapper.class, MessageActionMapper.class, WorkflowMapper.class);
+        context.register(GameContext.class,
+                         CommandDescriptionMapper.class, CommandMapper.class, ActionMappingRegistry.class,
+                         ConditionMappingRegistry.class, ItemActionMappings.class, VariableActionMappings.class,
+                         MediaActionMappings.class, FlowActionMappings.class, ConditionMappings.class,
+                         GameStateSnapshotter.class, WorkflowMapper.class);
+        context.registerBean(SavedGameService.class, () -> mock(SavedGameService.class));
         context.refresh();
 
         GameContext gameContext = context.getBean(GameContext.class);
@@ -93,7 +104,7 @@ class WorkflowMapperRealDispatchTest {
         gameContext.setWorkflowData(workflowData);
 
         Workflow workflow = gameContext.setUpWorkflows();
-        workflowMapper.populate(gameContext.getWorkflowData(), workflow);
+        workflowMapper.populate(gameContext.getWorkflowData(), workflow, run());
 
         String resultMessage = gameContext.runWorkflowTwo().getResultMessage();
 
@@ -103,10 +114,12 @@ class WorkflowMapperRealDispatchTest {
     @Test
     void authoredSubWorkflow_runsItsEntryWithoutAVerb_forWorkflowTwo_butNotWhenWordsAreMatched() {
         context = new AnnotationConfigApplicationContext();
-        context.register(FakeSessionScopeConfig.class, GameContext.class, AdventureConfig.class,
-                         MapperSupporter.class,
-                         AutoMapperRegistrationProcessor.class, CommandDescriptionMapper.class,
-                         CommandMapper.class, MessageActionMapper.class, WorkflowMapper.class);
+        context.register(GameContext.class,
+                         CommandDescriptionMapper.class, CommandMapper.class, ActionMappingRegistry.class,
+                         ConditionMappingRegistry.class, ItemActionMappings.class, VariableActionMappings.class,
+                         MediaActionMappings.class, FlowActionMappings.class, ConditionMappings.class,
+                         GameStateSnapshotter.class, WorkflowMapper.class);
+        context.registerBean(SavedGameService.class, () -> mock(SavedGameService.class));
         context.refresh();
 
         GameContext gameContext = context.getBean(GameContext.class);
@@ -125,7 +138,7 @@ class WorkflowMapperRealDispatchTest {
         gameContext.setWorkflowData(workflowData);
 
         Workflow workflow = gameContext.setUpWorkflows();
-        workflowMapper.populate(gameContext.getWorkflowData(), workflow);
+        workflowMapper.populate(gameContext.getWorkflowData(), workflow, run());
         // stands in for a CALL in a Workflow II entry
         Action calling = mock(Action.class);
         when(calling.execute()).thenAnswer(_ -> gameContext.callSubWorkflow("t"));
@@ -134,5 +147,11 @@ class WorkflowMapperRealDispatchTest {
 
         assertThat(gameContext.runWorkflowTwo().getResultMessage()).contains("THE_WIZARD_LEAVES");
         assertThat(gameContext.callSubWorkflow("t").getResultMessage()).isEmpty();
+    }
+
+    private final World world = new World();
+
+    private RunContext run() {
+        return TestRuns.with(world, context.getBean(GameContext.class));
     }
 }

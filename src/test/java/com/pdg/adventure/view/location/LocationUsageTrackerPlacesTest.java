@@ -181,7 +181,7 @@ class LocationUsageTrackerPlacesTest {
     private static CreateActionData create(String aContainerProviderId) {
         CreateActionData create = new CreateActionData();
         create.setThingId("lamp");
-        create.setContainerProviderId(aContainerProviderId);
+        create.setContainerId(aContainerProviderId);
         return create;
     }
 

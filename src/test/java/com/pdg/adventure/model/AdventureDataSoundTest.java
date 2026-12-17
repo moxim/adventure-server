@@ -7,8 +7,6 @@ import java.lang.reflect.Field;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.pdg.adventure.server.storage.mongo.CascadeDelete;
-
 class AdventureDataSoundTest {
 
     @Test
@@ -17,19 +15,17 @@ class AdventureDataSoundTest {
     }
 
     @Test
-    void soundData_isAnEagerCascadeDeletedReference() throws NoSuchFieldException {
+    void soundData_isAnEagerReference() throws NoSuchFieldException {
         Field field = AdventureData.class.getDeclaredField("soundData");
 
-        assertThat(field.isAnnotationPresent(CascadeDelete.class)).isTrue();
         assertThat(field.getAnnotation(DBRef.class).lazy()).isFalse();
     }
 
     @Test
-    void soundContent_isALazyCascadeDeletedReference_soAnAdventureRunNeverLoadsAudioBytes()
+    void soundContent_isALazyReference_soAnAdventureRunNeverLoadsAudioBytes()
             throws NoSuchFieldException {
         Field field = SoundData.class.getDeclaredField("content");
 
-        assertThat(field.isAnnotationPresent(CascadeDelete.class)).isTrue();
         assertThat(field.getAnnotation(DBRef.class).lazy()).isTrue();
     }
 }

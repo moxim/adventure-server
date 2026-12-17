@@ -19,7 +19,7 @@ class PrintActionEditorTest {
     @Test
     void validate_withAName_returnsTrue() {
         PrintActionData data = new PrintActionData();
-        data.setName("VISITED");
+        data.setVariableName("VISITED");
         PrintActionEditor editor = new PrintActionEditor(data);
         editor.initialize();
 
@@ -38,7 +38,7 @@ class PrintActionEditorTest {
     @Test
     void getActionSummary_withAName_isTheName() {
         PrintActionData data = new PrintActionData();
-        data.setName("score");
+        data.setVariableName("score");
         PrintActionEditor editor = new PrintActionEditor(data);
         editor.initialize();
 

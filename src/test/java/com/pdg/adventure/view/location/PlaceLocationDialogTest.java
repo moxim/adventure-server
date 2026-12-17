@@ -22,6 +22,7 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.PictureGrid;
 
@@ -70,7 +71,7 @@ class PlaceLocationDialogTest extends BrowserlessTest {
     }
 
     @Test
-    void placingAnUnplacedLocationStoresTheCellAndSavesOnlyThatLocation() {
+    void placingAnUnplacedLocationStoresTheCellAndSavesTheAdventure() {
         LocationData unplaced = unplacedLocation("u1", cellar);
         open();
         test(find(Grid.class, dialog).single()).select(0);
@@ -79,8 +80,7 @@ class PlaceLocationDialogTest extends BrowserlessTest {
 
         assertThat(unplaced.getMapColumn()).isEqualTo(7);
         assertThat(unplaced.getMapRow()).isEqualTo(3);
-        verify(service).saveLocationData(unplaced);
-        verify(service, never()).saveAdventureData(any());
+        verify(service).saveAdventureData(adventure);
         assertThat(done).isTrue();
     }
 
@@ -123,7 +123,7 @@ class PlaceLocationDialogTest extends BrowserlessTest {
         assertThat(created.getDescriptionData().getAdjective()).isEqualTo(dark);
         assertThat(created.getDescriptionData().getShortDescription()).isEqualTo("a damp cellar");
         verify(service).saveAdventureData(adventure);
-        verify(service, never()).saveLocationData(any());
+        assertThat(TestSupporter.wordsOutsideVocabulary(adventure)).isEmpty();
         assertThat(done).isTrue();
     }
 
@@ -173,7 +173,6 @@ class PlaceLocationDialogTest extends BrowserlessTest {
         test(find(Button.class, dialog).withText("Cancel").single()).click();
 
         verify(service, never()).saveAdventureData(any());
-        verify(service, never()).saveLocationData(any());
         assertThat(adventure.getLocationData()).isEmpty();
         assertThat(done).isFalse();
     }

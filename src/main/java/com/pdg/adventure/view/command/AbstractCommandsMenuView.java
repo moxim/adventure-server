@@ -24,7 +24,6 @@ import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.item.ItemEditorView;
 import com.pdg.adventure.view.location.LocationEditorView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
@@ -40,7 +39,6 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
         implements HasDynamicTitle, BeforeEnterObserver {
 
     private final transient AdventureService adventureService;
-    private final transient ItemService itemService;
     private final transient AdventureAccessService accessService;
     private final Button backButton;
     private final Button createButton;
@@ -55,10 +53,8 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
     // author came from.
     private transient QueryParameters queryParameters = QueryParameters.empty();
 
-    protected AbstractCommandsMenuView(AdventureService anAdventureService, ItemService anItemService,
-                            AdventureAccessService anAccessService) {
+    protected AbstractCommandsMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         adventureService = anAdventureService;
-        itemService = anItemService;
         accessService = anAccessService;
 
         setSizeFull();
@@ -214,11 +210,7 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
             }
         });
         gridListDataView.removeItem(aCommand);
-        if (itemData != null) {
-            itemService.saveItem(itemData);
-        } else {
-            adventureService.saveLocationData(locationData);
-        }
+        adventureService.saveAdventureData(adventureData);
         gridListDataView.refreshAll();
     }
 

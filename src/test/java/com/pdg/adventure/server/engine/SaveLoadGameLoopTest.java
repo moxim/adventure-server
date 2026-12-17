@@ -19,7 +19,7 @@ import com.pdg.adventure.model.GameSnapshotData;
 import com.pdg.adventure.model.SavedGameData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
-import com.pdg.adventure.server.AdventureConfig;
+import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.action.LoadGameAction;
 import com.pdg.adventure.server.action.SaveGameAction;
 import com.pdg.adventure.server.location.Location;
@@ -78,13 +78,9 @@ class SaveLoadGameLoopTest {
         Map<String, Location> locations = new HashMap<>();
         locations.put(hall.getId(), hall);
         locations.put(cellar.getId(), cellar);
-        AdventureConfig config = mock(AdventureConfig.class);
-        when(config.allItems()).thenReturn(items);
-        when(config.allContainers()).thenReturn(containers);
-        when(config.allLocations()).thenReturn(locations);
-        when(config.allVariables()).thenReturn(new VariableProvider());
+        RunContext run = TestRuns.with(new World(locations, items, containers), gameContext, new VariableProvider());
 
-        GameStateSnapshotter snapshotter = new GameStateSnapshotter(gameContext, config);
+        GameStateSnapshotter snapshotter = new GameStateSnapshotter();
         SavedGameService service = new SavedGameService(repositoryOver(store));
 
         Vocabulary vocabulary = new Vocabulary();
@@ -97,9 +93,9 @@ class SaveLoadGameLoopTest {
 
         Workflow workflow = gameContext.setUpWorkflows();
         GenericCommandDescription save = new GenericCommandDescription("save", "", VocabularyData.WILDCARD_NOUN);
-        workflow.addResponse(save, new GenericCommand(save, new SaveGameAction(gameContext, snapshotter, service)));
+        workflow.addResponse(save, new GenericCommand(save, new SaveGameAction(run, snapshotter, service)));
         GenericCommandDescription load = new GenericCommandDescription("load", "", VocabularyData.WILDCARD_NOUN);
-        workflow.addResponse(load, new GenericCommand(load, new LoadGameAction(gameContext, snapshotter, service)));
+        workflow.addResponse(load, new GenericCommand(load, new LoadGameAction(run, snapshotter, service)));
 
         gameLoop = new GameLoop(new Parser(vocabulary), gameContext);
     }

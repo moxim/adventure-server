@@ -17,7 +17,6 @@ import com.pdg.adventure.server.support.PlaceholderSpec;
  * Editor component for SysMesActionData, which the authors know as "SystemMsg": one of the engine's system messages,
  * shown without a line break, like {@link MesAction}.
  */
-@AutoRegisterActionEditor
 public class SysMesActionEditor extends ActionEditorComponent<SysMesActionData> {
     private final SysMesActionData sysMesActionData;
     private ComboBox<SystemMessageKey> messageComboBox;

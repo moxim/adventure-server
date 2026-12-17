@@ -10,7 +10,6 @@ import com.pdg.adventure.model.action.ExitActionData;
  * The exit action has no configurable parameters - it leaves the table being run. This editor is a pure
  * informational panel.
  */
-@AutoRegisterActionEditor
 public class ExitActionEditor extends ActionEditorComponent<ExitActionData> {
 
     public ExitActionEditor(ExitActionData actionData) {

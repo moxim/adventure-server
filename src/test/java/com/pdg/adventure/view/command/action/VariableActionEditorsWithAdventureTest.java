@@ -32,10 +32,10 @@ class VariableActionEditorsWithAdventureTest {
     @Test
     void increment_acceptsADefinedName_andRejectsAnUndefinedOne() {
         IncrementVariableActionData good = new IncrementVariableActionData();
-        good.setName("Intoxication");
+        good.setVariableName("Intoxication");
         good.setValue(1);
         IncrementVariableActionData bad = new IncrementVariableActionData();
-        bad.setName("fresh");
+        bad.setVariableName("fresh");
         bad.setValue(1);
         IncrementVariableActionEditor goodEditor = new IncrementVariableActionEditor(good, adventure);
         goodEditor.initialize();
@@ -49,10 +49,10 @@ class VariableActionEditorsWithAdventureTest {
     @Test
     void decrement_acceptsADefinedName_andRejectsAnUndefinedOne() {
         DecrementVariableActionData good = new DecrementVariableActionData();
-        good.setName("Intoxication");
+        good.setVariableName("Intoxication");
         good.setValue(1);
         DecrementVariableActionData bad = new DecrementVariableActionData();
-        bad.setName("fresh");
+        bad.setVariableName("fresh");
         bad.setValue(1);
         DecrementVariableActionEditor goodEditor = new DecrementVariableActionEditor(good, adventure);
         goodEditor.initialize();

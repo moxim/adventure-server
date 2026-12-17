@@ -29,8 +29,10 @@ public class AdventureImporter {
 
     /** Every {@code @Document} collection an adventure reaches. Deliberately without saved games. */
     public static final Set<String> ALLOWED_COLLECTIONS = Set.of(
-            "adventures", "locations", "containers", "items", "pictures", "picturecontent", "sounds", "soundcontent",
-            "vocabularies", "words");
+            "adventures", "pictures", "picturecontent", "sounds", "soundcontent", "vocabularies", "words");
+
+    /** Up to this format version, locations, containers and items were documents of their own. */
+    private static final int LAST_VERSION_WITH_OWNED_DOCUMENTS = 2;
 
     public static final long DEFAULT_MAX_BYTES = 50L * 1024 * 1024;
 
@@ -68,15 +70,20 @@ public class AdventureImporter {
         }
 
         Document envelope = parse(aJson);
-        checkHeader(envelope);
-        Map<String, List<Document>> documents = readDocuments(envelope);
-        documents.values().forEach(docs -> docs.forEach(AdventureImporter::checkShape));
-
-        List<String> dangling = AdventureDocumentGraph.findDanglingReferences(documents);
-        if (!dangling.isEmpty()) {
-            throw new AdventureImportException("The file is incomplete: it refers to documents it does not contain ("
-                                               + String.join(", ", dangling.stream().limit(5).toList()) + ").");
+        int formatVersion = checkHeader(envelope);
+        Set<String> allowed = allowedCollections(formatVersion);
+        Map<String, List<Document>> documents = readDocuments(envelope, allowed);
+        // before the upgrade, which puts documents in the place of the references to them
+        documents.values().forEach(docs -> docs.forEach(doc -> checkShape(doc, allowed)));
+        checkComplete(documents);
+        try {
+            ExportFormatUpgrades.upgrade(formatVersion, documents);
+        } catch (EmbeddingException e) {
+            throw new AdventureImportException("The file contains locations or items that cannot be put together: "
+                                               + e.getMessage() + ".", e);
         }
+        checkComplete(documents);
+        checkEmbeddedIds(documents.get(AdventureDocumentGraph.ADVENTURES).getFirst());
 
         String fileVersion = envelope.getString("builderVersion");
         Optional<String> currentVersion = builderVersion.current();
@@ -100,16 +107,13 @@ public class AdventureImporter {
     /**
      * A file can be well-formed and still hold content this builder cannot map (e.g. an unknown font). Read the
      * adventure back the way the application will, and take the copy out again by raw ids if that fails - an
-     * adventure nobody can open must not stay behind, and cascade-deleting it would need the same mapping.
+     * adventure nobody can open must not stay behind, and deleting it through the service would need the same mapping.
      */
     private void verifyReadable(String anAdventureId, Map<String, List<Document>> aCopies) {
         try {
             AdventureData adventure = mongoTemplate.findById(anAdventureId, AdventureData.class);
             if (adventure == null) {
                 throw new IllegalStateException("Imported adventure vanished: " + anAdventureId);
-            }
-            if (adventure.getPlayerPocket() != null) {
-                adventure.getPlayerPocket().getItems().size(); // the pocket is a lazy reference: resolve it
             }
         } catch (RuntimeException e) {
             graph.deleteAll(aCopies);
@@ -118,14 +122,55 @@ public class AdventureImporter {
         }
     }
 
+    /** The collections a file of the given format version may hold and refer to. */
+    static Set<String> allowedCollections(int aFormatVersion) {
+        if (aFormatVersion > LAST_VERSION_WITH_OWNED_DOCUMENTS) {
+            return ALLOWED_COLLECTIONS;
+        }
+        Set<String> result = new HashSet<>(ALLOWED_COLLECTIONS);
+        result.addAll(OwnedDocuments.COLLECTIONS);
+        return result;
+    }
+
+    private static void checkComplete(Map<String, List<Document>> someDocuments) {
+        List<String> dangling = AdventureDocumentGraph.findDanglingReferences(someDocuments);
+        if (!dangling.isEmpty()) {
+            throw new AdventureImportException("The file is incomplete: it refers to documents it does not contain ("
+                                               + String.join(", ", dangling.stream().limit(5).toList()) + ").");
+        }
+    }
+
+    /** Commands refer to locations, containers and items by their ids, so each needs one that nothing else has. */
+    private static void checkEmbeddedIds(Document anAdventure) {
+        Set<String> ids = new HashSet<>();
+        for (OwnedDocuments.Owned owned : OwnedDocuments.embeddedIn(anAdventure)) {
+            if (!(owned.document().get(AdventureDocumentGraph.ID) instanceof String id) || id.isBlank()
+                || !ids.add(id)) {
+                throw damagedDocumentIn(owned.collection());
+            }
+        }
+        if (anAdventure.get("locationData") instanceof Document locations) {
+            locations.forEach((key, value) -> {
+                if (value instanceof Document location && !key.equals(location.get(AdventureDocumentGraph.ID))) {
+                    throw damagedDocumentIn("locations");
+                }
+            });
+        }
+    }
+
+    private static AdventureImportException damagedDocumentIn(String aCollection) {
+        return new AdventureImportException("The file contains a damaged or duplicated document in '" + aCollection
+                                            + "'.");
+    }
+
     /**
      * Every sub-document with a reference key must be exactly {@code {$ref: <allowed collection>, $id: <string>}}:
      * MongoDB resolves other id types and a {@code $db} by itself, and so could reach documents the file does not
      * contain. Any other field name starting with {@code $} is not something an adventure has either.
      */
-    private static void checkShape(Object aNode) {
+    private static void checkShape(Object aNode, Set<String> someCollections) {
         switch (aNode) {
-            case Document document when hasReferenceKey(document) && !isValidReference(document) ->
+            case Document document when hasReferenceKey(document) && !isValidReference(document, someCollections) ->
                     throw new AdventureImportException("The file contains a reference that is not valid.");
             case Document document when hasReferenceKey(document) -> { /* a valid reference: a leaf, nothing below it */ }
             case Document document -> document.forEach((name, value) -> {
@@ -133,9 +178,10 @@ public class AdventureImporter {
                     throw new AdventureImportException("The file contains a field name '" + name
                                                        + "', which adventures do not use.");
                 }
-                checkShape(value);
+                checkShape(value, someCollections);
             });
-            case Iterable<?> iterable -> iterable.forEach(AdventureImporter::checkShape);
+            case Iterable<?> iterable -> iterable.forEach(
+                    value -> checkShape(value, someCollections));
             case null, default -> { /* a leaf value */ }
         }
     }
@@ -144,9 +190,9 @@ public class AdventureImporter {
         return aDocument.containsKey("$ref") || aDocument.containsKey("$id") || aDocument.containsKey("$db");
     }
 
-    private static boolean isValidReference(Document aDocument) {
+    private static boolean isValidReference(Document aDocument, Set<String> someCollections) {
         return aDocument.size() == 2 && aDocument.get("$ref") instanceof String collection
-               && ALLOWED_COLLECTIONS.contains(collection) && aDocument.get("$id") instanceof String;
+               && someCollections.contains(collection) && aDocument.get("$id") instanceof String;
     }
 
     private static Document parse(byte[] aJson) {
@@ -161,7 +207,8 @@ public class AdventureImporter {
         }
     }
 
-    private static void checkHeader(Document anEnvelope) {
+    /** @return the file's format version */
+    private static int checkHeader(Document anEnvelope) {
         if (!AdventureExporter.FORMAT.equals(anEnvelope.get("format"))
             || !(anEnvelope.get("formatVersion") instanceof Number version)) {
             throw new AdventureImportException(NOT_AN_ADVENTURE_FILE);
@@ -174,16 +221,17 @@ public class AdventureImporter {
                                                + ", but this builder reads up to version "
                                                + AdventureExporter.FORMAT_VERSION + ". Please update the builder.");
         }
+        return version.intValue();
     }
 
-    private static Map<String, List<Document>> readDocuments(Document anEnvelope) {
+    private static Map<String, List<Document>> readDocuments(Document anEnvelope, Set<String> someCollections) {
         if (!(anEnvelope.get("documents") instanceof Document raw)) {
             throw new AdventureImportException(NOT_AN_ADVENTURE_FILE);
         }
         Map<String, List<Document>> result = new LinkedHashMap<>();
         for (Map.Entry<String, Object> entry : raw.entrySet()) {
             String collection = entry.getKey();
-            if (!ALLOWED_COLLECTIONS.contains(collection)) {
+            if (!someCollections.contains(collection)) {
                 throw new AdventureImportException("The file contains data for '" + collection
                                                    + "', which adventures do not use.");
             }
@@ -195,8 +243,7 @@ public class AdventureImporter {
             for (Object element : list) {
                 if (!(element instanceof Document doc) || !(doc.get(AdventureDocumentGraph.ID) instanceof String id)
                     || id.isBlank() || !ids.add(id)) {
-                    throw new AdventureImportException("The file contains a damaged or duplicated document in '"
-                                                       + collection + "'.");
+                    throw damagedDocumentIn(collection);
                 }
                 docs.add(doc);
             }

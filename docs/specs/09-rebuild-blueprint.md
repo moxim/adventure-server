@@ -96,38 +96,38 @@ public class DatabaseConfig { }
 ```
 
 Add `server/storage/mongo/MongoDbConfig` (`@EnableMongoAuditing`),
-the `UuidIdGenerationMongoEventListener` (HIGHEST_PRECEDENCE), the
-`@CascadeSave` / `@CascadeDelete` annotations, the
-`CascadeSaveMongoEventListener`, and `CascadeDeleteHelper`. See
-[`05-persistence-and-mappers.md` § Cascade save / delete](05-persistence-and-mappers.md#cascade-save).
+`MongoTypeAliasConfig` and the `UuidIdGenerationMongoEventListener`
+(HIGHEST_PRECEDENCE). See
+[`05-persistence-and-mappers.md` § MongoDB schema](05-persistence-and-mappers.md#mongodb-schema).
 
 ### Step 5 — MongoDB documents and repositories
 
 1. Implement `model/basic/` (`BasicData`, `DatedData`, `BasicDescriptionData`,
    `DescriptionData`, `CommandDescriptionData`).
 2. Implement the documents in `model/`:
-   `AdventureData`, `LocationData`, `ItemData`, `ItemContainerData`,
+   `AdventureData` (collection `adventures`), `LocationData`, `ItemData` and
+   `ItemContainerData` (all three embedded in `AdventureData`),
    `DirectionData`, `CommandData`, `CommandChainData`,
    `CommandProviderData`, `MessageData` and `SystemMessageData` (both embedded
    in `AdventureData` as plain maps — no collection of their own, no `@DBRef`),
-   `PictureData` (collection `pictures`, held by `AdventureData.pictureData`
-   with cascade **delete** only — pictures are saved explicitly),
+   `PictureData` and `SoundData` with their content documents (collections of
+   their own, referenced by `@DBRef` and saved on their own),
    `VocabularyData`, `Word`, `ThingData`,
-   `WorkflowData` (a plain embedded field on `AdventureData` — no `@DBRef`,
-   no cascade annotations, unlike its siblings; holds `commands` (Workflow II),
+   `WorkflowData` (embedded in `AdventureData`; holds `commands` (Workflow II),
    `interceptorCommands` (Responses) and `workflowOne` (Workflow I, stored as `arrivalProcesses`); see
    [`03-domain-model.md` § Workflow](03-domain-model.md#workflow)).
-   Apply the cascade annotations exactly as documented.
 3. Add the `*ActionData` (incl. `BreakActionData`) and `*ConditionData`
    subclasses under `model/action/` and `model/condition/`.
 4. Add MongoDB repositories under `server/storage/repository/`:
-   `AdventureRepository`, `LocationRepository`, `ItemRepository`,
-   `PictureRepository`, `WordRepository`, `VocabularyRepository`. Messages and system messages have
-   **no** repository — they are embedded in `AdventureData` and round-trip with
-   the adventure document.
-5. Add the storage services: `AdventureService` (incl. `savePictureData` /
-   `deletePicture`), `ItemService`.
-   Wire `CascadeDeleteHelper` into `AdventureService.deleteAdventure`.
+   `AdventureRepository` (with the `AdventureSummary` aggregations),
+   `PictureRepository`, `PictureContentRepository`, `SoundRepository`,
+   `SoundContentRepository`, `WordRepository`, `VocabularyRepository`,
+   `SavedGameRepository`. What is embedded in `AdventureData` has **no**
+   repository.
+5. Add the storage services: `PictureService`, `SoundService`,
+   `SavedGameService` and `AdventureService`, which saves and deletes an
+   adventure in the order given in
+   [`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#saving-an-adventure).
    Add `server/storage/message/SystemMessageKey` (the fixed engine-text
    catalog enum) and `server/support/PlaceholderSpec` (override validation).
 
@@ -135,9 +135,9 @@ the `UuidIdGenerationMongoEventListener` (HIGHEST_PRECEDENCE), the
 
 Implement runtime BOs in `server/`:
 
-- `Adventure`, `AdventureConfig` (Spring `@Configuration` with the bean
-  factories for `allLocations` / `allItems` / `allContainers` / `allWords` /
-  `allMessages` / `allVariables`).
+- `Adventure`; `server/engine/{World, RunContext}` (one run's world —
+  locations, items, containers by id — and everything else the run has:
+  `GameContext`, vocabulary, variables, messages, system-message overrides).
 - `server/location/{Location, GenericDirection}`.
 - `server/tangible/{Thing, Item, GenericContainer, ItemIdentifier}`.
 - `server/vocabulary/Vocabulary` (wrapping `VocabularyData`).
@@ -146,26 +146,22 @@ Implement runtime BOs in `server/`:
 - The `api/` interfaces (`Action`, `PreCondition`, `Command`,
   `CommandChain`, `CommandDescription`, `Container`, `Containable`,
   `Wearable`, `Visitable`, `Actionable`, `HasCommands`, `HasLight`,
-  `Describable`, `Ided`, `Mapper`, `ExecutionResult`).
+  `Describable`, `Ided`, `ExecutionResult`).
 
 ### Step 7 — Mapper layer
 
-1. Implement `api/Mapper<DO, BO>`.
-2. Create `server/annotation/AutoRegisterMapper` (TYPE-targeted runtime
-   annotation) and `AutoMapperRegistrationProcessor` (single
-   `BeanPostProcessor`, `@Order(1001)`, queues registrations in
-   `postProcessAfterInitialization`, registers them all in
-   `postProcessBeforeInitialization` of the `MapperSupporter` bean).
-3. Implement `server/support/MapperSupporter` — the registry that holds
-   shared collections (vocabulary, mapped items / locations / containers,
-   messages, variables) and the `Mapper` map.
+1. Implement `server/mapper/Mapper<DO, BO>` with `mapToBO(DO, RunContext)`.
+2. Implement the action and condition mapping registries in
+   `server/mapping/` (`ActionMappingRegistry`, `ConditionMappingRegistry`)
+   and their catalogues (one `map(Class, (data, run) -> …)` line per type).
+3. (No central mapper registry: mappers are plain beans with constructor
+   injection and keep no state; shared objects live in the run's `World`.)
 4. Implement the mappers in `server/mapper/`:
    `AdventureMapper`, `VocabularyMapper`, `LocationMapper`,
    `DirectionMapper`, `ItemMapper`, `ItemContainerMapper`, `ThingMapper`,
    `CommandMapper`, `CommandChainMapper`, `CommandProviderMapper`,
-   `CommandDescriptionMapper`, `DescriptionMapper`. Plus per-type mappers
-   under `mapper/action/` and `mapper/condition/`.
-5. Annotate every mapper with `@Component @AutoRegisterMapper(priority = 100, …)`.
+   `CommandDescriptionMapper`, `DescriptionMapper`.
+5. Make them Spring beans (`@Component`/`@Service`).
 6. **Finish the bits the current code marks as TODO:** `CommandMapper`
    (full DO ↔ BO including pre-conditions, action, follow-ups),
    destination resolution in `LocationMapper`, item-content mapping in
@@ -214,9 +210,8 @@ Pay attention to:
    `Consumer<String> outputSink` (default `java.lang.IO::println` — JDK 25's
    built-in `java.lang.IO`; there is **no** custom `IO` class), via
    `GameContext.setOutputSink(...)` — this is what lets a Vaadin view capture
-   engine output. Note that `GameContext` (and the `AdventureConfig` registries it
-   reaches) are `@PerBrowserSession` scoped proxies, so each Vaadin session
-   has its own engine state — see
+   engine output. Every run has its own `GameContext` inside its `RunContext`, built
+   by `RunLoader`; only `ActiveRun` is session-scoped — see
    [`04-runtime-engine.md` § AdventureRunSession](04-runtime-engine.md#adventurerunsession-the-in-browser-play-surface).
 3. Implement `server/engine/AdventureRunSession.java` and
    `AdventureRunSessionFactory.java` — the turn-based (`submit(String) →
@@ -357,23 +352,20 @@ table with severity and pointer:
 |----------|-----|--------|
 | **Critical** | Hardcoded admin password | [`06-security-and-access-control.md`](06-security-and-access-control.md#known-gaps) — replace with secret-sourced bootstrap. |
 | **Critical** | Hardcoded remember-me key | Same — override via env / secret. |
-| **High** | `CommandMapper.mapToDO` incomplete | [`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#known-gaps) — `mapToBO` is done; finish the DO direction (preconditions). |
-| **High** | `LocationMapper` destination resolution & `ItemContainerMapper` contents | Same. |
+| **High** | `LocationMapper` destination resolution & `ItemContainerMapper` contents | [`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#known-gaps) |
 | **Low** | Engine state is per Vaadin session, not per tab; no session persistence | [`04-runtime-engine.md` § Known gaps](04-runtime-engine.md#known-gaps) |
 | **Medium** | NLP parser: no prepositions / multi-noun / articles (compound `and`/`then`/`.` and pronoun `it` are now handled) | [`04-runtime-engine.md` § Known gaps](04-runtime-engine.md#known-gaps). |
 | **Medium** | Spring AI / Ollama integration commented out, base URL hardcoded | Same. |
 | **Low** | Saved games are restored in place (items the author added after a save keep their position); saves cannot be deleted; `saveWord` / `loadWord` slots unused | [`02-functional-requirements.md` § Known gaps](02-functional-requirements.md#known-gaps), [`04-runtime-engine.md` § Saving and loading games](04-runtime-engine.md#saving-and-loading-games). |
 | **Medium** | `AmbiguousCommandException` declared but unused | [`04-runtime-engine.md` § Known gaps](04-runtime-engine.md#known-gaps). |
-| **Low** | World-map dialogs save location by location without a transaction; after a Cancel of the unsaved-changes prompt Flow ignores later history navigations | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
+| **Low** | After a Cancel of the unsaved-changes prompt Flow ignores later history navigations | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
 | **Medium** | `UserService.delete` does not block on referencing rows | [`06-security-and-access-control.md` § Known gaps](06-security-and-access-control.md#known-gaps). |
 | **Medium** | Cross-store atomicity gap on adventure create | [`05-persistence-and-mappers.md` § Cross-store consistency](05-persistence-and-mappers.md#cross-store-consistency). |
 | **Medium** | No password change view | [`06-security-and-access-control.md` § Known gaps](06-security-and-access-control.md#known-gaps). |
 | **Medium** | No account locking / failed-login throttling | Same. |
 | **Medium** | No audit log | Same. |
 | **Medium** | No HTTPS / HSTS enforcement | Same. |
-| **Low** | `ItemContainerData.holdingDirections` flag unused | Same. |
 | **Low** | `CommandDescriptionData.setCommandSpecification` bypasses Vocabulary | Same. |
-| **Low** | `AdventureService.preProcess`/`postProcess` empty | [`05-persistence-and-mappers.md` § Known gaps](05-persistence-and-mappers.md#known-gaps). |
 | **Low** | `CommandsMenuView` uses `AdventuresMainLayout` instead of `CommandMainLayout` | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
 | **Low** | `VocabularyMenuView` carries a commented `@RouteAlias` | Same. |
 | **Low** | Active-link drawer highlighting is JS-injected | Same. |
@@ -442,11 +434,10 @@ This chapter draws on every other chapter; pointers per section live with
 the relevant chapter. The high-leverage sources to keep open while you
 rebuild are:
 
-- `src/main/java/com/pdg/adventure/server/engine/{GameContext,GameLoop,Workflow,AdventureRunSessionFactory}.java`
+- `src/main/java/com/pdg/adventure/server/engine/{GameContext,GameLoop,Workflow,AdventureRunSessionFactory,RunLoader,RunContext}.java`
 - `src/main/java/com/pdg/adventure/server/parser/{Parser,CommandSequence,CommandHandler,CommandExecutor}.java`
 - `src/main/java/com/pdg/adventure/server/storage/message/SystemMessageKey.java`
-- `src/main/java/com/pdg/adventure/server/support/MapperSupporter.java`
-- `src/main/java/com/pdg/adventure/server/annotation/AutoMapperRegistrationProcessor.java`
+- `src/main/java/com/pdg/adventure/server/mapping/` (action and condition mapping registries)
 - `src/main/java/com/pdg/adventure/server/security/service/AdventureAccessService.java`
 - `src/main/java/com/pdg/adventure/config/{SecurityConfig,DatabaseConfig,DataInitializer}.java`
 - `src/main/java/com/pdg/adventure/view/component/{AdventureAppLayout,BaseEditorView,ResetBackSaveView}.java`

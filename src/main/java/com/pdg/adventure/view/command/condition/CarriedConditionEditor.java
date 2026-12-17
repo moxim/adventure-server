@@ -3,7 +3,6 @@ package com.pdg.adventure.view.command.condition;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.condition.CarriedConditionData;
 
-@AutoRegisterConditionEditor
 public class CarriedConditionEditor extends AbstractSingleItemConditionEditor<CarriedConditionData> {
 
     public CarriedConditionEditor(CarriedConditionData conditionData, AdventureData adventureData) {
@@ -20,13 +19,13 @@ public class CarriedConditionEditor extends AbstractSingleItemConditionEditor<Ca
     protected void applyTypedItem(boolean aTypedItem) {
         typedCondition.setTypedItem(aTypedItem);
         if (aTypedItem) {
-            typedCondition.setItemId(null);
+            typedCondition.setThingId(null);
         }
     }
 
     @Override
-    protected String currentItemId() { return typedCondition.getItemId(); }
+    protected String currentItemId() { return typedCondition.getThingId(); }
 
     @Override
-    protected void applyItemId(String id) { typedCondition.setItemId(id); }
+    protected void applyItemId(String id) { typedCondition.setThingId(id); }
 }

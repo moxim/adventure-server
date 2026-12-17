@@ -27,7 +27,6 @@ import static com.pdg.adventure.model.Word.Type.NOUN;
 import com.pdg.adventure.model.*;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 import com.pdg.adventure.view.command.CommandsMenuView;
 import com.pdg.adventure.view.command.OrdersMenuView;
@@ -62,7 +61,6 @@ public abstract class AbstractItemEditorView extends VerticalLayout
     private static final String FROM_ALL_ITEMS = "all-items";
 
     private final transient AdventureService adventureService;
-    private final transient ItemService itemService;
     private final transient AdventureAccessService accessService;
     private final Binder<ItemViewModel> binder;
     private final VocabularyPickerField adjectiveSelector;
@@ -86,13 +84,11 @@ public abstract class AbstractItemEditorView extends VerticalLayout
     private transient boolean existingItem;
     private transient QueryParameters queryParameters = QueryParameters.empty();
 
-    protected AbstractItemEditorView(AdventureService anAdventureService, ItemService anItemService,
-                          AdventureAccessService anAccessService) {
+    protected AbstractItemEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
 
         setSizeFull();
 
         adventureService = anAdventureService;
-        itemService = anItemService;
         accessService = anAccessService;
         binder = new Binder<>(ItemViewModel.class);
 
@@ -332,25 +328,15 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         try {
             if (binder.validate().isOk() && !refusesToStopHolding()) {
                 binder.writeBean(anItemViewModel);
-                final ItemData modelItemData = anItemViewModel.getData();
-                final ItemData form = inChosenForm(modelItemData, anItemViewModel);
+                final ItemData form = inChosenForm(anItemViewModel.getData(), anItemViewModel);
 
                 form.setAdventureId(adventureData.getId());
                 form.setLocationId(locationData.getId());
                 form.setParentContainerId(parentContainer.getId());
 
-                // Save item to its collection first (required for @DBRef to work)
-                ItemData savedItem = itemService.saveItem(form);
-                putIntoParent(savedItem);
-
-                // Save the adventure data (updates the @DBRef references)
+                putIntoParent(form);
                 adventureData.getLocationData().put(locationData.getId(), locationData);
                 adventureService.saveAdventureData(adventureData);
-
-                // only now does nothing refer to the document of the item's former shape
-                if (existingItem && form != modelItemData) {
-                    itemService.removeSupersededDocument(modelItemData);
-                }
 
                 navigateBack();
             }

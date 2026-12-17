@@ -30,7 +30,6 @@ import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.server.storage.service.ItemService;
 import com.pdg.adventure.view.support.RouteIds;
 
 /**
@@ -43,9 +42,6 @@ class ItemsMenuViewTest {
 
     @Mock
     private AdventureService adventureService;
-
-    @Mock
-    private ItemService itemService;
 
     @Mock
     private AdventureAccessService accessService;
@@ -101,7 +97,7 @@ class ItemsMenuViewTest {
     @Test
     void constructor_shouldCreateViewWithAllComponents() {
         // when
-        view = new ItemsMenuView(adventureService, itemService, accessService);
+        view = new ItemsMenuView(adventureService, accessService);
 
         // then
         assertThat(view).isNotNull();
@@ -110,7 +106,7 @@ class ItemsMenuViewTest {
     @Test
     void setData_shouldPopulateGridWithItems() {
         // given
-        view = new ItemsMenuView(adventureService, itemService, accessService);
+        view = new ItemsMenuView(adventureService, accessService);
 
         ItemContainerData itemContainer = new ItemContainerData("19");
         List<ItemData> items = new ArrayList<>();
@@ -135,7 +131,7 @@ class ItemsMenuViewTest {
     @Test
     void setData_shouldFilterOutNullItems() {
         // given
-        view = new ItemsMenuView(adventureService, itemService, accessService);
+        view = new ItemsMenuView(adventureService, accessService);
 
         ItemContainerData itemContainer = new ItemContainerData("19");
         List<ItemData> items = new ArrayList<>();
@@ -165,7 +161,7 @@ class ItemsMenuViewTest {
     @Test
     void setData_withEmptyLocation_shouldHandleEmptyState() {
         // given
-        view = new ItemsMenuView(adventureService, itemService, accessService);
+        view = new ItemsMenuView(adventureService, accessService);
 
         ItemContainerData itemContainer = new ItemContainerData("19");
         itemContainer.setItems(new ArrayList<>());
