@@ -125,9 +125,16 @@ container or an item is saved. Every view changes the loaded `AdventureData` and
 saves it as a whole. In order:
 
 1. stamp the builder version,
-2. save every word of the adventure's vocabulary,
-3. save the vocabulary,
-4. save the adventure document, with everything embedded in it.
+2. take out every picture and sound whose document no longer exists (logged as a
+   warning): it was deleted in another browser tab since this adventure was loaded,
+3. save every word of the adventure's vocabulary,
+4. save the vocabulary,
+5. save the adventure document, with everything embedded in it.
+
+**Never store a reference to a missing picture, sound or word.** Spring Data
+cannot read a map of two or more `@DBRef`s when one target is missing, so the
+adventure could no longer be opened. For the same reason a picture, sound or word
+is deleted only after the adventure has been saved without it.
 
 **Rule: a word that a text or a command refers to must be in the adventure's
 vocabulary**, because only the vocabulary's words are saved. A word that is not
@@ -139,8 +146,9 @@ first, then the picture or sound.
 
 ### Deleting an adventure
 
-`AdventureService.deleteAdventure` deletes the parts first, so a failure
-part-way leaves an adventure that can be deleted again:
+`AdventureService.deleteAdventure` deletes the parts first. It reads the ids of
+the parts from the stored documents instead of loading the adventure, so a failure
+part-way leaves an adventure that may no longer open but can be deleted again:
 
 1. each picture with its `picturecontent` (`PictureService.delete`),
 2. each sound with its `soundcontent` (`SoundService.delete`),

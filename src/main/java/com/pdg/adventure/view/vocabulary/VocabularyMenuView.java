@@ -305,9 +305,11 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
         dialog.open();
     }
 
-    private ConfirmDialog getConfirmDialog(final DescribableWordAdapter wordAdapter,
-                                           final GridListDataView<DescribableWordAdapter> dataView,
-                                           final Word word) {
+    // Package-private so a browserless test can drive the dialog directly - a GridContextMenu
+    // item click has no reliable way to be triggered from such a test.
+    ConfirmDialog getConfirmDialog(final DescribableWordAdapter wordAdapter,
+                                   final GridListDataView<DescribableWordAdapter> dataView,
+                                   final Word word) {
         ConfirmDialog dialog = new ConfirmDialog();
         dialog.setHeader("Delete Word");
         dialog.setText("Are you sure you want to delete the word '" + word.getText() + "' (" + word.getType() + ")?");
@@ -318,10 +320,10 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
         dialog.addConfirmListener(_ -> {
             // Remove word from vocabulary
             vocabularyData.getWords().remove(word);
-            adventureService.deleteWord(word);
 
-            // Save changes
+            // Save first: a vocabulary that refers to a missing word makes the adventure unreadable
             persistData();
+            adventureService.deleteWord(word);
 
             // Refresh the grid
             dataView.removeItem(wordAdapter);

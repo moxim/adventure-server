@@ -13,6 +13,8 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.PictureData;
+import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
@@ -74,6 +76,39 @@ class AdventureSaveTest {
             softly.assertThat(reloaded.getVocabularyData().findWord("grab").orElseThrow().getSynonym().getId())
                   .isEqualTo(take.getId());
             softly.assertThat(TestSupporter.wordsOutsideVocabulary(reloaded)).isEmpty();
+        });
+    }
+
+    @Test
+    void savingAStaleCopy_dropsThePicturesAndSoundsDeletedMeanwhile() {
+        AdventureData adventure = new AdventureData();
+        for (int i = 0; i < 3; i++) {
+            PictureData picture = TestSupporter.pictureWith(new byte[] {1, 2, 3});
+            adventure.getPictureData().put(picture.getId(), picture);
+            SoundData sound = new SoundData();
+            adventure.getSoundData().put(sound.getId(), sound);
+        }
+        TestSupporter.save(mongoTemplate, adventure);
+        String pictureId = adventure.getPictureData().keySet().iterator().next();
+        String soundId = adventure.getSoundData().keySet().iterator().next();
+        AdventureData stale = adventureService.findAdventureById(adventure.getId()).orElseThrow();
+
+        // another tab deletes a picture and a sound
+        adventure.getPictureData().remove(pictureId);
+        adventure.getSoundData().remove(soundId);
+        adventureService.saveAdventureData(adventure);
+        mongoTemplate.remove(stale.getPictureData().get(pictureId));
+        mongoTemplate.remove(stale.getSoundData().get(soundId));
+
+        stale.setTitle("edited in the stale tab");
+        adventureService.saveAdventureData(stale);
+
+        AdventureData reloaded = adventureService.findAdventureById(adventure.getId()).orElseThrow();
+        assertSoftly(softly -> {
+            softly.assertThat(reloaded.getTitle()).isEqualTo("edited in the stale tab");
+            softly.assertThat(reloaded.getPictureData().keySet()).isEqualTo(adventure.getPictureData().keySet());
+            softly.assertThat(reloaded.getSoundData().keySet()).isEqualTo(adventure.getSoundData().keySet());
+            softly.assertThat(stale.getPictureData()).as("the open copy").doesNotContainKey(pictureId);
         });
     }
 }

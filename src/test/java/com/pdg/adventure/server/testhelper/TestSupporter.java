@@ -244,6 +244,13 @@ public class TestSupporter {
 
     /** The service as the application wires it, for tests that only start the Mongo part of the context. */
     public static AdventureService adventureService(MongoTemplate aMongoTemplate) {
+        return adventureService(aMongoTemplate,
+                                new MongoRepositoryFactory(aMongoTemplate).getRepository(SavedGameRepository.class));
+    }
+
+    /** The same with another saved game repository, e.g. one that fails. */
+    public static AdventureService adventureService(MongoTemplate aMongoTemplate,
+                                                    SavedGameRepository aSavedGameRepository) {
         MongoRepositoryFactory factory = new MongoRepositoryFactory(aMongoTemplate);
         return new AdventureService(factory.getRepository(AdventureRepository.class),
                                     factory.getRepository(WordRepository.class),
@@ -252,8 +259,8 @@ public class TestSupporter {
                                                        factory.getRepository(PictureContentRepository.class)),
                                     new SoundService(factory.getRepository(SoundRepository.class),
                                                      factory.getRepository(SoundContentRepository.class)),
-                                    factory.getRepository(SavedGameRepository.class),
-                                    BuilderVersion.of("1.2.3"));
+                                    aSavedGameRepository,
+                                    BuilderVersion.of("1.2.3"), aMongoTemplate);
     }
 
     /** The words the adventure's texts and commands refer to that its vocabulary lacks, and so would not be saved. */

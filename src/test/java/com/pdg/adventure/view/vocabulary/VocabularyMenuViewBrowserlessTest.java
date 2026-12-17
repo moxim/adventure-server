@@ -3,14 +3,17 @@ package com.pdg.adventure.view.vocabulary;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.grid.dataview.GridListDataView;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -20,6 +23,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -137,5 +141,25 @@ class VocabularyMenuViewBrowserlessTest extends BrowserlessTest {
         searchField.setValue("sh");
 
         assertThat(test(grid).size()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Deleting a word saves the vocabulary without it before the word itself is deleted")
+    void confirmingDelete_savesTheAdventureBeforeItDeletesTheWord() {
+        Word sword = new Word("sword", Word.Type.NOUN);
+        vocabularyData.addWord(sword);
+        enterWithAdventure();
+        GridListDataView<DescribableWordAdapter> dataView = mock();
+
+        ConfirmDialog dialog = view.getConfirmDialog(new DescribableWordAdapter(sword), dataView, sword);
+        UI.getCurrent().add(dialog);
+        dialog.open();
+        test(dialog).confirm();
+
+        // the other way round, a failing save would leave a vocabulary that refers to a missing word
+        assertThat(vocabularyData.getWords()).isEmpty();
+        InOrder order = inOrder(adventureService);
+        order.verify(adventureService).saveAdventureData(adventureData);
+        order.verify(adventureService).deleteWord(sword);
     }
 }

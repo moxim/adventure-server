@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.mongodb.core.MongoTemplate;
 
 import java.util.Optional;
 
@@ -13,8 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 import com.pdg.adventure.model.AdventureData;
-import com.pdg.adventure.model.PictureData;
-import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.SystemMessageData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
@@ -36,6 +35,7 @@ class AdventureServiceTest {
     @Mock private PictureService pictureService;
     @Mock private SoundService soundService;
     @Mock private SavedGameRepository savedGameRepository;
+    @Mock private MongoTemplate mongoTemplate;
 
     private AdventureService adventureService;
 
@@ -43,7 +43,7 @@ class AdventureServiceTest {
     void setUp() {
         adventureService = new AdventureService(adventureRepository, wordRepository,
                 vocabularyRepository, pictureService, soundService, savedGameRepository,
-                BuilderVersion.of("9.9.9"));
+                BuilderVersion.of("9.9.9"), mongoTemplate);
     }
 
     @Test
@@ -61,7 +61,7 @@ class AdventureServiceTest {
     void saveAdventureData_withAnUnknownBuilderVersion_leavesTheStampAlone() {
         AdventureService unknownVersion = new AdventureService(adventureRepository,
                 wordRepository, vocabularyRepository, pictureService, soundService, savedGameRepository,
-                BuilderVersion.of(null));
+                BuilderVersion.of(null), mongoTemplate);
         AdventureData adventure = new AdventureData();
         adventure.setBuilderVersion("0.0.1");
 
@@ -132,35 +132,5 @@ class AdventureServiceTest {
         Optional<AdventureData> result = adventureService.findAdventureById("adv-1");
 
         assertThat(result.get().getSystemMessages()).hasSize(1);
-    }
-
-    @Test
-    void deleteAdventure_found_deletesItsPartsBeforeTheAdventure() {
-        AdventureData adventure = new AdventureData();
-        adventure.setId("adv-1");
-        adventure.getPictureData().put("pic-1", new PictureData());
-        adventure.getSoundData().put("snd-1", new SoundData());
-        when(adventureRepository.findById("adv-1")).thenReturn(Optional.of(adventure));
-
-        adventureService.deleteAdventure("adv-1");
-
-        InOrder order = inOrder(pictureService, soundService, wordRepository, vocabularyRepository,
-                                savedGameRepository, adventureRepository);
-        order.verify(pictureService).delete("pic-1");
-        order.verify(soundService).delete("snd-1");
-        order.verify(wordRepository).deleteAll(anyIterable());
-        order.verify(vocabularyRepository).delete(adventure.getVocabularyData());
-        order.verify(savedGameRepository).deleteByAdventureId("adv-1");
-        order.verify(adventureRepository).delete(adventure);
-    }
-
-    @Test
-    void deleteAdventure_notFound_doesNothing() {
-        when(adventureRepository.findById("missing")).thenReturn(Optional.empty());
-
-        adventureService.deleteAdventure("missing");
-
-        verifyNoInteractions(wordRepository, vocabularyRepository, savedGameRepository);
-        verify(adventureRepository, never()).delete(any(AdventureData.class));
     }
 }

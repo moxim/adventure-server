@@ -1,5 +1,7 @@
 package com.pdg.adventure.server.storage;
 
+import com.mongodb.DBRef;
+import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,8 +10,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.mongodb.core.convert.LazyLoadingProxy;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 
 import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
@@ -25,6 +32,7 @@ import com.pdg.adventure.model.SystemMessageData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
+import com.pdg.adventure.server.storage.repository.SavedGameRepository;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.storage.service.EmbeddedKeys;
 import com.pdg.adventure.server.testhelper.TestSupporter;
@@ -205,6 +213,102 @@ class AdventureDeleteTest {
 
         assertThat(mongoTemplate.findAll(SavedGameData.class)).extracting(SavedGameData::getAdventureId)
                                                               .containsExactly("another-adventure");
+    }
+
+    // A delete that was cut off leaves an adventure with some of its parts gone. Spring Data cannot read a map of two or
+    // more references when one target is missing, so these adventures no longer open - but they can be deleted again.
+    @Test
+    void anAdventureWithOneOfItsPicturesAndSoundsGone_canBeDeleted(@Autowired MongoTemplate mongoTemplate) {
+        AdventureData adventure = new AdventureData();
+        for (int i = 0; i < 2; i++) {
+            PictureData picture = TestSupporter.pictureWith(new byte[] {1, 2, 3});
+            adventure.getPictureData().put(picture.getId(), picture);
+            SoundData sound = new SoundData();
+            adventure.getSoundData().put(sound.getId(), sound);
+        }
+        TestSupporter.save(mongoTemplate, adventure);
+        PictureData gonePicture = adventure.getPictureData().values().iterator().next();
+        mongoTemplate.remove(gonePicture.getPictureContent());
+        mongoTemplate.remove(gonePicture);
+        mongoTemplate.remove(adventure.getSoundData().values().iterator().next());
+
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(adventure.getId());
+
+        assertNothingIsLeft(mongoTemplate);
+    }
+
+    @Test
+    void aDeleteThatFailsPartWay_canBeRepeated(@Autowired MongoTemplate mongoTemplate) {
+        AdventureData adventure = TestSupporter.createSampleAdventure("cut off");
+        TestSupporter.save(mongoTemplate, adventure);
+        SavedGameRepository failing = mock();
+        doThrow(new IllegalStateException("connection lost")).when(failing).deleteByAdventureId(adventure.getId());
+        AdventureService failingService = TestSupporter.adventureService(mongoTemplate, failing);
+
+        assertThatThrownBy(() -> failingService.deleteAdventure(adventure.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(mongoTemplate.getCollection("adventures").countDocuments()).as("still there").isOne();
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(adventure.getId());
+        assertNothingIsLeft(mongoTemplate);
+    }
+
+    @Test
+    void anAdventureWithOneOfItsWordsGone_canBeDeleted(@Autowired MongoTemplate mongoTemplate) {
+        AdventureData adventure = new AdventureData();
+        Word lamp = adventure.getVocabularyData().createWord("lamp", Word.Type.NOUN);
+        adventure.getVocabularyData().createWord("take", Word.Type.VERB);
+        TestSupporter.save(mongoTemplate, adventure);
+        mongoTemplate.remove(lamp);
+
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(adventure.getId());
+
+        assertNothingIsLeft(mongoTemplate);
+    }
+
+    @Test
+    void anAdventureWithItsVocabularyGone_canBeDeleted(@Autowired MongoTemplate mongoTemplate) {
+        AdventureData adventure = new AdventureData();
+        TestSupporter.save(mongoTemplate, adventure);
+        mongoTemplate.remove(adventure.getVocabularyData());
+
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure(adventure.getId());
+
+        assertNothingIsLeft(mongoTemplate);
+    }
+
+    @Test
+    void anUnconvertedAdventureWithAMissingLocation_canBeDeleted(@Autowired MongoTemplate mongoTemplate) {
+        mongoTemplate.getCollection("locations").insertOne(new Document("_id", "cellar"));
+        mongoTemplate.getCollection("adventures").insertOne(
+                new Document("_id", "old").append("title", "old form").append("locationData", new Document()
+                        .append("cellar", new DBRef("locations", "cellar"))
+                        .append("attic", new DBRef("locations", "attic"))));
+
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure("old");
+
+        assertNothingIsLeft(mongoTemplate);
+    }
+
+    @Test
+    void deletingAnUnknownAdventure_changesNothing(@Autowired MongoTemplate mongoTemplate) {
+        AdventureData kept = TestSupporter.createSampleAdventure("kept");
+        TestSupporter.save(mongoTemplate, kept);
+        mongoTemplate.save(savedGame("missing", 1));
+
+        TestSupporter.adventureService(mongoTemplate).deleteAdventure("missing");
+
+        assertThat(mongoTemplate.findById(kept.getId(), AdventureData.class)).isNotNull();
+        assertThat(mongoTemplate.findAll(SavedGameData.class)).hasSize(1);
+    }
+
+    private static void assertNothingIsLeft(MongoTemplate aMongoTemplate) {
+        assertSoftly(softly -> {
+            for (String collection : List.of("adventures", "vocabularies", "words", "pictures", "picturecontent",
+                                             "sounds", "soundcontent")) {
+                softly.assertThat(aMongoTemplate.getCollection(collection).countDocuments()).as(collection).isZero();
+            }
+        });
     }
 
     private static SavedGameData savedGame(String anAdventureId, int aSlot) {
