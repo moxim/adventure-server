@@ -1,17 +1,13 @@
 package com.pdg.adventure.view.picture;
 
-import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.data.binder.Binder;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.server.streams.UploadEvent;
 import jakarta.annotation.security.RolesAllowed;
@@ -27,12 +23,11 @@ import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.storage.service.PictureService;
-import com.pdg.adventure.view.adventure.AdventuresMainLayout;
-import com.pdg.adventure.view.component.ResetBackSaveView;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
-import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.PictureGrid;
 import com.pdg.adventure.view.support.RouteIds;
+import com.pdg.adventure.view.support.UserDialogs;
 
 @Route(value = "author/adventures/:adventureId/pictures/:pictureId/edit", layout = PicturesMainLayout.class)
 @RouteAlias(value = "author/adventures/:adventureId/pictures/new", layout = PicturesMainLayout.class)
@@ -47,21 +42,18 @@ public class PictureEditorView extends VerticalLayout
     private final transient AdventureService adventureService;
     private final transient PictureService pictureService;
     private final transient AdventureAccessService accessService;
-    private final Binder<PictureViewModel> binder;
+    private final EditorLifecycle<PictureViewModel> lifecycle =
+            new EditorLifecycle<>(PictureViewModel.class, "the picture");
     private final Image preview = new Image();
     private final Div previewFrame = new Div(preview, PictureGrid.createOverlay());
     private final Upload upload;
 
-    private Button saveButton;
-    private Button resetButton;
     private String pageTitle;
-    private boolean hasPendingUpload;
     private byte[] pendingContent;
     private String pendingContentType;
 
     private transient String pictureId;
     private transient PictureData pictureData;
-    private transient PictureViewModel pvm;
     private transient AdventureData adventureData;
 
     public PictureEditorView(AdventureService anAdventureService, PictureService aPictureService,
@@ -71,13 +63,12 @@ public class PictureEditorView extends VerticalLayout
         adventureService = anAdventureService;
         pictureService = aPictureService;
         accessService = anAccessService;
-        binder = new Binder<>(PictureViewModel.class);
-
         pictureData = new PictureData();
         pictureId = pictureData.getId();
 
         TextField nameField = new TextField("Name");
         nameField.setWidthFull();
+        nameField.setValueChangeMode(ValueChangeMode.EAGER);
 
         upload = new Upload(this::handleUpload);
         upload.setAcceptedMimeTypes("image/png", "image/webp", "image/jpeg");
@@ -91,29 +82,17 @@ public class PictureEditorView extends VerticalLayout
         previewFrame.getStyle().set("position", "relative").set("width", "fit-content").set("max-width", "100%");
         previewFrame.setVisible(false);
 
-        upload.addFileRejectedListener(event -> {
-            Notification notification = Notification.show(event.getErrorMessage(), 5000,
-                                                           Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-        });
+        upload.addFileRejectedListener(event -> UserDialogs.showError(event.getErrorMessage()));
 
-        final ResetBackSaveView resetBackSaveView = setUpNavigationButtons();
+        setUpLifecycle();
 
-        binder.forField(nameField).asRequired("Name is required")
-              .bind(PictureViewModel::getName, PictureViewModel::setName);
-
-        binder.addStatusChangeListener(event -> {
-            boolean isValid = event.getBinder().isValid()
-                               && (pictureData.imageBytes() != null || pendingContent != null);
-            boolean hasChanges = event.getBinder().hasChanges() || hasPendingUpload;
-            saveButton.setEnabled(hasChanges && isValid);
-            resetButton.setEnabled(hasChanges);
-        });
+        lifecycle.binder().forField(nameField).asRequired("Name is required")
+                 .bind(PictureViewModel::getName, PictureViewModel::setName);
 
         setMargin(true);
         setPadding(true);
 
-        add(nameField, upload, previewFrame, resetBackSaveView);
+        add(nameField, upload, previewFrame, lifecycle.buttons());
     }
 
     /**
@@ -142,17 +121,11 @@ public class PictureEditorView extends VerticalLayout
             showUploadError(event.getUI(), "The uploaded file is not a recognized PNG, JPEG, or WebP image.");
             return;
         }
-        event.getUI().access(() -> {
-            stagePendingUpload(bytes, sniffedContentType);
-            saveButton.setEnabled(binder.isValid());
-        });
+        event.getUI().access(() -> stagePendingUpload(bytes, sniffedContentType));
     }
 
     private static void showUploadError(UI aUi, String aMessage) {
-        aUi.access(() -> {
-            Notification notification = Notification.show(aMessage, 5000, Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-        });
+        aUi.access(() -> UserDialogs.showError(aMessage));
     }
 
     private static String sniffContentType(byte[] bytes) {
@@ -174,8 +147,8 @@ public class PictureEditorView extends VerticalLayout
     void stagePendingUpload(byte[] bytes, String contentType) {
         pendingContent = bytes;
         pendingContentType = contentType;
-        hasPendingUpload = true;
         updatePreview();
+        lifecycle.markChanged();
     }
 
     private void updatePreview() {
@@ -193,56 +166,33 @@ public class PictureEditorView extends VerticalLayout
         previewFrame.setVisible(true);
     }
 
-    private ResetBackSaveView setUpNavigationButtons() {
-        final ResetBackSaveView resetBackSaveView = new ResetBackSaveView();
-
-        Button backButton = resetBackSaveView.getBack();
-        saveButton = resetBackSaveView.getSave();
-        resetButton = resetBackSaveView.getReset();
-        resetButton.setEnabled(false);
-        saveButton.setEnabled(false);
-
-        backButton.addClickListener(_ -> navigateBack());
-        saveButton.addClickListener(_ -> validateSave(pvm));
-        resetButton.addClickListener(_ -> {
-            binder.readBean(pvm);
-            hasPendingUpload = false;
-            pendingContent = null;
-            pendingContentType = null;
+    private void setUpLifecycle() {
+        lifecycle.onBack(() -> new EditorLifecycle.BackTarget(PictureMenuView.class, new RouteParameters(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()))));
+        lifecycle.alsoValidWhen(() -> pictureData.imageBytes() != null || pendingContent != null);
+        lifecycle.onSave(this::store);
+        lifecycle.onReset(() -> {
+            dropPendingUpload();
+            upload.clearFileList();
             updatePreview();
         });
-        resetBackSaveView.getCancel().addClickShortcut(Key.ESCAPE);
-
-        return resetBackSaveView;
     }
 
-    private void navigateBack() {
-        HistoryNavigation.navigateUp(PictureMenuView.class,
-                                     new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
-                                                                        adventureData.getId())),
-                                     binder.hasChanges() || hasPendingUpload);
+    private void dropPendingUpload() {
+        pendingContent = null;
+        pendingContentType = null;
     }
 
-    private void validateSave(PictureViewModel aPictureViewModel) {
-        try {
-            if (binder.validate().isOk() && (pictureData.imageBytes() != null || pendingContent != null)) {
-                if (hasPendingUpload) {
-                    pictureData.setContentType(pendingContentType);
-                }
-                binder.writeBean(aPictureViewModel);
-                final PictureData data = aPictureViewModel.getData();
-                adventureData.getPictureData().put(aPictureViewModel.getId(), data);
-                pictureService.save(data, hasPendingUpload ? pendingContent : null);
-                adventureService.saveAdventureData(adventureData);
-                hasPendingUpload = false;
-                saveButton.setEnabled(false);
-            }
-        } catch (Exception e) {
-            LOG.error(e.getMessage());
-            Notification notification = Notification.show("Could not save the picture: " + e.getMessage(), 5000,
-                                                           Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+    private void store(PictureViewModel aPictureViewModel) {
+        if (pendingContent != null) {
+            pictureData.setContentType(pendingContentType);
         }
+        final PictureData data = aPictureViewModel.getData();
+        adventureData.getPictureData().put(aPictureViewModel.getId(), data);
+        pictureService.save(data, pendingContent);
+        adventureService.saveAdventureData(adventureData);
+        // Last, so that a failed save keeps the upload for the next try.
+        dropPendingUpload();
     }
 
     @Override
@@ -264,7 +214,7 @@ public class PictureEditorView extends VerticalLayout
 
     @Override
     public void beforeLeave(BeforeLeaveEvent event) {
-        AdventuresMainLayout.checkIfUserWantsToLeavePage(event, binder.hasChanges() || hasPendingUpload);
+        lifecycle.beforeLeave(event);
     }
 
     private void setData(AdventureData anAdventureData) {
@@ -272,14 +222,11 @@ public class PictureEditorView extends VerticalLayout
         pictureData = adventureData.getPictureData().getOrDefault(pictureId, new PictureData());
         pictureId = pictureData.getId();
 
-        saveButton.setEnabled(false);
-        hasPendingUpload = false;
-        pendingContent = null;
-        pendingContentType = null;
-        pvm = new PictureViewModel(pictureData);
+        dropPendingUpload();
+        PictureViewModel pvm = new PictureViewModel(pictureData);
         pvm.setAdventureId(adventureData.getId());
 
-        binder.readBean(pvm);
+        lifecycle.load(pvm);
         updatePreview();
     }
 }

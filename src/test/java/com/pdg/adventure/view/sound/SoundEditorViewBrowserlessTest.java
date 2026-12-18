@@ -6,6 +6,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.component.upload.UploadTester;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -20,6 +21,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.io.ByteArrayInputStream;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -27,7 +29,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -123,6 +127,11 @@ class SoundEditorViewBrowserlessTest extends BrowserlessTest {
     }
 
     @Test
+    void theName_reachesTheServerWhileTyping_soSaveIsReadyBeforeTheFieldLosesFocus() {
+        assertThat(nameField().getValueChangeMode()).isEqualTo(ValueChangeMode.EAGER);
+    }
+
+    @Test
     void pageTitles_distinguishNewAndEdit() {
         enterWithSoundId("snd-1");
         assertThat(view.getPageTitle()).isEqualTo("Edit Sound: pirate_bay");
@@ -172,6 +181,23 @@ class SoundEditorViewBrowserlessTest extends BrowserlessTest {
         test(nameField()).setValue("tavern");
 
         assertThat(saveButton().isEnabled()).isTrue();
+    }
+
+    @Test
+    void reset_clearsTheUploadedFileFromTheUpload() {
+        enterWithSoundId("snd-1");
+        test(upload()).upload("TAVERN.MP3", "audio/mpeg", mp3Bytes(64));
+        test(upload()).ensureUploaded();
+
+        test(find(Button.class, view).withText("Reset").single()).click();
+
+        assertThat(scriptsSentToTheBrowser()).anyMatch(script -> script.contains("this.files = [];"));
+    }
+
+    private static List<String> scriptsSentToTheBrowser() {
+        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        return UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations().stream()
+                 .map(invocation -> invocation.getInvocation().getExpression()).toList();
     }
 
     @Test
@@ -260,6 +286,24 @@ class SoundEditorViewBrowserlessTest extends BrowserlessTest {
         assertThat(saved.getValue().getAdventureId()).isEqualTo("adv-1");
         assertThat(adventureData.getSoundData()).containsKey(saved.getValue().getId());
         verify(adventureService).saveAdventureData(adventureData);
+    }
+
+    @Test
+    void aFailedSave_keepsTheUpload() {
+        enterWithSoundId(null);
+        byte[] bytes = mp3Bytes(64);
+        view.handleUpload(uploadEventWith(bytes));
+        test(nameField()).setValue("tavern");
+        doThrow(new IllegalStateException("no connection")).doNothing()
+                .when(adventureService).saveAdventureData(adventureData);
+
+        test(saveButton()).click();
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Could not save the sound: no connection");
+        assertThat(saveButton().isEnabled()).isTrue();
+        test(saveButton()).click();
+
+        verify(soundService, times(2)).save(any(SoundData.class), eq(bytes));
     }
 
     @Test

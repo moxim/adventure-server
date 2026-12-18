@@ -9,6 +9,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.RouteParameters;
 import com.vaadin.flow.server.streams.UploadEvent;
@@ -30,7 +31,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -108,6 +111,11 @@ class PictureEditorViewBrowserlessTest extends BrowserlessTest {
     }
 
     @Test
+    void theName_reachesTheServerWhileTyping_soSaveIsReadyBeforeTheFieldLosesFocus() {
+        assertThat(find(TextField.class, view).all().getFirst().getValueChangeMode()).isEqualTo(ValueChangeMode.EAGER);
+    }
+
+    @Test
     void resetButton_isDisabled_afterSetData() {
         enterWithPictureId(null);
         assertThat(find(Button.class, view).withText("Reset").single().isEnabled()).isFalse();
@@ -167,6 +175,18 @@ class PictureEditorViewBrowserlessTest extends BrowserlessTest {
     }
 
     @Test
+    void reset_clearsTheUploadedFileFromTheUpload() {
+        enterWithPictureId("pic-1");
+        view.stagePendingUpload(new byte[] {9, 9, 9}, "image/webp");
+
+        test(find(Button.class, view).withText("Reset").single()).click();
+
+        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        assertThat(UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations())
+                .anyMatch(invocation -> invocation.getInvocation().getExpression().contains("this.files = [];"));
+    }
+
+    @Test
     void save_afterStagingAnUpload_handsTheNewBytesToThePictureService() {
         enterWithPictureId("pic-1");
         view.stagePendingUpload(new byte[] {9, 9, 9}, "image/webp");
@@ -177,6 +197,23 @@ class PictureEditorViewBrowserlessTest extends BrowserlessTest {
         verify(pictureService).save(eq(pictureData), aryEq(new byte[] {9, 9, 9}));
         verify(adventureService).saveAdventureData(adventureData);
         assertThat(pictureData.getContentType()).isEqualTo("image/webp");
+    }
+
+    @Test
+    void aFailedSave_keepsTheUpload() {
+        enterWithPictureId("pic-1");
+        view.stagePendingUpload(new byte[] {9, 9, 9}, "image/webp");
+        doThrow(new IllegalStateException("no connection")).doNothing()
+                .when(adventureService).saveAdventureData(adventureData);
+        Button save = find(Button.class, view).withText("Save").single();
+
+        test(save).click();
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Could not save the picture: no connection");
+        assertThat(save.isEnabled()).isTrue();
+        test(save).click();
+
+        verify(pictureService, times(2)).save(eq(pictureData), aryEq(new byte[] {9, 9, 9}));
     }
 
     @Test
