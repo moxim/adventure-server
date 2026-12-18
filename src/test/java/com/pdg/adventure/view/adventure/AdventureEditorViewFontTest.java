@@ -109,9 +109,10 @@ class AdventureEditorViewFontTest extends BrowserlessTest {
 
         test(fontSelect()).selectItem(AdventureFont.CINZEL.label());
 
-        assertThat(adventure.getFont()).isEqualTo(AdventureFont.CINZEL);
         assertThat(saveButton.isEnabled()).as("save").isTrue();
         assertThat(testButton.isEnabled()).as("test must wait for the save").isFalse();
+        test(saveButton).click();
+        assertThat(adventure.getFont()).isEqualTo(AdventureFont.CINZEL);
     }
 
     @Test

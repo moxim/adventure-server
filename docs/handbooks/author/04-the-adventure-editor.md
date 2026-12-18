@@ -44,11 +44,9 @@ These are your doors into the rest of the adventure:
 | **Responses** | [Responses](09-workflow.md#responses-a-fallback-for-a-typed-command) |
 | **Sub-workflows** | [Sub-workflows](09-workflow.md#sub-workflows) |
 
-> **Note:** Clicking any of these silently saves valid changes to the fields
-> above first (if your title etc. currently pass validation), so you won't
-> lose in-progress edits by jumping to a sub-editor. It only saves what's
-> already valid, though — if **Title** is empty, fix that before you rely on
-> this.
+> **Note:** These buttons don't save anything. With unsaved changes in the
+> fields above, the app asks first whether you want to leave and lose them;
+> press **Save** before you jump to a sub-editor.
 
 ## Back, Test, and Save
 
@@ -56,10 +54,11 @@ Unlike most editors in this app, the Adventure Editor's button row is just
 three buttons — **Back**, **Test**, **Save** — not the usual four-button
 Cancel/Reset/Back/Save bar described in later chapters.
 
-- **Back** returns you to [Your Adventures](03-your-adventures.md). No
-  confirmation prompt.
-- **Save** is disabled until you've typed a **Title**, and persists your
-  changes.
+- **Back** (or **Escape**) returns you to [Your Adventures](03-your-adventures.md).
+  With unsaved changes it asks first.
+- **Save** is enabled once you've changed something and the **Title** isn't
+  empty (an empty title says *"You must provide a title."*), and persists your
+  changes. If the save fails, a message says why and your changes stay.
 - **Test** launches your adventure in a live play session — see
   [Chapter 12](12-testing-and-running.md). It's disabled until:
   1. This is not a brand-new, never-saved adventure,

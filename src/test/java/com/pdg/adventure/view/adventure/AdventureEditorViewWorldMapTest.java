@@ -123,9 +123,10 @@ class AdventureEditorViewWorldMapTest extends BrowserlessTest {
 
         test(worldMapBox()).selectItem(worldPicture.getName());
 
-        assertThat(adventure.getWorldMapPictureId()).isEqualTo(worldPicture.getId());
         assertThat(saveButton.isEnabled()).as("save").isTrue();
         assertThat(testButton.isEnabled()).as("test must wait for the save").isFalse();
+        test(saveButton).click();
+        assertThat(adventure.getWorldMapPictureId()).isEqualTo(worldPicture.getId());
     }
 
     @Test
@@ -133,6 +134,7 @@ class AdventureEditorViewWorldMapTest extends BrowserlessTest {
         AdventureData adventure = enterSavedAdventure(true);
 
         worldMapBox().clear();
+        test(find(Button.class, view).withText("Save").single()).click();
 
         assertThat(adventure.getWorldMapPictureId()).isNull();
     }

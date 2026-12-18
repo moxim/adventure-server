@@ -213,9 +213,12 @@ Authors move between views a lot, so views must not add a browser-history entry 
 ## Editors: `EditorLifecycle<T>`
 
 An editor view is a plain layout. It *owns* an `EditorLifecycle<T>` (in `view/component/`) for everything around its
-form, instead of inheriting it. The message, location, sound, picture, direction, item and command editors (the command chain editor and `SingleCommandEditorView`) use it; the other editors
+form, instead of inheriting it. The message, location, sound, picture, direction, item, command (the command chain editor and `SingleCommandEditorView`) and adventure editors use it; the other editors
 still carry their own copy of this behaviour and are moved over one by one. A staged sound or picture upload counts as
 a change (`markChanged()`) and is dropped only once the save has succeeded, so a failed save keeps it.
+The adventure editor shows only Back and Save of `buttons()`, in its own row with Test, and puts Escape on Back; it
+never adds the four-button row, whose Cancel would leave a second time. Its twelve menu buttons simply navigate, so
+leaving through them asks too.
 
 | The view does | With |
 |---|---|
@@ -819,8 +822,6 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - **Unsaved-changes prompt and browser history.** After one Cancel on the prompt, Flow ignores further
   client-side navigations (browser Back, drawer links) on that view; BACK buttons are unaffected because they
   navigate on the server when there are unsaved changes (see [Browser history](#browser-history)).
-- **`AdventureEditorView`'s leave guard never fires:** `binder.hasChanges()` is always false in `setBean` mode
-  (the view says so itself), so leaving it never asks about unsaved edits.
 - **ComboBox browserless test workarounds.** Two ComboBox quirks
   (silent `setValue`, wrong scope on `$()` queries) are documented in the
   testing strategy; until the upstream fix lands, browserless tests for

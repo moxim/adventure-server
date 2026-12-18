@@ -28,7 +28,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Locations, containers and items are now stored inside their adventure instead of in collections of their own. Stored adventures are converted once, when the builder starts. A database converted this way can no longer be read by an older builder, so back it up before the first start.
 - Adventure files are now written in format version 3 (actions and conditions under short type names, consistent field names, locations, containers and items inside the adventure). This builder still imports files in versions 1 and 2, but an older builder cannot import files exported by this one.
 - The lists of adventures no longer load every adventure in full.
-- When a location, message, sound, picture, direction, item or command cannot be saved, the editor now says why and keeps your changes, including an uploaded file, so you can try again. Before, the location, direction, item and command editors said nothing.
+- When a location, message, sound, picture, direction, item, command or adventure cannot be saved, the editor now says why and keeps your changes, including an uploaded file, so you can try again. Before, the location, direction, item, command and adventure editors said nothing.
+- The adventure editor now asks before you leave it with unsaved changes, also through its menu buttons (Locations, Items, …). Before, those buttons left without a word and the edit was lost.
+- In the adventure editor, **Save** is enabled only after a change, as in every other editor (before: as soon as it opened). An empty title now says "You must provide a title."; before, it only greyed out Save.
 - Stored adventures are converted to the new type and field names when the builder starts, once. A database converted this way can no longer be read by an older builder.
 - Each start of an adventure (Test or Run) reads the adventure once and gets its own, fresh game state, which is dropped as a whole when the game ends. Nothing changes in play.
 

@@ -2,11 +2,13 @@ package com.pdg.adventure.view.adventure;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeLeaveEvent;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
@@ -22,6 +24,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -182,6 +185,92 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
         assertThat(subWorkflows.getParent()).contains(menu);
         assertThat(menu.getElement().indexOfChild(subWorkflows.getElement()))
                 .isEqualTo(menu.getElement().indexOfChild(responses.getElement()) + 1);
+    }
+
+    @Test
+    void openingAnAdventure_leavesSaveDisabled() {
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+                .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
+
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+
+        assertThat(find(Button.class, view).withText("Save").single().isEnabled()).isFalse();
+    }
+
+    @Test
+    void leavingWithAnUnsavedTitle_asks() {
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+                .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+
+        test(find(TextField.class, view).withLabel("Title").single()).setValue("A New Title");
+        BeforeLeaveEvent leaving = mock(BeforeLeaveEvent.class);
+        view.beforeLeave(leaving);
+
+        verify(leaving).postpone();
+    }
+
+    @Test
+    void aMenuButton_withUnsavedChanges_asksBeforeLeaving() {
+        AdventureData adventure = adventureWithOneLocation("adv-1", "The Demo");
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+
+        test(find(TextField.class, view).withLabel("Title").single()).setValue("A New Title");
+        test(find(Button.class, view).withText("Locations").single()).click();
+        BeforeLeaveEvent leaving = mock(BeforeLeaveEvent.class);
+        view.beforeLeave(leaving);
+
+        verify(leaving).postpone();
+        assertThat(adventure.getTitle()).isEqualTo("The Demo");
+    }
+
+    @Test
+    void anEmptyTitle_keepsSaveDisabledAndSaysWhy() {
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+                .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+
+        TextField titleField = find(TextField.class, view).withLabel("Title").single();
+        test(titleField).setValue("");
+
+        assertThat(find(Button.class, view).withText("Save").single().isEnabled()).isFalse();
+        assertThat(titleField.isInvalid()).isTrue();
+        assertThat(titleField.getErrorMessage()).isEqualTo("You must provide a title.");
+    }
+
+    @Test
+    void aFailedSave_tellsTheAuthorAndKeepsTestDisabled() {
+        AdventureData adventure = adventureWithOneLocation("adv-1", "The Demo");
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+        doThrow(new IllegalStateException("no connection"))
+                .when(accessService).saveAdventureData(any(AdventureData.class), any(UserData.class));
+
+        test(find(TextField.class, view).withLabel("Title").single()).setValue("A New Title");
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Could not save the adventure: no connection");
+        assertThat(find(Button.class, view).withText("Test").single().isEnabled()).isFalse();
+        BeforeLeaveEvent leaving = mock(BeforeLeaveEvent.class);
+        view.beforeLeave(leaving);
+        verify(leaving).postpone();
+    }
+
+    @Test
+    void escape_leavesOnce() {
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+                .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+        UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations();
+
+        fireShortcut(Key.ESCAPE);
+
+        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        assertThat(UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations())
+                .filteredOn(invocation -> invocation.getInvocation().getExpression().contains("stepBackTo"))
+                .hasSize(1);
     }
 
     private static AdventureData adventureWithOneLocation(String anAdventureId, String aTitle) {
