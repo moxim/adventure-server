@@ -246,6 +246,32 @@ What every such editor then does:
 `ResetBackSaveView` (`view/component/`) is a `Composite<HorizontalLayout>`
 containing the four buttons in fixed order: **Cancel, Reset, Back, Save**.
 
+## Lists: `EntityList<T>`
+
+A list view of an adventure's things (sounds, pictures, messages, variables, locations, all items) *owns* an
+`EntityList<T>` (in `view/component/`). It is not a layout: the view builds the grid and its columns (often from
+`GridProvider`), hands it over, and places `grid()` and `searchField()` where it wants them.
+
+| The view does | With |
+|---|---|
+| hand over the grid and the search | `new EntityList<>(grid, placeholder, tooltipOrNull, (entry, term) -> …)`; the term is trimmed and lower case, and a blank term shows everything |
+| open an entry (menu entry and double-click) | `onOpen("Edit", entry -> …)` |
+| add a menu entry | `addAction(label, entry -> …)`; entries appear in the order of the calls; `contextMenu()` for lines and the like |
+| offer "Find Usage" | `usages("sound", nameOf, usageFinder)`: the dialog is headed "Sound Usage: <name>" |
+| offer "Delete" | `onDelete(entry -> …)` after `usages(…)`: a used entry shows the usages dialog (or what `onBlockedDelete((entry, count) -> …)` does instead), an unused one asks "Delete Sound" first |
+| keep a button in step with the selection | `enableWithSelection(button)`; `selected()` |
+| fill or refill the list | `setItems(entries)`: the search stays, the selection is cleared |
+
+Which list does what:
+
+| List | Double-click | Menu | Blocked delete |
+|---|---|---|---|
+| Sounds, Pictures | edit | Edit, Find Usage, Delete | the usages dialog |
+| Messages | edit | (the message text,) Edit, Find Usage, Duplicate, Delete | a notification |
+| Variables | the usages | Find Usage, Delete | a notification |
+| Locations | edit | Edit, Select as start, Find Usage, (the long description,) Delete | a notification |
+| All Items | edit | Edit, Find Usage, Delete | Delete is an `addAction` with the item's own rule (`ItemViewSupporter.confirmDeleteItem`) |
+
 ## Reusable components
 
 `view/component/`:
@@ -254,6 +280,7 @@ containing the four buttons in fixed order: **Cancel, Reset, Back, Save**.
 |-------|------|
 | `AdventureAppLayout` | Base layout. Adds the standard header + drawer; auto-updates the title on navigation. |
 | `EditorLifecycle<T>` | Everything around an editor's form (above). |
+| `EntityList<T>` | Search, menu, double-click, usages and delete of a list (above). |
 | `ResetBackSaveView` | Standard Cancel / Reset / Back / Save button bar. |
 | `VocabularyPicker` | `ComboBox<Word>` extension. Configurable populate from a vocabulary; renders `Word.text`. |
 | `VocabularyPickerField` | Convenience subclass with `(label)`, `(label, tooltip)`, and `(label, tooltip, type, vocabulary)` constructors that populate non-synonym words for a given `Word.Type`. |
@@ -266,7 +293,7 @@ containing the four buttons in fixed order: **Cancel, Reset, Back, Save**.
 |-------|------|
 | `ViewSupporter` | Cross-cutting helpers: current user lookup (`getCurrentUser` — throws if no security context), id formatter (truncates ULIDs to 26 chars), location/description/word formatters used by grids, two-way `Binder` wiring helpers for vocabulary pickers, the standard `getConfirmDialog()`, and `setSize(grid)` defaults (`1024 px` max width, `640 px` max height). Aggregate collection helpers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)`, `collectAllLocations(AdventureData)` — gather items / containers / locations across all locations for multi-location pickers. Constants: `MAX_TEXT_IN_GRID = 32`, `MAX_ID_LENGTH = 26`. |
 | `RouteIds` | Enum mapping logical route parameter names → string keys: `ADVENTURE_ID`, `LOCATION_ID`, `COMMAND_ID`, `DIRECTION_ID`, `MESSAGE_ID`, `PICTURE_ID`, `ITEM_ID`. |
-| `GridProvider` | Lazy-loading data-provider helpers for grids. |
+| `GridProvider` | Builds a grid with the hidden Id and the Short Description columns, plus column and listener helpers. |
 | `TrackedUsage` | Interface for usage trackers (see below). |
 
 ## Usage trackers

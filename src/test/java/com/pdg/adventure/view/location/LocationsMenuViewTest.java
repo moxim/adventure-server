@@ -31,6 +31,7 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.Word;
+import com.pdg.adventure.model.action.MovePlayerActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
@@ -151,5 +152,28 @@ class LocationsMenuViewTest extends BrowserlessTest {
 
         assertThat(UI.getCurrent().getInternals().getActiveViewLocation().getPath())
                 .isEqualTo("author/adventures/adv-1/map");
+    }
+
+    @Test
+    void aUsedEntry_isNotDeletedAndSaysWhy() {
+        LocationData cave = new LocationData();
+        cave.setId("loc-1");
+        MovePlayerActionData goThere = new MovePlayerActionData();
+        goThere.setLocationId("loc-1");
+        CommandData command = new CommandData(new CommandDescriptionData(new Word("jump", Word.Type.VERB), null, null));
+        command.addAction(goThere);
+        AdventureData adventure = new AdventureData();
+        adventure.setId("adv-1");
+        adventure.setLocationData(new java.util.HashMap<>(Map.of("loc-1", cave)));
+        adventure.getWorkflowData().getWorkflowOne().add(command);
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+
+        view.list().requestDelete(new LocationDescriptionAdapter(cave, 1));
+
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Cannot delete location 'loc-1' because it is still referenced 1 time(s). "
+                           + "Please remove those references first.");
+        assertThat(adventure.getLocationData()).containsKey("loc-1");
     }
 }

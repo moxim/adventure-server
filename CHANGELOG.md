@@ -35,7 +35,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Each start of an adventure (Test or Run) reads the adventure once and gets its own, fresh game state, which is dropped as a whole when the game ends. Nothing changes in play.
 
 ### Fixed
-- In the sound and picture lists, **Edit** is disabled again after a delete. Before, it still pointed at the deleted entry.
+- The messages list shows "Total messages: N" again; it stayed empty.
+- The notification for a message that is still used reads properly ("still referenced 1 time(s). Please …").
+- In the sound, picture and location lists, **Edit** is disabled again after a delete. Before, it still pointed at the deleted entry.
 - The picture list's usage dialog names the picture instead of showing its internal id, as the sound list does.
 - In the command editors (location and item commands, Workflow I and II, Responses, sub-workflows), **Reset** now brings back an action's or condition's arguments. Before, a newly chosen argument stayed selected, because the editor wrote every change straight into the stored command.
 - In the item editor, **Reset** now restores everything after ticking "Can be picked up / Is containable". Before, the tick had already written the whole form into the item, so Reset restored nothing and Save stayed enabled.

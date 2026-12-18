@@ -3,25 +3,20 @@ package com.pdg.adventure.view.message;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.contextmenu.GridContextMenu;
 import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.provider.ListDataProvider;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import com.pdg.adventure.model.AdventureData;
@@ -29,6 +24,7 @@ import com.pdg.adventure.model.MessageData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.adventure.AdventureEditorView;
+import com.pdg.adventure.view.component.EntityList;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
@@ -40,10 +36,10 @@ import com.pdg.adventure.view.support.ViewSupporter;
 public class MessagesMenuView extends VerticalLayout implements HasDynamicTitle, BeforeEnterObserver {
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
-    private final Grid<MessageDescriptionAdapter> grid;
+    private final EntityList<MessageDescriptionAdapter> list;
+    private final Span messageCount = new Span();
     private transient AdventureData adventureData;
     private String pageTitle;
-    private transient ListDataProvider<MessageDescriptionAdapter> dataProvider;
 
     public MessagesMenuView(AdventureService anAdventureService,
                             AdventureAccessService anAccessService) {
@@ -64,24 +60,31 @@ public class MessagesMenuView extends VerticalLayout implements HasDynamicTitle,
                                                                             adventureData.getId())))
         );
 
-        // Message count indicator
-        Span messageCount = new Span();
         messageCount.getStyle().set("align-self", "center");
 
         VerticalLayout leftSide = new VerticalLayout(createButton, backButton, messageCount);
         leftSide.setMaxWidth("30%");
 
-        TextField searchField = new TextField();
-        searchField.setWidth("50%");
-        searchField.setPlaceholder("Search messages");
-        searchField.setTooltipText("Find messages by summary or text content");
-        searchField.setPrefixComponent(new Icon(VaadinIcon.SEARCH));
-        searchField.setValueChangeMode(ValueChangeMode.EAGER);
-        searchField.addValueChangeListener(e -> filterMessages(e.getValue()));
+        list = new EntityList<>(createGrid(), "Search messages", "Find messages by summary or text content",
+                                (adapter, term) -> adapter.getShortDescription().toLowerCase(Locale.ROOT).contains(term)
+                                        || adapter.getMessageViewModel().getMessageText().toLowerCase(Locale.ROOT)
+                                                  .contains(term));
+        addMessageTextToTheMenu();
+        list.onOpen("Edit", this::navigateToMessageEditor);
+        list.usages("message", MessageDescriptionAdapter::getShortDescription,
+                    adapter -> MessageUsageTracker.findMessageUsages(adventureData, adapter.getId()));
+        list.addAction("Duplicate", this::duplicateMessage);
+        list.onDelete(this::delete);
+        list.onBlockedDelete((adapter, usageCount) -> {
+            Notification notification = Notification.show("Cannot delete message '" + adapter.getShortDescription() +
+                                                         "' because it is still referenced " + usageCount +
+                                                         " time(s). Please remove those references first.",
+                                                         5000, Notification.Position.MIDDLE);
+            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+        });
 
-        grid = createGrid();
-
-        VerticalLayout rightSide = new VerticalLayout(searchField, ViewSupporter.doubleClickEditHint(), grid);
+        VerticalLayout rightSide = new VerticalLayout(list.searchField(), ViewSupporter.doubleClickEditHint(),
+                                                      list.grid());
         rightSide.setSizeFull();
 
         HorizontalLayout mainLayout = new HorizontalLayout(leftSide, rightSide);
@@ -91,12 +94,6 @@ public class MessagesMenuView extends VerticalLayout implements HasDynamicTitle,
         setPadding(true);
 
         add(mainLayout);
-
-        // Update message count when data is set
-        grid.getDataProvider().addDataProviderListener(_ -> {
-            int count = grid.getDataProvider().size(new com.vaadin.flow.data.provider.Query<>());
-            messageCount.setText("Total messages: " + count);
-        });
     }
 
     private Grid<MessageDescriptionAdapter> createGrid() {
@@ -111,26 +108,15 @@ public class MessagesMenuView extends VerticalLayout implements HasDynamicTitle,
         usedHeader.getElement().setAttribute("title", "How many commands reference this message");
         gridProvider.getGrid().addColumn(MessageDescriptionAdapter::getUsageCount).setHeader(usedHeader).setAutoWidth(true);
 
-        gridProvider.addItemDoubleClickListener(e ->
-                UI.getCurrent().navigate(MessageEditorView.class,
-                                         new RouteParameters(
-                                                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
-                                                                adventureData.getId()),
-                                                 new RouteParam(RouteIds.MESSAGE_ID.getValue(),
-                                                                e.getItem().getId())))
-        );
-
         Grid<MessageDescriptionAdapter> messageGrid = gridProvider.getGrid();
-        createContextMenu(messageGrid);
         ViewSupporter.setSize(messageGrid);
         messageGrid.setEmptyStateText("No messages yet. Create one to get started.");
         return messageGrid;
     }
 
-    private void createContextMenu(Grid<MessageDescriptionAdapter> messageGrid) {
-        GridContextMenu<MessageDescriptionAdapter> contextMenu = messageGrid.addContextMenu();
-
-        // Create a span to display the full message text
+    /** The full text of the message the menu was opened on, above the menu entries. */
+    private void addMessageTextToTheMenu() {
+        GridContextMenu<MessageDescriptionAdapter> contextMenu = list.contextMenu();
         Span messageTextSpan = new Span();
         messageTextSpan.getStyle()
                        .set("font-style", "italic")
@@ -141,29 +127,18 @@ public class MessagesMenuView extends VerticalLayout implements HasDynamicTitle,
                        .set("white-space", "normal")
                        .set("word-wrap", "break-word");
 
-        contextMenu.addGridContextMenuOpenedListener(event -> {
-            event.getItem().ifPresent(adapter -> {
-                messageTextSpan.setText("\"" + adapter.getMessageViewModel().getMessageText() + "\"");
-            });
-        });
+        contextMenu.addGridContextMenuOpenedListener(event -> event.getItem().ifPresent(adapter ->
+                messageTextSpan.setText("\"" + adapter.getMessageViewModel().getMessageText() + "\"")));
 
         contextMenu.addComponentAsFirst(messageTextSpan);
         contextMenu.addComponentAsFirst(new Hr());
+    }
 
-        contextMenu.addItem("Edit", event -> {
-            event.getItem().ifPresent(adapter ->
-                    UI.getCurrent().navigate(MessageEditorView.class,
-                                             new RouteParameters(
-                                                     new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
-                                                                    adventureData.getId()),
-                                                     new RouteParam(RouteIds.MESSAGE_ID.getValue(),
-                                                                    adapter.getId())))
-            );
-        });
-
-        contextMenu.addItem("Find Usage", event -> event.getItem().ifPresent(this::showMessageUsage));
-        contextMenu.addItem("Duplicate", event -> event.getItem().ifPresent(this::duplicateMessage));
-        contextMenu.addItem("Delete", event -> event.getItem().ifPresent(this::confirmDeleteMessage));
+    private void navigateToMessageEditor(MessageDescriptionAdapter adapter) {
+        UI.getCurrent().navigate(MessageEditorView.class,
+                                 new RouteParameters(
+                                         new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
+                                         new RouteParam(RouteIds.MESSAGE_ID.getValue(), adapter.getId())));
     }
 
     void duplicateMessage(MessageDescriptionAdapter adapter) {
@@ -182,51 +157,14 @@ public class MessagesMenuView extends VerticalLayout implements HasDynamicTitle,
                                          new RouteParam(RouteIds.MESSAGE_ID.getValue(), newId)));
     }
 
-    private void showMessageUsage(MessageDescriptionAdapter adapter) {
-        List<MessageUsageTracker.MessageUsage> usages = MessageUsageTracker.findMessageUsages(adventureData,
-                                                                                              adapter.getId());
-        ViewSupporter.showUsages("Message Usage", "message", adapter.getShortDescription(), usages);
+    private void delete(MessageDescriptionAdapter adapter) {
+        adventureData.getMessages().remove(adapter.getId());
+        adventureService.saveAdventureData(adventureData);
+        refreshGrid();
     }
 
-    private void confirmDeleteMessage(MessageDescriptionAdapter adapter) {
-        int usageCount = MessageUsageTracker.countMessageUsages(adventureData, adapter.getId());
-
-        if (usageCount > 0) {
-            Notification notification = Notification.show("Cannot delete message '" + adapter.getShortDescription() +
-                                                         "' because it is stille referenced " + usageCount +
-                                                         " times(s). . Please remove those references first.",
-                                                         5000, Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-        } else {
-            buildDeleteConfirmDialog(adapter).open();
-        }
-    }
-
-    // Package-private so a browserless test can drive the dialog directly - a GridContextMenu
-    // item click has no reliable way to be triggered from such a test.
-    ConfirmDialog buildDeleteConfirmDialog(MessageDescriptionAdapter adapter) {
-        String messageId = adapter.getId();
-        final var dialog = ViewSupporter.getConfirmDialog("Delete Message", "message", adapter.getShortDescription());
-        dialog.addConfirmListener(_ -> {
-            adventureData.getMessages().remove(messageId);
-            adventureService.saveAdventureData(adventureData);
-            refreshGrid();
-        });
-        return dialog;
-    }
-
-    private void filterMessages(String searchTerm) {
-        if (dataProvider != null) {
-            if (searchTerm == null || searchTerm.trim().isEmpty()) {
-                dataProvider.clearFilters();
-            } else {
-                String lowerCaseSearchTerm = searchTerm.toLowerCase();
-                dataProvider.setFilter(adapter ->
-                        adapter.getShortDescription().toLowerCase().contains(lowerCaseSearchTerm) ||
-                        adapter.getMessageViewModel().getMessageText().toLowerCase().contains(lowerCaseSearchTerm)
-                );
-            }
-        }
+    EntityList<MessageDescriptionAdapter> list() {
+        return list;
     }
 
     private void refreshGrid() {
@@ -241,8 +179,8 @@ public class MessagesMenuView extends VerticalLayout implements HasDynamicTitle,
                     })
                     .toList();
 
-            dataProvider = new ListDataProvider<>(adapters);
-            grid.setDataProvider(dataProvider);
+            list.setItems(adapters);
+            messageCount.setText("Total messages: " + adapters.size());
         }
     }
 

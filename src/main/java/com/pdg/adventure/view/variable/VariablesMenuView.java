@@ -4,17 +4,11 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.contextmenu.GridContextMenu;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.provider.ListDataProvider;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.HasDynamicTitle;
@@ -25,6 +19,7 @@ import jakarta.annotation.security.RolesAllowed;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -34,6 +29,7 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.adventure.AdventureEditorView;
+import com.pdg.adventure.view.component.EntityList;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
@@ -62,10 +58,9 @@ public class VariablesMenuView extends VerticalLayout implements HasDynamicTitle
 
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
-    private final Grid<VariableRow> grid = new Grid<>();
+    private final EntityList<VariableRow> list;
     private final Span variableCount = new Span();
     private transient AdventureData adventureData;
-    private transient ListDataProvider<VariableRow> dataProvider;
     private String pageTitle;
 
     public VariablesMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
@@ -86,16 +81,20 @@ public class VariablesMenuView extends VerticalLayout implements HasDynamicTitle
         VerticalLayout leftSide = new VerticalLayout(removeUnusedButton, backButton, variableCount);
         leftSide.setMaxWidth("30%");
 
-        TextField searchField = new TextField();
-        searchField.setWidth("50%");
-        searchField.setPlaceholder("Search variables");
-        searchField.setPrefixComponent(new Icon(VaadinIcon.SEARCH));
-        searchField.setValueChangeMode(ValueChangeMode.EAGER);
-        searchField.addValueChangeListener(e -> filter(e.getValue()));
+        list = new EntityList<>(createGrid(), "Search variables", null,
+                                (row, term) -> row.name().toLowerCase(Locale.ROOT).contains(term));
+        list.usages("variable", VariableRow::name,
+                    row -> VariableUsageTracker.findVariableUsages(adventureData, row.name()));
+        list.onDelete(row -> deleteVariables(List.of(row.name())));
+        list.onBlockedDelete((row, usageCount) -> {
+            Notification notification = Notification.show(
+                    "Cannot delete variable '" + row.name() + "' because it is still named " + usageCount
+                    + " time(s). Please remove those references first.", 5000, Notification.Position.MIDDLE);
+            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+        });
+        list.grid().addItemDoubleClickListener(e -> list.showUsages(e.getItem()));
 
-        configureGrid();
-
-        VerticalLayout rightSide = new VerticalLayout(searchField, grid);
+        VerticalLayout rightSide = new VerticalLayout(list.searchField(), list.grid());
         rightSide.setSizeFull();
         HorizontalLayout mainLayout = new HorizontalLayout(leftSide, rightSide);
         mainLayout.setSizeFull();
@@ -105,7 +104,8 @@ public class VariablesMenuView extends VerticalLayout implements HasDynamicTitle
         add(mainLayout);
     }
 
-    private void configureGrid() {
+    private Grid<VariableRow> createGrid() {
+        Grid<VariableRow> grid = new Grid<>();
         grid.addColumn(VariableRow::name).setHeader("Name").setSortable(true).setFlexGrow(2);
 
         Span startHeader = new Span("Starting value");
@@ -119,13 +119,9 @@ public class VariablesMenuView extends VerticalLayout implements HasDynamicTitle
         usedHeader.getElement().setAttribute("title", "How many actions and conditions name this variable");
         grid.addColumn(VariableRow::usageCount).setHeader(usedHeader).setSortable(true).setAutoWidth(true);
 
-        GridContextMenu<VariableRow> contextMenu = grid.addContextMenu();
-        contextMenu.addItem("Find Usage", e -> e.getItem().ifPresent(this::showUsage));
-        contextMenu.addItem("Delete", e -> e.getItem().ifPresent(this::confirmDelete));
-
-        grid.addItemDoubleClickListener(e -> showUsage(e.getItem()));
         ViewSupporter.setSize(grid);
         grid.setEmptyStateText("No variables yet. A variable appears here once a Set Variable action names it.");
+        return grid;
     }
 
     /**
@@ -157,30 +153,6 @@ public class VariablesMenuView extends VerticalLayout implements HasDynamicTitle
                      .toList();
     }
 
-    private void showUsage(VariableRow row) {
-        ViewSupporter.showUsages("Variable Usage", "variable", row.name(),
-                                 VariableUsageTracker.findVariableUsages(adventureData, row.name()));
-    }
-
-    private void confirmDelete(VariableRow row) {
-        if (row.usageCount() > 0) {
-            Notification notification = Notification.show(
-                    "Cannot delete variable '" + row.name() + "' because it is still named " + row.usageCount()
-                    + " time(s). Please remove those references first.", 5000, Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-            return;
-        }
-        buildDeleteConfirmDialog(row).open();
-    }
-
-    // Package-private so a test can drive the dialog directly - a GridContextMenu item click has no reliable way to
-    // be triggered from a browserless test.
-    ConfirmDialog buildDeleteConfirmDialog(VariableRow row) {
-        ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete Variable", "variable", row.name());
-        dialog.addConfirmListener(_ -> deleteVariables(List.of(row.name())));
-        return dialog;
-    }
-
     private void confirmRemoveUnused() {
         List<String> unused = unusedVariables();
         if (unused.isEmpty()) {
@@ -208,22 +180,13 @@ public class VariablesMenuView extends VerticalLayout implements HasDynamicTitle
         refreshGrid();
     }
 
-    private void filter(String searchTerm) {
-        if (dataProvider == null) {
-            return;
-        }
-        if (searchTerm == null || searchTerm.isBlank()) {
-            dataProvider.clearFilters();
-        } else {
-            String lowerCase = searchTerm.trim().toLowerCase();
-            dataProvider.setFilter(row -> row.name().toLowerCase().contains(lowerCase));
-        }
+    EntityList<VariableRow> list() {
+        return list;
     }
 
     private void refreshGrid() {
         List<VariableRow> rows = rows();
-        dataProvider = new ListDataProvider<>(rows);
-        grid.setDataProvider(dataProvider);
+        list.setItems(rows);
         variableCount.setText("Total variables: " + rows.size());
     }
 

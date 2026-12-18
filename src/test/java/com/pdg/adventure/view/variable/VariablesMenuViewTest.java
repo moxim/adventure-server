@@ -3,6 +3,7 @@ package com.pdg.adventure.view.variable;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -127,9 +129,8 @@ class VariablesMenuViewTest extends BrowserlessTest {
         adventure.getVariableData().addVariable("lives", 3);
         enter();
 
-        ConfirmDialog dialog = view.buildDeleteConfirmDialog(new VariableRow("lives", 3, 0));
-        UI.getCurrent().add(dialog);
-        dialog.open();
+        view.list().requestDelete(new VariableRow("lives", 3, 0));
+        ConfirmDialog dialog = find(ConfirmDialog.class).single();
         test(dialog).confirm();
 
         assertThat(adventure.variableNames()).doesNotContain("lives");
@@ -159,5 +160,18 @@ class VariablesMenuViewTest extends BrowserlessTest {
 
         assertThat(view.buildRemoveUnusedDialog(view.unusedVariables()).getElement().getProperty("message"))
                 .contains("lives");
+    }
+
+    @Test
+    void aUsedEntry_isNotDeletedAndSaysWhy() {
+        useVariableInResponse("lives");
+        enter();
+
+        view.list().requestDelete(new VariableRow("lives", null, 1));
+
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Cannot delete variable 'lives' because it is still named 1 time(s). "
+                           + "Please remove those references first.");
+        verify(adventureService, never()).saveAdventureData(any());
     }
 }
