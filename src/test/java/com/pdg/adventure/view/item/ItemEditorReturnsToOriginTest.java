@@ -162,7 +162,7 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
         try (MockedStatic<HistoryNavigation> navigation = mockStatic(HistoryNavigation.class)) {
             test(button(view, "Back")).click();
 
-            navigation.verify(() -> HistoryNavigation.navigateUp(AllItemsMenuView.class, adventureRoute(), true));
+            navigation.verify(() -> HistoryNavigation.navigateUp(AllItemsMenuView.class, adventureRoute(), QueryParameters.empty(), true));
         }
     }
 
@@ -174,7 +174,7 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
         try (MockedStatic<HistoryNavigation> navigation = mockStatic(HistoryNavigation.class)) {
             test(button(view, "Back")).click();
 
-            navigation.verify(() -> HistoryNavigation.navigateUp(ItemsMenuView.class, locationRoute(), true));
+            navigation.verify(() -> HistoryNavigation.navigateUp(ItemsMenuView.class, locationRoute(), QueryParameters.empty(), true));
         }
     }
 

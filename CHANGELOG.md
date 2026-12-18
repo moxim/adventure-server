@@ -28,11 +28,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Locations, containers and items are now stored inside their adventure instead of in collections of their own. Stored adventures are converted once, when the builder starts. A database converted this way can no longer be read by an older builder, so back it up before the first start.
 - Adventure files are now written in format version 3 (actions and conditions under short type names, consistent field names, locations, containers and items inside the adventure). This builder still imports files in versions 1 and 2, but an older builder cannot import files exported by this one.
 - The lists of adventures no longer load every adventure in full.
-- When a location, message, sound, picture or direction cannot be saved, the editor now says why and keeps your changes, including an uploaded file, so you can try again. Before, the location and direction editors said nothing.
+- When a location, message, sound, picture, direction or item cannot be saved, the editor now says why and keeps your changes, including an uploaded file, so you can try again. Before, the location, direction and item editors said nothing.
 - Stored adventures are converted to the new type and field names when the builder starts, once. A database converted this way can no longer be read by an older builder.
 - Each start of an adventure (Test or Run) reads the adventure once and gets its own, fresh game state, which is dropped as a whole when the game ends. Nothing changes in play.
 
 ### Fixed
+- In the item editor, **Reset** now restores everything after ticking "Can be picked up / Is containable". Before, the tick had already written the whole form into the item, so Reset restored nothing and Save stayed enabled.
 - Deleting an adventure now also deletes its saved games. Before, they stayed in the database for good.
 - Saving in a browser tab that was open while a picture or sound was deleted in another tab no longer makes the adventure impossible to open.
 - An adventure with a missing picture, sound or word can now be deleted.

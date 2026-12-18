@@ -213,7 +213,7 @@ Authors move between views a lot, so views must not add a browser-history entry 
 ## Editors: `EditorLifecycle<T>`
 
 An editor view is a plain layout. It *owns* an `EditorLifecycle<T>` (in `view/component/`) for everything around its
-form, instead of inheriting it. The message, location, sound, picture and direction editors use it; the other editors
+form, instead of inheriting it. The message, location, sound, picture, direction and item editors use it; the other editors
 still carry their own copy of this behaviour and are moved over one by one. A staged sound or picture upload counts as
 a change (`markChanged()`) and is dropped only once the save has succeeded, so a failed save keeps it.
 
