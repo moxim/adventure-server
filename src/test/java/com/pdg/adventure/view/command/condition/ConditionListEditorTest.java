@@ -185,6 +185,41 @@ class ConditionListEditorTest {
     }
 
     @Test
+    void editingACondition_leavesTheGivenConditionAsItWas() {
+        ItemData sword = new ItemData();
+        sword.setId("sword-1");
+        adventureData.getPlayerPocket().setItems(new ArrayList<>(List.of(sword)));
+        CarriedConditionData stored = carried("other-item");
+        stored.setId("stored-id");
+
+        ConditionListEditor editor = new ConditionListEditor(adventureData);
+        editor.setConditions(List.of(stored));
+        setFirstEditorField(rowsOf(editor).getFirst(), sword);
+
+        assertThat(stored.getThingId()).isEqualTo("other-item");
+        CarriedConditionData edited = (CarriedConditionData) editor.getConditions().getFirst();
+        assertThat(edited.getThingId()).isEqualTo("sword-1");
+        assertThat(edited.getId()).isEqualTo("stored-id");
+    }
+
+    @Test
+    void editingANegatedCondition_leavesTheGivenConditionAsItWas() {
+        ItemData sword = new ItemData();
+        sword.setId("sword-1");
+        adventureData.getPlayerPocket().setItems(new ArrayList<>(List.of(sword)));
+        CarriedConditionData leaf = carried("other-item");
+        NotConditionData stored = new NotConditionData();
+        stored.setPreCondition(leaf);
+
+        ConditionListEditor editor = new ConditionListEditor(adventureData);
+        editor.setConditions(List.of(stored));
+        setFirstEditorField(rowsOf(editor).getFirst(), sword);
+
+        assertThat(leaf.getThingId()).isEqualTo("other-item");
+        assertThat(stored.getPreCondition()).isSameAs(leaf);
+    }
+
+    @Test
     void editingLeafField_updatesRowSummaryLive() {
         ItemData sword = new ItemData();
         sword.setId("sword-1");

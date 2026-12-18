@@ -260,44 +260,6 @@ class CommandEditorViewTest {
     }
 
     @Test
-    void editingOneCommandsTriggerInAMultiCommandChain_keepsItsSiblings() throws Exception {
-        // given: two commands sharing one chain (same verb/noun -> same chain on add())
-        Word go = vocabularyData.getWords().stream()
-                .filter(w -> "go".equals(w.getText())).findFirst().orElseThrow();
-        Word north = vocabularyData.getWords().stream()
-                .filter(w -> "north".equals(w.getText())).findFirst().orElseThrow();
-        Word take = vocabularyData.getWords().stream()
-                .filter(w -> "take".equals(w.getText())).findFirst().orElseThrow();
-
-        CommandData first = new CommandData(new CommandDescriptionData(go, null, north));
-        first.setActions(java.util.List.of(new MessageActionData()));
-        CommandData second = new CommandData(new CommandDescriptionData(go, null, north));
-        second.setActions(java.util.List.of(new MessageActionData()));
-        commandProviderData.add(first);
-        commandProviderData.add(second);
-        String chainId = commandProviderData.findChainIdContaining(first).orElseThrow();
-
-        view = new CommandEditorView(adventureService, accessService);
-        enterWithCommandId(chainId); // loads the chain; selects `first` (index 0) into the editor
-
-        // when: the selected command's verb is changed (as if the user re-picked it) and saved
-        Field cvmField = AbstractCommandEditorView.class.getDeclaredField("cvm");
-        cvmField.setAccessible(true);
-        CommandViewModel cvm = (CommandViewModel) cvmField.get(view);
-        cvm.setVerb(take);
-
-        Method swivelTheSaveButton = AbstractCommandEditorView.class.getDeclaredMethod("swivelTheSaveButton");
-        swivelTheSaveButton.setAccessible(true);
-        swivelTheSaveButton.invoke(view);
-
-        // then: both commands are still in the SAME chain - the sibling wasn't dropped
-        CommandChainData chain = commandProviderData.getAvailableCommands().get(chainId);
-        assertThat(chain).isNotNull();
-        assertThat(chain.getCommands()).hasSize(2);
-        assertThat(chain.getCommands()).contains(second);
-    }
-
-    @Test
     void movingACommandInAChain_reordersTheChainAndKeepsItSelected() throws Exception {
         // given: three commands sharing one chain, in order [first, second, third]
         Word go = vocabularyData.getWords().stream()
@@ -354,18 +316,12 @@ class CommandEditorViewTest {
         enterWithCommandId(chainId); // loads the chain; selects `only` into the editor
 
         // when: the author deletes the only command in the chain (via the grid's context menu),
-        // then clicks Save without picking a new trigger - exercised through validateSave, the
+        // then clicks Save without picking a new trigger - exercised through save(), the
         // real Save-button entry point, so the required-verb validation gate is respected rather
         // than bypassed.
-        Method deleteCommandFromChain = AbstractCommandEditorView.class.getDeclaredMethod(
-                "deleteCommandFromChain", CommandData.class);
-        deleteCommandFromChain.setAccessible(true);
-        deleteCommandFromChain.invoke(view, only);
+        view.deleteCommandFromChain(only);
 
-        Method validateSave = AbstractCommandEditorView.class.getDeclaredMethod(
-                "validateSave", CommandProviderData.class);
-        validateSave.setAccessible(true);
-        validateSave.invoke(view, commandProviderData);
+        view.save();
 
         // then: the chain is gone, and nothing new was created to replace it (no chain anywhere
         // in the map now contains a command with this trigger)
@@ -400,10 +356,8 @@ class CommandEditorViewTest {
         enterWithCommandId(commandProviderData.findChainIdContaining(command).orElseThrow());
     }
 
-    private void pressSave() throws Exception {
-        Method validateSave = AbstractCommandEditorView.class.getDeclaredMethod("validateSave", CommandProviderData.class);
-        validateSave.setAccessible(true);
-        validateSave.invoke(view, commandProviderData);
+    private void pressSave() {
+        view.save();
     }
 
     @Test

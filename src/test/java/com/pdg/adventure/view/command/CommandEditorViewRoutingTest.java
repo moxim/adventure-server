@@ -6,6 +6,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeLeaveEvent;
 import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteParam;
@@ -26,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -340,5 +342,29 @@ class CommandEditorViewRoutingTest extends BrowserlessTest {
             navigation.verify(() -> HistoryNavigation.navigateUp(eq(CommandsMenuView.class),
                     any(RouteParameters.class), any(QueryParameters.class), anyBoolean()));
         }
+    }
+
+    @Test
+    void aFailedSave_tellsTheAuthor() {
+        VocabularyData vocabulary = new VocabularyData();
+        LocationData location = TestSupporter.createLocation("loc-1");
+        location.setCommandProviderData(
+                TestSupporter.createCommandProvider("chain-1", TestSupporter.createCommand("go", vocabulary)));
+        AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary, location);
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+                .thenReturn(Optional.of(adventure));
+        view.beforeEnter(eventWithParams(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
+                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1"),
+                new RouteParam(RouteIds.COMMAND_ID.getValue(), "chain-1")));
+        doThrow(new IllegalStateException("no connection")).when(adventureService).saveAdventureData(any());
+
+        view.save();
+
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Could not save the command: no connection");
+        BeforeLeaveEvent leaving = mock(BeforeLeaveEvent.class);
+        view.beforeLeave(leaving);
+        verify(leaving).postpone();
     }
 }

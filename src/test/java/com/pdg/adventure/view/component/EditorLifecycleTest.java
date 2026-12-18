@@ -167,6 +167,22 @@ class EditorLifecycleTest extends BrowserlessTest {
     }
 
     @Test
+    void aFailedSaveOfAMarkedChange_alsoTurnsResetOff() {
+        lifecycle.onSave(_ -> {
+            throw new IllegalStateException("no connection");
+        });
+        lifecycle.markChanged();
+
+        lifecycle.save();
+
+        assertThat(reset().isEnabled()).as("the old values are gone").isFalse();
+        assertThat(save().isEnabled()).isTrue();
+        assertThat(asksBeforeLeaving()).isTrue();
+        lifecycle.markChanged();
+        assertThat(reset().isEnabled()).as("a new change can be reset").isTrue();
+    }
+
+    @Test
     void thePreSaveCheck_canDeferOrRefuse() {
         List<Runnable> waiting = new ArrayList<>();
         lifecycle.checkBeforeSave(waiting::add);

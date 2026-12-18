@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.action.ActionData;
+import com.pdg.adventure.view.command.EditingCopy;
 
 public class ActionListEditor extends VerticalLayout {
     private final AdventureData adventureData;
@@ -35,8 +36,9 @@ public class ActionListEditor extends VerticalLayout {
         rowsLayout.removeAll();
         if (actions == null) return;
         for (ActionData data : actions) {
-            // programmatic load: no notifyChange, and rows stay folded
-            addRow(data, false);
+            // programmatic load: no notifyChange, and rows stay folded. The row edits a copy, so the given
+            // action keeps its values until the author saves (Reset reloads it).
+            addRow(EditingCopy.of(data), false);
         }
     }
 

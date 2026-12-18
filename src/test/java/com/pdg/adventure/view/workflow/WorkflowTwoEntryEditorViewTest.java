@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.workflow;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -30,7 +31,9 @@ import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.WorkflowData;
 import com.pdg.adventure.model.Word;
+import com.pdg.adventure.model.action.SetVariableActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
+import com.pdg.adventure.view.command.VariableNameSelector;
 import com.pdg.adventure.view.command.condition.ConditionSelector;
 import com.pdg.adventure.view.command.condition.ConditionSelectorProbe;
 import com.pdg.adventure.security.model.UserData;
@@ -226,5 +229,39 @@ class WorkflowTwoEntryEditorViewTest extends BrowserlessTest {
 
         ConditionSelector selector = find(ConditionSelector.class, view).single();
         assertThat(ConditionSelectorProbe.labels(selector)).contains(ConditionSelectorProbe.CLICKED_LABEL);
+    }
+
+    @Test
+    void reset_afterChangingAnActionsArgument_bringsBackTheStoredArgument() {
+        AdventureData adventure = adventureWithOneWorkflowCommand();
+        CommandData existing = adventure.getWorkflowData().getCommands().getFirst();
+        SetVariableActionData stored = new SetVariableActionData("score", 1);
+        existing.getActions().add(stored);
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        view.beforeEnter(eventWithParams(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
+                new RouteParam(RouteIds.COMMAND_ID.getValue(), existing.getId())));
+
+        find(VariableNameSelector.class, view).single().setValue("lives");
+        test(find(Button.class, view).withText("Reset").single()).click();
+
+        assertThat(find(VariableNameSelector.class, view).single().getValue()).isEqualTo("score");
+        assertThat(stored.getVariableName()).isEqualTo("score");
+        assertThat(existing.getActions()).containsExactly(stored);
+    }
+
+    @Test
+    void escape_leavesOnce() {
+        AdventureData adventure = adventureWithOneWorkflowCommand();
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
+        UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations();
+
+        fireShortcut(Key.ESCAPE);
+
+        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
+        assertThat(UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations())
+                .filteredOn(invocation -> invocation.getInvocation().getExpression().contains("stepBackTo"))
+                .hasSize(1);
     }
 }

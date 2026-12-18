@@ -181,6 +181,8 @@ public final class EditorLifecycle<T> implements Serializable {
     private boolean writeAndSave() {
         try {
             binder.writeBean(bean);
+            // Like the binder's changes, a marked change is in the bean now; the form stays unsaved through this flag.
+            markedAsChanged = false;
             writtenButNotSaved = true;
             saveStep.save(bean);
         } catch (Exception e) {
@@ -189,7 +191,6 @@ public final class EditorLifecycle<T> implements Serializable {
             refresh();
             return false;
         }
-        markedAsChanged = false;
         writtenButNotSaved = false;
         refresh();
         savedAction.run();
