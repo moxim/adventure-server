@@ -1,24 +1,16 @@
 package com.pdg.adventure.view.message;
 
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
-import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.RolesAllowed;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Objects;
@@ -29,11 +21,9 @@ import com.pdg.adventure.model.AdventureFont;
 import com.pdg.adventure.model.MessageData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 import com.pdg.adventure.view.component.AdventureFontSelect;
-import com.pdg.adventure.view.component.ResetBackSaveView;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
-import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
 
 @Route(value = "author/adventures/:adventureId/messages/:messageId/edit", layout = MessagesMainLayout.class)
@@ -42,7 +32,6 @@ import com.pdg.adventure.view.support.RouteIds;
 public class MessageEditorView extends VerticalLayout
         implements HasDynamicTitle, BeforeLeaveObserver, BeforeEnterObserver {
 
-    private static final Logger LOG = LoggerFactory.getLogger(MessageEditorView.class);
     private static final String FONT_WEIGHT_TEXT = "font-weight";
     private static final String FONT_STYLE_TEXT = "font-style";
     private static final String FONT_COLOR_TEXT = "color";
@@ -50,10 +39,8 @@ public class MessageEditorView extends VerticalLayout
 
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
-    private final Binder<MessageViewModel> binder;
+    private final EditorLifecycle<MessageViewModel> lifecycle;
 
-    private Button saveButton;
-    private Button resetButton;
     private final TextArea messageTextField;
     private final Select<AdventureFont> fontSelect;
     private final Div previewDiv;
@@ -67,7 +54,13 @@ public class MessageEditorView extends VerticalLayout
     public MessageEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         adventureService = anAdventureService;
         accessService = anAccessService;
-        binder = new Binder<>(MessageViewModel.class);
+        lifecycle = new EditorLifecycle<>(MessageViewModel.class, "the message");
+        lifecycle.onBack(() -> new EditorLifecycle.BackTarget(MessagesMenuView.class, new RouteParameters(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()))));
+        lifecycle.onSave(this::save);
+        lifecycle.onSaved(lifecycle::back);
+        lifecycle.onReset(this::updatePreview);
+        final Binder<MessageViewModel> binder = lifecycle.binder();
 
         // Build UI
         setSizeFull();
@@ -119,8 +112,6 @@ public class MessageEditorView extends VerticalLayout
         usageSection.setPadding(false);
         usageSection.setSpacing(false);
 
-        final ResetBackSaveView resetBackSaveView = setUpNavigationButtons();
-
         // Bind fields
         binder.forField(summaryField).asRequired("Summary is required")
               .withValidator(summary -> summary != null && !summary.trim().isEmpty(), "Summary cannot be empty")
@@ -136,40 +127,8 @@ public class MessageEditorView extends VerticalLayout
         messageTextField.addValueChangeListener(_ -> updatePreview());
         fontSelect.addValueChangeListener(_ -> updatePreview());
 
-        binder.addStatusChangeListener(event -> {
-            boolean isValid = event.getBinder().isValid();
-            boolean hasChanges = event.getBinder().hasChanges();
-
-            saveButton.setEnabled(hasChanges && isValid);
-            resetButton.setEnabled(hasChanges);
-        });
-
-        add(title, summaryField, messageTextField, fontSelect, previewSection, usageSection, resetBackSaveView);
-    }
-
-    private ResetBackSaveView setUpNavigationButtons() {
-        final ResetBackSaveView resetBackSaveView = new ResetBackSaveView();
-
-        Button backButton = resetBackSaveView.getBack();
-        saveButton = resetBackSaveView.getSave();
-        saveButton.setEnabled(false);
-        resetButton = resetBackSaveView.getReset();
-        resetButton.setEnabled(false);
-
-        backButton.addClickListener(_ -> navigateBack());
-        saveButton.addClickListener(_ -> validateAndSave());
-        resetButton.addClickListener(_ -> {
-            binder.readBean(mvm);
-            updatePreview();
-        });
-        resetBackSaveView.getCancel().addClickShortcut(Key.ESCAPE);
-
-        return resetBackSaveView;
-    }
-
-    private void navigateBack() {
-        HistoryNavigation.navigateUp(MessagesMenuView.class, new RouteParameters(
-                  new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())), binder.hasChanges());
+        add(title, summaryField, messageTextField, fontSelect, previewSection, usageSection,
+            lifecycle.buttons());
     }
 
     private void updatePreview() {
@@ -190,37 +149,18 @@ public class MessageEditorView extends VerticalLayout
         }
     }
 
-    private void validateAndSave() {
-        try {
-            if (binder.validate().isOk()) {
-                binder.writeBean(mvm);
+    private void save(MessageViewModel aMessage) {
+        MessageData message = createRequiredMessage();
+        adventureData.getMessages().put(message.getId(), message);
 
-                // Create or update message
-                MessageData message = createRequiredMessage();
+        // From here on it is known by its id, so saving again after a failure does not add it a second time.
+        messageId = message.getId();
+        aMessage.setId(messageId);
+        aMessage.setNew(false);
 
-                // Add/update message in adventure's messages Map, keyed by its id
-                adventureData.getMessages().put(message.getId(), message);
-
-                // The message is part of the adventure document
-                adventureService.saveAdventureData(adventureData);
-
-                // Update tracking variables
-                mvm.setId(message.getId());
-                messageId = message.getId();
-
-                // Mark as no longer new
-                mvm.setNew(false);
-
-                // Update usage info
-                updateUsageInfo();
-
-                navigateBack();
-            }
-        } catch (ValidationException | IllegalArgumentException e) {
-            LOG.error(e.getMessage());
-            Notification notification = Notification.show("Error saving message: " + e.getMessage(), 5000, Notification.Position.MIDDLE);
-            notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-        }
+        // The message is part of the adventure document
+        adventureService.saveAdventureData(adventureData);
+        updateUsageInfo();
     }
 
     private MessageData createRequiredMessage() {
@@ -293,7 +233,7 @@ public class MessageEditorView extends VerticalLayout
 
     @Override
     public void beforeLeave(BeforeLeaveEvent event) {
-        AdventuresMainLayout.checkIfUserWantsToLeavePage(event, binder.hasChanges());
+        lifecycle.beforeLeave(event);
     }
 
     private void setData(AdventureData anAdventureData) {
@@ -312,10 +252,8 @@ public class MessageEditorView extends VerticalLayout
             pageTitle = "New Message";
         }
 
-        binder.readBean(mvm);
+        lifecycle.load(mvm);
         updatePreview();
         updateUsageInfo();
-        saveButton.setEnabled(false);
-        resetButton.setEnabled(false);
     }
 }

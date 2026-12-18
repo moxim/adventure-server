@@ -4,9 +4,11 @@ import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeLeaveEvent;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +24,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.AdventureData;
@@ -218,5 +222,20 @@ class LocationEditorViewBrowserlessTest extends BrowserlessTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(test(pictureSelector).getSuggestionItems()).hasSize(1);
+    }
+
+    @Test
+    void aFailedSave_tellsTheAuthor() {
+        enterWithLocationId("loc-1");
+        doThrow(new IllegalStateException("no connection")).when(adventureService).saveAdventureData(any());
+        test(find(TextArea.class, view).all().getFirst()).setValue("Updated short description");
+
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Could not save the location: no connection");
+        BeforeLeaveEvent leaving = mock(BeforeLeaveEvent.class);
+        view.beforeLeave(leaving);
+        verify(leaving).postpone();
     }
 }

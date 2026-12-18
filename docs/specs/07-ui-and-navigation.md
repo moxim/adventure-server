@@ -210,50 +210,37 @@ Authors move between views a lot, so views must not add a browser-history entry 
   routed editor must not be subclassed. For the same reason `CommandsMenuView`/`OrdersMenuView` extend
   `AbstractCommandsMenuView`, and `CommandEditorView`/`OrderEditorView` extend `AbstractCommandEditorView`.
 
-## Editor template: `BaseEditorView<T>`
+## Editors: `EditorLifecycle<T>`
 
-Every authoring editor extends `BaseEditorView<T>` (in `view/component/`):
+An editor view is a plain layout. It *owns* an `EditorLifecycle<T>` (in `view/component/`) for everything around its
+form, instead of inheriting it. `MessageEditorView` and `LocationEditorView` use it; the other editors still carry
+their own copy of this behaviour and are moved over one by one.
 
-```java
-public abstract class BaseEditorView<T> extends VerticalLayout
-        implements HasDynamicTitle, BeforeEnterObserver, BeforeLeaveObserver {
+| The view does | With |
+|---|---|
+| bind its fields | `binder()` (always buffered: `readBean`/`writeBean`) |
+| place the buttons | `buttons()`, a `ResetBackSaveView` |
+| say where Back leads | `onBack(() -> new BackTarget(Parent.class, parameters[, query]))` |
+| say how to store the bean | `onSave(step)`; the bean already holds the form's values |
+| optional: act after a save or a reset | `onSaved(…)`, for example `lifecycle::back`; `onReset(…)` |
+| optional: ask a question before saving | `checkBeforeSave(proceed -> …)`: call `proceed` now, later or never |
+| optional: require more than valid fields | `alsoValidWhen(…)`, then `refresh()` when it changes |
+| optional: report a change the binder does not see | `markChanged()` |
+| load in `beforeEnter` | `load(bean)` |
+| delegate `beforeLeave` | `beforeLeave(event)` |
 
-    protected final transient AdventureService adventureService;
-    protected final Binder<T> binder;
-    protected final ResetBackSaveView navigationButtons;
-    protected String pageTitle;
-    protected AdventureData adventureData;
-    protected String adventureId;
-    protected String locationId;
+What every such editor then does:
 
-    protected abstract void navigateBack();
-    protected abstract void save();
-    protected abstract String getDefaultPageTitle();
-}
-```
-
-Behaviour the template enforces:
-
-1. **`BeanValidationBinder<T>`** — every editor binds to its `*ViewModel` or
-   `*Data` with bean-validation enabled. Field constraints come from
-   `jakarta.validation` annotations on the view model.
-2. **Button wiring** — `BACK` calls `navigateBack()`, `SAVE` calls `save()`,
-   `RESET` calls `binder.readBean(binder.getBean())`, `CANCEL` is bound to
-   `Key.ESCAPE` and triggers reset+back via `ResetBackSaveView`.
-3. **Save/reset enabled state** — listens to `binder.addStatusChangeListener`
-   so SAVE is enabled only when there are valid changes, and RESET only when
-   there are changes.
-4. **Route parameters** — `beforeEnter` reads `RouteIds.ADVENTURE_ID`,
-   `RouteIds.LOCATION_ID` (defaulting to `"new"` when absent).
-5. **Unsaved-change guard** — `beforeLeave` calls
-   `AdventuresMainLayout.checkIfUserWantsToLeavePage(event, binder.hasChanges())`,
-   which posts a `ConfirmDialog` if there are pending changes.
+1. **Save** is enabled while there are unsaved changes and the form is valid, **Reset** while there are changes.
+2. **Back** calls `HistoryNavigation.navigateUp` with the unsaved state. **Cancel** clicks Back, and Escape clicks
+   Cancel, so all three ask before unsaved changes are lost.
+3. **Saving** validates, runs the pre-save check, writes the bean, runs the save step and is clean afterwards.
+4. **A failed save** is logged and shown as "Could not save the …: <message>". The form still counts as unsaved:
+   Save can be pressed again and leaving asks. Reset is off then, because the bean already holds the new values. A save
+   step must therefore be repeatable.
 
 `ResetBackSaveView` (`view/component/`) is a `Composite<HorizontalLayout>`
 containing the four buttons in fixed order: **Cancel, Reset, Back, Save**.
-The `Cancel` button's listener invokes `reset.clickInClient()` followed by
-`back.clickInClient()` so the side effects run on the client side and the
-unsaved-change dialog only fires once.
 
 ## Reusable components
 
@@ -262,7 +249,7 @@ unsaved-change dialog only fires once.
 | Class | Role |
 |-------|------|
 | `AdventureAppLayout` | Base layout. Adds the standard header + drawer; auto-updates the title on navigation. |
-| `BaseEditorView<T>` | Editor template (above). |
+| `EditorLifecycle<T>` | Everything around an editor's form (above). |
 | `ResetBackSaveView` | Standard Cancel / Reset / Back / Save button bar. |
 | `VocabularyPicker` | `ComboBox<Word>` extension. Configurable populate from a vocabulary; renders `Word.text`. |
 | `VocabularyPickerField` | Convenience subclass with `(label)`, `(label, tooltip)`, and `(label, tooltip, type, vocabulary)` constructors that populate non-synonym words for a given `Word.Type`. |
@@ -510,7 +497,7 @@ pocket and as the location's description for a location's item container.
 ### Workflow editors: `CommandListEditorView`
 
 `view/workflow/CommandListEditorView` is a single concrete, constructor-
-parameterized class — **not** a `BaseEditorView` subclass — providing a
+parameterized class — it has no form and no `EditorLifecycle` — providing a
 grid-of-commands + single-command editor with a **Back / New / Delete /
 Save** button set (Delete prompts a `ConfirmDialog`). Two thin subclasses
 differ only in fixed data (label, page-title prefix, help text, empty-state
@@ -797,7 +784,7 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - `src/main/java/com/pdg/adventure/view/login/{LoginView,LogoutView}.java`
 - `src/main/java/com/pdg/adventure/view/about/AboutView.java`
 - `src/main/java/com/pdg/adventure/view/component/`
-  — `AdventureAppLayout`, `BaseEditorView`, `ResetBackSaveView`, `VocabularyPicker`, `VocabularyPickerField`, `AdventureGrid`, `GridFactory`, `NavigationHelper`.
+  — `AdventureAppLayout`, `EditorLifecycle`, `ResetBackSaveView`, `VocabularyPicker`, `VocabularyPickerField`, `AdventureGrid`, `GridFactory`, `NavigationHelper`.
 - `src/main/java/com/pdg/adventure/view/support/`
   — `ViewSupporter`, `RouteIds`, `GridProvider`, `TrackedUsage`, `PictureGrid`, `HistoryNavigation`, `HistoryNavigationInitializer`.
 - `src/main/java/com/pdg/adventure/view/admin/{AdminDashboardView,AdventureAssignmentView,UserManagementView}.java`

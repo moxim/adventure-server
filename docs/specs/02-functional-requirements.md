@@ -43,11 +43,11 @@ Every `*EditorView` MUST expose the same four-button bar (`ResetBackSaveView`):
 | Button | Behaviour |
 |--------|-----------|
 | **BACK** | Navigate to the parent `*MenuView` (e.g. from `LocationEditorView` back to `LocationsMenuView`). If the form has unsaved changes, prompt with a `ConfirmDialog` before leaving. |
-| **SAVE** | Validate via the `Binder`; if invalid, show inline field errors and do nothing else. If valid, persist the entity and stay on the editor. Show a success `Notification`. |
-| **CANCEL** | Composite of *Reset* + *BACK*: discard unsaved changes and navigate back. |
+| **SAVE** | Validate via the `Binder`; if invalid, show inline field errors and do nothing else. If valid, persist the entity; depending on the editor, stay or return to the list. If saving fails, say why and keep the changes unsaved. |
+| **CANCEL** | Leave without saving: the same as **BACK**, including the question when there are unsaved changes. |
 | **RESET** | Reload the bound bean from its last saved state, restoring all fields. Stay on the editor. |
 
-Unsaved-change handling is implemented in `BaseEditorView.beforeLeave(...)` and
+Unsaved-change handling is implemented in `EditorLifecycle.beforeLeave(...)` and
 `AdventuresMainLayout.checkIfUserWantsToLeavePage(...)`.
 
 ### Validation feedback
@@ -676,7 +676,7 @@ should be enforced by the implementation, not just by the UI:
 - `src/main/java/com/pdg/adventure/view/RootView.java`
 - `src/main/java/com/pdg/adventure/view/login/LoginView.java`,
   `src/main/java/com/pdg/adventure/view/login/LogoutView.java`
-- `src/main/java/com/pdg/adventure/view/component/BaseEditorView.java`,
+- `src/main/java/com/pdg/adventure/view/component/EditorLifecycle.java`,
   `src/main/java/com/pdg/adventure/view/component/ResetBackSaveView.java`
 - `src/main/java/com/pdg/adventure/view/admin/{AdminDashboardView,UserManagementView,AdventureAssignmentView}.java`
 - `src/main/java/com/pdg/adventure/view/author/AuthorDashboardView.java`
