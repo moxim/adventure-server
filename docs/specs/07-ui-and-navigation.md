@@ -385,16 +385,27 @@ The contract from [`02-functional-requirements.md` § Validation feedback](02-fu
 ### `WordEditorDialogue` synonym cascade
 
 `WordEditorDialogue` (`view/vocabulary/`) opens as a `Dialog` when creating or
-editing a word. When the author picks a new synonym for the word and saves,
-the dialogue:
+editing a word. The rules themselves are plain code in `WordRules` (same package):
+`isSingleWord` (one word of Unicode letters, trimmed), `isTaken` (a word keeps its
+own text), `isCircular`, `problemWith` (the wildcard noun `~` must stay a noun of
+its own; no circular synonym), `apply` and `pointTo`. When the author saves an
+edited word, the dialogue:
 
-1. Calls `VocabularyData.findWordsBySynonym(oldSynonym)` to find every word
-   that still points to the old synonym.
-2. If any such words exist, opens a confirmation `Dialog` listing them and
-   offering **Update All** (reroute all to the new synonym) or **Skip**
-   (leave them pointing to the old one).
-3. Emits a type-mutation warning when synonym adoption would change a word's
-   `Word.Type` (because a word's type is inherited from its synonym).
+1. Refuses a text another word has (error on the word field), then asks
+   `WordRules.problemWith` and shows its text as an error notification. Both
+   checks come **before** anything changes.
+2. Asks `WordRules.wordsToRepoint` which words point at the edited word
+   (`VocabularyData.findWordsBySynonym`) and would point at a synonym instead
+   of a root once it becomes a synonym itself. Still nothing has changed.
+3. With no such words, calls `WordRules.apply`, which renames the word, points
+   it at the **root** of the chosen synonym (never at an intermediate word) or
+   gives it the chosen type.
+4. With such words, opens a confirmation `Dialog` listing them and offering
+   **Cancel** (back to the word dialog, nothing saved), **Skip** (`apply`; they
+   keep pointing at the edited word) or **Update All** (`apply`, then
+   `WordRules.pointTo`: point them at the new root and give them its type). It
+   warns that the update changes their `Word.Type`, because a synonym inherits
+   its root's type. Escape does nothing in this dialog.
 
 This cascade is `VocabularyData.findWordsBySynonym`'s primary call site.
 

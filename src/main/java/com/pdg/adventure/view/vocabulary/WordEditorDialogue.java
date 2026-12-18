@@ -221,11 +221,7 @@ public class WordEditorDialogue {
             return false;
         }
 
-        // Word text must be a single word: Unicode letters only — no digits, punctuation,
-        // or whitespace-separated additional words. This also rules out a stored '%' being
-        // wrongly decoded as a percent-escape once embedded in a route parameter and later
-        // run through AdventureRouteResolver.decodeRouteParam on a cold-load navigation.
-        if (!text.trim().matches("\\p{L}+")) {
+        if (!WordRules.isSingleWord(text)) {
             return false;
         }
 
@@ -287,8 +283,10 @@ public class WordEditorDialogue {
     private void saveNewWord(Dialog dialog) {
         String newWordText = wordText.getValue().toLowerCase().trim();
 
-        // Check for duplicate
-        if (isWordDuplicate(newWordText)) return;
+        if (WordRules.isTaken(vocabularyData, newWordText, null)) {
+            showDuplicate(newWordText);
+            return;
+        }
 
         Word selectedSynonym = synonyms.getValue();
         if (selectedSynonym == null) {
@@ -310,80 +308,42 @@ public class WordEditorDialogue {
     private void saveEditedWord(Dialog dialog) {
         String newWordText = wordText.getValue().toLowerCase().trim();
 
-        // Check if word text changed and if new text already exists
-        if (!currentWord.getText().equals(newWordText) && (isWordDuplicate(newWordText))) {
+        if (WordRules.isTaken(vocabularyData, newWordText, currentWord)) {
+            showDuplicate(newWordText);
             return;
         }
 
-        if (VocabularyData.WILDCARD_NOUN.equals(currentWord.getText())
-                && (!VocabularyData.WILDCARD_NOUN.equals(newWordText)
-                    || synonyms.getValue() != null
-                    || typeSelector.getValue() != Word.Type.NOUN)) {
-            showErrorNotification("'" + VocabularyData.WILDCARD_NOUN
-                                  + "' is the wildcard noun for responses and must stay a noun of its own");
-            return;
-        }
-
-        // Remove the old word
-        Optional<Word> wordToEdit = vocabularyData.removeWord(currentWord.getText());
-        if (wordToEdit.isEmpty()) {
-            throw new IllegalArgumentException("Word not found: " + currentWord.getText());
-        }
-
-        Word editedWord = wordToEdit.get();
         Word desiredSynonym = synonyms.getValue();
-        Word newRoot = null;
-
-        if (desiredSynonym == null) {
-            // No synonym, use type
-            editedWord.setSynonym(null);
-            editedWord.setType(typeSelector.getValue());
-        } else {
-            // Check for circular reference before setting synonym
-            if (hasCircularReference(editedWord, desiredSynonym)) {
-                // Re-add the word back since we're not saving
-                vocabularyData.addWord(editedWord);
-                showErrorNotification("Cannot create circular synonym reference");
-                return;
-            }
-
-            // Set synonym (always point to root, never to an intermediate)
-            Word rootSynonym = desiredSynonym.getSynonym();
-            newRoot = Objects.requireNonNullElse(rootSynonym, desiredSynonym);
-            editedWord.setSynonym(newRoot);
-            editedWord.setType(desiredSynonym.getType());
+        Word.Type desiredType = typeSelector.getValue();
+        Optional<String> problem = WordRules.problemWith(currentWord, newWordText, desiredSynonym, desiredType);
+        if (problem.isPresent()) {
+            showErrorNotification(problem.get());
+            return;
         }
 
-        editedWord.setText(newWordText);
-        vocabularyData.addWord(editedWord);
-
-        // When editedWord is now a synonym, other words pointing to it become stale (two-level chain).
-        // Offer to repoint them directly to the new root.
-        if (newRoot != null) {
-            List<Word> affectedWords = vocabularyData.findWordsBySynonym(editedWord);
-            if (!affectedWords.isEmpty()) {
-                showSynonymCascadeDialog(dialog, editedWord, newRoot, affectedWords);
-                return;
-            }
+        // When the word becomes a synonym, words that point at it would form a two-level chain:
+        // ask first whether to point them directly at the new root. Nothing changes until then.
+        List<Word> affectedWords = WordRules.wordsToRepoint(vocabularyData, currentWord, desiredSynonym);
+        Runnable applyEdit = () -> WordRules.apply(vocabularyData, currentWord, newWordText, desiredSynonym,
+                                                   desiredType);
+        if (!affectedWords.isEmpty()) {
+            showSynonymCascadeDialog(dialog, newWordText, WordRules.rootOf(desiredSynonym), affectedWords, applyEdit);
+            return;
         }
 
+        applyEdit.run();
         dialog.close();
         notifyListeners(true);
         showSuccessNotification("Word updated successfully");
     }
 
-    private boolean isWordDuplicate(final String newWordText) {
-        Optional<Word> existingWord = vocabularyData.findWord(newWordText);
-        if (existingWord.isPresent()) {
-            wordText.setErrorMessage(VocabularyData.DUPLICATE_WORD_TEXT.formatted(newWordText));
-            wordText.setInvalid(true);
-            return true;
-        }
-        return false;
+    private void showDuplicate(final String newWordText) {
+        wordText.setErrorMessage(VocabularyData.DUPLICATE_WORD_TEXT.formatted(newWordText));
+        wordText.setInvalid(true);
     }
 
-    private void showSynonymCascadeDialog(Dialog parentDialog, Word editedWord, Word newRoot,
-                                           List<Word> affectedWords) {
+    private void showSynonymCascadeDialog(Dialog parentDialog, String editedText, Word newRoot,
+                                           List<Word> affectedWords, Runnable applyEdit) {
         Dialog cascadeDialog = new Dialog();
         // Same STRICT-modality fix as the parent dialog (see open()) - otherwise a stray ESC
         // here (which deliberately does nothing to this dialog, per setCloseOnEsc(false) below)
@@ -406,8 +366,8 @@ public class WordEditorDialogue {
         content.setSpacing(true);
 
         content.add(new Paragraph(affectedWords.size() + " word(s) used '"
-                + editedWord.getText() + "' as their synonym. Since '"
-                + editedWord.getText() + "' is now a synonym of '"
+                + editedText + "' as their synonym. Since '"
+                + editedText + "' is now a synonym of '"
                 + newRoot.getText() + "', they should point directly to '"
                 + newRoot.getText() + "':"));
 
@@ -435,10 +395,10 @@ public class WordEditorDialogue {
         cascadeDialog.add(content);
 
         Button updateButton = new Button("Update All", _ -> {
-            for (Word w : affectedWords) {
-                w.setSynonym(newRoot);
-                w.setType(newRoot.getType());
+            if (!applied(applyEdit)) {
+                return;
             }
+            WordRules.pointTo(affectedWords, newRoot);
             cascadeDialog.close();
             parentDialog.close();
             notifyListeners(true);
@@ -448,40 +408,32 @@ public class WordEditorDialogue {
         updateButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
         Button skipButton = new Button("Skip", _ -> {
+            if (!applied(applyEdit)) {
+                return;
+            }
             cascadeDialog.close();
             parentDialog.close();
             notifyListeners(true);
             showSuccessNotification("Word updated successfully");
         });
 
-        cascadeDialog.getFooter().add(new HorizontalLayout(skipButton, updateButton));
+        // Cancel backs out of the save: nothing has changed yet, and the word dialog stays open.
+        Button cancelButton = new Button("Cancel", _ -> cascadeDialog.close());
+
+        cascadeDialog.getFooter().add(new HorizontalLayout(cancelButton, skipButton, updateButton));
 
         cascadeDialog.open();
     }
 
-    /**
-     * Checks if setting the synonym would create a circular reference.
-     * This checks the entire chain to detect cycles at any depth.
-     * Package-private for testing.
-     *
-     * @param word            The word being edited
-     * @param proposedSynonym The synonym we want to set
-     * @return true if a circular reference would be created
-     */
-    boolean hasCircularReference(Word word, Word proposedSynonym) {
-        Set<String> visited = new HashSet<>();
-        visited.add(word.getText());
-
-        Word current = proposedSynonym;
-        while (current != null) {
-            if (visited.contains(current.getText())) {
-                return true; // Found a cycle
-            }
-            visited.add(current.getText());
-            current = current.getSynonym();
+    /** Runs the edit; if the word has gone from the vocabulary meanwhile, says so and returns false. */
+    private boolean applied(Runnable anEdit) {
+        try {
+            anEdit.run();
+            return true;
+        } catch (IllegalArgumentException ex) {
+            showErrorNotification(ex.getMessage());
+            return false;
         }
-
-        return false;
     }
 
     /**
