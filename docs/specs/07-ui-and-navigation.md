@@ -452,7 +452,8 @@ it. Without a chosen picture it shows a hint and a button to the adventure edito
 **Edit Location**, **Create Location** and **Back**. Its grid (via `GridProvider`, ID column hidden) shows the location's
 description plus **Lumen**, **Used** (`LocationUsageTracker.countLocationUsages`, exits
 leading here) and, as its rightmost column, **Commands**
-(`LocationDescriptionAdapter.getCommandCount()`). `LocationEditorView` shows the read-only
+(`LocationDescriptionAdapter.getCommandCount()`). `LocationEditorView` has the required field
+**Maximum number of things** (`LocationData.maxItems`, default 99, at least 1) and shows the read-only
 integer fields **Number of exits** and, right next to it, **Number of commands**, both
 bound with `bindReadOnly` to `LocationViewModel.getNumberOfExits()` /
 `getNumberOfCommands()`, read when the location is loaded. The number of commands is

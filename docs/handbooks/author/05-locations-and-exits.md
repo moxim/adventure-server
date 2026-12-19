@@ -55,6 +55,7 @@ start** context-menu entry does the same thing.
 | **Short description** | If you leave this blank, it's derived from the Adjective/Noun you picked. |
 | **Long description** | Same auto-derivation if left blank. This is what a player reads when they arrive or `look`. |
 | **Lighting (Lumen)** | An integer, 0–100. Also decides whether a player can see this location's picture — see [Chapter 11](11-pictures.md#a-locations-default-picture). |
+| **Maximum number of things** | How many things can lie here, 99 unless you change it; at least 1. When it is full, the player cannot drop anything more. |
 | **Default Picture** | Optional. One of your adventure's [pictures](11-pictures.md), shown to the player when they arrive for the first time and whenever they `look`. |
 | **Number of exits** | Read-only. |
 | **Number of commands** | Read-only: how many commands this location has (the rows you see under **Manage Commands**). |

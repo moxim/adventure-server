@@ -101,6 +101,7 @@ public class LocationMapper implements Mapper<LocationData, Location> {
     private void mapLocationItems(final LocationData aLocationData, final Location aLocation, RunContext aRun) {
         final ItemContainerData itemContainerData = aLocationData.getItemContainerData();
         final Container itemContainer = itemContainerMapper.registerContainer(itemContainerData, aRun);
+        itemContainer.setMaxSize(aLocationData.getMaxItems());
         aLocation.setItemContainer(itemContainer);
     }
 

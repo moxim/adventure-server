@@ -304,4 +304,20 @@ class LocationMapperTest {
         location.setTimesVisited(timesVisited);
         return location;
     }
+
+    @Test
+    void theLocationsLimit_isThatOfItsContainerInTheRun() {
+        LocationData hall = new LocationData();
+        hall.setMaxItems(12);
+        hall.getItemContainerData().setMaxSize(10); // what every location was stored with before it had its own limit
+        GenericContainer container = new GenericContainer(new DescriptionProvider("hall"), 10);
+        Location location = new Location(new DescriptionProvider("hall"));
+        location.setId(hall.getId());
+        world.add(location);
+        when(itemContainerMapper.registerContainer(hall.getItemContainerData(), run)).thenReturn(container);
+
+        locationMapper.registerItems(List.of(hall), run);
+
+        assertThat(location.getItemContainer().getMaxSize()).isEqualTo(12);
+    }
 }

@@ -168,6 +168,7 @@ DO fields beyond `ThingData`:
 | `itemContainerData` | `ItemContainerData` | Items in the location. Embedded. |
 | `directionsData` | `Set<DirectionData>` | Exits. Embedded. |
 | `timesVisited` | `int` | Increments on entry. |
+| `maxItems` | `int`, default 99 | How many things can lie here; at least 1. `LocationMapper` gives it to the container of the run. The `maxSize` of `itemContainerData` does not count for a location (it was stored as 10 before authors could set a limit). Documents without the field read as 99. |
 | `lumen` | `int`, default 50 | Light level; see `HasLight` API and `DescribeAction` semantics. |
 | `pictureId` | `String`, optional | Id of the location's *default picture* (a key of `AdventureData.pictureData`); `null` = none. See [§ PictureData](#picturedata). |
 | `mapColumn`, `mapRow` | `Integer`, optional | The location's cell on the world map's 20 × 20 grid (`PictureGrid.SIZE`; from 0, column from the left, row from the top); both `null` = not placed on the map. Set by placing, replacing and removing in `LocationMapView`; removing sets both to `null` and keeps the location. |
@@ -260,7 +261,7 @@ DO fields beyond `ItemData`:
 | Field | Type | Notes |
 |-------|------|-------|
 | `items` | `List<ItemData>` | Contents: plain items and containers. Embedded. |
-| `maxSize` | `int`, default 10 | Capacity; exceeding raises `ContainerFullException`. |
+| `maxSize` | `int`, default 10 | Capacity (a location has its own, `LocationData.maxItems`); exceeding raises `ContainerFullException`. |
 | `maxWeight` | `Integer`, may be null | Weight limit of an item that holds things; null is unlimited. Checked when taking (`CarryLimits`), not by Move Item. |
 
 ## Vocabulary, words, command descriptions

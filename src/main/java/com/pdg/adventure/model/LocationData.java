@@ -11,8 +11,15 @@ import java.util.Set;
 @Data
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class LocationData extends ThingData {
+    public static final int DEFAULT_MAX_ITEMS = 99;
+
     private ItemContainerData itemContainerData;
     private Set<DirectionData> directionsData = new HashSet<>();
+
+    // How many things can lie here. It counts instead of the maxSize of the container data, which every location was
+    // stored with (10) before authors could set a limit. The initializer also applies to those locations: Spring Data
+    // leaves a missing field untouched.
+    private int maxItems = DEFAULT_MAX_ITEMS;
 
     private int timesVisited;
     private int lumen = 50;

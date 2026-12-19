@@ -18,6 +18,7 @@ public final class LocationViewModel {
     // these attributes can be edited
     private String id;
     private int lumen;
+    private int maxItems;
     private Word noun;
     private Word adjective;
     private String shortDescription;
@@ -30,6 +31,7 @@ public final class LocationViewModel {
         numberOfCommands = data.getCommandProviderData().countCommands();
         id = data.getId();
         lumen = data.getLumen();
+        maxItems = data.getMaxItems();
         pictureId = data.getPictureId();
         noun = data.getDescriptionData().getNoun();
         adjective = data.getDescriptionData().getAdjective();
@@ -45,6 +47,11 @@ public final class LocationViewModel {
     public void setLumen(Integer aValue) {
         lumen = aValue;
         data.setLumen(aValue);
+    }
+
+    public void setMaxItems(Integer aValue) {
+        maxItems = aValue;
+        data.setMaxItems(aValue);
     }
 
     public void setPictureId(String aPictureId) {

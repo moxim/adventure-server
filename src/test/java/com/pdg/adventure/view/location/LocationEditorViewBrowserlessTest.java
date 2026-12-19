@@ -238,4 +238,42 @@ class LocationEditorViewBrowserlessTest extends BrowserlessTest {
         view.beforeLeave(leaving);
         verify(leaving).postpone();
     }
+
+    private IntegerField maxThings() {
+        return find(IntegerField.class, view).withLabel("Maximum number of things").single();
+    }
+
+    @Test
+    void aNewLocation_holds99Things() {
+        enterWithLocationId(null);
+
+        assertThat(maxThings().getValue()).isEqualTo(99);
+    }
+
+    @Test
+    void aChangedMaximumNumberOfThings_isSaved() {
+        enterWithLocationId("loc-1");
+        test(maxThings()).setValue(12);
+
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        verify(adventureService).saveAdventureData(adventureData);
+        assertThat(adventureData.getLocationData().get("loc-1").getMaxItems()).isEqualTo(12);
+    }
+
+    @Test
+    void anEmptyOrTooSmallMaximumNumberOfThings_disablesSave() {
+        enterWithLocationId("loc-1");
+        Button save = find(Button.class, view).withText("Save").single();
+        maxThings().setValue(1);
+        assertThat(save.isEnabled()).isTrue();
+
+        maxThings().setValue(null);
+        assertThat(save.isEnabled()).isFalse();
+        assertThat(maxThings().getErrorMessage()).isEqualTo("Maximum number of things is required");
+
+        maxThings().setValue(0);
+        assertThat(save.isEnabled()).isFalse();
+        assertThat(maxThings().getErrorMessage()).isEqualTo("It must be possible to hold at least one thing");
+    }
 }

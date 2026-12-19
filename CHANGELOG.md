@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Maximum number of things** in the location editor: how many things can lie in a location. It is 99 unless you change it, also for existing locations; until now every location held at most 10, which no view showed.
 - **Sub-workflows**: any number of named tables of entries per adventure, behind a new **Sub-workflows** button in the adventure editor. Their entries run top to bottom in the author's order (**Move up**, **Move down**). Called from a typed command, the entries matching the typed words run; called from Workflow I or II, all of them do. The **Clicked** and **Timeout** conditions are offered there too. A table that is called from elsewhere cannot be deleted.
 - A **Call** action, PAW's PROCESS: it runs a sub-workflow and carries on with the next action. Calls nest 10 deep; the new system message SM83 answers an 11th.
 - An **Exit** action, PAW's DONE: no later action of its command and no further entry of its table runs.
