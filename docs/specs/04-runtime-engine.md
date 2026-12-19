@@ -421,8 +421,8 @@ result, and a failing action stops its own entry only.
 `GameContext` carries one piece of picture state, `currentPictureId`
 (`getCurrentPictureId()` / `setCurrentPictureId(id)`): the id of the picture
 the play screen should show, or `null` for none. It is session state only — the
-engine never reads it back. `AdventureRunView.refreshPictureDisplay()` compares
-it with what it last drew, after the opening arrival and after every submitted
+engine never reads it back. `AdventureRunView.refreshPictureDisplay()` hands it to
+`PictureDisplay.show`, which compares it with what it last drew, after the opening arrival and after every submitted
 line, and shows or hides the picture panel (an id that matches no picture — one
 deleted meanwhile, say — just hides the panel).
 
@@ -954,7 +954,7 @@ through missed heartbeats. `application.properties` sets
 |-----------|--------------|---------------|
 | `QuitException` | `QuitAction` | The player has quit; `GameLoop.processCommand` tells the message and returns `QUIT`. Carries an optional bye message. |
 | `AdventureNotRunnableException` | `AdventureRunSessionFactory`, `RunLoader` | The adventure is unknown or has no location; the view shows the message. |
-| `RunAlreadyActiveException` | `AdventureRunSessionFactory.start` | This browser session already has an active run; thrown before any state is touched. `AdventureRunView` answers with the takeover dialog. |
+| `RunAlreadyActiveException` | `AdventureRunSessionFactory.start` | This browser session already has an active run; thrown before any state is touched. `AdventureRunView` answers with the takeover dialog (`view/adventure/RunTakeover`; opened once the view is attached). |
 | `UnresolvedReferenceException` | `Parser.populate` | The pronoun `it` was used with no antecedent noun this session. Caught by `GameLoop.processCommand`, which tells the message and continues. |
 | `AmbiguousCommandException` | (declared, used in domain helpers) | Multiple matches reduce to ambiguity; today the dispatcher emits a clarification message (SM60 / SM61) rather than throwing. |
 | `ConfigurationException` | `AbstractVariableCondition.getVariable` and other setup paths | The adventure's data is internally inconsistent (missing variable, missing reference). |

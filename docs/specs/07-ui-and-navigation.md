@@ -653,14 +653,14 @@ tests can drive them without a context-menu click.
   renders a Picture action as `PICTURE <name>` and an Overlay action as
   `OVERLAY <x> <y> <width> <height> <name>` (`?` for a missing value or an unknown id).
 - **Where they are shown** — `AdventureRunView` has a picture panel above the
-  transcript (an `Image`, at most 1280×720 and at most half the window height so the transcript keeps its room, hidden when empty) refreshed by
-  `refreshPictureDisplay()` after each submit. The picture is **clickable**: a DOM `click`
+  transcript, `view/adventure/PictureDisplay` (a `Div` holding an `Image`, at most 1280×720 and at most half the window height so the transcript keeps its room, hidden when empty, and the overlay layer). After each submit the view calls
+  `PictureDisplay.show(pictureId, overlays, pictures)` with what `GameContext` holds; it does nothing when neither changed, and `clear()` forgets it when the view is entered again. `PictureDisplay` never sees `GameContext`. The picture is **clickable**: a DOM `click`
   listener on the image requests `event.offsetX/offsetY`, `element.clientWidth/clientHeight`
-  and `element.naturalWidth/naturalHeight`; `AdventureRunView.handlePictureClick` hands them
+  and `element.naturalWidth/naturalHeight`; `PictureDisplay.clickAt` (also reached through `AdventureRunView.handlePictureClick`) hands them
   to `view/support/PictureGrid.cellAt`, which draws the picture like CSS `object-fit: contain`
   (scaled to fit and centred), ignores clicks in the empty margin, and numbers the cell on
   the same 20 × 20 grid as `LocationMapView` (`PictureGrid.SIZE`; column from the left, row
-  from the top, from 0). A cell goes to `AdventureRunSession.submitClick` and its result is
+  from the top, from 0). The display reports the cell to the view, and the view hands it to `AdventureRunSession.submitClick` and its result is
   rendered like a typed turn (the click itself is not echoed). Clicks are ignored while the message input is disabled (game over, or a run conflict), so a finished game cannot be clicked on. The overlays of
   `GameContext.getOverlays()` are images in a layer kept exactly over the drawn picture, each placed and
   sized in percent of it; the layer has `pointer-events: none`, so a click reaches the picture. The rules for what is shown when
