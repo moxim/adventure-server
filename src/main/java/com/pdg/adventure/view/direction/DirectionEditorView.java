@@ -28,7 +28,7 @@ import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 @Route(value = "author/adventures/:adventureId/locations/:locationId/direction/:directionId/edit", layout = DirectionsMainLayout.class)
 @RouteAlias(value = "author/adventures/:adventureId/locations/:locationId/direction/new", layout = DirectionsMainLayout.class)
@@ -76,7 +76,7 @@ public class DirectionEditorView extends VerticalLayout
 
         destinationGrid = new Grid<>();
         destinationGrid.setSelectionMode(Grid.SelectionMode.SINGLE);
-        destinationGrid.addColumn(ViewSupporter::formatDescription).setHeader("Short Description").setSortable(true)
+        destinationGrid.addColumn(DescriptionTexts::formatDescription).setHeader("Short Description").setSortable(true)
                        .setAutoWidth(true);
         destinationGrid.addSelectionListener(selectionEvent -> {
             selectedDestinationId = selectionEvent.getFirstSelectedItem().map(LocationData::getId).orElse(null);
@@ -216,7 +216,7 @@ public class DirectionEditorView extends VerticalLayout
         optionalDirectionId.ifPresent(id -> directionId = id);
         setData(resolvedLocation.get(), resolvedAdventure.get());
         pageTitle = optionalDirectionId.isPresent()
-                ? "Edit Direction: " + ViewSupporter.getDescriptionText(directionData.getDescriptionData())
+                ? "Edit Direction: " + DescriptionTexts.getDescriptionText(directionData.getDescriptionData())
                 : "New Direction";
     }
 

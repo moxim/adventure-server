@@ -32,7 +32,8 @@ import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
+import com.pdg.adventure.view.support.ViewHints;
 
 @Route(value = "author/adventures/:adventureId/locations", layout = LocationsMainLayout.class)
 @PageTitle("Locations")
@@ -107,7 +108,7 @@ public class LocationsMenuView extends VerticalLayout implements BeforeEnterObse
         leftSide.setMinWidth("25%");
         leftSide.setWidth("25%");
 
-        VerticalLayout rightSide = new VerticalLayout(list.searchField(), ViewSupporter.doubleClickEditHint(),
+        VerticalLayout rightSide = new VerticalLayout(list.searchField(), ViewHints.doubleClickEditHint(),
                                                       list.grid());
         rightSide.setSizeFull();
 
@@ -122,7 +123,7 @@ public class LocationsMenuView extends VerticalLayout implements BeforeEnterObse
 
     private ComboBox<LocationData> getEntryLocation() {
         ComboBox<LocationData> field = new ComboBox<>("Entry location");
-        field.setItemLabelGenerator(ViewSupporter::getLocationsShortedDescription);
+        field.setItemLabelGenerator(DescriptionTexts::getLocationsShortedDescription);
         return field;
     }
 
@@ -151,7 +152,7 @@ public class LocationsMenuView extends VerticalLayout implements BeforeEnterObse
         commandsHeader.getElement().setAttribute(TITLE_TXT, "How many commands are defined in this location");
         grid.addColumn(LocationDescriptionAdapter::getCommandCount).setHeader(commandsHeader).setAutoWidth(true);
 
-        ViewSupporter.setSize(grid);
+        ViewHints.setSize(grid);
         grid.setEmptyStateText("No locations found. Create some to get the story going.");
 
         return grid;

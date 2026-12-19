@@ -39,7 +39,7 @@ import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.FlashNotifier;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 
 
 /**
@@ -78,7 +78,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private final PictureDisplay pictureDisplay = new PictureDisplay(this::onCellClicked);
     private final RunTakeover runTakeover = new RunTakeover(this::takeOverRun, this::navigateBack);
 
-    private final RunOwner runOwner = new RunOwner(ViewSupporter.getCurrentUser().getId());
+    private final RunOwner runOwner = new RunOwner(ViewHints.getCurrentUser().getId());
 
     private transient AdventureRunSession session;
     private transient AdventureData adventureData;

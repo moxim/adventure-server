@@ -24,7 +24,9 @@ import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
+import com.pdg.adventure.view.support.UserDialogs;
+import com.pdg.adventure.view.support.ViewHints;
 
 public class ItemViewSupporter {
 
@@ -50,7 +52,7 @@ public class ItemViewSupporter {
     }
 
     private static ConfirmDialog getConfirmDialog(final ItemData anItem) {
-        return ViewSupporter.getConfirmDialog("Delete Item", "item", anItem.getId());
+        return UserDialogs.getConfirmDialog("Delete Item", "item", anItem.getId());
     }
 
     /**
@@ -115,7 +117,7 @@ public class ItemViewSupporter {
         grid.addColumn(item -> item.getDescriptionData().getSafeAdjective()).setHeader(VocabularyData.ADJECTIVE_TEXT);
         grid.addColumn(item -> item.getDescriptionData().getSafeNoun()).setHeader(VocabularyData.NOUN_TEXT)
             .setSortable(true);
-        grid.addColumn(ViewSupporter::formatDescription).setHeader(VocabularyData.SHORT_TEXT).setSortable(true)
+        grid.addColumn(DescriptionTexts::formatDescription).setHeader(VocabularyData.SHORT_TEXT).setSortable(true)
             .setAutoWidth(true);
 
         grid.addColumn(item -> item.isContainable() ? VocabularyData.YES_TEXT : VocabularyData.NO_TEXT)
@@ -126,7 +128,7 @@ public class ItemViewSupporter {
             .setHeader(VocabularyData.WORN_TEXT);
 
 
-        ViewSupporter.setSize(grid);
+        ViewHints.setSize(grid);
         grid.setEmptyStateText("Create some items.");
 
         grid.setItems(items);
@@ -164,7 +166,7 @@ public class ItemViewSupporter {
 
     private void showItemUsage(ItemData item) {
         List<ItemUsageTracker.ItemUsage> usages = ItemUsageTracker.findItemUsages(adventureData, item.getId());
-        ViewSupporter.showUsages("Item Usage", "item", item.getId(), usages);
+        UserDialogs.showUsages("Item Usage", "item", item.getId(), usages);
     }
 
     private void createContextMenu(Grid<ItemData> grid) {

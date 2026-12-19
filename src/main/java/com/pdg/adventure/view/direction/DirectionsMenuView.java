@@ -32,7 +32,9 @@ import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
+import com.pdg.adventure.view.support.UserDialogs;
+import com.pdg.adventure.view.support.ViewHints;
 
 @Route(value = "author/adventures/:adventureId/locations/:locationId/directions", layout = DirectionsMainLayout.class)
 @RolesAllowed("ROLE_AUTHOR")
@@ -85,7 +87,7 @@ public class DirectionsMenuView extends VerticalLayout implements HasDynamicTitl
 
 //        gridContainer.add(grid);
 
-        VerticalLayout rightSide = new VerticalLayout(searchField, ViewSupporter.doubleClickEditHint(), grid);
+        VerticalLayout rightSide = new VerticalLayout(searchField, ViewHints.doubleClickEditHint(), grid);
         rightSide.setSizeFull();
 
         HorizontalLayout jumpRow = new HorizontalLayout(leftSide, rightSide);
@@ -113,7 +115,7 @@ public class DirectionsMenuView extends VerticalLayout implements HasDynamicTitl
                                                       new RouteParam(RouteIds.DIRECTION_ID.getValue(),
                                                                      e.getItem().getId()))));
 
-        ViewSupporter.setSize(gridProvider.getGrid());
+        ViewHints.setSize(gridProvider.getGrid());
         gridProvider.getGrid().setEmptyStateText("Create some exits.");
         return gridProvider.getGrid();
     }
@@ -133,7 +135,7 @@ public class DirectionsMenuView extends VerticalLayout implements HasDynamicTitl
         if (resolvedLocation.isEmpty()) {
             return;
         }
-        pageTitle = "Exits for " + ViewSupporter.getDescriptionText(resolvedLocation.get().getDescriptionData());
+        pageTitle = "Exits for " + DescriptionTexts.getDescriptionText(resolvedLocation.get().getDescriptionData());
         setData(resolvedAdventure.get(), resolvedLocation.get());
     }
 
@@ -184,7 +186,7 @@ public class DirectionsMenuView extends VerticalLayout implements HasDynamicTitl
      * listener) in isolation from the context-menu click that triggers it.
      */
     ConfirmDialog buildDeleteConfirmDialog(DirectionDescriptionAdapter anAdapter) {
-        ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete Exit", "exit", anAdapter.getShortDescription());
+        ConfirmDialog dialog = UserDialogs.getConfirmDialog("Delete Exit", "exit", anAdapter.getShortDescription());
         dialog.addConfirmListener(_ -> {
             locationData.getDirectionsData().remove(anAdapter.getDirectionData());
             adventureService.saveAdventureData(adventureData);

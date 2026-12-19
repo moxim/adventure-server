@@ -13,7 +13,8 @@ import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.ThingData;
 import com.pdg.adventure.model.action.CreateActionData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 public class CreateActionEditor extends ActionEditorComponent<CreateActionData> {
     private final AdventureData adventureData;
@@ -33,11 +34,11 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
         Span description = new Span("Create an item at a specific location");
         description.getStyle().set("color", "var(--lumo-secondary-text-color)");
 
-        List<ItemData> allItems = ViewSupporter.collectAllItems(adventureData);
+        List<ItemData> allItems = AdventureContents.collectAllItems(adventureData);
 
         itemSelector = new ComboBox<>("Item to Create");
         itemSelector.setItems(allItems);
-        itemSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        itemSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
         itemSelector.setPlaceholder("Select item to create");
         itemSelector.setWidthFull();
         itemSelector.setRequired(true);
@@ -59,7 +60,7 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
 
         // a location (by its own id), or an item that holds things
         List<ThingData> places = new ArrayList<>(adventureData.getLocationData().values());
-        ViewSupporter.collectAllItems(adventureData).stream().filter(ItemContainerData.class::isInstance)
+        AdventureContents.collectAllItems(adventureData).stream().filter(ItemContainerData.class::isInstance)
                      .forEach(places::add);
 
         containerSelector = new ComboBox<>("Container / Location");
@@ -112,14 +113,14 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
     @Override
     public String getActionSummary() {
         String item = (itemSelector != null && itemSelector.getValue() != null)
-                ? ViewSupporter.formatDescription(itemSelector.getValue()) : "?";
+                ? DescriptionTexts.formatDescription(itemSelector.getValue()) : "?";
         String container = (containerSelector != null && containerSelector.getValue() != null)
                 ? placeLabel(containerSelector.getValue()) : "?";
         return item + " @ " + container;
     }
 
     private String placeLabel(ThingData aPlace) {
-        return aPlace instanceof ItemContainerData holder ? ViewSupporter.containerLabel(adventureData, holder)
-                                                          : ViewSupporter.formatDescription((LocationData) aPlace);
+        return aPlace instanceof ItemContainerData holder ? AdventureContents.containerLabel(adventureData, holder)
+                                                          : DescriptionTexts.formatDescription((LocationData) aPlace);
     }
 }

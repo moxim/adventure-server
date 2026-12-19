@@ -34,7 +34,7 @@ import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.VariableChoices;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 import com.pdg.adventure.view.variable.VariableUsageTracker.VariableUsage;
 
 /**
@@ -119,7 +119,7 @@ public class VariablesMenuView extends VerticalLayout implements HasDynamicTitle
         usedHeader.getElement().setAttribute("title", "How many actions and conditions name this variable");
         grid.addColumn(VariableRow::usageCount).setHeader(usedHeader).setSortable(true).setAutoWidth(true);
 
-        ViewSupporter.setSize(grid);
+        ViewHints.setSize(grid);
         grid.setEmptyStateText("No variables yet. A variable appears here once a Set Variable action names it.");
         return grid;
     }

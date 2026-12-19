@@ -35,7 +35,7 @@ public final class AdventureRouteResolver {
             return Optional.empty();
         }
         Optional<AdventureData> adventure = accessService.findAdventureById(adventureId.get(),
-                ViewSupporter.getCurrentUser());
+                ViewHints.getCurrentUser());
         if (adventure.isEmpty()) {
             showNotFound("Adventure", adventureId.get());
         }

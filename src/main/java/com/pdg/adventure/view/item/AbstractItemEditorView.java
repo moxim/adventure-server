@@ -29,7 +29,7 @@ import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.UserDialogs;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * The item editor. The routes are on the subclasses: Vaadin's {@code @RouteAlias} is inherited, so a subclass of a
@@ -330,7 +330,7 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         queryParameters = event.getLocation().getQueryParameters();
         setData(resolvedAdventure.get(), resolvedLocation.get(), newItemContainer.get());
         pageTitle = optionalItemId.isPresent()
-                ? "Edit Item: " + ViewSupporter.getDescriptionText(itemData.getDescriptionData())
+                ? "Edit Item: " + DescriptionTexts.getDescriptionText(itemData.getDescriptionData())
                 : "New Item";
     }
 

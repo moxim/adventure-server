@@ -39,7 +39,6 @@ import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.UserDialogs;
-import com.pdg.adventure.view.support.ViewSupporter;
 
 /** Uploads, renames, replaces and deletes one mp3 sound of an adventure; modelled on the picture editor. */
 @Route(value = "author/adventures/:adventureId/sounds/:soundId/edit", layout = SoundsMainLayout.class)
@@ -192,7 +191,7 @@ public class SoundEditorView extends VerticalLayout
     private void onDelete() {
         int usages = SoundUsageTracker.countSoundUsages(adventureData, soundId);
         if (usages > 0) {
-            ViewSupporter.showUsages("Sound Usage", "sound", soundData.getName(),
+            UserDialogs.showUsages("Sound Usage", "sound", soundData.getName(),
                                      SoundUsageTracker.findSoundUsages(adventureData, soundId));
         } else {
             buildDeleteConfirmDialog().open();
@@ -202,7 +201,7 @@ public class SoundEditorView extends VerticalLayout
     // Package-private so a browserless test can confirm the dialog directly.
     ConfirmDialog buildDeleteConfirmDialog() {
         final String idToDelete = soundId;
-        final ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete Sound", "sound", soundData.getName());
+        final ConfirmDialog dialog = UserDialogs.getConfirmDialog("Delete Sound", "sound", soundData.getName());
         dialog.addConfirmListener(_ -> {
             adventureData.getSoundData().remove(idToDelete);
             adventureService.saveAdventureData(adventureData);

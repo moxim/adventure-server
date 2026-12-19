@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.Word;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.view.support.FlashNotifier;
@@ -149,7 +149,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
 
         Button testButton = find(Button.class, view).withText("Test").single();
         assertThat(testButton.isEnabled()).isFalse();
-        assertThat(testButton.getTooltip().getText()).isEqualTo(ViewSupporter.NO_START_LOCATION_TEXT);
+        assertThat(testButton.getTooltip().getText()).isEqualTo(ViewHints.NO_START_LOCATION_TEXT);
     }
 
     @Test

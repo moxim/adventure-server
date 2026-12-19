@@ -18,7 +18,7 @@ import com.pdg.adventure.model.DirectionData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.location.LocationMapPlacement.IncomingDirection;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Takes a location off the world map. The location itself stays, as an unplaced location. The author ticks which of
@@ -97,11 +97,11 @@ public class RemoveLocationDialog extends Dialog {
     }
 
     private static String name(LocationData aLocation) {
-        return ViewSupporter.formatDescription(aLocation).strip();
+        return DescriptionTexts.formatDescription(aLocation).strip();
     }
 
     private static String describe(DirectionData aDirection) {
-        return ViewSupporter.formatDescription(aDirection.getCommandData().getCommandDescription());
+        return DescriptionTexts.formatDescription(aDirection.getCommandData().getCommandDescription());
     }
 
     private static String describe(IncomingDirection anIncoming) {

@@ -23,7 +23,7 @@ import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.direction.DirectionBuilder;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 class ReplaceLocationDialogTest extends BrowserlessTest {
 
@@ -80,7 +80,7 @@ class ReplaceLocationDialogTest extends BrowserlessTest {
     }
 
     private static String describe(DirectionData aDirection) {
-        return ViewSupporter.formatDescription(aDirection.getCommandData().getCommandDescription());
+        return DescriptionTexts.formatDescription(aDirection.getCommandData().getCommandDescription());
     }
 
     @Test

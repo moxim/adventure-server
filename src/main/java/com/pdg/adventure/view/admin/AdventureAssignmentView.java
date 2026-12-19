@@ -26,7 +26,7 @@ import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.security.service.UserService;
 import com.pdg.adventure.view.adventure.AdventuresMainLayout;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 
 @Route(value = "admin/adventures/assignments", layout = AdventuresMainLayout.class)
 @PageTitle("Adventure Assignments")
@@ -75,7 +75,7 @@ public class AdventureAssignmentView extends VerticalLayout {
             refreshDetailPanel();
         });
 
-        ViewSupporter.setSize(adventureGrid);
+        ViewHints.setSize(adventureGrid);
         adventureGrid.setEmptyStateText("No adventures found.");
 
         VerticalLayout panel = new VerticalLayout(adventureGrid);
@@ -86,7 +86,7 @@ public class AdventureAssignmentView extends VerticalLayout {
 
     private void refreshAdventureGrid() {
         authorNames = accessService.getAuthorNamesByAdventureId();
-        adventureGrid.setItems(accessService.getAdventuresForUser(ViewSupporter.getCurrentUser()));
+        adventureGrid.setItems(accessService.getAdventuresForUser(ViewHints.getCurrentUser()));
     }
 
     // -------------------------------------------------------------------------

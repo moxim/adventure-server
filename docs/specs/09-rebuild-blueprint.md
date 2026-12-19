@@ -247,10 +247,10 @@ and
    `*MainLayout`s) per
    [`07-ui-and-navigation.md` § Layouts](07-ui-and-navigation.md#layouts).
 3. Implement the reusable components:
-   `EditorLifecycle`, `ResetBackSaveView`, `VocabularyPicker`,
+   `EditorLifecycle`, `EntityList`, `ResetBackSaveView`, `VocabularyPicker`,
    `VocabularyPickerField`, `AdventureGrid`, `GridFactory`,
-   `NavigationHelper`. And the support utilities: `ViewSupporter`,
-   `RouteIds`, `GridProvider`, `TrackedUsage`.
+   `NavigationHelper`. And the support utilities: `AdventureContents`,
+   `DescriptionTexts`, `ViewHints`, `UserDialogs`, `RouteIds`, `GridProvider`, `TrackedUsage`.
 4. Implement views in this order so each layer can lean on the previous:
    - `RootView`, `LoginView`, `LogoutView`, `AboutView`.
    - `AdminDashboardView`, `AuthorDashboardView`, `PlayerLibraryView`.

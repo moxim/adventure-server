@@ -37,7 +37,7 @@ import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.server.exception.AdventureImportException;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 
 @PageTitle("Your World Of Adventures")
 @Route(value = "author/adventures", layout = AdventuresMainLayout.class)
@@ -79,9 +79,9 @@ public class AdventuresMenuView extends VerticalLayout {
         exportLink.setRouterIgnore(true);
         leftSide.add(exportLink);
 
-        List<AdventureSummary> adventures = accessService.getAdventuresForUser(ViewSupporter.getCurrentUser());
+        List<AdventureSummary> adventures = accessService.getAdventuresForUser(ViewHints.getCurrentUser());
         Div gridContainer = getGridContainer(adventures);
-        VerticalLayout rightSide = new VerticalLayout(ViewSupporter.doubleClickEditHint(), gridContainer);
+        VerticalLayout rightSide = new VerticalLayout(ViewHints.doubleClickEditHint(), gridContainer);
         rightSide.setSizeFull();
 
         HorizontalLayout jumpRow = new HorizontalLayout(leftSide, rightSide);
@@ -97,7 +97,7 @@ public class AdventuresMenuView extends VerticalLayout {
             Optional<AdventureSummary> optionalAdventure = selection.getFirstSelectedItem();
             if (optionalAdventure.isPresent()) {
                 targetAdventureId = optionalAdventure.get().id();
-                ViewSupporter.enableIfStartable(runAdventure, optionalAdventure.get().startable(), null);
+                ViewHints.enableIfStartable(runAdventure, optionalAdventure.get().startable(), null);
             } else {
                 runAdventure.setEnabled(false);
             }
@@ -109,7 +109,7 @@ public class AdventuresMenuView extends VerticalLayout {
 
         grid.setItems(adventures);
 
-        ViewSupporter.setSize(grid);
+        ViewHints.setSize(grid);
         grid.setEmptyStateText("Create some adventures.");
 
         new AdventureContextMenu(grid);
@@ -168,7 +168,7 @@ public class AdventuresMenuView extends VerticalLayout {
     @SuppressWarnings("unchecked")
     void duplicateAdventure(AdventureSummary adventure, Grid<AdventureSummary> grid) {
         try {
-            AdventureSummary copy = accessService.duplicateAdventure(adventure.id(), ViewSupporter.getCurrentUser());
+            AdventureSummary copy = accessService.duplicateAdventure(adventure.id(), ViewHints.getCurrentUser());
 
             ListDataProvider<AdventureSummary> dataProvider = (ListDataProvider<AdventureSummary>) grid.getDataProvider();
             dataProvider.getItems().add(copy);
@@ -191,7 +191,7 @@ public class AdventuresMenuView extends VerticalLayout {
      */
     void exportAdventure(AdventureSummary anAdventure) {
         try {
-            byte[] json = accessService.exportAdventure(anAdventure.id(), ViewSupporter.getCurrentUser());
+            byte[] json = accessService.exportAdventure(anAdventure.id(), ViewHints.getCurrentUser());
             String fileName = exportFileName(anAdventure.title());
             exportLink.setHref(DownloadHandler.fromInputStream(
                     _ -> new DownloadResponse(new ByteArrayInputStream(json), fileName, "application/json",
@@ -278,7 +278,7 @@ public class AdventuresMenuView extends VerticalLayout {
     boolean importAdventure(byte[] aFile) {
         try {
             AdventureAccessService.ImportedAdventure imported =
-                    accessService.importAdventure(aFile, ViewSupporter.getCurrentUser());
+                    accessService.importAdventure(aFile, ViewHints.getCurrentUser());
 
             ListDataProvider<AdventureSummary> dataProvider = (ListDataProvider<AdventureSummary>) adventureGrid.getDataProvider();
             dataProvider.getItems().add(imported.adventure());
@@ -327,7 +327,7 @@ public class AdventuresMenuView extends VerticalLayout {
                     (ListDataProvider<AdventureSummary>) grid.getDataProvider();
             dataProvider.getItems().remove(adventure);
             dataProvider.refreshAll();
-            accessService.deleteAdventure(adventure.id(), ViewSupporter.getCurrentUser());
+            accessService.deleteAdventure(adventure.id(), ViewHints.getCurrentUser());
 
             Notification notification = Notification.show(TEXT_ADVENTURE + adventure.title()
                     + "' deleted successfully.", 2000, Notification.Position.BOTTOM_START);

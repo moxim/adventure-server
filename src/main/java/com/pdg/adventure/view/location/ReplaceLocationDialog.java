@@ -20,7 +20,7 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.DirectionData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Replaces the location in a cell of the world map by one of the unplaced locations. Directions that led to the old
@@ -44,11 +44,11 @@ public class ReplaceLocationDialog extends Dialog {
         oldLocation = anOldLocation;
         onDone = anOnDone;
 
-        setHeaderTitle("Replace " + ViewSupporter.formatDescription(oldLocation));
+        setHeaderTitle("Replace " + DescriptionTexts.formatDescription(oldLocation));
 
         Paragraph intro = new Paragraph("Choose the unplaced location that takes this cell. Directions that lead here "
                                         + "will lead to the new location.");
-        unplacedGrid.addColumn(ViewSupporter::formatDescription).setHeader("New location").setAutoWidth(true);
+        unplacedGrid.addColumn(DescriptionTexts::formatDescription).setHeader("New location").setAutoWidth(true);
         unplacedGrid.setSelectionMode(Grid.SelectionMode.SINGLE);
         unplacedGrid.setItems(LocationMapPlacement.unplaced(adventure));
         unplacedGrid.addSelectionListener(event -> onNewLocationChosen(event.getFirstSelectedItem()));
@@ -127,7 +127,7 @@ public class ReplaceLocationDialog extends Dialog {
     }
 
     private static String describe(DirectionData aDirection) {
-        return ViewSupporter.formatDescription(aDirection.getCommandData().getCommandDescription());
+        return DescriptionTexts.formatDescription(aDirection.getCommandData().getCommandDescription());
     }
 
     private static String describe(Collection<DirectionData> aDirections) {

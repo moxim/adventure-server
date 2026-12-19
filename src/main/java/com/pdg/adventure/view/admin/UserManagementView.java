@@ -22,7 +22,8 @@ import com.pdg.adventure.security.model.Role;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.UserService;
 import com.pdg.adventure.view.adventure.AdventuresMainLayout;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.UserDialogs;
+import com.pdg.adventure.view.support.ViewHints;
 
 @Route(value = "admin/users", layout = AdventuresMainLayout.class)
 @RolesAllowed("ROLE_ADMIN") // Only Admins can access this
@@ -40,7 +41,7 @@ public class UserManagementView extends VerticalLayout {
 
         Button addUserBtn = new Button("Add New User", e -> openUserForm(new UserData()));
 
-        add(new HorizontalLayout(addUserBtn), ViewSupporter.doubleClickEditHint(), grid);
+        add(new HorizontalLayout(addUserBtn), ViewHints.doubleClickEditHint(), grid);
     }
 
     private void configureGrid() {
@@ -115,7 +116,7 @@ public class UserManagementView extends VerticalLayout {
         });
 
         Button deleteBtn = new Button("Delete", e -> {
-            ConfirmDialog confirm = ViewSupporter.getConfirmDialog("Delete User", "user", user.getUsername());
+            ConfirmDialog confirm = UserDialogs.getConfirmDialog("Delete User", "user", user.getUsername());
             confirm.addConfirmListener(_ -> {
                 userService.delete(user.getId());
                 updateList();
@@ -128,7 +129,7 @@ public class UserManagementView extends VerticalLayout {
 
         deleteBtn.setVisible(user.getId() != null);
         if (user.getId() != null
-                && user.getUsername().equals(ViewSupporter.getCurrentUser().getUsername())) {
+                && user.getUsername().equals(ViewHints.getCurrentUser().getUsername())) {
             deleteBtn.setEnabled(false);
             deleteBtn.setTooltipText("You cannot delete your own account.");
         }

@@ -31,7 +31,7 @@ import com.pdg.adventure.view.direction.DirectionsMenuView;
 import com.pdg.adventure.view.item.ItemsMenuView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 @Route(value = "author/adventures/:adventureId/locations/:locationId/edit", layout = LocationsMainLayout.class)
 @RouteAlias(value = "author/adventures/:adventureId/locations/new", layout = LocationsMainLayout.class)
@@ -215,7 +215,7 @@ public class LocationEditorView extends VerticalLayout
         optionalLocationId.ifPresent(id -> locationId = id);
         setData(resolvedAdventure.get());
         pageTitle = optionalLocationId.isPresent()
-                ? "Edit Location: " + ViewSupporter.getDescriptionText(locationData.getDescriptionData())
+                ? "Edit Location: " + DescriptionTexts.getDescriptionText(locationData.getDescriptionData())
                 : "New Location";
     }
 

@@ -34,7 +34,7 @@ import com.pdg.adventure.view.author.AuthorDashboardView;
 import com.pdg.adventure.view.login.LogoutView;
 import com.pdg.adventure.view.player.PlayerLibraryView;
 import com.pdg.adventure.view.support.HistoryNavigation;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 
 @StyleSheet(Lumo.STYLESHEET)
 @PermitAll
@@ -148,7 +148,7 @@ public class AdventureAppLayout extends AppLayout implements AfterNavigationObse
         nav.getElement().executeJs(HistoryNavigation.DRAWER_REPLACE_SCRIPT);
         nav.addItem(new SideNavItem("About", AboutView.class, VaadinIcon.INFO_CIRCLE.create()));
 
-        UserData user = ViewSupporter.getCurrentUser();
+        UserData user = ViewHints.getCurrentUser();
         if (user.isAdmin()) {
             nav.addItem(new SideNavItem("Dashboard", AdminDashboardView.class, VaadinIcon.DASHBOARD.create()));
         } else if (user.isAuthor()) {

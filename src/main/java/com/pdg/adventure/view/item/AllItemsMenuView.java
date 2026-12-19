@@ -30,7 +30,9 @@ import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
+import com.pdg.adventure.view.support.ViewHints;
 
 /**
  * View that shows all items across all locations in an adventure.
@@ -60,7 +62,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
 
         // Location selector for creating new items
         locationSelector = new ComboBox<>("Create in Location");
-        locationSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        locationSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
         locationSelector.setPlaceholder("Select location");
         locationSelector.setTooltipText("Select which location to create the new item in");
         locationSelector.setWidth("50%");
@@ -106,7 +108,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         searchFieldContainer.setWidthFull();
         searchFieldContainer.add(list.searchField());
 
-        VerticalLayout rightSide = new VerticalLayout(searchFieldContainer, ViewSupporter.doubleClickEditHint(),
+        VerticalLayout rightSide = new VerticalLayout(searchFieldContainer, ViewHints.doubleClickEditHint(),
                                                       list.grid());
         rightSide.setSizeFull();
 
@@ -157,7 +159,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
     }
 
     private void fillGUI() {
-        final var itemPairs = ViewSupporter.getItemLocationPairs(adventureData.getLocationData().values());
+        final var itemPairs = AdventureContents.getItemLocationPairs(adventureData.getLocationData().values());
         numberOfItems.setText("Total Items: " + itemPairs.size());
         list.setItems(itemPairs.stream().map(ItemLocationPairAdapter::new).toList());
     }
@@ -173,7 +175,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         gridProvider.addColumn(ItemLocationPairAdapter::getWorn, VocabularyData.WORN_TEXT);
 
         Grid<ItemLocationPairAdapter> grid = gridProvider.getGrid();
-        ViewSupporter.setSize(grid);
+        ViewHints.setSize(grid);
         grid.setEmptyStateText("Create some items.");
         return grid;
     }

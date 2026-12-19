@@ -13,7 +13,8 @@ import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.condition.PreConditionData;
 import com.pdg.adventure.view.command.action.TypedItemBox;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 public abstract class AbstractSingleItemConditionEditor<T extends PreConditionData>
         extends ConditionEditorComponent<T> {
@@ -38,7 +39,7 @@ public abstract class AbstractSingleItemConditionEditor<T extends PreConditionDa
     }
 
     protected List<ItemData> provideItems() {
-        return ViewSupporter.collectAllItems(adventureData);
+        return AdventureContents.collectAllItems(adventureData);
     }
 
     /** True for a condition that can also test "the item the player typed" (the ~ noun). */
@@ -63,7 +64,7 @@ public abstract class AbstractSingleItemConditionEditor<T extends PreConditionDa
         List<ItemData> items = provideItems();
         itemSelector = new ComboBox<>(label);
         itemSelector.setItems(items);
-        itemSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        itemSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
         itemSelector.setPlaceholder(placeholder);
         itemSelector.setWidthFull();
         itemSelector.setRequired(true);
@@ -107,7 +108,7 @@ public abstract class AbstractSingleItemConditionEditor<T extends PreConditionDa
     public final String getConditionSummary() {
         if (isTyped()) return VocabularyData.WILDCARD_NOUN;
         if (itemSelector == null || itemSelector.getValue() == null) return "(none)";
-        return ViewSupporter.formatDescription(itemSelector.getValue());
+        return DescriptionTexts.formatDescription(itemSelector.getValue());
     }
 
     private boolean isTyped() {

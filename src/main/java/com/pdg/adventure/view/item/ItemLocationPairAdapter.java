@@ -2,7 +2,7 @@ package com.pdg.adventure.view.item;
 
 import com.pdg.adventure.api.Describable;
 import com.pdg.adventure.model.VocabularyData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 public class ItemLocationPairAdapter implements Describable {
 
@@ -58,7 +58,7 @@ public class ItemLocationPairAdapter implements Describable {
     }
 
     public String getLocationDescription() {
-        return ViewSupporter.formatDescription(pair.location());
+        return DescriptionTexts.formatDescription(pair.location());
     }
 
     public String getContainable() {

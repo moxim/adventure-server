@@ -57,7 +57,7 @@ class AdventureAssignmentViewTest extends BrowserlessTest {
         when(userService.findByRole(Role.PLAYER)).thenReturn(List.of(paul));
         when(userService.findByRole(Role.AUTHOR)).thenReturn(List.of(admin));
 
-        // The view constructor calls ViewSupporter.getCurrentUser()
+        // The view constructor calls ViewHints.getCurrentUser()
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(admin, null, admin.getAuthorities()));
 

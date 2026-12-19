@@ -9,7 +9,7 @@ import java.util.List;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.action.ListAtActionData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
 
 /**
  * Editor component for ListAtActionData: the author picks a location or the player's pocket, and the game prints
@@ -59,7 +59,7 @@ public class ListAtActionEditor extends ActionEditorComponent<ListAtActionData> 
 
     /** The pocket first, then the item container of every location. */
     private List<ItemContainerData> choices() {
-        return ViewSupporter.collectAllContainers(adventureData);
+        return AdventureContents.collectAllContainers(adventureData);
     }
 
     @Override
@@ -79,6 +79,6 @@ public class ListAtActionEditor extends ActionEditorComponent<ListAtActionData> 
     }
 
     private String label(ItemContainerData aContainer) {
-        return ViewSupporter.containerLabel(adventureData, aContainer);
+        return AdventureContents.containerLabel(adventureData, aContainer);
     }
 }

@@ -29,7 +29,7 @@ import com.pdg.adventure.view.component.VocabularyPicker;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * The editor of one command chain of a location or of an item, or of one of an item's orders. The routes are on the
@@ -331,7 +331,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             CommandChainData commandChain = commandProviderData.getAvailableCommands().get(commandId);
             if (commandChain != null && !commandChain.getCommands().isEmpty()) {
                 commandDescriptionData = commandChain.getCommands().getFirst().getCommandDescription();
-                pageTitle = "Edit " + entryName() + ": " + ViewSupporter.getDescriptionText(commandDescriptionData);
+                pageTitle = "Edit " + entryName() + ": " + DescriptionTexts.getDescriptionText(commandDescriptionData);
             } else {
                 commandDescriptionData = new CommandDescriptionData();
                 pageTitle = "New " + entryName();

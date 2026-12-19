@@ -30,7 +30,7 @@ import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 
 /**
  * Per-adventure screen for translating/rewording the fixed catalog of built-in engine messages.
@@ -64,14 +64,14 @@ public class SystemMessagesView extends VerticalLayout implements HasDynamicTitl
 
         configureGrid();
 
-        add(new H2("System Messages"), backButton, ViewSupporter.doubleClickEditHint(), grid);
+        add(new H2("System Messages"), backButton, ViewHints.doubleClickEditHint(), grid);
     }
 
     private void configureGrid() {
         grid.addColumn(SystemMessageEntry::id).setHeader("Key").setAutoWidth(true).setFlexGrow(0);
         grid.addColumn(SystemMessageEntry::text).setHeader("Current Text").setFlexGrow(1);
         grid.addItemDoubleClickListener(event -> openEditDialog(event.getItem()));
-        ViewSupporter.setSize(grid);
+        ViewHints.setSize(grid);
     }
 
     @Override

@@ -12,7 +12,8 @@ import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.SubWorkflowData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Turns the ids an action or condition stores into the names an author knows: an item's or location's description,
@@ -82,11 +83,11 @@ public final class NameResolver {
         }
         ItemData item = itemsById.get(id);
         if (item != null) {
-            return ViewSupporter.formatDescription(item);
+            return DescriptionTexts.formatDescription(item);
         }
         LocationData location = locationsById.get(id);
         if (location != null) {
-            return ViewSupporter.getLocationsShortedDescription(location);
+            return DescriptionTexts.getLocationsShortedDescription(location);
         }
         return id;
     }
@@ -105,7 +106,7 @@ public final class NameResolver {
         return locationsById.values().stream()
                             .filter(l -> l.getItemContainerData() != null && id.equals(l.getItemContainerData().getId()))
                             .findFirst()
-                            .map(ViewSupporter::getLocationsShortedDescription)
+                            .map(DescriptionTexts::getLocationsShortedDescription)
                             .orElseGet(() -> itemsById.get(id) instanceof ItemContainerData
                                     ? "Contents of " + name(id) : name(id));
     }
@@ -128,7 +129,7 @@ public final class NameResolver {
 
     private static Map<String, ItemData> indexItems(AdventureData data) {
         Map<String, ItemData> map = new HashMap<>();
-        ViewSupporter.collectAllItems(data).forEach(i -> map.put(i.getId(), i));
+        AdventureContents.collectAllItems(data).forEach(i -> map.put(i.getId(), i));
         return map;
     }
 }

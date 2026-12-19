@@ -29,7 +29,7 @@ import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 
 @Route(value = "author/adventures/:adventureId/messages", layout = MessagesMainLayout.class)
 @RolesAllowed("ROLE_AUTHOR")
@@ -83,7 +83,7 @@ public class MessagesMenuView extends VerticalLayout implements HasDynamicTitle,
             notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
         });
 
-        VerticalLayout rightSide = new VerticalLayout(list.searchField(), ViewSupporter.doubleClickEditHint(),
+        VerticalLayout rightSide = new VerticalLayout(list.searchField(), ViewHints.doubleClickEditHint(),
                                                       list.grid());
         rightSide.setSizeFull();
 
@@ -109,7 +109,7 @@ public class MessagesMenuView extends VerticalLayout implements HasDynamicTitle,
         gridProvider.getGrid().addColumn(MessageDescriptionAdapter::getUsageCount).setHeader(usedHeader).setAutoWidth(true);
 
         Grid<MessageDescriptionAdapter> messageGrid = gridProvider.getGrid();
-        ViewSupporter.setSize(messageGrid);
+        ViewHints.setSize(messageGrid);
         messageGrid.setEmptyStateText("No messages yet. Create one to get started.");
         return messageGrid;
     }

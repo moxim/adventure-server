@@ -38,7 +38,7 @@ class UserManagementViewTest extends BrowserlessTest {
         paul = TestUsers.user("paul-id", "paul", Role.PLAYER);
         when(userService.findAll()).thenReturn(List.of(admin, paul));
 
-        // ViewSupporter.getCurrentUser() reads the SecurityContext; the self-delete
+        // ViewHints.getCurrentUser() reads the SecurityContext; the self-delete
         // guard (Task 3) evaluates it whenever the edit dialog opens.
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(admin, null, admin.getAuthorities()));

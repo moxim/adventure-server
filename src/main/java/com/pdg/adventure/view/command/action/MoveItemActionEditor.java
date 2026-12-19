@@ -15,7 +15,8 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.action.MoveItemActionData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionData> {
     private final AdventureData adventureData;
@@ -38,7 +39,7 @@ public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionDa
         Span description = new Span("Move an item to a different container");
         description.getStyle().set("color", "var(--lumo-secondary-text-color)");
 
-        List<ItemData> allItems = ViewSupporter.collectAllItems(adventureData);
+        List<ItemData> allItems = AdventureContents.collectAllItems(adventureData);
 
         typedItemBox = new Checkbox(TypedItemBox.LABEL);
         typedItemBox.setTooltipText(TypedItemBox.TOOLTIP);
@@ -46,7 +47,7 @@ public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionDa
 
         itemSelector = new ComboBox<>("Item to Move");
         itemSelector.setItems(allItems);
-        itemSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        itemSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
         itemSelector.setPlaceholder("Select item to move");
         itemSelector.setWidthFull();
         itemSelector.setRequired(true);
@@ -76,7 +77,7 @@ public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionDa
             }
         });
 
-        List<ItemContainerData> allContainers = ViewSupporter.collectAllContainers(adventureData);
+        List<ItemContainerData> allContainers = AdventureContents.collectAllContainers(adventureData);
 
         destinationSelector = new ComboBox<>("Destination Container");
         destinationSelector.setItems(allContainers);
@@ -129,13 +130,13 @@ public class MoveItemActionEditor extends ActionEditorComponent<MoveItemActionDa
     public String getActionSummary() {
         String item = typedItemBox != null && typedItemBox.getValue() ? VocabularyData.WILDCARD_NOUN
                 : (itemSelector != null && itemSelector.getValue() != null)
-                  ? ViewSupporter.formatDescription(itemSelector.getValue()) : "?";
+                  ? DescriptionTexts.formatDescription(itemSelector.getValue()) : "?";
         String dest = (destinationSelector != null && destinationSelector.getValue() != null)
                 ? formatContainerLabel(destinationSelector.getValue()) : "?";
         return item + " @ " + dest;
     }
 
     private String formatContainerLabel(ItemContainerData container) {
-        return ViewSupporter.containerLabel(adventureData, container);
+        return AdventureContents.containerLabel(adventureData, container);
     }
 }

@@ -10,7 +10,7 @@ import com.pdg.adventure.model.reference.Reference;
 import com.pdg.adventure.view.command.PreconditionActionFormatter;
 import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.TrackedUsage;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Finds who calls a sub-workflow: every CALL action wherever a command can hold actions (see {@link ActionScanner}).
@@ -78,7 +78,7 @@ public final class SubWorkflowUsageTracker {
     /** The trigger of the command; a command without words is named by what it does. */
     private static String triggerOf(ActionScanner.ScannedCommand aScanned, PreconditionActionFormatter aFormatter) {
         CommandData command = aScanned.command();
-        return ViewSupporter.formatDescription(command.getCommandDescription()).isEmpty()
+        return DescriptionTexts.formatDescription(command.getCommandDescription()).isEmpty()
                ? aFormatter.formatEntryWithoutWords(command.getActions())
                : aScanned.commandSpecification();
     }

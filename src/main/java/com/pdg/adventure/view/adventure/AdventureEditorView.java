@@ -33,7 +33,9 @@ import com.pdg.adventure.view.picture.PictureMenuView;
 import com.pdg.adventure.view.sound.SoundMenuView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
+import com.pdg.adventure.view.support.ViewHints;
 import com.pdg.adventure.view.systemmessage.SystemMessagesView;
 import com.pdg.adventure.view.vocabulary.VocabularyMenuView;
 import com.pdg.adventure.view.workflow.WorkflowOneEditorView;
@@ -128,10 +130,10 @@ public class AdventureEditorView extends VerticalLayout
 
     private void store(AdventureData anAdventure) {
         if (isNewAdventure) {
-            accessService.createAdventure(anAdventure, ViewSupporter.getCurrentUser());
+            accessService.createAdventure(anAdventure, ViewHints.getCurrentUser());
             isNewAdventure = false;
         } else {
-            accessService.saveAdventureData(anAdventure, ViewSupporter.getCurrentUser());
+            accessService.saveAdventureData(anAdventure, ViewHints.getCurrentUser());
         }
     }
 
@@ -237,7 +239,7 @@ public class AdventureEditorView extends VerticalLayout
         if (!saved) {
             testButton.setTooltipText("Save your changes before testing.");
         } else {
-            testButton.setTooltipText(canTest ? "Play through this adventure." : ViewSupporter.NO_START_LOCATION_TEXT);
+            testButton.setTooltipText(canTest ? "Play through this adventure." : ViewHints.NO_START_LOCATION_TEXT);
         }
     }
 
@@ -258,10 +260,10 @@ public class AdventureEditorView extends VerticalLayout
 
     private void setUpLoadedAdventure(AdventureData aLoadedAdventure) {
         adventureData = aLoadedAdventure;
-        startLocation.setValue(ViewSupporter.getLocationsShortedDescription(
+        startLocation.setValue(DescriptionTexts.getLocationsShortedDescription(
                 adventureData.getLocationData().get(adventureData.getCurrentLocationId())));
         numberOfLocations.setValue(adventureData.getLocationData().size() + "");
-        numberOfItems.setValue(ViewSupporter.getItemLocationPairs(adventureData.getLocationData().values()).size() + "");
+        numberOfItems.setValue(AdventureContents.getItemLocationPairs(adventureData.getLocationData().values()).size() + "");
         numberOfMessages.setValue(adventureData.getMessages().size() + "");
         numberOfPictures.setValue(adventureData.getPictureData().size() + "");
         numberOfSounds.setValue(adventureData.getSoundData().size() + "");

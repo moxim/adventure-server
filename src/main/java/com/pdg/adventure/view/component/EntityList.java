@@ -22,7 +22,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 import com.pdg.adventure.view.support.TrackedUsage;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.UserDialogs;
 
 /**
  * What the lists of an adventure's things share: a search field, a context menu, double-click to open, "Find Usage"
@@ -128,14 +128,14 @@ public final class EntityList<T> implements Serializable {
             blockedDeleteReaction.accept(anEntry, usages.size());
             return;
         }
-        ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete " + capitalized(type), type,
+        ConfirmDialog dialog = UserDialogs.getConfirmDialog("Delete " + capitalized(type), type,
                                                               nameOf.apply(anEntry));
         dialog.addConfirmListener(_ -> deleteAction.accept(anEntry));
         dialog.open();
     }
 
     public void showUsages(T anEntry) {
-        ViewSupporter.showUsages(capitalized(type) + " Usage", type, nameOf.apply(anEntry),
+        UserDialogs.showUsages(capitalized(type) + " Usage", type, nameOf.apply(anEntry),
                                  usageFinder.apply(anEntry));
     }
 

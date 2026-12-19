@@ -363,6 +363,6 @@ public final class ActionScanner {
     }
 
     private static String describe(DescriptionData descriptionData) {
-        return descriptionData == null ? "" : ViewSupporter.getDescriptionText(descriptionData).trim();
+        return descriptionData == null ? "" : DescriptionTexts.getDescriptionText(descriptionData).trim();
     }
 }

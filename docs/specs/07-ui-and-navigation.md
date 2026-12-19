@@ -291,7 +291,10 @@ Which list does what:
 
 | Class | Role |
 |-------|------|
-| `ViewSupporter` | Cross-cutting helpers: current user lookup (`getCurrentUser` — throws if no security context), id formatter (truncates ULIDs to 26 chars), location/description/word formatters used by grids, two-way `Binder` wiring helpers for vocabulary pickers, the standard `getConfirmDialog()`, and `setSize(grid)` defaults (`1024 px` max width, `640 px` max height). Aggregate collection helpers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)`, `collectAllLocations(AdventureData)` — gather items / containers / locations across all locations for multi-location pickers. Constants: `MAX_TEXT_IN_GRID = 32`, `MAX_ID_LENGTH = 26`. |
+| `AdventureContents` | What an adventure holds, for lists and pickers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)` (pocket, location containers, items that hold things), `collectAllLocations(AdventureData)`, `getItemLocationPairs(locations)`, `containerLabel(adventure, container)` ("your pocket", the location, or "Contents of …"). |
+| `DescriptionTexts` | How grids write things: `formatDescription` (location, item, command, `Describable`, `DescriptionData`; cut to `MAX_TEXT_IN_GRID = 32` with "..."), `getDescriptionText`, `getLocationsShortedDescription`, `getWordText`, `formatId` (cuts ids to `MAX_ID_LENGTH = 26`). Both constants are `final`. |
+| `ViewHints` | Small things every view uses: `doubleClickEditHint()` / `doubleClickHint(action)`, `enableIfStartable(button, startable, tooltip)` with `NO_START_LOCATION_TEXT`, `setSize(grid)` (full size, at least 640 × 500 px, at most 640 px high) and `getCurrentUser()` (throws without a security context). |
+| `UserDialogs` | Messages and questions that look the same everywhere: `showError(message)`, the standard delete question `getConfirmDialog(header, type, name)` and the usage list `showUsages(header, type, name, usages)`. |
 | `RouteIds` | Enum mapping logical route parameter names → string keys: `ADVENTURE_ID`, `LOCATION_ID`, `COMMAND_ID`, `DIRECTION_ID`, `MESSAGE_ID`, `PICTURE_ID`, `ITEM_ID`. |
 | `GridProvider` | Builds a grid with the hidden Id and the Short Description columns, plus column and listener helpers. |
 | `TrackedUsage` | Interface for usage trackers (see below). |
@@ -301,7 +304,7 @@ Which list does what:
 Authoring requires showing where a vocabulary word, location, item, or
 message is referenced — both for context and to refuse deletion when in use.
 The pattern is uniform: a `*UsageTracker` aggregates references across the
-adventure and surfaces them via `ViewSupporter.showUsages(...)`.
+adventure and surfaces them via `UserDialogs.showUsages(...)`.
 
 | Tracker | Tracks |
 |---------|--------|
@@ -377,7 +380,7 @@ The contract from [`02-functional-requirements.md` § Validation feedback](02-fu
 | Field-level constraint (required, format, length) | `Binder` inline error | `BeanValidationBinder<T>` + `jakarta.validation` annotations on the view model |
 | Operation success (save, assign, delete) | `Notification` toast | `NotificationVariant.LUMO_SUCCESS`, 2000 ms, `BOTTOM_START` |
 | Operation failure (error, conflict) | `Notification` toast | `NotificationVariant.LUMO_ERROR`, 5000 ms, `MIDDLE` |
-| Destructive or blocking action | `ConfirmDialog` | `ViewSupporter.getConfirmDialog()` |
+| Destructive or blocking action | `ConfirmDialog` | `UserDialogs.getConfirmDialog()` |
 | In-use deletion refused | `Dialog` listing usages | `*UsageTracker.show(...)` |
 
 ## Special components
@@ -725,8 +728,8 @@ grid/dialog read-model record.
 | `SysMesActionEditor` | Combo box of the system messages, labelled "id: text" (e.g. "15: OK."), with the message's description below it. Messages whose text contains a `%s` placeholder are not offered. `getActionTypeName()` returns `SystemMsgActionData`. Shown in the selector as "SystemMsg". |
 | `RandomActionEditor` | Variable name combo box that accepts a new name (like Set Variable); a new name is defined in the adventure at 0 straight away, an existing variable keeps its initial value. Shown in the selector as "Random". |
 | `PrintActionEditor` | Variable name dropdown (defined variables only, the engine's own included, see `VariableNameSelector` below). Shown in the selector as "Print". |
-| `MoveItemActionEditor` | Item selector (uses `ViewSupporter.collectAllItems`). |
-| `MovePlayerActionEditor` | Location selector (uses `ViewSupporter.collectAllLocations`). |
+| `MoveItemActionEditor` | Item selector (uses `AdventureContents.collectAllItems`). |
+| `MovePlayerActionEditor` | Location selector (uses `AdventureContents.collectAllLocations`). |
 | `WearActionEditor` | Item selector (wearable items only, via `AbstractSingleItemActionEditor`). |
 | `TakeActionEditor` | Item selector (via `AbstractSingleItemActionEditor`). |
 | `DropActionEditor` | Item selector (via `AbstractSingleItemActionEditor`). |
@@ -826,16 +829,16 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - `src/main/java/com/pdg/adventure/view/login/{LoginView,LogoutView}.java`
 - `src/main/java/com/pdg/adventure/view/about/AboutView.java`
 - `src/main/java/com/pdg/adventure/view/component/`
-  — `AdventureAppLayout`, `EditorLifecycle`, `ResetBackSaveView`, `VocabularyPicker`, `VocabularyPickerField`, `AdventureGrid`, `GridFactory`, `NavigationHelper`.
+  — `AdventureAppLayout`, `EditorLifecycle`, `EntityList`, `ResetBackSaveView`, `VocabularyPicker`, `VocabularyPickerField`, `AdventureGrid`, `GridFactory`, `NavigationHelper`.
 - `src/main/java/com/pdg/adventure/view/support/`
-  — `ViewSupporter`, `RouteIds`, `GridProvider`, `TrackedUsage`, `PictureGrid`, `HistoryNavigation`, `HistoryNavigationInitializer`.
+  — `AdventureContents`, `DescriptionTexts`, `ViewHints`, `UserDialogs`, `RouteIds`, `GridProvider`, `TrackedUsage`, `PictureGrid`, `HistoryNavigation`, `HistoryNavigationInitializer`.
 - `src/main/java/com/pdg/adventure/view/admin/{AdminDashboardView,AdventureAssignmentView,UserManagementView}.java`
 - `src/main/java/com/pdg/adventure/view/author/AuthorDashboardView.java`
 - `src/main/java/com/pdg/adventure/view/player/PlayerLibraryView.java`
-- `src/main/java/com/pdg/adventure/view/adventure/{AdventuresMainLayout,AdventuresMenuView,AdventureEditorView,AdventureRunView}.java`
+- `src/main/java/com/pdg/adventure/view/adventure/{AdventuresMainLayout,AdventuresMenuView,AdventureEditorView,AdventureRunView,PictureDisplay,RunTakeover,InputTimer,SoundPlayer}.java`
 - `src/main/java/com/pdg/adventure/view/workflow/{WorkflowMainLayout,CommandListEditorView,WorkflowOneEditorView,WorkflowTwoEditorView,ResponsesEditorView}.java`
 - `src/main/java/com/pdg/adventure/view/systemmessage/{SystemMessagesView,SystemMessageEntry}.java`
-- `src/main/java/com/pdg/adventure/view/location/{LocationsMainLayout,LocationsMenuView,LocationEditorView,LocationMapView,LocationCreator,LocationMapPlacement,LocationMapSaver,PlaceLocationDialog,ReplaceLocationDialog,ConnectLocationsDialog,RemoveLocationDialog,LocationViewModel,LocationDescriptionAdapter,LocationProvider,LocationUsageTracker}.java`
+- `src/main/java/com/pdg/adventure/view/location/{LocationsMainLayout,LocationsMenuView,LocationEditorView,LocationMapView,LocationCreator,LocationMapPlacement,LocationMapSaver,PlaceLocationDialog,ReplaceLocationDialog,ConnectLocationsDialog,RemoveLocationDialog,LocationViewModel,LocationDescriptionAdapter,LocationUsageTracker}.java`
 - `src/main/java/com/pdg/adventure/view/item/*.java`
 - `src/main/java/com/pdg/adventure/view/direction/*.java`
 - `src/main/java/com/pdg/adventure/view/command/*.java` (and `command/action/`, `command/condition/`)

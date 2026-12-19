@@ -29,7 +29,9 @@ import com.pdg.adventure.view.location.LocationEditorView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
+import com.pdg.adventure.view.support.UserDialogs;
+import com.pdg.adventure.view.support.ViewHints;
 
 /**
  * The list of the commands of a location or of an item, or of an item's orders. The routes are on the subclasses:
@@ -97,7 +99,7 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
         vll.setMaxWidth("10%");
         vll.setMinWidth("10%");
         vll.setWidth("10%");
-        VerticalLayout vlr = new VerticalLayout(ViewSupporter.doubleClickEditHint(), grid);
+        VerticalLayout vlr = new VerticalLayout(ViewHints.doubleClickEditHint(), grid);
 
         HorizontalLayout hl = new HorizontalLayout(vll, vlr);
         hl.setSizeFull();
@@ -141,10 +143,10 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
             if (resolvedItem.isEmpty()) {
                 return;
             }
-            pageTitle = titlePrefix() + ViewSupporter.getDescriptionText(resolvedItem.get().getDescriptionData());
+            pageTitle = titlePrefix() + DescriptionTexts.getDescriptionText(resolvedItem.get().getDescriptionData());
             setData(resolvedAdventure.get(), resolvedLocation.get(), resolvedItem.get());
         } else {
-            pageTitle = titlePrefix() + ViewSupporter.getDescriptionText(resolvedLocation.get().getDescriptionData());
+            pageTitle = titlePrefix() + DescriptionTexts.getDescriptionText(resolvedLocation.get().getDescriptionData());
             setData(resolvedAdventure.get(), resolvedLocation.get());
         }
     }
@@ -220,8 +222,8 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
      * listener) is built in isolation from the click that opens it.
      */
     ConfirmDialog buildDeleteConfirmDialog(CommandData aCommand) {
-        ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete Command", "command",
-                ViewSupporter.formatDescription(aCommand.getCommandDescription()));
+        ConfirmDialog dialog = UserDialogs.getConfirmDialog("Delete Command", "command",
+                DescriptionTexts.formatDescription(aCommand.getCommandDescription()));
         dialog.addConfirmListener(_ -> deleteCommand(aCommand));
         return dialog;
     }

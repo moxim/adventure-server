@@ -35,7 +35,7 @@ import com.pdg.adventure.view.component.VocabularyPicker;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Single-command editor page, shared by {@link WorkflowTwoEntryEditorView} (Workflow II),
@@ -228,7 +228,7 @@ public class SingleCommandEditorView extends VerticalLayout
         CommandDescriptionData commandDescriptionData;
         if (commandData != null) {
             commandDescriptionData = commandData.getCommandDescription();
-            String words = ViewSupporter.getDescriptionText(commandDescriptionData);
+            String words = DescriptionTexts.getDescriptionText(commandDescriptionData);
             pageTitle = "Edit " + itemLabel + (words.isEmpty() ? "" : ": " + words);
         } else {
             commandData = new CommandData();

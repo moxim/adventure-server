@@ -33,7 +33,8 @@ import com.pdg.adventure.view.adventure.AdventureEditorView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.UserDialogs;
+import com.pdg.adventure.view.support.ViewHints;
 import com.pdg.adventure.view.workflow.SubWorkflowUsageTracker.SubWorkflowUsage;
 
 /**
@@ -68,7 +69,7 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
 
         configureGrid();
 
-        VerticalLayout rightSide = new VerticalLayout(ViewSupporter.doubleClickHint("open the table"), grid);
+        VerticalLayout rightSide = new VerticalLayout(ViewHints.doubleClickHint("open the table"), grid);
         rightSide.setSizeFull();
         HorizontalLayout mainLayout = new HorizontalLayout(leftSide, rightSide);
         mainLayout.setSizeFull();
@@ -93,7 +94,7 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
 
         grid.addItemDoubleClickListener(e -> open(e.getItem()));
 
-        ViewSupporter.setSize(grid);
+        ViewHints.setSize(grid);
         grid.setEmptyStateText("No sub-workflows yet. Create one to get started.");
     }
 
@@ -207,21 +208,21 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
     }
 
     private void showUsage(SubWorkflowData aSubWorkflow) {
-        ViewSupporter.showUsages("Sub-workflow Usage", "sub-workflow", aSubWorkflow.getName(), callers(aSubWorkflow));
+        UserDialogs.showUsages("Sub-workflow Usage", "sub-workflow", aSubWorkflow.getName(), callers(aSubWorkflow));
     }
 
     /** Asks before deleting a table; a table that is called from elsewhere is refused, listing the callers. */
     void confirmDelete(SubWorkflowData aSubWorkflow) {
         List<SubWorkflowUsage> callers = callers(aSubWorkflow);
         if (!callers.isEmpty()) {
-            ViewSupporter.showUsages("Cannot delete sub-workflow", "sub-workflow", aSubWorkflow.getName(), callers);
+            UserDialogs.showUsages("Cannot delete sub-workflow", "sub-workflow", aSubWorkflow.getName(), callers);
             return;
         }
         buildDeleteConfirmDialog(aSubWorkflow).open();
     }
 
     ConfirmDialog buildDeleteConfirmDialog(SubWorkflowData aSubWorkflow) {
-        ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete Sub-workflow", "sub-workflow",
+        ConfirmDialog dialog = UserDialogs.getConfirmDialog("Delete Sub-workflow", "sub-workflow",
                                                               aSubWorkflow.getName());
         dialog.addConfirmListener(_ -> {
             subWorkflows().removeIf(other -> other.getId().equals(aSubWorkflow.getId()));

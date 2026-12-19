@@ -15,8 +15,8 @@ public class GridProvider<T extends Describable> {
 
     public GridProvider(Class<T> clazz) {
         grid = new Grid<>(clazz, false);
-        idColumn = grid.addColumn(ViewSupporter::formatId).setHeader("Id").setAutoWidth(true).setFlexGrow(0);
-        grid.addColumn(ViewSupporter::formatDescription).setHeader("Short Description").setSortable(true);
+        idColumn = grid.addColumn(DescriptionTexts::formatId).setHeader("Id").setAutoWidth(true).setFlexGrow(0);
+        grid.addColumn(DescriptionTexts::formatDescription).setHeader("Short Description").setSortable(true);
         grid.getColumns().forEach(column -> column.setAutoWidth(true));
         grid.setSizeFull();
         grid.addThemeVariants(GridVariant.LUMO_WRAP_CELL_CONTENT);

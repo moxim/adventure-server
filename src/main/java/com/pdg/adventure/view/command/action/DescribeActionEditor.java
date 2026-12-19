@@ -11,7 +11,8 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.action.DescribeActionData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Editor component for DescribeActionData.
@@ -92,8 +93,8 @@ public class DescribeActionEditor extends ActionEditorComponent<DescribeActionDa
     public String getActionSummary() {
         if (targetSelector == null || targetSelector.getValue() == null) return "(none)";
         return switch (targetSelector.getValue()) {
-            case ItemTarget it -> ViewSupporter.formatDescription(it.data());
-            case LocationTarget lt -> ViewSupporter.formatDescription(lt.data());
+            case ItemTarget it -> DescriptionTexts.formatDescription(it.data());
+            case LocationTarget lt -> DescriptionTexts.formatDescription(lt.data());
         };
     }
 
@@ -101,7 +102,7 @@ public class DescribeActionEditor extends ActionEditorComponent<DescribeActionDa
         List<DescribableTarget> targets = new ArrayList<>();
 
         // Add all items from all location containers and player pocket
-        ViewSupporter.collectAllItems(anAdventureData).forEach(item -> targets.add(new ItemTarget(item)));
+        AdventureContents.collectAllItems(anAdventureData).forEach(item -> targets.add(new ItemTarget(item)));
 
         // Add all locations
         targets.addAll(collectLocations(anAdventureData));
@@ -119,8 +120,8 @@ public class DescribeActionEditor extends ActionEditorComponent<DescribeActionDa
 
     private String formatTargetLabel(DescribableTarget target) {
         return switch (target) {
-            case ItemTarget it -> "Item: " + ViewSupporter.formatDescription(it.data());
-            case LocationTarget lt -> "Location: " + ViewSupporter.formatDescription(lt.data());
+            case ItemTarget it -> "Item: " + DescriptionTexts.formatDescription(it.data());
+            case LocationTarget lt -> "Location: " + DescriptionTexts.formatDescription(lt.data());
         };
     }
 }
