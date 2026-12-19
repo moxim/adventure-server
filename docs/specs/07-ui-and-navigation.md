@@ -213,8 +213,8 @@ Authors move between views a lot, so views must not add a browser-history entry 
 ## Editors: `EditorLifecycle<T>`
 
 An editor view is a plain layout. It *owns* an `EditorLifecycle<T>` (in `view/component/`) for everything around its
-form, instead of inheriting it. The message, location, sound, picture, direction, item, command (the command chain editor and `SingleCommandEditorView`) and adventure editors use it; the other editors
-still carry their own copy of this behaviour and are moved over one by one. A staged sound or picture upload counts as
+form, instead of inheriting it. The message, location, sound, picture, direction, item (also `HeldItemEditorView`), command (the command chain editors `CommandEditorView` and `OrderEditorView`, and `SingleCommandEditorView` with its Workflow I, Response and sub-workflow entry editors) and adventure editors use it. `CommandListEditorView` (with `WorkflowOneEditorView`, `WorkflowTwoEditorView`, `ResponsesEditorView`, `SubWorkflowEditorView`) and `SystemMessagesView` are lists without a form and do not use it.
+In the command chain editors the precondition/action editor works on copies (`EditingCopy`); the edited rows of a command stay with it while the author selects, moves or deletes other commands of the chain, are all written on Save (with the variables they name), and are dropped by Reset. A staged sound or picture upload counts as
 a change (`markChanged()`) and is dropped only once the save has succeeded, so a failed save keeps it.
 The adventure editor shows only Back and Save of `buttons()`, in its own row with Test, and puts Escape on Back; it
 never adds the four-button row, whose Cancel would leave a second time. Its twelve menu buttons simply navigate, so

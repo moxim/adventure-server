@@ -13,7 +13,9 @@ import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.router.*;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -62,6 +64,11 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     private transient PreconditionActionFormatter chainFormatter; // Renders chain rows as friendly text
     private transient CommandChainData currentCommandChain; // The command chain being edited
     private int selectedCommandIndex = 0; // Which command in the chain we're currently editing
+    // The precondition/action editor works on copies (EditingCopy). The command whose rows it shows, and the edited
+    // rows of the chain's commands it showed before: switching, moving or deleting must not lose them before Save.
+    // Reset and a new load drop them.
+    private transient CommandData shownCommand;
+    private transient Map<CommandData, CommandData> keptRows = new IdentityHashMap<>();
     // Not used here: handed back to the commands list, see CommandsMenuView
     private transient QueryParameters queryParameters = QueryParameters.empty();
 
@@ -136,7 +143,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
                     if (selectedCommandIndex >= 0) {
                         commandData = selectedCommand;
                         // Show the precondition/action editor for this command
-                        preconditionActionEditor.setCommand(commandData);
+                        showRowsOf(commandData);
                     }
                 }
             });
@@ -176,7 +183,10 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         });
         lifecycle.onSave(this::store);
         lifecycle.onSaved(lifecycle::back);
-        lifecycle.onReset(() -> preconditionActionEditor.setCommand(commandData != null ? commandData : new CommandData()));
+        lifecycle.onReset(() -> {
+            forgetKeptRows();
+            showRowsOf(commandData != null ? commandData : new CommandData());
+        });
     }
 
     private EditorLifecycle.BackTarget backTarget() {
@@ -202,12 +212,22 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         CommandData command = commandData != null ? commandData : new CommandData();
         command.setCommandDescription(aModel.getData());
         preconditionActionEditor.saveToCommand(command);
+        List<CommandData> written = new ArrayList<>(List.of(command));
+        keptRows.forEach((kept, rows) -> {
+            if (kept != shownCommand) {
+                kept.setPreConditions(rows.getPreConditions());
+                kept.setActions(rows.getActions());
+                written.add(kept);
+            }
+        });
         commandData = command;
         commandId = CommandChains.put(commandProviderData, commandId, command);
         currentCommandChain = commandProviderData.getAvailableCommands().get(commandId);
         if (adventureData.getVariableData() != null) {
-            storedVariables = new HashMap<>(
-                    CommandVariables.keepStoredAndDefined(adventureData.getVariableData(), storedVariables, command));
+            for (CommandData each : written) {
+                storedVariables = new HashMap<>(
+                        CommandVariables.keepStoredAndDefined(adventureData.getVariableData(), storedVariables, each));
+            }
         }
         // everything the command refers to is part of the adventure: its words and variables too
         adventureService.saveAdventureData(adventureData);
@@ -355,6 +375,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
 
         cvm = new CommandViewModel(commandDescriptionData);
         lifecycle.load(cvm);
+        forgetKeptRows();
 
         if (itemData != null && fixesTriggerToItem()) {
             Word itemNoun = itemData.getDescriptionData().getNoun();
@@ -408,7 +429,27 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         }
 
         // Show the precondition/action editor for the selected command (or an empty command for the new-command path)
-        preconditionActionEditor.setCommand(commandData != null ? commandData : new CommandData());
+        showRowsOf(commandData != null ? commandData : new CommandData());
+    }
+
+    /** Shows the command's rows: the edited ones if the author changed them earlier in this visit. */
+    private void showRowsOf(CommandData aCommand) {
+        keepShownRows();
+        shownCommand = aCommand;
+        preconditionActionEditor.setCommand(keptRows.getOrDefault(aCommand, aCommand));
+    }
+
+    private void keepShownRows() {
+        if (shownCommand != null) {
+            CommandData rows = new CommandData();
+            preconditionActionEditor.saveToCommand(rows);
+            keptRows.put(shownCommand, rows);
+        }
+    }
+
+    private void forgetKeptRows() {
+        keptRows.clear();
+        shownCommand = null;
     }
 
     /**
@@ -437,6 +478,10 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             return;
         }
 
+        keptRows.remove(commandToDelete);
+        if (commandToDelete == shownCommand) {
+            shownCommand = null;
+        }
         if (CommandChains.remove(commandProviderData, commandId, commandToDelete)) {
             // The chain is gone with its last command. The trigger fields are blanked, so the required verb keeps
             // Save disabled until the author picks a new trigger - otherwise Save would create a content-free
@@ -448,7 +493,8 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             selectedCommandIndex = -1;
             cvm = new CommandViewModel(new CommandDescriptionData());
             lifecycle.load(cvm);
-            preconditionActionEditor.setCommand(new CommandData());
+            forgetKeptRows();
+            showRowsOf(new CommandData());
         } else {
             // Refresh the grid with remaining commands
             ListDataProvider<CommandData> dataProvider = new ListDataProvider<>(currentCommandChain.getCommands());
@@ -467,7 +513,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             commandChainGrid.select(commandData);
 
             // Show the precondition/action editor for the newly selected command
-            preconditionActionEditor.setCommand(commandData);
+            showRowsOf(commandData);
         }
 
         lifecycle.markChanged();

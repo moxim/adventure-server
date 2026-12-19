@@ -40,6 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The notification for a message that is still used reads properly ("still referenced 1 time(s). Please …").
 - In the sound, picture and location lists, **Edit** is disabled again after a delete. Before, it still pointed at the deleted entry.
 - The picture list's usage dialog names the picture instead of showing its internal id, as the sound list does.
+- In a command chain (several commands with the same words), changes to one command's preconditions and actions are no longer lost when you select, move or delete another command of the chain before pressing **Save**; Save stores the changes of every command you edited, and **Reset** drops them all. Before, added or removed rows of the command you left were lost.
 - In the command editors (location and item commands, Workflow I and II, Responses, sub-workflows), **Reset** now brings back an action's or condition's arguments. Before, a newly chosen argument stayed selected, because the editor wrote every change straight into the stored command.
 - In the item editor, **Reset** now restores everything after ticking "Can be picked up / Is containable". Before, the tick had already written the whole form into the item, so Reset restored nothing and Save stayed enabled.
 - Deleting an adventure now also deletes its saved games. Before, they stayed in the database for good.
