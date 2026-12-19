@@ -10,7 +10,7 @@ import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 
 /** The commands of a location, or of an item. */
 @Route(value = "author/adventures/:adventureId/locations/:locationId/commands", layout = AdventuresMainLayout.class)
-@RouteAlias(value = "author/adventures/:adventureId/locations/:locationId/items/:itemId/commands", layout = AdventuresMainLayout.class)
+@RouteAlias(value = "author/adventures/:adventureId/items/:itemId/commands", layout = AdventuresMainLayout.class)
 @RolesAllowed("ROLE_AUTHOR")
 public class CommandsMenuView extends AbstractCommandsMenuView {
 

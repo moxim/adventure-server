@@ -89,22 +89,21 @@ primary route.
 | `author/adventures/:adventureId/map` | `LocationMapView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/items` | `AllItemsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/items` | `ItemsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/items/:itemId/edit` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/new` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders` | `OrdersMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders/:commandId/edit` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders/new` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents` (`:itemId` = the holder) | `ItemContentsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents/new` (`:itemId` = the holder) | `HeldItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/items/:itemId/edit` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/new` (`?in=<container id>`: where the item goes; without it, it is not placed) | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/items/:itemId/orders` | `OrdersMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/items/:itemId/orders/:commandId/edit` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/orders/new` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/items/:itemId/contents` (`:itemId` = the holder) | `ItemContentsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/directions` | `DirectionsMenuView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/direction/:directionId/edit` | `DirectionEditorView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/locations/:locationId/direction/new` | `DirectionEditorView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/commands` | `CommandsMenuView` | `AdventuresMainLayout` (note: not `CommandMainLayout` — see Known gaps) | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/:itemId/commands` | `CommandsMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/commands` | `CommandsMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/commands/:commandId/edit` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/locations/:locationId/commands/new` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/:itemId/commands/:commandId/edit` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/:itemId/commands/new` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/commands/:commandId/edit` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/commands/new` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/messages` | `MessagesMenuView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/messages/:messageId/edit` | `MessageEditorView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/messages/new` | `MessageEditorView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
@@ -198,22 +197,27 @@ Authors move between views a lot, so views must not add a browser-history entry 
 - **The item editor returns to the list it was opened from.** `AllItemsMenuView` opens `ItemEditorView` (double-click,
   **Edit**, **Create Item**) with the query parameter `from=all-items`; **Back**, **Cancel**, Escape and **Save** then
   go to `AllItemsMenuView`. Without the parameter (opened from `ItemsMenuView`, or an editor URL without it) they go
-  to that location's `ItemsMenuView`. The editor hands its query parameters to **Manage Commands**; `CommandsMenuView`
+  to the list the item is in: its location's `ItemsMenuView`, its holder's `ItemContentsMenuView`, or
+  `AllItemsMenuView` for an item in the pocket or one that is not placed. The editor hands its query parameters to **Manage Commands**; `CommandsMenuView`
   and `CommandEditorView` do not read them but pass them on and back
   (`navigateUp(parent, params, query, unsavedChanges)`), so the origin survives the round trip, a refresh, and a way
   back that is a new navigation. A history step restores them by itself, as only the path is compared. Leaving through
   the drawer drops them.
 
 - **Items that hold things.** `ItemContentsMenuView extends ItemsMenuView` lists a holder's items; a held item is
-  edited on the ordinary `items/:itemId/edit`, which finds it at any depth and returns to its holder's contents.
-  `ItemEditorView` and `HeldItemEditorView` both extend `AbstractItemEditorView`: `@RouteAlias` is inherited, so a
-  routed editor must not be subclassed. For the same reason `CommandsMenuView`/`OrdersMenuView` extend
+  edited on the ordinary `items/:itemId/edit`.
+- **An item's address does not name its location.** The editor, contents, commands and orders of an item sit below
+  `items/:itemId` (`RouteIds.item`) and find the item wherever it is (`ItemTree.find`): in a location, in another item,
+  in the pocket or not placed. So the addresses survive a move. An unknown item, or an unknown container in `in`,
+  forwards to `AllItemsMenuView` with a message. The editor shows where the item is in the read-only field
+  **Starts in**.
+- `@RouteAlias` is inherited, so a routed view must not be subclassed. That is why `CommandsMenuView`/`OrdersMenuView` extend
   `AbstractCommandsMenuView`, and `CommandEditorView`/`OrderEditorView` extend `AbstractCommandEditorView`.
 
 ## Editors: `EditorLifecycle<T>`
 
 An editor view is a plain layout. It *owns* an `EditorLifecycle<T>` (in `view/component/`) for everything around its
-form, instead of inheriting it. The message, location, sound, picture, direction, item (also `HeldItemEditorView`), command (the command chain editors `CommandEditorView` and `OrderEditorView`, and `SingleCommandEditorView` with its Workflow I, Response and sub-workflow entry editors) and adventure editors use it. `CommandListEditorView` (with `WorkflowOneEditorView`, `WorkflowTwoEditorView`, `ResponsesEditorView`, `SubWorkflowEditorView`) and `SystemMessagesView` are lists without a form and do not use it.
+form, instead of inheriting it. The message, location, sound, picture, direction, item, command (the command chain editors `CommandEditorView` and `OrderEditorView`, and `SingleCommandEditorView` with its Workflow I, Response and sub-workflow entry editors) and adventure editors use it. `CommandListEditorView` (with `WorkflowOneEditorView`, `WorkflowTwoEditorView`, `ResponsesEditorView`, `SubWorkflowEditorView`) and `SystemMessagesView` are lists without a form and do not use it.
 In the command chain editors the precondition/action editor works on copies (`EditingCopy`); the edited rows of a command stay with it while the author selects, moves or deletes other commands of the chain, are all written on Save (with the variables they name), and are dropped by Reset. A staged sound or picture upload counts as
 a change (`markChanged()`) and is dropped only once the save has succeeded, so a failed save keeps it.
 The adventure editor shows only Back and Save of `buttons()`, in its own row with Test, and puts Escape on Back; it

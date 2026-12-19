@@ -37,6 +37,11 @@ public final class ItemTree {
         return under(aContainer).stream().filter(placed -> placed.item().getId().equals(anItemId)).findFirst();
     }
 
+    /** The item wherever it is in the adventure. */
+    public static Optional<Placed> find(AdventureData anAdventure, String anItemId) {
+        return all(anAdventure).stream().filter(placed -> placed.item().getId().equals(anItemId)).findFirst();
+    }
+
     /** Every item of the adventure: those of each location, those the player starts with, then those not placed. */
     public static List<Placed> all(AdventureData anAdventure) {
         List<Placed> found = new ArrayList<>();

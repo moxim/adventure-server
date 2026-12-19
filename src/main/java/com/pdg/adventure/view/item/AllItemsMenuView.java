@@ -71,7 +71,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         createButton = new Button("Create Item", _ -> {
             LocationData selectedLocation = locationSelector.getValue();
             if (selectedLocation != null) {
-                navigateToCreateItem(selectedLocation.getId());
+                navigateToCreateItem(selectedLocation);
             }
         });
         createButton.setIcon(new Icon(VaadinIcon.PLUS));
@@ -95,8 +95,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
                                                    || contains(adapter.getShortDescription(), term)
                                                    || contains(adapter.getLocationDescription(), term));
         list.onOpen("Edit", adapter -> {
-            ItemLocationPair pair = adapter.getPair();
-            navigateToItemEditor(pair.item().getId(), pair.location().getId());
+            navigateToItemEditor(adapter.getPair().item().getId());
         });
         list.usages("item", adapter -> adapter.getPair().item().getId(),
                     adapter -> ItemUsageTracker.findItemUsages(adventureData, adapter.getPair().item().getId()));
@@ -126,12 +125,11 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         return aValue.toLowerCase(Locale.ROOT).contains(aTerm);
     }
 
-    private void navigateToCreateItem(String locationId) {
+    private void navigateToCreateItem(LocationData aLocation) {
         UI.getCurrent().navigate(ItemEditorView.class,
-                                 new RouteParameters(new RouteParam(RouteIds.LOCATION_ID.getValue(), locationId),
-                                                     new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
+                                 new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
                                                                     adventureData.getId())),
-                                 ItemEditorView.openedFromAllItems());
+                                 ItemEditorView.newItemIn(aLocation.getItemContainerData(), true));
     }
 
     @Override
@@ -150,10 +148,8 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         List<LocationData> locations = new ArrayList<>(adventureData.getLocationData().values());
         locationSelector.setItems(locations);
 
-        LocationData locationData = new LocationData(); // Dummy, not used in this view
-        Button edit = new Button(); // Dummy, not used in this view
-        itemViewSupporter = new ItemViewSupporter(adventureService, adventureData, locationData,
-                                                  locationData.getItemContainerData(), new Div(), edit);
+        // only its delete is used here, so it gets no container to list, and stand-ins for the components
+        itemViewSupporter = new ItemViewSupporter(adventureService, adventureData, null, new Div(), new Button());
 
         fillGUI();
     }
@@ -180,12 +176,8 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         return grid;
     }
 
-    private void navigateToItemEditor(String itemId, String locationId) {
-        UI.getCurrent().navigate(ItemEditorView.class,
-                                 new RouteParameters(new RouteParam(RouteIds.ITEM_ID.getValue(), itemId),
-                                                     new RouteParam(RouteIds.LOCATION_ID.getValue(), locationId),
-                                                     new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
-                                                                    adventureData.getId())),
+    private void navigateToItemEditor(String itemId) {
+        UI.getCurrent().navigate(ItemEditorView.class, RouteIds.item(adventureData.getId(), itemId),
                                  ItemEditorView.openedFromAllItems());
     }
 

@@ -51,7 +51,7 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
-import com.pdg.adventure.view.item.ItemsMenuView;
+import com.pdg.adventure.view.item.AllItemsMenuView;
 import com.pdg.adventure.view.location.LocationsMenuView;
 import com.pdg.adventure.view.support.FlashNotifier;
 import com.pdg.adventure.view.support.HistoryNavigation;
@@ -230,7 +230,6 @@ class CommandEditorViewRoutingTest extends BrowserlessTest {
 
         view.beforeEnter(eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1"),
                 new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1"),
                 new RouteParam(RouteIds.COMMAND_ID.getValue(), "go|north|")));
 
@@ -258,7 +257,6 @@ class CommandEditorViewRoutingTest extends BrowserlessTest {
 
         view.beforeEnter(eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1"),
                 new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1"),
                 new RouteParam(RouteIds.COMMAND_ID.getValue(), "go|north|")));
 
@@ -297,7 +295,7 @@ class CommandEditorViewRoutingTest extends BrowserlessTest {
     }
 
     @Test
-    void beforeEnter_unknownItemId_forwardsToItemsMenuViewForThatLocation() {
+    void beforeEnter_unknownItemId_forwardsToAllItems() {
         LocationData location = new LocationData();
         location.setId("loc-1");
         location.setItemContainerData(new ItemContainerData("loc-1"));
@@ -308,14 +306,12 @@ class CommandEditorViewRoutingTest extends BrowserlessTest {
                 .thenReturn(Optional.of(adventure));
         BeforeEnterEvent event = eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1"),
                 new RouteParam(RouteIds.ITEM_ID.getValue(), "missing"));
 
         view.beforeEnter(event);
 
-        verify(event).forwardTo(ItemsMenuView.class, new RouteParameters(
-                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1")));
+        verify(event).forwardTo(AllItemsMenuView.class, new RouteParameters(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
         FlashNotifier.showPending();
         Notification notification = find(Notification.class).single();
         assertThat(test(notification).getText()).isEqualTo("Item not found or access denied: missing");

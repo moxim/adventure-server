@@ -11,8 +11,8 @@ import com.pdg.adventure.view.location.LocationsMainLayout;
 /** The editor of a location's or an item's command. */
 @Route(value = "author/adventures/:adventureId/locations/:locationId/commands/:commandId/edit", layout = LocationsMainLayout.class)
 @RouteAlias(value = "author/adventures/:adventureId/locations/:locationId/commands/new", layout = LocationsMainLayout.class)
-@RouteAlias(value = "author/adventures/:adventureId/locations/:locationId/items/:itemId/commands/:commandId/edit", layout = LocationsMainLayout.class)
-@RouteAlias(value = "author/adventures/:adventureId/locations/:locationId/items/:itemId/commands/new", layout = LocationsMainLayout.class)
+@RouteAlias(value = "author/adventures/:adventureId/items/:itemId/commands/:commandId/edit", layout = LocationsMainLayout.class)
+@RouteAlias(value = "author/adventures/:adventureId/items/:itemId/commands/new", layout = LocationsMainLayout.class)
 @RolesAllowed("ROLE_AUTHOR")
 public class CommandEditorView extends AbstractCommandEditorView {
 

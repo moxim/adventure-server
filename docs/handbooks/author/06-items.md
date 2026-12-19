@@ -28,7 +28,8 @@ Yes/No columns for **Containable**, **Wearable**, and **Worn**.
 | **Can hold things** | Check this for a bag, a chest or a character: other items can then be in it. |
 | **Maximum number of things** | How many it takes, 10 unless you change it. |
 | **Maximum weight** | The most it takes up with `take`; empty means no limit. A **Move Item** action ignores it. |
-| **Item ID** / **Location ID** / **Adventure ID** | Read-only identifiers. |
+| **Item ID** / **Adventure ID** | Read-only identifiers. |
+| **Starts in** | Read-only: where the item is when the game starts. A location, "your pocket", "Contents of …" for something another item holds, or "Not placed". |
 
 **Manage Commands** on this screen takes you to the item's own commands —
 same [command editor](08-commands-actions-and-conditions.md) used

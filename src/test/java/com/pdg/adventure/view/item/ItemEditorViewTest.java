@@ -122,14 +122,13 @@ class ItemEditorViewTest {
     }
 
     @Test
-    void setData_shouldPopulateAdventureAndLocationData() {
+    void setData_shouldPopulateAdventureData() {
         // given
         view = new ItemEditorView(adventureService, accessService);
 
         // when
         view.beforeEnter(eventWithParams(
-                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId())));
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())));
 
         // then
         // View should be populated with data
@@ -146,7 +145,6 @@ class ItemEditorViewTest {
         // when
         view.beforeEnter(eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
                 new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())));
 
         // then

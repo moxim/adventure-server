@@ -190,13 +190,11 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     }
 
     private EditorLifecycle.BackTarget backTarget() {
-        if (adventureData == null || locationData == null) {
+        if (adventureData == null) {
             return null;
         }
         RouteParameters parameters = itemData != null
-                ? new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
-                                      new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                                      new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId()))
+                ? RouteIds.item(adventureData.getId(), itemData.getId())
                 : new RouteParameters(new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
                                       new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()));
         return new EditorLifecycle.BackTarget(listView(), parameters, queryParameters);
@@ -282,31 +280,21 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         if (resolvedAdventure.isEmpty()) {
             return;
         }
-        Optional<LocationData> resolvedLocation = AdventureRouteResolver.resolveLocationOrForward(resolvedAdventure.get(), event);
-        if (resolvedLocation.isEmpty()) {
-            return;
-        }
-        final Optional<String> optionalItemId = event.getRouteParameters().get(RouteIds.ITEM_ID.getValue());
-        Optional<ItemData> resolvedItem = Optional.empty();
-        if (optionalItemId.isPresent()) {
-            resolvedItem = AdventureRouteResolver.resolveItemOrForward(
-                    resolvedAdventure.get(), resolvedLocation.get(), event);
-            if (resolvedItem.isEmpty()) {
-                return;
-            }
-        }
+        AdventureData adventure = resolvedAdventure.get();
         queryParameters = event.getLocation().getQueryParameters();
         final Optional<String> optionalCommandId = event.getRouteParameters().get(RouteIds.COMMAND_ID.getValue());
         // Cold-load (bookmark/refresh) navigation can deliver this route parameter percent-
         // encoded; in-app navigate() preserves the raw value. AdventureRouteResolver
         // .decodeRouteParam performs percent-only decoding with graceful fallback for both.
         // commandId is a chain's own stable id (opaque), not anything derived from its
-        // trigger - pageTitle is set from the actual resolved chain, in populate() below.
+        // trigger - pageTitle is set from the actual resolved chain, in setData() below.
         commandId = optionalCommandId.map(AdventureRouteResolver::decodeRouteParam).orElse(null);
-        if (resolvedItem.isPresent()) {
-            setData(resolvedAdventure.get(), resolvedLocation.get(), resolvedItem.get());
+        if (event.getRouteParameters().get(RouteIds.ITEM_ID.getValue()).isPresent()) {
+            AdventureRouteResolver.resolveItemOrForward(adventure, event)
+                                  .ifPresent(item -> setData(adventure, null, item));
         } else {
-            setData(resolvedAdventure.get(), resolvedLocation.get());
+            AdventureRouteResolver.resolveLocationOrForward(adventure, event)
+                                  .ifPresent(location -> setData(adventure, location, null));
         }
     }
 
@@ -315,19 +303,11 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         lifecycle.beforeLeave(event);
     }
 
+    /** Edits a command of the location or of the item; the other one is null. */
     private void setData(AdventureData anAdventureData, LocationData aLocationData, ItemData anItemData) {
-        itemData = anItemData;
-        populate(anAdventureData, aLocationData);
-    }
-
-    private void setData(AdventureData anAdventureData, LocationData aLocationData) {
-        itemData = null;
-        populate(anAdventureData, aLocationData);
-    }
-
-    private void populate(AdventureData anAdventureData, LocationData aLocationData) {
         adventureData = anAdventureData;
         locationData = aLocationData;
+        itemData = anItemData;
         chainFormatter = new PreconditionActionFormatter(adventureData);
         storedVariables = adventureData.getVariableData() == null
                 ? new HashMap<>() : new HashMap<>(adventureData.getVariableData().getVariables());

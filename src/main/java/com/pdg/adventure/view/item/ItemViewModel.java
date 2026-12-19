@@ -13,6 +13,7 @@ public final class ItemViewModel {
     // "read-only" attributes
     private final ItemData data;
     private final String adventureId;
+    private final String startsIn;
 
     // these attributes can be edited
     private String id;
@@ -29,12 +30,11 @@ public final class ItemViewModel {
     private boolean canHoldThings;
     private Integer maxThings = DEFAULT_MAX_THINGS;
     private Integer maxWeight;
-    private final String locationId;
 
-    public ItemViewModel(ItemData anItemData) {
+    public ItemViewModel(ItemData anItemData, String aStartsIn) {
         data = anItemData;
         adventureId = data.getAdventureId();
-        locationId = data.getLocationId();
+        startsIn = aStartsIn;
         id = data.getId();
         lumen = data.getLumen();
         weight = data.getWeight();
@@ -112,9 +112,5 @@ public final class ItemViewModel {
     public void setWorn(boolean isWorn) {
         this.isWorn = isWorn;
         data.setWorn(isWorn);
-    }
-
-    public String getLocationId() {
-        return locationId;
     }
 }

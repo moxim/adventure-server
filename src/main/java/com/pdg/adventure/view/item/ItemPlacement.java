@@ -129,8 +129,8 @@ final class ItemPlacement {
     }
 
     /** The location whose own container this is. */
-    private static Optional<LocationData> locationWithContainer(AdventureData anAdventure,
-                                                                ItemContainerData aContainer) {
+    static Optional<LocationData> locationWithContainer(AdventureData anAdventure,
+                                                        ItemContainerData aContainer) {
         return anAdventure.getLocationData().values().stream()
                           .filter(location -> isSame(location.getItemContainerData(), aContainer)).findFirst();
     }

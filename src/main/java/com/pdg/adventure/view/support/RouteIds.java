@@ -1,5 +1,8 @@
 package com.pdg.adventure.view.support;
 
+import com.vaadin.flow.router.RouteParam;
+import com.vaadin.flow.router.RouteParameters;
+
 public enum RouteIds {
     ADVENTURE_ID("adventureId"),
     LOCATION_ID("locationId"),
@@ -19,5 +22,11 @@ public enum RouteIds {
 
     public String getValue() {
         return routeParam;
+    }
+
+    /** The route parameters of every view about one item: where the item is does not matter. */
+    public static RouteParameters item(String anAdventureId, String anItemId) {
+        return new RouteParameters(new RouteParam(ADVENTURE_ID.getValue(), anAdventureId),
+                                   new RouteParam(ITEM_ID.getValue(), anItemId));
     }
 }

@@ -3,7 +3,6 @@ package com.pdg.adventure.view.item;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -14,7 +13,6 @@ import java.util.Optional;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
-import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
@@ -36,9 +34,9 @@ public class ItemsMenuView extends VerticalLayout implements BeforeEnterObserver
     private final Button edit;
     final Button backButton;
     private transient AdventureData adventureData;
-    private transient LocationData locationData;
+    private transient ItemContainerData listedContainer;
+    private transient String locationId;
     private transient ItemViewSupporter itemViewSupporter;
-    private transient String selectedItemId;
 
     public ItemsMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
 
@@ -47,15 +45,8 @@ public class ItemsMenuView extends VerticalLayout implements BeforeEnterObserver
         adventureService = anAdventureService;
         accessService = anAccessService;
 
-        edit = new Button("Edit Item", _ -> {
-            UI.getCurrent().navigate(ItemEditorView.class,
-                                     new RouteParameters(new RouteParam(RouteIds.ITEM_ID.getValue(),
-                                                                        itemViewSupporter.getTargetItemId()),
-                                                         new RouteParam(RouteIds.LOCATION_ID.getValue(),
-                                                                        locationData.getId()),
-                                                         new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
-                                                                        adventureData.getId())));
-        });
+        edit = new Button("Edit Item", _ -> UI.getCurrent().navigate(
+                ItemEditorView.class, RouteIds.item(adventureId(), itemViewSupporter.getTargetItemId())));
         edit.setEnabled(false);
 
         create = new Button("Create Item", _ -> createItem());
@@ -87,47 +78,37 @@ public class ItemsMenuView extends VerticalLayout implements BeforeEnterObserver
         if (resolvedAdventure.isEmpty()) {
             return;
         }
-        Optional<LocationData> resolvedLocation = AdventureRouteResolver.resolveLocationOrForward(resolvedAdventure.get(), event);
-        if (resolvedLocation.isEmpty()) {
-            return;
-        }
-        resolveListedContainer(resolvedAdventure.get(), resolvedLocation.get(), event)
-                .ifPresent(container -> setData(resolvedAdventure.get(), resolvedLocation.get(), container));
+        resolveListedContainer(resolvedAdventure.get(), event)
+                .ifPresent(container -> setData(resolvedAdventure.get(), container));
     }
 
     /** The container whose items the view lists. Empty when the route names none, after forwarding elsewhere. */
-    Optional<ItemContainerData> resolveListedContainer(AdventureData anAdventureData, LocationData aLocationData,
-                                                       BeforeEnterEvent event) {
-        selectedItemId = event.getRouteParameters().get(RouteIds.ITEM_ID.getValue()).orElse(null);
-        return Optional.of(aLocationData.getItemContainerData());
+    Optional<ItemContainerData> resolveListedContainer(AdventureData anAdventureData, BeforeEnterEvent event) {
+        Optional<LocationData> location = AdventureRouteResolver.resolveLocationOrForward(anAdventureData, event);
+        locationId = location.map(LocationData::getId).orElse(null);
+        return location.map(LocationData::getItemContainerData);
     }
 
-    void createItem() {
-        UI.getCurrent().navigate(ItemEditorView.class, locationRoute());
+    private void createItem() {
+        UI.getCurrent().navigate(ItemEditorView.class,
+                                 new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureId())),
+                                 ItemEditorView.newItemIn(listedContainer, false));
     }
 
     void navigateUp() {
-        HistoryNavigation.navigateUp(LocationEditorView.class, locationRoute());
+        HistoryNavigation.navigateUp(LocationEditorView.class, new RouteParameters(
+                new RouteParam(RouteIds.LOCATION_ID.getValue(), locationId),
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureId())));
     }
 
-    /** The route parameters naming the adventure and location the view is showing. */
-    RouteParameters locationRoute() {
-        return new RouteParameters(new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                                   new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()));
+    String adventureId() {
+        return adventureData.getId();
     }
 
-    private void setData(AdventureData anAdventureData, LocationData aLocationData, ItemContainerData aContainer) {
+    private void setData(AdventureData anAdventureData, ItemContainerData aContainer) {
         adventureData = anAdventureData;
-        locationData = aLocationData;
-        itemViewSupporter = new ItemViewSupporter(adventureService, adventureData, locationData, aContainer,
-                                                  gridContainer, edit);
-        final Grid<ItemData> itemDataGrid = itemViewSupporter.fillGUI();
-        if (selectedItemId != null) {
-            itemDataGrid.select(itemDataGrid.getDataProvider()
-                                          .fetch(new com.vaadin.flow.data.provider.Query<>())
-                                          .filter(itemData -> itemData.getId().equals(selectedItemId))
-                                          .findFirst()
-                                          .orElse(null));
-        }
+        listedContainer = aContainer;
+        itemViewSupporter = new ItemViewSupporter(adventureService, adventureData, aContainer, gridContainer, edit);
+        itemViewSupporter.fillGUI();
     }
 }

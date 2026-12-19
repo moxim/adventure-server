@@ -256,9 +256,10 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
       items in one location (`ItemsMenuView`).
   - The item editor at `…/items/:itemId/edit` (or `…/items/new`) lets the author
     set noun & adjective, short and long description, `isContainable`,
-    `isWearable`, parent container.
-  - Leaving the item editor (**Back**, **Cancel**, **Save**) returns to the list it was opened from: all items or the
-    location's items, also after a visit to the item's commands.
+    `isWearable`, and shows where the item starts (**Starts in**). An item can
+    start in a location, in another item, in the player's pocket, or not be placed at all.
+  - Leaving the item editor (**Back**, **Cancel**, **Save**) returns to the list it was opened from, also after a visit
+    to the item's commands: all items, the location's items, or the contents of the item that holds it.
   - Items can be moved between containers via `MoveItemAction` at runtime; in
     the editor, the parent container is set directly.
 

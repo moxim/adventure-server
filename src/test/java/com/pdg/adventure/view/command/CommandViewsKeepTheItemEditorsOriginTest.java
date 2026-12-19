@@ -7,7 +7,6 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
-import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +17,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -49,6 +49,7 @@ class CommandViewsKeepTheItemEditorsOriginTest extends BrowserlessTest {
 
     private AdventureService adventureService;
     private AdventureAccessService accessService;
+    private AdventureData adventure;
 
     @BeforeEach
     void setUp() {
@@ -59,7 +60,7 @@ class CommandViewsKeepTheItemEditorsOriginTest extends BrowserlessTest {
         ItemData item = TestSupporter.createItem("item-1", "sword", vocabulary);
         item.setCommandProviderData(
                 TestSupporter.createCommandProvider("chain-1", TestSupporter.createCommand("take", vocabulary)));
-        AdventureData adventure = TestSupporter.createAdventure("adventure-1", vocabulary,
+        adventure = TestSupporter.createAdventure("adventure-1", vocabulary,
                 TestSupporter.createLocation("location-1", item));
 
         UserData testUser = TestSupporter.createUser("test-author");
@@ -75,9 +76,7 @@ class CommandViewsKeepTheItemEditorsOriginTest extends BrowserlessTest {
     }
 
     private static RouteParameters itemRoute() {
-        return new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adventure-1"),
-                                   new RouteParam(RouteIds.LOCATION_ID.getValue(), "location-1"),
-                                   new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1"));
+        return RouteIds.item("adventure-1", "item-1");
     }
 
     private static BeforeEnterEvent itemScopedEntry() {
@@ -150,6 +149,26 @@ class CommandViewsKeepTheItemEditorsOriginTest extends BrowserlessTest {
             // a new item command already counts as changed (noun filled in): not what this test is about
             navigation.verify(() -> HistoryNavigation.navigateUp(eq(CommandsMenuView.class), eq(itemRoute()),
                                                                  eq(ORIGIN), anyBoolean()));
+        }
+    }
+
+    @Test
+    void theCommandsOfAnUnplacedItem_openAndLeadBackToIt() {
+        ItemData item = adventure.getLocationData().get("location-1").getItemContainerData().getItems().removeFirst();
+        TestSupporter.addUnplaced(adventure, item);
+        CommandsMenuView list = openCommandsMenu();
+        assertThat(test(find(Grid.class, list).single()).size()).isEqualTo(1);
+        CommandEditorView editor = new CommandEditorView(adventureService, accessService);
+        UI.getCurrent().add(editor);
+        editor.beforeEnter(itemScopedEntry());
+
+        try (MockedStatic<HistoryNavigation> navigation = mockStatic(HistoryNavigation.class)) {
+            find(Button.class, editor).withText("Back").single().click();
+            find(Button.class, list).withText("Back").single().click();
+
+            navigation.verify(() -> HistoryNavigation.navigateUp(eq(CommandsMenuView.class), eq(itemRoute()),
+                                                                 eq(ORIGIN), anyBoolean()));
+            navigation.verify(() -> HistoryNavigation.navigateUp(ItemEditorView.class, itemRoute(), ORIGIN, false));
         }
     }
 }

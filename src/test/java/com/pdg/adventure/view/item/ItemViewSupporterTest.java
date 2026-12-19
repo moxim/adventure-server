@@ -32,7 +32,7 @@ class ItemViewSupporterTest extends BrowserlessTest {
         Button edit = new Button("Edit Item");
         edit.setEnabled(false);
         UI.getCurrent().add(edit, container);
-        ItemViewSupporter supporter = new ItemViewSupporter(mock(AdventureService.class), adventure, location,
+        ItemViewSupporter supporter = new ItemViewSupporter(mock(AdventureService.class), adventure,
                                                             location.getItemContainerData(), container, edit);
         Grid<ItemData> grid = supporter.fillGUI();
         grid.select(sword);

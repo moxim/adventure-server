@@ -8,6 +8,7 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeLeaveEvent;
 import com.vaadin.flow.router.Location;
@@ -43,6 +44,7 @@ import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.support.RouteIds;
 
 /**
@@ -51,8 +53,8 @@ import com.pdg.adventure.view.support.RouteIds;
  *
  * <p>Focus is the "Commands" button added next to the "Is worn" checkbox: its presence, its
  * placement, and — crucially — that it is only enabled for an item that already exists in the
- * location's container. A new {@link ItemData} is born with a (ULID) id, so "is this an existing
- * item?" can only be answered by container membership; these tests pin that behaviour.
+ * adventure. A new {@link ItemData} is born with a (ULID) id, so "is this an existing item?" can
+ * only be answered by whether the route names one; these tests pin that behaviour.
  */
 class ItemEditorViewBrowserlessTest extends BrowserlessTest {
 
@@ -124,7 +126,6 @@ class ItemEditorViewBrowserlessTest extends BrowserlessTest {
         when(event.getRouteParameters()).thenReturn(params);
         when(event.getLocation()).thenReturn(new Location(""));
         when(params.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of(adventureData.getId()));
-        when(params.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of(locationData.getId()));
         when(accessService.findAdventureById(eq(adventureData.getId()), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         when(params.get(RouteIds.ITEM_ID.getValue())).thenReturn(Optional.ofNullable(itemId));
@@ -389,6 +390,46 @@ class ItemEditorViewBrowserlessTest extends BrowserlessTest {
         assertThat(pickedUp.getValue()).isFalse();
         assertThat(existingItem.getDescriptionData().getShortDescription()).isEqualTo("A golden sword");
         assertThat(existingItem.isContainable()).isFalse();
+    }
+
+    @Test
+    void savingAnUnplacedItem_keepsItUnplaced() {
+        TestSupporter.addUnplaced(adventureData, existingItem);
+        enterWithItemId(ITEM_ID);
+        assertThat(commandsButton().isEnabled()).isTrue();
+
+        weightField().setValue(5);
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        verify(adventureService).saveAdventureData(adventureData);
+        assertThat(adventureData.getUnplacedItems().getItems()).containsExactly(existingItem);
+        assertThat(existingItem.getWeight()).isEqualTo(5);
+        assertThat(existingItem.getLocationId()).isNull();
+        assertThat(locationData.getItemContainerData().getItems()).isEmpty();
+    }
+
+    @Test
+    void startsIn_saysWhereTheItemIs() {
+        TestSupporter.addUnplaced(adventureData, existingItem);
+        ItemData watch = new ItemData();
+        watch.setId("watch");
+        adventureData.getPlayerPocket().getItems().add(watch);
+        ItemData lamp = new ItemData();
+        lamp.setId("lamp");
+        locationData.getItemContainerData().getItems().add(lamp);
+
+        assertThat(startsInOf(ITEM_ID)).isEqualTo("Not placed");
+        assertThat(startsInOf("watch")).isEqualTo("your pocket");
+        assertThat(startsInOf("lamp")).isEqualTo("Test Location");
+        assertThat(startsInOf(null)).isEqualTo("Not placed");
+    }
+
+    private String startsInOf(String anItemId) {
+        enterWithItemId(anItemId);
+        assertThat(find(TextField.class, view).all()).extracting(TextField::getLabel).doesNotContain("Location ID");
+        TextField startsIn = find(TextField.class, view).withCaption("Starts in").single();
+        assertThat(startsIn.isReadOnly()).isTrue();
+        return startsIn.getValue();
     }
 
     @Test
