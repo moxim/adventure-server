@@ -287,6 +287,25 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     }
 
     @Test
+    void movingAHeldItemOutOfTheContents_removesItsRow() {
+        Div container = new Div();
+        UI.getCurrent().add(container);
+        ItemViewSupporter supporter = new ItemViewSupporter(adventureService, adventure, cat, container,
+                new Button());
+        supporter.fillGUI();
+
+        supporter.openMoveDialog(coin);
+        MoveItemDialog dialog = find(MoveItemDialog.class).single();
+        test(find(com.vaadin.flow.component.combobox.ComboBox.class, dialog).single()).selectItem("location-1");
+        test(find(Button.class, dialog).withText("Move").single()).click();
+
+        assertThat(cat.getItems()).isEmpty();
+        assertThat(hall.getItemContainerData().getItems()).containsExactly(lamp, cat, coin);
+        Grid<?> grid = find(Grid.class, container).single();
+        assertThat(test(grid).size()).isZero();
+    }
+
+    @Test
     void theListOfAllItems_includesHeldThings() {
         assertThat(AdventureContents.collectAllItems(adventure)).extracting(ItemData::getId)
                 .containsExactly("lamp", "cat", "coin");

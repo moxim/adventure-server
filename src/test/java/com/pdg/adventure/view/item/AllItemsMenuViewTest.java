@@ -258,6 +258,35 @@ class AllItemsMenuViewTest extends BrowserlessTest {
         assertThat(test(createIn(view)).getSuggestions()).doesNotContain("Contents of a bag (hall)");
     }
 
+    private void move(AllItemsMenuView aView, String anItemId, String aDestination) {
+        aView.openMoveDialog(row(aView, anItemId));
+        MoveItemDialog dialog = find(MoveItemDialog.class).single();
+        test(find(ComboBox.class, dialog).single()).selectItem(aDestination);
+        test(find(Button.class, dialog).withText("Move").single()).click();
+    }
+
+    @Test
+    void movingAnItem_keepsItsRow_andChangesWhereItStarts() {
+        AllItemsMenuView view = openView();
+
+        move(view, "ghost", "your pocket");
+
+        assertThat(rows(view)).hasSize(4);
+        assertThat(row(view, "ghost").getStartsIn()).isEqualTo("your pocket");
+        verify(adventureService).saveAdventureData(adventure);
+    }
+
+    @Test
+    void movingTheHolderThatIsChosenInCreateIn_keepsItChosen() {
+        AllItemsMenuView view = openView();
+        choose(view, "Contents of a bag (hall)");
+
+        move(view, "bag", "cave");
+
+        assertThat(chosen(view)).isEqualTo("Contents of a bag (cave)");
+        assertThat(row(view, "coin").getStartsIn()).isEqualTo("Contents of a bag (cave)");
+    }
+
     @Test
     void anItemNamedByACreateAction_cannotBeDeleted() {
         CreateActionData create = new CreateActionData();

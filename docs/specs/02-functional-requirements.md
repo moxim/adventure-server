@@ -262,7 +262,7 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
   - Leaving the item editor (**Back**, **Cancel**, **Save**) returns to the list it was opened from, also after a visit
     to the item's commands: all items, the location's items, or the contents of the item that holds it.
   - Items can be moved between containers via `MoveItemAction` at runtime; in
-    the editor, the parent container is set directly.
+    the editor, **Move to…** in the item lists changes where an item starts.
 
 ### B6. Manage directions
 

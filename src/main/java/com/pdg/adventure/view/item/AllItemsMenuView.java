@@ -91,6 +91,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         list.onOpen("Edit", adapter -> navigateToItemEditor(adapter.getId()));
         list.usages("item", ItemRow::getId,
                     adapter -> ItemUsageTracker.findItemUsages(adventureData, adapter.getId()));
+        list.addAction("Move to…", this::openMoveDialog);
         list.contextMenu().addComponent(new Hr());
         // Not onDelete: an item's own rule decides (what it holds, and only commands count as uses).
         list.addAction("Delete", this::confirmDeleteItem);
@@ -157,11 +158,17 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         selectPlace(chosen);
     }
 
-    /** Selects the place if it still exists, otherwise Not placed, which is always the first. */
+    /**
+     * Selects the place if it still exists, otherwise Not placed, which is always the first. The label does not
+     * count: that of a holder changes when it is moved.
+     */
     private void selectPlace(ItemPlacement.Place aPlaceOrNull) {
         List<ItemPlacement.Place> places = placeSelector.getListDataView().getItems().toList();
         if (!places.isEmpty()) {
-            placeSelector.setValue(places.contains(aPlaceOrNull) ? aPlaceOrNull : places.getFirst());
+            placeSelector.setValue(places.stream()
+                                         .filter(place -> aPlaceOrNull != null
+                                                          && place.container().equals(aPlaceOrNull.container()))
+                                         .findFirst().orElseGet(places::getFirst));
         }
     }
 
@@ -184,6 +191,12 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
     private void navigateToItemEditor(String itemId) {
         UI.getCurrent().navigate(ItemEditorView.class, RouteIds.item(adventureData.getId(), itemId),
                                  ItemEditorView.openedFromAllItems());
+    }
+
+    // package-private for tests, as confirmDeleteItem
+    void openMoveDialog(ItemRow aRow) {
+        new MoveItemDialog(adventureData, aRow.getPlaced(), () -> adventureService.saveAdventureData(adventureData),
+                           this::fillGUI).open();
     }
 
     // package-private for tests: a GridContextMenu click cannot be driven reliably

@@ -40,14 +40,22 @@ commands attach to the saved item, so there's nothing to attach them to yet
 on a brand-new, unsaved one.
 
 > **Note:** There's no "parent container" picker on this screen. An item
-> always starts where you created it, if it is placed at all — if you
-> need it somewhere else, create it there instead, or move it at runtime with a
-> **Move Item** action (see the
+> starts where you created it, if it is placed at all. To have it start
+> somewhere else, use **Move to…** in an item list (see below). To move it
+> during the game, use a **Move Item** action (see the
 > [Action reference](appendix-a-action-and-condition-reference.md)).
 
 **Back**, **Cancel** and **Save** take you to the list you came from: all
 items if you opened or created the item there, otherwise the items of its
 location. That still holds after a visit to **Manage Commands**.
+
+## Moving an item
+
+Right-click an item in any item list and choose **Move to…**. Pick where it
+should start: not placed, your pocket, a location, or an item that holds
+things. The move is saved at once, and what the item holds moves with it. A
+place that already holds its maximum number of things refuses it. An item
+that leaves your pocket no longer starts worn.
 
 ## Items that hold things
 

@@ -20,6 +20,7 @@ import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.DescriptionTexts;
 import com.pdg.adventure.view.support.UserDialogs;
@@ -166,12 +167,20 @@ public class ItemViewSupporter {
 
         contextMenu.addItem("Find Usage", e -> e.getItem().ifPresent(this::showItemUsage));
 
+        contextMenu.addItem("Move to…", e -> e.getItem().ifPresent(this::openMoveDialog));
+
         contextMenu.addComponent(new Hr());
 
         contextMenu.addItem("Delete", e -> {
             final Optional<ItemData> item = e.getItem();
             item.ifPresent(this::confirmDeleteListedItem);
         });
+    }
+
+    // package-private for tests, as confirmDeleteListedItem
+    void openMoveDialog(ItemData anItem) {
+        new MoveItemDialog(adventureData, new ItemTree.Placed(anItem, listedContainer),
+                           () -> adventureService.saveAdventureData(adventureData), this::fillGUI).open();
     }
 
     // package-private for tests: a GridContextMenu click cannot be driven reliably

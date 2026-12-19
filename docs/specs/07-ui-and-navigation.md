@@ -274,7 +274,11 @@ Which list does what:
 | Messages | edit | (the message text,) Edit, Find Usage, Duplicate, Delete | a notification |
 | Variables | the usages | Find Usage, Delete | a notification |
 | Locations | edit | Edit, Select as start, Find Usage, (the long description,) Delete | a notification |
-| All Items | edit | Edit, Find Usage, Delete | Lists `ItemTree.all` with a **Starts in** column; **Create in** offers `ItemPlacement.places`, *Not placed* first and preselected. Delete is an `addAction` with the item's own rule (`ItemViewSupporter.confirmDeleteItem`) |
+| All Items | edit | Edit, Find Usage, Move to…, Delete | Lists `ItemTree.all` with a **Starts in** column; **Create in** offers `ItemPlacement.places`, *Not placed* first and preselected. Delete is an `addAction` with the item's own rule (`ItemViewSupporter.confirmDeleteItem`) |
+
+A location's items and an item's contents (`ItemViewSupporter`) have the same menu as All Items. **Move to…** opens
+`MoveItemDialog`: it offers `ItemPlacement.destinations`, names the reason if the place refuses the item (full, or
+nested too deep), moves the item with what it holds, and saves at once. If saving fails, the item goes back.
 
 ## Reusable components
 
