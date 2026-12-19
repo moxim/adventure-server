@@ -744,7 +744,7 @@ grid/dialog read-model record.
 | `DropActionEditor` | Item selector (via `AbstractSingleItemActionEditor`). |
 | `RemoveActionEditor` | Item selector (via `AbstractSingleItemActionEditor`). |
 | `DestroyActionEditor` | Item selector (via `AbstractSingleItemActionEditor`). |
-| `CreateActionEditor` | Container selector (via `AbstractSingleItemActionEditor`, uses `collectAllContainers`). |
+| `CreateActionEditor` | Item selector (every item, placed or not) and destination: the player's pocket first (by its container id), then the locations (by their own id) and the items that hold things. |
 | `DescribeActionEditor` | No extra input (describe current location). |
 | `InventoryActionEditor` | No extra input (list pocket). |
 | `DiagnoseVariableActionEditor` | Variable name dropdown (defined variables only, the engine's own included). Shown in the selector as "Diagnose Variable". |

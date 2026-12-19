@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Items can be created without a place, or directly in the player's pocket: **Create in** in the list of all items offers "Not placed", your pocket, every location and every item that holds things. An item that is not placed is nowhere until a **Create** action brings it into the game. The list now also shows the items in the pocket and those not placed, and its new **Starts in** column (was *Location*) says where each one is; **Total Items** in the adventure editor counts them, too.
+- A **Create** action can put an item into the player's pocket.
 - **Move to…** in the context menu of every item list changes where an item starts: not placed, your pocket, a location or an item that holds things. What the item holds moves with it, and the move is saved at once.
 - **Maximum number of things** in the location editor: how many things can lie in a location. It is 99 unless you change it, also for existing locations; until now every location held at most 10, which no view showed.
 - **Sub-workflows**: any number of named tables of entries per adventure, behind a new **Sub-workflows** button in the adventure editor. Their entries run top to bottom in the author's order (**Move up**, **Move down**). Called from a typed command, the entries matching the typed words run; called from Workflow I or II, all of them do. The **Clicked** and **Timeout** conditions are offered there too. A table that is called from elsewhere cannot be deleted.

@@ -94,6 +94,20 @@ class ItemActionMappingsTest {
     }
 
     @Test
+    void create_intoThePocket_resolves() {
+        Container pocket = new GenericContainer(new DescriptionProvider("your pocket"), 5);
+        pocket.setId("pocket-1");
+        world.add(pocket);
+        CreateActionData data = new CreateActionData();
+        data.setThingId("lamp");
+        data.setContainerId("pocket-1");
+
+        map(data).execute();
+
+        assertThat(pocket.getContents()).containsExactly(lamp);
+    }
+
+    @Test
     void create_throwsWhenContainerUnresolved() {
         CreateActionData data = new CreateActionData();
         data.setThingId("lamp");

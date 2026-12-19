@@ -31,7 +31,7 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
     @Override
     protected void buildUI() {
         H4 title = new H4("Create Action");
-        Span description = new Span("Create an item at a specific location");
+        Span description = new Span("Create an item in a location or container");
         description.getStyle().set("color", "var(--lumo-secondary-text-color)");
 
         List<ItemData> allItems = AdventureContents.collectAllItems(adventureData);
@@ -58,9 +58,13 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
             }
         });
 
-        // a location (by its own id), or an item that holds things
-        List<ThingData> places = new ArrayList<>(adventureData.getLocationData().values());
-        AdventureContents.collectAllItems(adventureData).stream().filter(ItemContainerData.class::isInstance)
+        // the player's pocket, a location (by its own id), or an item that holds things
+        List<ThingData> places = new ArrayList<>();
+        if (adventureData.getPlayerPocket() != null) {
+            places.add(adventureData.getPlayerPocket());
+        }
+        places.addAll(adventureData.getLocationData().values());
+        allItems.stream().filter(ItemContainerData.class::isInstance)
                      .forEach(places::add);
 
         containerSelector = new ComboBox<>("Container / Location");
