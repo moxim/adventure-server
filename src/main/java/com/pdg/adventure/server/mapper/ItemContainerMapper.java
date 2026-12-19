@@ -60,11 +60,23 @@ public class ItemContainerMapper implements Mapper<ItemContainerData, GenericCon
         aRun.world().add((Container) aContainer);
         List<Item> itemList = new ArrayList<>(anItemContainerData.getItems().size());
         for (ItemData itemData : anItemContainerData.getItems()) {
-            itemList.add(itemData instanceof ItemContainerData holderData ? registerHolder(holderData, aRun)
-                                                                          : itemMapper.mapToBO(itemData, aRun));
+            itemList.add(registerItem(itemData, aRun));
         }
         aContainer.setContents(itemList);
         return aContainer;
+    }
+
+    /**
+     * Phase 1 for the items that are not placed: they and what they hold are in the run's world, but they lie in no
+     * container. Their list is not registered as one, so nothing can refer to it.
+     */
+    public void registerUnplacedItems(ItemContainerData anUnplacedItems, RunContext aRun) {
+        anUnplacedItems.getItems().forEach(itemData -> registerItem(itemData, aRun));
+    }
+
+    private Item registerItem(ItemData anItemData, RunContext aRun) {
+        return anItemData instanceof ItemContainerData holderData ? registerHolder(holderData, aRun)
+                                                                  : itemMapper.mapToBO(anItemData, aRun);
     }
 
     /**

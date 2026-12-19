@@ -296,6 +296,18 @@ class GameStateSnapshotterTest {
     }
 
     @Test
+    void restore_ofASaveFromAfterItWasCreated_putsItWhereItWas() {
+        hallItems.add(ring);
+        GameSnapshotData snapshot = snapshotter.capture(run);
+        hallItems.remove(ring); // a fresh game: the ring is nowhere until it is created again
+
+        snapshotter.restore(run, snapshot);
+
+        assertThat(hallItems.getContents()).containsExactly(apple, lamp, ring);
+        assertThat(ring.getParentContainer()).isSameAs(hallItems);
+    }
+
+    @Test
     void restore_leavesItemsTheSaveNeverKnewAlone() {
         GameSnapshotData snapshot = snapshotter.capture(run);
         Item newKey = new Item(new DescriptionProvider("silver", "key"), true);

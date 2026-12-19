@@ -448,7 +448,7 @@ registries.
 
 | Mapper | Translates | Notes |
 |--------|-----------|-------|
-| `AdventureMapper` | `AdventureData` → `Adventure` | Top-level. Composes the vocabulary, location, container and variable mappers; registers every item and container in the run's world before any command is mapped. |
+| `AdventureMapper` | `AdventureData` → `Adventure` | Top-level. Composes the vocabulary, location, container and variable mappers; registers every item and container in the run's world before any command is mapped. Items that are not placed are registered too, without a container; their list is not a container of the run. |
 | `VocabularyMapper` | `VocabularyData` → `Vocabulary` | Wraps the data and exposes BO methods. |
 | `LocationMapper` | `LocationData` → `Location` | Builds directions, item containers, command map. |
 | `DirectionMapper` | `DirectionData` → `Direction` (BO `GenericDirection`) | |
