@@ -263,7 +263,7 @@ public class AdventureEditorView extends VerticalLayout
         startLocation.setValue(DescriptionTexts.getLocationsShortedDescription(
                 adventureData.getLocationData().get(adventureData.getCurrentLocationId())));
         numberOfLocations.setValue(adventureData.getLocationData().size() + "");
-        numberOfItems.setValue(AdventureContents.getItemLocationPairs(adventureData.getLocationData().values()).size() + "");
+        numberOfItems.setValue(AdventureContents.collectAllItems(adventureData).size() + "");
         numberOfMessages.setValue(adventureData.getMessages().size() + "");
         numberOfPictures.setValue(adventureData.getPictureData().size() + "");
         numberOfSounds.setValue(adventureData.getSoundData().size() + "");

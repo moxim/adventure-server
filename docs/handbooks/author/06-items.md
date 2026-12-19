@@ -6,9 +6,11 @@ up, carry, drop, or wear.
 ## Two ways to see your items
 
 - **Items** on the Adventure Editor opens **every item in the
-  adventure**, across all locations, with a **Location** column so you can
-  see where each one lives. It also has a **Create in Location** picker —
-  choose the location first, then create the item into it.
+  adventure**, with a **Starts in** column: a location, "your pocket",
+  "Contents of …" for something another item holds, or "Not placed". The
+  search finds these words, too. **Create in** offers the same places for a
+  new item. **Not placed** is selected at first: such an item is nowhere
+  when the game starts, until a **Create** action brings it in.
 - **Manage Items** on a *location* editor (via **Locations** →
   select a location) opens just that location's items.
 
@@ -38,7 +40,7 @@ commands attach to the saved item, so there's nothing to attach them to yet
 on a brand-new, unsaved one.
 
 > **Note:** There's no "parent container" picker on this screen. An item
-> always belongs to where you created it, a location or another item — if you
+> always starts where you created it, if it is placed at all — if you
 > need it somewhere else, create it there instead, or move it at runtime with a
 > **Move Item** action (see the
 > [Action reference](appendix-a-action-and-condition-reference.md)).

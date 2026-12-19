@@ -1,7 +1,6 @@
 package com.pdg.adventure.view.support;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -9,22 +8,11 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
-import com.pdg.adventure.view.item.ItemLocationPair;
 
 /** What an adventure holds, gathered for lists and pickers: its items, containers and locations. */
 public final class AdventureContents {
 
     private AdventureContents() {
-    }
-
-    /** The items of the locations, each with the location it is in, whether it lies there or something holds it. */
-    public static List<ItemLocationPair> getItemLocationPairs(final Collection<LocationData> aLocationDataCollection) {
-        List<ItemLocationPair> itemPairs = new ArrayList<>();
-        for (LocationData location : aLocationDataCollection) {
-            ItemTree.under(location.getItemContainerData())
-                    .forEach(placed -> itemPairs.add(new ItemLocationPair(placed.item(), location)));
-        }
-        return itemPairs;
     }
 
     public static List<ItemData> collectAllItems(AdventureData adventureData) {

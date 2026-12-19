@@ -288,8 +288,8 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
 
     @Test
     void theListOfAllItems_includesHeldThings() {
-        assertThat(AdventureContents.getItemLocationPairs(adventure.getLocationData().values()))
-                .extracting(pair -> pair.item().getId()).containsExactly("lamp", "cat", "coin");
+        assertThat(AdventureContents.collectAllItems(adventure)).extracting(ItemData::getId)
+                .containsExactly("lamp", "cat", "coin");
     }
 
     @Test

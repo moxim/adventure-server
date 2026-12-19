@@ -250,8 +250,9 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
 
 - **Acceptance:**
   - Two scopes are exposed:
-    - `/author/adventures/:adventureId/items` shows every item across all
-      locations (`AllItemsMenuView`).
+    - `/author/adventures/:adventureId/items` shows every item, in
+      the locations, in other items, in the player's pocket or not placed, and
+      creates new ones in any of these places (`AllItemsMenuView`).
     - `/author/adventures/:adventureId/locations/:locationId/items` shows the
       items in one location (`ItemsMenuView`).
   - The item editor at `…/items/:itemId/edit` (or `…/items/new`) lets the author

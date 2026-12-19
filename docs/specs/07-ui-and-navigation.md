@@ -274,7 +274,7 @@ Which list does what:
 | Messages | edit | (the message text,) Edit, Find Usage, Duplicate, Delete | a notification |
 | Variables | the usages | Find Usage, Delete | a notification |
 | Locations | edit | Edit, Select as start, Find Usage, (the long description,) Delete | a notification |
-| All Items | edit | Edit, Find Usage, Delete | Delete is an `addAction` with the item's own rule (`ItemViewSupporter.confirmDeleteItem`) |
+| All Items | edit | Edit, Find Usage, Delete | Lists `ItemTree.all` with a **Starts in** column; **Create in** offers `ItemPlacement.places`, *Not placed* first and preselected. Delete is an `addAction` with the item's own rule (`ItemViewSupporter.confirmDeleteItem`) |
 
 ## Reusable components
 
@@ -295,7 +295,7 @@ Which list does what:
 
 | Class | Role |
 |-------|------|
-| `AdventureContents` | What an adventure holds, for lists and pickers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)` (pocket, location containers, items that hold things, placed or not), `collectAllLocations(AdventureData)`, `getItemLocationPairs(locations)`, `containerLabel(adventure, container)` ("your pocket", the location, or "Contents of …"). |
+| `AdventureContents` | What an adventure holds, for lists and pickers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)` (pocket, location containers, items that hold things, placed or not), `collectAllLocations(AdventureData)`, `containerLabel(adventure, container)` ("your pocket", the location, or "Contents of …"). |
 | `DescriptionTexts` | How grids write things: `formatDescription` (location, item, command, `Describable`, `DescriptionData`; cut to `MAX_TEXT_IN_GRID = 32` with "..."), `getDescriptionText`, `getLocationsShortedDescription`, `getWordText`, `formatId` (cuts ids to `MAX_ID_LENGTH = 26`). Both constants are `final`. |
 | `ViewHints` | Small things every view uses: `doubleClickEditHint()` / `doubleClickHint(action)`, `enableIfStartable(button, startable, tooltip)` with `NO_START_LOCATION_TEXT`, `setSize(grid)` (full size, at least 640 × 500 px, at most 640 px high) and `getCurrentUser()` (throws without a security context). |
 | `UserDialogs` | Messages and questions that look the same everywhere: `showError(message)`, the standard delete question `getConfirmDialog(header, type, name)` and the usage list `showUsages(header, type, name, usages)`. |
@@ -373,7 +373,7 @@ folder bridge the gap:
 | `CommandDescriptionAdapter` | Flattens `CommandDescriptionData` for inline grid editing. |
 | `MessageDescriptionAdapter` | Same for messages. |
 | `DescribableWordAdapter` | Bridges `Word` for `Describable`-aware components. |
-| `ItemLocationPair` / `ItemLocationPairAdapter` | Used by `AllItemsMenuView` to display "item @ location" rows. |
+| `ItemRow` | An item with the place it starts in, for the rows of `AllItemsMenuView`. |
 
 ## Validation feedback
 

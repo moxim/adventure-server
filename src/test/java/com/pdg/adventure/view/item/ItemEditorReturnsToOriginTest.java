@@ -37,7 +37,6 @@ import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
-import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
@@ -269,8 +268,9 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
     void allItems_createItem_opensTheEditorWithItsOrigin() {
         AllItemsMenuView view = openAllItems();
         @SuppressWarnings("unchecked")
-        ComboBox<LocationData> locations = find(ComboBox.class, view).single();
-        locations.setValue(adventureData.getLocationData().get("location-2"));
+        ComboBox<ItemPlacement.Place> places = find(ComboBox.class, view).single();
+        places.setValue(places.getListDataView().getItems().filter(place -> "location-2".equals(place.label()))
+                              .findFirst().orElseThrow());
         Button create = button(view, "Create Item");
 
         ItemContainerData chosen = adventureData.getLocationData().get("location-2").getItemContainerData();
@@ -283,7 +283,7 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
     void allItems_doubleClick_opensTheEditorWithItsOrigin() {
         AllItemsMenuView view = openAllItems();
         @SuppressWarnings("unchecked")
-        Grid<ItemLocationPairAdapter> grid = find(Grid.class, view).single();
+        Grid<ItemRow> grid = find(Grid.class, view).single();
         var tester = test(grid);
 
         int row = IntStream.range(0, tester.size())
@@ -298,14 +298,14 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
     void allItems_afterADelete_stillListsTheOthersAndOpensThem() {
         AllItemsMenuView view = openAllItems();
         @SuppressWarnings("unchecked")
-        Grid<ItemLocationPairAdapter> grid = find(Grid.class, view).single();
+        Grid<ItemRow> grid = find(Grid.class, view).single();
         int before = test(grid).size();
         view.confirmDeleteItem(test(grid).getRow(0));
 
         test(find(ConfirmDialog.class).single()).confirm();
 
         @SuppressWarnings("unchecked")
-        Grid<ItemLocationPairAdapter> refreshed = find(Grid.class, view).single();
+        Grid<ItemRow> refreshed = find(Grid.class, view).single();
         assertThat(test(refreshed).size()).isEqualTo(before - 1);
         var tester = test(refreshed);
         RouteParameters route = editorOpenedWithOriginBy(() -> tester.doubleClickRow(0));
