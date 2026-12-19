@@ -29,7 +29,8 @@ import com.pdg.adventure.view.command.condition.ConditionEditorRegistry;
  * Finds every action and every precondition of an adventure together with where it lives. A command can live in eight
  * places: a location's own commands, its directions, items lying in a location (including items nested
  * in containers), items carried in the player's pocket, items that are not placed, the three workflow lists and the
- * sub-workflow tables. The usage trackers (a message or picture "is used where?") share this one traversal so none of them misses a place.
+ * sub-workflow tables. The usage trackers (a message or picture "is used where?") share this one
+ * traversal so none of them misses a place.
  */
 public final class ActionScanner {
 
@@ -174,7 +175,8 @@ public final class ActionScanner {
      */
     public static List<ScannedCommand> scanCommands(AdventureData adventureData) {
         List<ScannedCommand> found = new ArrayList<>();
-        walk(adventureData, (command, commandSpec, origin) -> found.add(new ScannedCommand(command, commandSpec, origin)));
+        walk(adventureData,
+             (command, commandSpec, origin) -> found.add(new ScannedCommand(command, commandSpec, origin)));
         return found;
     }
 

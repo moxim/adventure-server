@@ -72,6 +72,8 @@ ghost that appears when the player rings a bell:
    the ghost is there.
 
 The destination can also be your pocket, for something the player is given.
+Tick **Can be picked up** for such an item if the player should be able to put
+it down again; without it, they can never drop it.
 
 ## Items that hold things
 

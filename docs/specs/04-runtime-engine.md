@@ -958,8 +958,8 @@ through missed heartbeats. `application.properties` sets
 | `UnresolvedReferenceException` | `Parser.populate` | The pronoun `it` was used with no antecedent noun this session. Caught by `GameLoop.processCommand`, which tells the message and continues. |
 | `AmbiguousCommandException` | (declared, used in domain helpers) | Multiple matches reduce to ambiguity; today the dispatcher emits a clarification message (SM60 / SM61) rather than throwing. |
 | `ConfigurationException` | `AbstractVariableCondition.getVariable` and other setup paths | The adventure's data is internally inconsistent (missing variable, missing reference). |
-| `ContainerFullException` | `GenericContainer.add` | A container is at capacity. |
-| `ItemNotFoundException` / `NotContainableException` | container ops | Self-descriptive. |
+| `ContainerFullException` / `NotContainableException` | (declared, never thrown) | `GenericContainer` answers with a failure result instead (`SM54`, `SM65`). |
+| `ItemNotFoundException` | container ops | Self-descriptive. |
 
 `QuitException` and `UnresolvedReferenceException` are intentionally used as control flow. There is no global `@ControllerAdvice`,
 and apart from `RunAlreadyActiveException` none of the others is caught by name:

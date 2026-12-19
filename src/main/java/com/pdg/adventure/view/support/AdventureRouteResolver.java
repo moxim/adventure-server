@@ -99,7 +99,8 @@ public final class AdventureRouteResolver {
     /**
      * Resolves the item from the route parameters, wherever it is in the adventure, forwarding to
      * the list of all items when it cannot be resolved. Only call when the item route parameter is
-     * present — an absent parameter also resolves empty and would forward the navigation away. Callers should {@code return} immediately on an empty result.
+     * present — an absent parameter also resolves empty and would forward the navigation away.
+     * Callers should {@code return} immediately on an empty result.
      */
     public static Optional<ItemData> resolveItemOrForward(AdventureData adventure, BeforeEnterEvent event) {
         Optional<ItemData> item = resolveItem(adventure, event);

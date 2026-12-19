@@ -662,9 +662,9 @@ should be enforced by the implementation, not just by the UI:
    same `(text, type)` pair. The `WordEditorDialogue` enforces this.
 5. **Synonym chains terminate.** A word's synonym chain MUST resolve to a
    non-synonym; cycles are rejected at save time.
-6. **Container capacity.** Adding to a container at capacity raises
-   `ContainerFullException`. Items that are not `Containable` raise
-   `NotContainableException`.
+6. **Container capacity.** A container at capacity refuses the item and
+   says so. Items that are not containable are refused, too, except by a Create
+   action.
 7. **Worn items are carried.** Dropping a worn item triggers a follow-up
    `RemoveAction` (the former drop wiring); the noun-driven
    `AutoDropAction` (AutoDrop) instead *refuses* to drop a worn item (`SM24`).

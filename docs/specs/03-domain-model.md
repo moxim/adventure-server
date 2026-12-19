@@ -262,7 +262,7 @@ DO fields beyond `ItemData`:
 | Field | Type | Notes |
 |-------|------|-------|
 | `items` | `List<ItemData>` | Contents: plain items and containers. Embedded. |
-| `maxSize` | `int`, default 10 | Capacity (a location has its own, `LocationData.maxItems`); exceeding raises `ContainerFullException`. |
+| `maxSize` | `int`, default 10 | Capacity (a location has its own, `LocationData.maxItems`); a full container refuses the item with a failure result (`SM54`). |
 | `maxWeight` | `Integer`, may be null | Weight limit of an item that holds things; null is unlimited. Checked when taking (`CarryLimits`), not by Move Item. |
 
 ## Vocabulary, words, command descriptions
@@ -605,9 +605,9 @@ Cross-store
    cannot coexist in one adventure's `VocabularyData.words`.
 4. **Special-word completeness.** Before play begins, every special-word slot on
    `VocabularyData` MUST resolve to a non-null `Word`.
-5. **Container capacity.** Adding to a container at `maxSize` raises
-   `ContainerFullException`. Putting a non-`Containable` raises
-   `NotContainableException`.
+5. **Container capacity.** A container at `maxSize` refuses an item with a
+   failure result (`SM54`); `add` refuses a non-containable one (`SM65`). `place`,
+   which Create uses, takes non-containable ones, too.
 6. **Worn ⇒ Carried.** An item with `isWorn = true` MUST be in the player's
    pocket (or one of its sub-containers). Drop-while-worn auto-runs `RemoveAction`.
 7. **Pictures and sounds are saved on their own.** Creating or changing one goes
