@@ -6,37 +6,28 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.ScrollIntoViewOption;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.messages.MessageInput;
 import com.vaadin.flow.component.messages.MessageList;
 import com.vaadin.flow.component.messages.MessageListItem;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.dom.DomEvent;
 import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.VaadinSessionState;
-import com.vaadin.flow.server.streams.DownloadHandler;
 import jakarta.annotation.security.RolesAllowed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tools.jackson.databind.JsonNode;
 
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.AdventureFont;
-import com.pdg.adventure.model.PictureData;
-import com.pdg.adventure.model.PictureOverlayData;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.server.action.MovePlayerAction;
 import com.pdg.adventure.server.engine.*;
@@ -47,9 +38,8 @@ import com.pdg.adventure.view.sound.SoundPlayButton;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.FlashNotifier;
 import com.pdg.adventure.view.support.HistoryNavigation;
-import com.pdg.adventure.view.support.PictureGrid;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 
 
 /**
@@ -73,64 +63,25 @@ import com.pdg.adventure.view.support.ViewSupporter;
 public class AdventureRunView extends VerticalLayout implements HasDynamicTitle, BeforeEnterObserver {
 
     private static final Logger LOG = LoggerFactory.getLogger(AdventureRunView.class);
-    private static final String NARRATOR = "Narrator";
     private static final String PLAYER_ROUTE_PREFIX = "player/";
     private static final String FROM_QUERY_PARAM = "from";
     private static final String FROM_MENU = "menu";
     private static final String LUMO_FONT_FAMILY = "--lumo-font-family";
-    private static final String OFFSET_X = "event.offsetX";
-    private static final String OFFSET_Y = "event.offsetY";
-    private static final String BOX_WIDTH = "element.clientWidth";
-    private static final String BOX_HEIGHT = "element.clientHeight";
-    private static final String NATURAL_WIDTH = "element.naturalWidth";
-    private static final String NATURAL_HEIGHT = "element.naturalHeight";
     private static final String EVENT_DETAIL = "event.detail";
 
     private enum Origin { EDITOR, MENU, LIBRARY }
 
     private final transient AdventureRunSessionFactory sessionFactory;
     private final transient AdventureAccessService accessService;
-    /**
-     * Runs on the picture ({@code this}): lays the overlay layer ($0) exactly over the drawn picture, the way
-     * {@code object-fit: contain} draws it (scaled to fit the box, centred), and keeps it there when the picture loads
-     * or the box resizes. The same maths as {@code PictureGrid#cellAt}, so a cell on screen is the cell a click reports.
-     */
-    private static final String FIT_OVERLAY_LAYER = """
-            const img = this, layer = $0;
-            const fit = () => {
-              if (!img.naturalWidth || !img.naturalHeight) { return; }
-              const scale = Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight);
-              const width = img.naturalWidth * scale, height = img.naturalHeight * scale;
-              layer.style.left = (img.offsetLeft + (img.clientWidth - width) / 2) + 'px';
-              layer.style.top = (img.offsetTop + (img.clientHeight - height) / 2) + 'px';
-              layer.style.width = width + 'px';
-              layer.style.height = height + 'px';
-            };
-            if (img._overlayFit) {
-              img.removeEventListener('load', img._overlayFit);
-              img._overlayObserver.disconnect();
-            }
-            img._overlayFit = fit;
-            img._overlayObserver = new ResizeObserver(fit);
-            img._overlayObserver.observe(img);
-            img.addEventListener('load', fit);
-            fit();
-            """;
-
     private final MessageList messageList = new MessageList();
     private final MessageInput messageInput = new MessageInput();
-    private final Image pictureDisplay = new Image();
-    // Holds the overlay pictures; JS (see FIT_OVERLAY_LAYER) keeps it exactly over the drawn picture, letterbox excluded.
-    private final Div overlayLayer = new Div();
-    private final Div pictureContainer = new Div(pictureDisplay, overlayLayer);
+    private final PictureDisplay pictureDisplay = new PictureDisplay(this::onCellClicked);
+    private final RunTakeover runTakeover = new RunTakeover(this::takeOverRun, this::navigateBack);
 
-    private final RunOwner runOwner = new RunOwner(ViewSupporter.getCurrentUser().getId());
+    private final RunOwner runOwner = new RunOwner(ViewHints.getCurrentUser().getId());
 
-    private boolean runConflict;
     private transient AdventureRunSession session;
     private transient AdventureData adventureData;
-    private String displayedPictureId;
-    private transient List<PictureOverlayData> displayedOverlays = List.of();
     // The hidden audio elements that serve the adventure's sounds to the browser, created when a sound is first played.
     private final transient Map<String, Element> soundElements = new HashMap<>();
     private transient UI attachedUi;
@@ -176,33 +127,11 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
                 ScrollIntoViewOption.Behavior.SMOOTH, ScrollIntoViewOption.Block.END, ScrollIntoViewOption.Inline.START
         );
 
-        pictureContainer.setWidthFull();
-        pictureContainer.getStyle().set("flex", "0 0 auto");
-        pictureContainer.setVisible(false);
-        pictureContainer.getStyle().set(POSITION_TXT, "relative");
-        // pointer-events: none lets a click on an overlay reach the picture below it, so a CLICKED condition still fires.
-        overlayLayer.getStyle().set(POSITION_TXT, "absolute").set("pointer-events", "none");
-        pictureDisplay.addAttachListener(_ -> pictureDisplay.getElement().executeJs(FIT_OVERLAY_LAYER, overlayLayer));
-        pictureDisplay.getStyle().set("max-width", "1280px");
-        // Also at most half the window: a wide window need not be a tall one, and the text below must stay readable.
-        pictureDisplay.getStyle().set("max-height", "min(720px, 50vh)");
-        pictureDisplay.getStyle().set("width", "100%");
-        pictureDisplay.getStyle().set("height", "auto");
-        pictureDisplay.getStyle().set("object-fit", "contain");
-        pictureDisplay.getStyle().set("display", "block");
-        pictureDisplay.getStyle().set("margin", "0 auto");
-        // A click on the picture is a second input stream: the browser reports where it landed and how big the box and
-        // the picture are, and PictureGrid works out the cell (the picture may be letterboxed inside its box).
-        pictureDisplay.getElement().addEventListener("click", this::onPictureClick)
-                      .addEventData(OFFSET_X).addEventData(OFFSET_Y)
-                      .addEventData(BOX_WIDTH).addEventData(BOX_HEIGHT)
-                      .addEventData(NATURAL_WIDTH).addEventData(NATURAL_HEIGHT);
-
         // The combined picture+description section: the picture (when shown) takes only the
         // natural space it needs (capped at 1280x720 and at half the window height above), and the description always fills
         // whatever is left - the full section when there's no picture, a shrunk remainder when
         // there is.
-        VerticalLayout playSection = new VerticalLayout(pictureContainer, messageListContainer);
+        VerticalLayout playSection = new VerticalLayout(pictureDisplay, messageListContainer);
         playSection.setWidthFull();
         playSection.setPadding(false);
         playSection.expand(messageListContainer);
@@ -269,10 +198,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             sessionFactory.release(runOwner);
             session = null;
             messageList.setItems(List.of());
-            displayedPictureId = null;
-            displayedOverlays = List.of();
-            overlayLayer.removeAll();
-            pictureContainer.setVisible(false);
+            pictureDisplay.clear();
             stopAndForgetSounds();
             disarmInputTimer();
         }
@@ -280,14 +206,9 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             session = sessionFactory.start(adventureData.getId(), runOwner);
         } catch (RunAlreadyActiveException _) {
             // Another game of this browser session is still active - possibly in a tab that was refreshed or
-            // crashed, which Vaadin only notices after missed heartbeats. On a first entry the view is not
-            // attached yet, so the dialog is opened from onAttach; a reused, attached instance opens it now.
+            // crashed. On a first entry the view is not attached yet, so RunTakeover waits for onAttach.
             messageInput.setEnabled(false);
-            if (isAttached()) {
-                openRunConflictDialog();
-            } else {
-                runConflict = true;
-            }
+            runTakeover.offer(isAttached());
             return;
         } catch (RuntimeException e) {
             FlashNotifier.flash("Could not start the adventure: " + e.getMessage());
@@ -318,10 +239,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         super.onAttach(attachEvent);
         attachedUi = attachEvent.getUI();
         soundPlayer.armFirstInteractionGate();
-        if (runConflict) {
-            runConflict = false;
-            openRunConflictDialog();
-        }
+        runTakeover.viewAttached();
     }
 
     @Override
@@ -338,16 +256,6 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         if (vaadinSession != null && vaadinSession.getState() == VaadinSessionState.OPEN) {
             sessionFactory.release(runOwner);
         }
-    }
-
-    private void openRunConflictDialog() {
-        ConfirmDialog dialog = new ConfirmDialog();
-        dialog.setHeader("Game already running");
-        dialog.setText("You already have a game running in another tab.");
-        dialog.setConfirmButton("End the other game and start here", _ -> takeOverRun());
-        dialog.setCancelable(true);
-        dialog.setCancelButton("Back", _ -> navigateBack());
-        dialog.open();
     }
 
     // A disabled element cannot take focus, so the constructor's focus() is lost whenever the input starts out
@@ -397,7 +305,6 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             return;
         }
         String input = event.getValue();
-//        messageList.addItem(new MessageListItem(input, Instant.now(), ViewSupporter.getCurrentUser().getUsername()));
         messageList.addItem(new MessageListItem(input));
         try {
             handleInput(input);
@@ -405,19 +312,11 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             reportGameplayError(e);
             // The browser stopped the countdown when the line was submitted.
             armInputTimer();
-//            navigateBack();
         }
     }
 
     private void handleInput(final String input) {
         render(session.submit(input));
-    }
-
-    private void onPictureClick(DomEvent event) {
-        JsonNode data = event.getEventData();
-        handlePictureClick(data.get(OFFSET_X).asDouble(), data.get(OFFSET_Y).asDouble(),
-                           data.get(BOX_WIDTH).asDouble(), data.get(BOX_HEIGHT).asDouble(),
-                           data.get(NATURAL_WIDTH).asDouble(), data.get(NATURAL_HEIGHT).asDouble());
     }
 
     /**
@@ -428,18 +327,19 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
      */
     void handlePictureClick(double anOffsetX, double anOffsetY, double aBoxWidth, double aBoxHeight,
                             double aNaturalWidth, double aNaturalHeight) {
+        pictureDisplay.clickAt(anOffsetX, anOffsetY, aBoxWidth, aBoxHeight, aNaturalWidth, aNaturalHeight);
+    }
+
+    private void onCellClicked(int aColumn, int aRow) {
         if (session == null || !messageInput.isEnabled()) {
             return;
         }
-        PictureGrid.cellAt(anOffsetX, anOffsetY, aBoxWidth, aBoxHeight, aNaturalWidth, aNaturalHeight)
-                   .ifPresent(cell -> {
-                       try {
-                           render(session.submitClick(cell.column(), cell.row()));
-                       } catch (RuntimeException e) {
-                           reportGameplayError(e);
-                           armInputTimer();
-                       }
-                   });
+        try {
+            render(session.submitClick(aColumn, aRow));
+        } catch (RuntimeException e) {
+            reportGameplayError(e);
+            armInputTimer();
+        }
     }
 
     /**
@@ -557,62 +457,15 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         // TODO: Review needed — one message bubble per font run: a marked message between plain lines splits the
         //  turn into several bubbles instead of staying inside one.
         for (FontMarkup.Segment segment : FontMarkup.split(String.join("\n", lines))) {
-            MessageListItem item = new MessageListItem(segment.text()); //, Instant.now(), NARRATOR));
+            MessageListItem item = new MessageListItem(segment.text());
             segment.font().cssClassName().ifPresent(item::addClassNames);
             messageList.addItem(item);
         }
     }
 
     private void refreshPictureDisplay() {
-        String pictureId = session.getGameContext().getCurrentPictureId();
-        List<PictureOverlayData> overlays = session.getGameContext().getOverlays();
-        if (Objects.equals(pictureId, displayedPictureId) && overlays.equals(displayedOverlays)) {
-            return;
-        }
-        boolean pictureChanged = !Objects.equals(pictureId, displayedPictureId);
-        displayedPictureId = pictureId;
-        displayedOverlays = overlays;
-
-        PictureData picture = pictureId == null ? null : adventureData.getPictureData().get(pictureId);
-        if (picture == null) {
-            overlayLayer.removeAll();
-            pictureContainer.setVisible(false);
-            return;
-        }
-
-        if (pictureChanged) {
-            pictureDisplay.setSrc(streamOf(picture));
-        }
-        showOverlays(overlays);
-        pictureContainer.setVisible(true);
-    }
-
-    /** Rebuilds the overlay images: each fills the area it names in cells, as percentages of the layer. */
-    private void showOverlays(List<PictureOverlayData> overlays) {
-        overlayLayer.removeAll();
-        for (PictureOverlayData overlay : overlays) {
-            PictureData overlayPicture = adventureData.getPictureData().get(overlay.getPictureId());
-            if (overlayPicture == null) {
-                continue;
-            }
-            Image image = new Image();
-            image.setSrc(streamOf(overlayPicture));
-            double cell = 100.0 / PictureGrid.SIZE;
-            image.getStyle().set(POSITION_TXT, "absolute")
-                 .set("left", overlay.getColumn() * cell + "%").set("top", overlay.getRow() * cell + "%")
-                 .set("width", overlay.getWidth() * cell + "%").set("height", overlay.getHeight() * cell + "%")
-                 // TODO: Review needed — the overlay is stretched to its area, whatever its own proportions.
-                 .set("object-fit", "fill");
-            overlayLayer.add(image);
-        }
-    }
-
-    private static DownloadHandler streamOf(PictureData aPicture) {
-        return event -> {
-            event.inline();
-            event.setContentType(aPicture.getContentType());
-            event.getOutputStream().write(aPicture.imageBytes());
-        };
+        GameContext context = session.getGameContext();
+        pictureDisplay.show(context.getCurrentPictureId(), context.getOverlays(), adventureData.getPictureData());
     }
 
     private void navigateBack() {
@@ -641,5 +494,4 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     }
 
     private static final String GAMEPLAY_ERROR_TXT = "Error during game play: %s";
-    private static final String POSITION_TXT = "position";
 }

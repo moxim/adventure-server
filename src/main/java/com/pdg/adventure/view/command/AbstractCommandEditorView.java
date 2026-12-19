@@ -1,7 +1,5 @@
 package com.pdg.adventure.view.command;
 
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.grid.contextmenu.GridContextMenu;
@@ -11,14 +9,13 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.binder.Binder;
-import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.router.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,14 +26,12 @@ import com.pdg.adventure.model.*;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.adventure.AdventuresMainLayout;
-import com.pdg.adventure.view.component.ResetBackSaveView;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.component.VocabularyPicker;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
-import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * The editor of one command chain of a location or of an item, or of one of an item's orders. The routes are on the
@@ -45,11 +40,10 @@ import com.pdg.adventure.view.support.ViewSupporter;
 public abstract class AbstractCommandEditorView extends VerticalLayout
         implements HasDynamicTitle, BeforeLeaveObserver, BeforeEnterObserver {
 
-    private static final Logger LOG = LoggerFactory.getLogger(AbstractCommandEditorView.class);
-
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
-    private final Binder<CommandViewModel> binder;
+    private final EditorLifecycle<CommandViewModel> lifecycle =
+            new EditorLifecycle<>(CommandViewModel.class, "the command");
     private final VocabularyPicker nounSelector;
     private final VocabularyPicker adjectiveSelector;
     private final VocabularyPicker verbSelector;
@@ -57,8 +51,6 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     private PreconditionActionEditor preconditionActionEditor;
     private transient String commandId;
     private String pageTitle;
-    private Button saveButton;
-    private Button resetButton;
     private LocationData locationData;
     private AdventureData adventureData;
     // The adventure's variables as stored when this view was entered. The action editors add every name the author
@@ -68,18 +60,21 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     private CommandProviderData commandProviderData;
     private transient CommandViewModel cvm;
     private transient CommandData commandData;
-    private boolean editorHasChanges = false; // Track if the precondition/action editor has been modified
     private final Grid<CommandData> commandChainGrid; // Grid to display all commands in the chain
     private transient PreconditionActionFormatter chainFormatter; // Renders chain rows as friendly text
     private transient CommandChainData currentCommandChain; // The command chain being edited
     private int selectedCommandIndex = 0; // Which command in the chain we're currently editing
+    // The precondition/action editor works on copies (EditingCopy). The command whose rows it shows, and the edited
+    // rows of the chain's commands it showed before: switching, moving or deleting must not lose them before Save.
+    // Reset and a new load drop them.
+    private transient CommandData shownCommand;
+    private transient Map<CommandData, CommandData> keptRows = new IdentityHashMap<>();
     // Not used here: handed back to the commands list, see CommandsMenuView
     private transient QueryParameters queryParameters = QueryParameters.empty();
 
     protected AbstractCommandEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         adventureService = anAdventureService;
         accessService = anAccessService;
-        binder = new Binder<>(CommandViewModel.class);
 
         verbSelector = new VocabularyPickerField("Verb", "You may filter on verbs.");
         verbSelector.setHelperText("Select at least a verb.");
@@ -90,7 +85,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
 
         HorizontalLayout commandLayout = new HorizontalLayout(verbSelector, adjectiveSelector, nounSelector);
 
-        final ResetBackSaveView resetBackSaveView = setUpNavigationButtons();
+        setUpLifecycle();
 
         // Create command chain grid
         commandChainGrid = createCommandChainGrid();
@@ -119,7 +114,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
 
         VerticalLayout vl1 = new VerticalLayout();
         vl1.add(new Span("Command Chain"));
-        vl1.add(commandChainGrid, resetBackSaveView);
+        vl1.add(commandChainGrid, lifecycle.buttons());
 
         preconditionAndActionHolder = new Span();
         VerticalLayout details = new VerticalLayout(new NativeLabel("Preconditions & Actions"), preconditionAndActionHolder);
@@ -148,7 +143,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
                     if (selectedCommandIndex >= 0) {
                         commandData = selectedCommand;
                         // Show the precondition/action editor for this command
-                        preconditionActionEditor.setCommand(commandData);
+                        showRowsOf(commandData);
                     }
                 }
             });
@@ -167,158 +162,75 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     }
 
     private void setUpBinding() {
+        final Binder<CommandViewModel> binder = lifecycle.binder();
         binder.forField(verbSelector).asRequired("Verb is required")
               .withValidator(word -> word != null && !word.getText().isEmpty(), "Please select a verb with text")
               .bind(CommandViewModel::getVerb, CommandViewModel::setVerb);
         binder.forField(adjectiveSelector).bind(CommandViewModel::getAdjective, CommandViewModel::setAdjective);
         binder.forField(nounSelector).bind(CommandViewModel::getNoun, CommandViewModel::setNoun);
-
-        binder.addStatusChangeListener(event -> {
-            updateSaveButtonState();
-            resetButton.setEnabled(event.getBinder().hasChanges() || editorHasChanges);
-        });
-    }
-
-    private ResetBackSaveView setUpNavigationButtons() {
-        final ResetBackSaveView resetBackSaveView = new ResetBackSaveView();
-
-        Button backButton = resetBackSaveView.getBack();
-        saveButton = resetBackSaveView.getSave();
-        saveButton.setEnabled(false);
-        resetButton = resetBackSaveView.getReset();
-        resetButton.setEnabled(false);
-        Button cancelButton = resetBackSaveView.getCancel();
-        cancelButton.setEnabled(true);
-
-        backButton.addClickListener(_ -> navigateBack());
-        saveButton.addClickListener(_ -> validateSave(commandProviderData));
-        resetButton.addClickListener(_ -> {
-            binder.readBean(cvm);
-            preconditionActionEditor.setCommand(commandData != null ? commandData : new CommandData());
-            editorHasChanges = false;
-            resetButton.setEnabled(false);
-        });
-        resetBackSaveView.getCancel().addClickShortcut(Key.ESCAPE);
-
-        return resetBackSaveView;
-    }
-
-    private void navigateBack() {
-        if (itemData != null) {
-            HistoryNavigation.navigateUp(listView(), new RouteParameters(
-                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
-                      new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                      new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())),
-                      queryParameters, binder.hasChanges() || editorHasChanges);
-        } else {
-            HistoryNavigation.navigateUp(listView(), new RouteParameters(
-                      new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())),
-                      queryParameters, binder.hasChanges() || editorHasChanges);
-        }
     }
 
     /**
-     * Update the save button state based on binder validity and changes.
-     * <p>
-     * The action editors' validity is deliberately not part of it: validating marks their empty required fields in
-     * red, which would happen the moment an action is added. They are validated, and the fields marked, when the
-     * author presses Save ({@link #validateSave}), which then does not save.
+     * The action editors are checked only when Save is pressed: checking marks their empty required fields in red,
+     * which would happen the moment an action is added.
      */
-    private void updateSaveButtonState() {
-        boolean binderValid = binder.isValid();
-        boolean binderHasChanges = binder.hasChanges();
-
-        // Save button should be enabled only if:
-        // (Binder has changes OR the precondition/action editor has changes) AND binder is valid
-        saveButton.setEnabled((binderHasChanges || editorHasChanges) && binderValid);
-    }
-
-    private void validateSave(CommandProviderData aCommandProviderData) {
-        try {
-            // Validate the precondition/action editor
-            if (!preconditionActionEditor.validate()) {
-                // Validation failed, don't save
-                return;
+    private void setUpLifecycle() {
+        lifecycle.onBack(this::backTarget);
+        lifecycle.checkBeforeSave(proceed -> {
+            if (preconditionActionEditor.validate()) {
+                proceed.run();
             }
-
-            if (binder.validate().isOk()) {
-                binder.writeBean(cvm);
-                commandData = swivelTheSaveButton();
-                storeNewVariablesOf(commandData);
-                // everything the command refers to is part of the adventure: its words and variables too
-                adventureService.saveAdventureData(adventureData);
-
-                // Reload the command chain from the saved data
-                currentCommandChain = commandProviderData.getAvailableCommands().get(commandId);
-
-                // Refresh the command chain grid to show updated data
-                if (currentCommandChain != null && !currentCommandChain.getCommands().isEmpty()) {
-                    ListDataProvider<CommandData> dataProvider = new ListDataProvider<>(
-                            currentCommandChain.getCommands());
-                    commandChainGrid.setDataProvider(dataProvider);
-                    // Re-select the current command
-                    if (selectedCommandIndex >= 0 && selectedCommandIndex < currentCommandChain.getCommands().size()) {
-                        commandChainGrid.select(currentCommandChain.getCommands().get(selectedCommandIndex));
-                    }
-                } else {
-                    commandChainGrid.setDataProvider(new ListDataProvider<>(java.util.Collections.emptyList()));
-                }
-
-                // Reset change tracking flags after successful save
-                editorHasChanges = false;
-
-                navigateBack();
-            }
-        } catch (ValidationException e) {
-            LOG.error(e.getMessage());
-        }
+        });
+        lifecycle.onSave(this::store);
+        lifecycle.onSaved(lifecycle::back);
+        lifecycle.onReset(() -> {
+            forgetKeptRows();
+            showRowsOf(commandData != null ? commandData : new CommandData());
+        });
     }
 
-    /**
-     * Makes the adventure's variables the stored ones plus the new variables the command creates; every other
-     * name the editors added while the author worked (typos, names they replaced) and any start value they
-     * changed is dropped again.
-     */
-    private void storeNewVariablesOf(CommandData aCommand) {
-        VariableData variableData = adventureData.getVariableData();
-        if (variableData == null) {
-            return;
+    private EditorLifecycle.BackTarget backTarget() {
+        if (adventureData == null || locationData == null) {
+            return null;
         }
-        Map<String, Integer> wanted = new HashMap<>(storedVariables);
-        CommandVariables.definedBy(aCommand).forEach(wanted::putIfAbsent);
-        variableData.getVariables().clear();
-        variableData.getVariables().putAll(wanted);
-        storedVariables = new HashMap<>(wanted);
+        RouteParameters parameters = itemData != null
+                ? new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
+                                      new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
+                                      new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId()))
+                : new RouteParameters(new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
+                                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()));
+        return new EditorLifecycle.BackTarget(listView(), parameters, queryParameters);
     }
 
-    private CommandData swivelTheSaveButton() {
-        final CommandDescriptionData updatedCommandDescription = cvm.getData();
+    /** Saves as the Save button does; package-private for tests. */
+    boolean save() {
+        return lifecycle.save();
+    }
 
-        CommandData command = (commandData != null) ? commandData : new CommandData();
-        command.setCommandDescription(updatedCommandDescription);
-
-        // Persist the preconditions and actions from the editor
+    // Repeatable: the command is remembered before the adventure is stored, so a second try does not add it again.
+    private void store(CommandViewModel aModel) {
+        CommandData command = commandData != null ? commandData : new CommandData();
+        command.setCommandDescription(aModel.getData());
         preconditionActionEditor.saveToCommand(command);
-
-        CommandChainData chainData = (commandId != null && !commandId.isEmpty())
-                ? commandProviderData.getAvailableCommands().get(commandId)
-                : null;
-
-        if (chainData != null) {
-            // Editing a command whose chain we already know: it stays there, in place - the
-            // chain's id never changes just because the trigger description did, so siblings
-            // sharing this chain are never dropped by a save that changes verb/adjective/noun.
-            if (!chainData.getCommands().contains(command)) {
-                chainData.getCommands().add(command);
+        List<CommandData> written = new ArrayList<>(List.of(command));
+        keptRows.forEach((kept, rows) -> {
+            if (kept != shownCommand) {
+                kept.setPreConditions(rows.getPreConditions());
+                kept.setActions(rows.getActions());
+                written.add(kept);
             }
-        } else {
-            // Brand-new command: joins an existing chain with a matching trigger, or starts one.
-            commandProviderData.add(command);
+        });
+        commandData = command;
+        commandId = CommandChains.put(commandProviderData, commandId, command);
+        currentCommandChain = commandProviderData.getAvailableCommands().get(commandId);
+        if (adventureData.getVariableData() != null) {
+            for (CommandData each : written) {
+                storedVariables = new HashMap<>(
+                        CommandVariables.keepStoredAndDefined(adventureData.getVariableData(), storedVariables, each));
+            }
         }
-
-        commandId = commandProviderData.findChainIdContaining(command).orElse(commandId);
-        return command;
+        // everything the command refers to is part of the adventure: its words and variables too
+        adventureService.saveAdventureData(adventureData);
     }
 
     /** The table of the item that this editor edits. */
@@ -400,7 +312,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
 
     @Override
     public void beforeLeave(BeforeLeaveEvent event) {
-        AdventuresMainLayout.checkIfUserWantsToLeavePage(event, binder.hasChanges() || editorHasChanges);
+        lifecycle.beforeLeave(event);
     }
 
     private void setData(AdventureData anAdventureData, LocationData aLocationData, ItemData anItemData) {
@@ -428,11 +340,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         // action/condition leaf editors dereference adventureData when a command is loaded).
         if (preconditionActionEditor == null) {
             preconditionActionEditor = new PreconditionActionEditor(adventureData);
-            preconditionActionEditor.setOnChange(() -> {
-                editorHasChanges = true;
-                updateSaveButtonState();
-                resetButton.setEnabled(true);
-            });
+            preconditionActionEditor.setOnChange(lifecycle::markChanged);
             preconditionAndActionHolder.add(preconditionActionEditor);
         }
 
@@ -443,7 +351,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             CommandChainData commandChain = commandProviderData.getAvailableCommands().get(commandId);
             if (commandChain != null && !commandChain.getCommands().isEmpty()) {
                 commandDescriptionData = commandChain.getCommands().getFirst().getCommandDescription();
-                pageTitle = "Edit " + entryName() + ": " + ViewSupporter.getDescriptionText(commandDescriptionData);
+                pageTitle = "Edit " + entryName() + ": " + DescriptionTexts.getDescriptionText(commandDescriptionData);
             } else {
                 commandDescriptionData = new CommandDescriptionData();
                 pageTitle = "New " + entryName();
@@ -465,9 +373,9 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         verbSelector.populate(
                 vocabularyData.getWords(VERB).stream().filter(word -> word.getSynonym() == null).toList());
 
-        saveButton.setEnabled(false);
         cvm = new CommandViewModel(commandDescriptionData);
-        binder.readBean(cvm);
+        lifecycle.load(cvm);
+        forgetKeptRows();
 
         if (itemData != null && fixesTriggerToItem()) {
             Word itemNoun = itemData.getDescriptionData().getNoun();
@@ -485,9 +393,6 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             nounSelector.setReadOnly(true);
             adjectiveSelector.setReadOnly(true);
         }
-
-        // Reset editor change tracking
-        editorHasChanges = false;
 
         // Populate the command chain grid and load the selected command into the editor
         populateCommandChain();
@@ -524,7 +429,27 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         }
 
         // Show the precondition/action editor for the selected command (or an empty command for the new-command path)
-        preconditionActionEditor.setCommand(commandData != null ? commandData : new CommandData());
+        showRowsOf(commandData != null ? commandData : new CommandData());
+    }
+
+    /** Shows the command's rows: the edited ones if the author changed them earlier in this visit. */
+    private void showRowsOf(CommandData aCommand) {
+        keepShownRows();
+        shownCommand = aCommand;
+        preconditionActionEditor.setCommand(keptRows.getOrDefault(aCommand, aCommand));
+    }
+
+    private void keepShownRows() {
+        if (shownCommand != null) {
+            CommandData rows = new CommandData();
+            preconditionActionEditor.saveToCommand(rows);
+            keptRows.put(shownCommand, rows);
+        }
+    }
+
+    private void forgetKeptRows() {
+        keptRows.clear();
+        shownCommand = null;
     }
 
     /**
@@ -535,59 +460,41 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         if (currentCommandChain == null) {
             return;
         }
-
-        List<CommandData> commands = currentCommandChain.getCommands();
-        int index = commands.indexOf(commandToMove);
-        int newIndex = index + delta;
-        if (index < 0 || newIndex < 0 || newIndex >= commands.size()) {
-            return;
-        }
-
-        commands.remove(index);
-        commands.add(newIndex, commandToMove);
-
-        // Refresh the grid to reflect the new order, keeping the moved command selected
-        commandChainGrid.setDataProvider(new ListDataProvider<>(commands));
-        selectedCommandIndex = newIndex;
-        commandChainGrid.select(commandToMove);
-
-        editorHasChanges = true;
-        updateSaveButtonState();
-        resetButton.setEnabled(true);
+        CommandChains.move(currentCommandChain, commandToMove, delta).ifPresent(newIndex -> {
+            // Refresh the grid to reflect the new order, keeping the moved command selected
+            commandChainGrid.setDataProvider(new ListDataProvider<>(currentCommandChain.getCommands()));
+            selectedCommandIndex = newIndex;
+            commandChainGrid.select(commandToMove);
+            lifecycle.markChanged();
+        });
     }
 
     /**
      * Delete a command from the command chain.
      * Handles edge cases like deleting the last command or currently selected command.
      */
-    private void deleteCommandFromChain(CommandData commandToDelete) {
+    void deleteCommandFromChain(CommandData commandToDelete) {
         if (currentCommandChain == null || commandToDelete == null) {
             return;
         }
 
-        // Remove the command from the chain
-        currentCommandChain.getCommands().remove(commandToDelete);
-
-        // Update the grid to reflect the deletion
-        if (currentCommandChain.getCommands().isEmpty()) {
-            // No more commands in the chain: drop the chain entry itself (mirrors
-            // CommandsMenuView.deleteCommand) so a later Save can't silently resurrect it by
-            // reusing the now-empty chain still found via commandId. Also reset the trigger
-            // fields to blank, so the required-verb validation keeps Save disabled until the
-            // author deliberately picks a new trigger - otherwise Save stays clickable with the
-            // deleted command's old verb/adjective/noun still selected and would create a
-            // fresh, content-free command under that same trigger instead of doing nothing.
-            if (commandId != null) {
-                commandProviderData.getAvailableCommands().remove(commandId);
-            }
+        keptRows.remove(commandToDelete);
+        if (commandToDelete == shownCommand) {
+            shownCommand = null;
+        }
+        if (CommandChains.remove(commandProviderData, commandId, commandToDelete)) {
+            // The chain is gone with its last command. The trigger fields are blanked, so the required verb keeps
+            // Save disabled until the author picks a new trigger - otherwise Save would create a content-free
+            // command under the deleted command's trigger.
             commandChainGrid.setDataProvider(new ListDataProvider<>(java.util.Collections.emptyList()));
             commandData = null;
             commandId = null;
             currentCommandChain = null;
             selectedCommandIndex = -1;
             cvm = new CommandViewModel(new CommandDescriptionData());
-            binder.readBean(cvm);
-            preconditionActionEditor.setCommand(new CommandData());
+            lifecycle.load(cvm);
+            forgetKeptRows();
+            showRowsOf(new CommandData());
         } else {
             // Refresh the grid with remaining commands
             ListDataProvider<CommandData> dataProvider = new ListDataProvider<>(currentCommandChain.getCommands());
@@ -606,12 +513,9 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             commandChainGrid.select(commandData);
 
             // Show the precondition/action editor for the newly selected command
-            preconditionActionEditor.setCommand(commandData);
+            showRowsOf(commandData);
         }
 
-        // Mark as having changes so save button enables
-        editorHasChanges = true;
-        updateSaveButtonState();
-        resetButton.setEnabled(true);
+        lifecycle.markChanged();
     }
 }

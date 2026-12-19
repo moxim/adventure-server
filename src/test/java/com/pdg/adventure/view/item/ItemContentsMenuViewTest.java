@@ -38,7 +38,7 @@ import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
 
 /** Authoring an item that holds things, and what it holds: a cat in the hall, with a coin. */
 class ItemContentsMenuViewTest extends BrowserlessTest {
@@ -248,7 +248,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
 
     @Test
     void theListOfAllItems_includesHeldThings() {
-        assertThat(ViewSupporter.getItemLocationPairs(adventure.getLocationData().values()))
+        assertThat(AdventureContents.getItemLocationPairs(adventure.getLocationData().values()))
                 .extracting(pair -> pair.item().getId()).containsExactly("lamp", "cat", "coin");
     }
 

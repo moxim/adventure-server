@@ -13,9 +13,10 @@ worth planning around.
   [Chapter 7](07-vocabulary-and-words.md#deleting-a-word),
   [Chapter 10](10-messages.md),
   [Chapter 11](11-pictures.md#the-pictures-list).
-- **Most editors warn you before you navigate away with unsaved changes.**
-  Everywhere the standard [Cancel/Reset/Back/Save bar](05-locations-and-exits.md#the-standard-editor-button-bar)
-  applies, **Back** prompts for confirmation if you'd lose edits.
+- **Every editor warns you before you navigate away with unsaved changes.**
+  Wherever the standard [Cancel/Reset/Back/Save bar](05-locations-and-exits.md#the-standard-editor-button-bar)
+  applies, and in the Adventure Editor (also its menu buttons), leaving
+  prompts for confirmation if you'd lose edits.
 
 ## Things to plan around
 
@@ -34,8 +35,6 @@ worth planning around.
   button and the drawer links stop reacting** on that screen until you leave
   it another way (the **Back** button of the screen still asks again). This is
   how the underlying framework behaves.
-- **The Adventure Editor does not warn about unsaved edits** when you leave it.
-  Save before you go.
 - **Taking and carrying have no weight limit.** The AutoTake action only checks
   how many things the player carries, not how heavy they are.
 - **Workflow II entries print their failure message every turn, not once

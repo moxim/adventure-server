@@ -22,7 +22,7 @@ import com.pdg.adventure.view.location.LocationEditorView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 
 @Route(value = "author/adventures/:adventureId/locations/:locationId/items", layout = ItemsMainLayout.class)
 @PageTitle("Items")
@@ -69,7 +69,7 @@ public class ItemsMenuView extends VerticalLayout implements BeforeEnterObserver
         gridContainer = new Div();
         gridContainer.setSizeFull();
 
-        VerticalLayout rightSide = new VerticalLayout(ViewSupporter.doubleClickEditHint(), gridContainer);
+        VerticalLayout rightSide = new VerticalLayout(ViewHints.doubleClickEditHint(), gridContainer);
         rightSide.setSizeFull();
 
         HorizontalLayout jumpRow = new HorizontalLayout(leftSide, rightSide);

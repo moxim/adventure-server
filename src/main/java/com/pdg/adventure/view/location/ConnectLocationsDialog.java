@@ -24,7 +24,7 @@ import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.direction.DirectionBuilder;
 import com.pdg.adventure.view.direction.DirectionEditorView;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Connects two locations of the world map. Lists the directions that already lead from the source to the target
@@ -184,10 +184,10 @@ public class ConnectLocationsDialog extends Dialog {
     }
 
     private static String name(LocationData aLocation) {
-        return ViewSupporter.formatDescription(aLocation).strip();
+        return DescriptionTexts.formatDescription(aLocation).strip();
     }
 
     private static String describe(DirectionData aDirection) {
-        return ViewSupporter.formatDescription(aDirection.getCommandData().getCommandDescription());
+        return DescriptionTexts.formatDescription(aDirection.getCommandData().getCommandDescription());
     }
 }

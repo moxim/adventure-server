@@ -7,7 +7,8 @@ import java.util.List;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.condition.PlayerAtConditionData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 public class PlayerAtConditionEditor extends ConditionEditorComponent<PlayerAtConditionData> {
     private final AdventureData adventureData;
@@ -22,10 +23,10 @@ public class PlayerAtConditionEditor extends ConditionEditorComponent<PlayerAtCo
 
     @Override
     protected void buildUI() {
-        List<LocationData> locations = ViewSupporter.collectAllLocations(adventureData);
+        List<LocationData> locations = AdventureContents.collectAllLocations(adventureData);
         locationSelector = new ComboBox<>("Location");
         locationSelector.setItems(locations);
-        locationSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        locationSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
         locationSelector.setPlaceholder("Select location");
         locationSelector.setWidthFull();
         locationSelector.setRequired(true);
@@ -51,6 +52,6 @@ public class PlayerAtConditionEditor extends ConditionEditorComponent<PlayerAtCo
     @Override
     public String getConditionSummary() {
         if (locationSelector == null || locationSelector.getValue() == null) return "(none)";
-        return ViewSupporter.formatDescription(locationSelector.getValue());
+        return DescriptionTexts.formatDescription(locationSelector.getValue());
     }
 }

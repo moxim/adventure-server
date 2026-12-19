@@ -5,7 +5,6 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.contextmenu.GridContextMenu;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.Span;
@@ -13,26 +12,27 @@ import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.provider.ListDataProvider;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import com.pdg.adventure.model.*;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.adventure.AdventureEditorView;
+import com.pdg.adventure.view.component.EntityList;
 import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
+import com.pdg.adventure.view.support.ViewHints;
 
 /**
  * View that shows all items across all locations in an adventure.
@@ -45,14 +45,12 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
 
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
-    private final Div gridContainer;
+    private final EntityList<ItemLocationPairAdapter> list;
     private final Button createButton;
     private final ComboBox<LocationData> locationSelector;
     private final Span numberOfItems;
-    private final TextField searchField;
     private transient ItemViewSupporter itemViewSupporter;
     private transient AdventureData adventureData;
-    private ListDataProvider<ItemLocationPairAdapter> dataProvider;
 
     public AllItemsMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         setSizeFull();
@@ -64,7 +62,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
 
         // Location selector for creating new items
         locationSelector = new ComboBox<>("Create in Location");
-        locationSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        locationSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
         locationSelector.setPlaceholder("Select location");
         locationSelector.setTooltipText("Select which location to create the new item in");
         locationSelector.setWidth("50%");
@@ -90,22 +88,28 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         VerticalLayout leftSide = new VerticalLayout(numberOfItems, locationSelector, createButton, backButton);
         leftSide.setMaxWidth("20%");
 
-        gridContainer = new Div();
-        gridContainer.setSizeFull();
-
-        searchField = new TextField();
-        searchField.setWidth("50%");
-        searchField.setPlaceholder("Find item");
-        searchField.setTooltipText("Find items by ID, noun, adjective, or description");
-        searchField.setPrefixComponent(new Icon(VaadinIcon.SEARCH));
-        searchField.setValueChangeMode(ValueChangeMode.EAGER);
-        searchField.addValueChangeListener(e -> filterItems(e.getValue()));
+        list = new EntityList<>(createGrid(), "Find item", "Find items by ID, noun, adjective, or description",
+                                (adapter, term) -> contains(adapter.getId(), term)
+                                                   || contains(adapter.getAdjective(), term)
+                                                   || contains(adapter.getNoun(), term)
+                                                   || contains(adapter.getShortDescription(), term)
+                                                   || contains(adapter.getLocationDescription(), term));
+        list.onOpen("Edit", adapter -> {
+            ItemLocationPair pair = adapter.getPair();
+            navigateToItemEditor(pair.item().getId(), pair.location().getId());
+        });
+        list.usages("item", adapter -> adapter.getPair().item().getId(),
+                    adapter -> ItemUsageTracker.findItemUsages(adventureData, adapter.getPair().item().getId()));
+        list.contextMenu().addComponent(new Hr());
+        // Not onDelete: an item's own rule decides (what it holds, and only commands count as uses).
+        list.addAction("Delete", this::confirmDeleteItem);
 
         Div searchFieldContainer = new Div();
         searchFieldContainer.setWidthFull();
-        searchFieldContainer.add(searchField);
+        searchFieldContainer.add(list.searchField());
 
-        VerticalLayout rightSide = new VerticalLayout(searchFieldContainer, ViewSupporter.doubleClickEditHint(), gridContainer);
+        VerticalLayout rightSide = new VerticalLayout(searchFieldContainer, ViewHints.doubleClickEditHint(),
+                                                      list.grid());
         rightSide.setSizeFull();
 
         HorizontalLayout mainRow = new HorizontalLayout(leftSide, rightSide);
@@ -118,21 +122,8 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
     }
 
 
-    private void filterItems(String searchTerm) {
-        if (dataProvider != null) {
-            if (searchTerm == null || searchTerm.trim().isEmpty()) {
-                dataProvider.clearFilters();
-            } else {
-                String lower = searchTerm.toLowerCase();
-                dataProvider.setFilter(adapter ->
-                        adapter.getId().toLowerCase().contains(lower) ||
-                        adapter.getAdjective().toLowerCase().contains(lower) ||
-                        adapter.getNoun().toLowerCase().contains(lower) ||
-                        adapter.getShortDescription().toLowerCase().contains(lower) ||
-                        adapter.getLocationDescription().toLowerCase().contains(lower)
-                );
-            }
-        }
+    private static boolean contains(String aValue, String aTerm) {
+        return aValue.toLowerCase(Locale.ROOT).contains(aTerm);
     }
 
     private void navigateToCreateItem(String locationId) {
@@ -162,24 +153,18 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         LocationData locationData = new LocationData(); // Dummy, not used in this view
         Button edit = new Button(); // Dummy, not used in this view
         itemViewSupporter = new ItemViewSupporter(adventureService, adventureData, locationData,
-                                                  locationData.getItemContainerData(), gridContainer, edit);
+                                                  locationData.getItemContainerData(), new Div(), edit);
 
         fillGUI();
     }
 
     private void fillGUI() {
-        final var itemPairs = ViewSupporter.getItemLocationPairs(adventureData.getLocationData().values());
+        final var itemPairs = AdventureContents.getItemLocationPairs(adventureData.getLocationData().values());
         numberOfItems.setText("Total Items: " + itemPairs.size());
-        gridContainer.removeAll();
-        gridContainer.add(getItemLocationPairGrid(itemPairs));
-        filterItems(searchField.getValue());
+        list.setItems(itemPairs.stream().map(ItemLocationPairAdapter::new).toList());
     }
 
-    private Grid<ItemLocationPairAdapter> getItemLocationPairGrid(List<ItemLocationPair> itemPairs) {
-        List<ItemLocationPairAdapter> adapters = itemPairs.stream()
-                .map(ItemLocationPairAdapter::new)
-                .toList();
-
+    private Grid<ItemLocationPairAdapter> createGrid() {
         GridProvider<ItemLocationPairAdapter> gridProvider = new GridProvider<>(ItemLocationPairAdapter.class);
         gridProvider.hideIdColumn();
         gridProvider.addColumn(ItemLocationPairAdapter::getAdjective, VocabularyData.ADJECTIVE_TEXT);
@@ -189,19 +174,9 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         gridProvider.addColumn(ItemLocationPairAdapter::getWearable, VocabularyData.WEARABLE_TEXT);
         gridProvider.addColumn(ItemLocationPairAdapter::getWorn, VocabularyData.WORN_TEXT);
 
-        gridProvider.addItemDoubleClickListener(e -> {
-            ItemLocationPair pair = e.getItem().getPair();
-            navigateToItemEditor(pair.item().getId(), pair.location().getId());
-        });
-
         Grid<ItemLocationPairAdapter> grid = gridProvider.getGrid();
-        ViewSupporter.setSize(grid);
+        ViewHints.setSize(grid);
         grid.setEmptyStateText("Create some items.");
-
-        dataProvider = new ListDataProvider<>(adapters);
-        grid.setDataProvider(dataProvider);
-
-        createContextMenu(grid);
         return grid;
     }
 
@@ -212,27 +187,6 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
                                                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
                                                                     adventureData.getId())),
                                  ItemEditorView.openedFromAllItems());
-    }
-
-    private void createContextMenu(Grid<ItemLocationPairAdapter> grid) {
-        GridContextMenu<ItemLocationPairAdapter> contextMenu = grid.addContextMenu();
-
-        contextMenu.addItem("Edit", e -> e.getItem().ifPresent(adapter -> {
-            ItemLocationPair pair = adapter.getPair();
-            navigateToItemEditor(pair.item().getId(), pair.location().getId());
-        }));
-
-        contextMenu.addItem("Find Usage", e -> e.getItem().ifPresent(this::showItemUsage));
-
-        contextMenu.addComponent(new Hr());
-
-        contextMenu.addItem("Delete", e -> e.getItem().ifPresent(this::confirmDeleteItem));
-    }
-
-    private void showItemUsage(ItemLocationPairAdapter adapter) {
-        ItemData item = adapter.getPair().item();
-        List<ItemUsageTracker.ItemUsage> usages = ItemUsageTracker.findItemUsages(adventureData, item.getId());
-        ViewSupporter.showUsages("Item Usage", "item", item.getId(), usages);
     }
 
     // package-private for tests: a GridContextMenu click cannot be driven reliably

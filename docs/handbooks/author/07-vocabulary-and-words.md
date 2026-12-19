@@ -47,12 +47,16 @@ doesn't care whether one was typed at all — it's purely additive.
 
 ### The synonym cascade
 
-If you change what a word is a synonym of, and other words already point at
-the *old* synonym, Adventure Builder notices and asks you what to do:
+If you make a word a synonym of another word, and other words are already
+synonyms of the word you are editing, Adventure Builder notices and asks you
+what to do before it changes anything:
 
-- **Update All** — reroute every one of those other words to the new
-  synonym too.
-- **Skip** — leave them pointing at the old one.
+- **Update All** — save the word and point every one of those other words
+  at the new root word too.
+- **Skip** — save the word and leave them pointing at it.
+- **Cancel** — save nothing and go back to the word dialog, with your
+  changes still filled in. (Escape does nothing in this dialog; press
+  Cancel.)
 
 If reassigning would also change those words' `Type` (since type follows
 the synonym chain), you'll get an extra warning before it happens. This is

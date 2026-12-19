@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.condition.NotConditionData;
 import com.pdg.adventure.model.condition.PreConditionData;
+import com.pdg.adventure.view.command.EditingCopy;
 
 public class ConditionListEditor extends VerticalLayout {
     private final AdventureData adventureData;
@@ -43,7 +44,9 @@ public class ConditionListEditor extends VerticalLayout {
         for (PreConditionData data : conditions) {
             boolean negate = data instanceof NotConditionData;
             PreConditionData leaf = negate ? ((NotConditionData) data).getPreCondition() : data;
-            addRow(leaf, negate, false);  // programmatic load: rows stay folded
+            // programmatic load: rows stay folded. The row edits a copy, so the given condition keeps its
+            // values until the author saves (Reset reloads it).
+            addRow(EditingCopy.of(leaf), negate, false);
         }
     }
 

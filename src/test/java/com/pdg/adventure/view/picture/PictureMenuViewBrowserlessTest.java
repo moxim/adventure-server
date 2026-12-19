@@ -11,6 +11,7 @@ import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -21,6 +22,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -119,8 +121,7 @@ class PictureMenuViewBrowserlessTest extends BrowserlessTest {
     }
 
     // Delete goes through a GridContextMenu item click, which has no reliable way to be driven
-    // from a browserless test - this instead calls the package-private confirmDeletePicture()
-    // directly, exercising the real usage-guard logic in production code.
+    // from a browserless test - this instead calls what the menu entry calls.
     @Test
     void deletingAPictureStillReferencedByALocation_showsTheUsageDialog_andDoesNotDelete() {
         LocationData location = new LocationData();
@@ -130,27 +131,37 @@ class PictureMenuViewBrowserlessTest extends BrowserlessTest {
 
         enter();
 
-        view.confirmDeletePicture(pictureData);
+        view.list().requestDelete(pictureData);
 
         assertThat(adventureData.getPictureData()).containsKey("pic-1");
-        assertThat(find(ConfirmDialog.class).single()).isNotNull();
+        assertThat(test(find(ConfirmDialog.class).single()).getHeader()).isEqualTo("Picture Usage: Treasure chest");
     }
 
-    // Unblocked path: no usages, so confirmDeletePicture() would build and open the dialog.
-    // We drive buildDeleteConfirmDialog() directly (package-private for exactly this) since a
-    // browserless test cannot reliably open dialogs triggered from a GridContextMenu item click.
+    // Unblocked path: no usages, so the delete asks first.
     @Test
     void confirmingDeleteDialog_forAnUnusedPicture_removesIt_andPersists() {
         enter();
 
-        ConfirmDialog dialog = view.buildDeleteConfirmDialog(pictureData);
-        UI.getCurrent().add(dialog);
-        dialog.open();
+        view.list().requestDelete(pictureData);
+        ConfirmDialog dialog = find(ConfirmDialog.class).single();
 
         test(dialog).confirm();
 
         assertThat(adventureData.getPictureData()).doesNotContainKey("pic-1");
         verify(adventureService).saveAdventureData(adventureData);
         verify(pictureService).delete("pic-1");
+    }
+
+    @Test
+    void confirmingDelete_savesTheAdventureBeforeItDeletesTheDocument() {
+        enter();
+
+        view.list().requestDelete(pictureData);
+        ConfirmDialog dialog = find(ConfirmDialog.class).single();
+        test(dialog).confirm();
+
+        InOrder order = inOrder(adventureService, pictureService);
+        order.verify(adventureService).saveAdventureData(adventureData);
+        order.verify(pictureService).delete("pic-1");
     }
 }

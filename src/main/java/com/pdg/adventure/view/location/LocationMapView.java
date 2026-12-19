@@ -28,7 +28,7 @@ import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.PictureGrid;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Shows the picture the author chose as the adventure's world map (set in the {@link AdventureEditorView}),
@@ -249,7 +249,7 @@ public class LocationMapView extends VerticalLayout implements BeforeEnterObserv
                               || (description.getAdjective() != null && isFilled(description.getAdjective().getText()));
         String text = describable ? new DescriptionProvider(description).getEnrichedBasicDescription() : "";
         if (text.isBlank()) {
-            text = ViewSupporter.formatDescription(aLocation);
+            text = DescriptionTexts.formatDescription(aLocation);
         }
         return text.isBlank() ? aLocation.getId() : text;
     }

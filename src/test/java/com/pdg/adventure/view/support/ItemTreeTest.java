@@ -56,13 +56,13 @@ class ItemTreeTest {
 
     @Test
     void theEditorsOfferHeldThingsAndHolders() {
-        assertThat(ViewSupporter.collectAllItems(adventure)).contains(cat, coin);
-        assertThat(ViewSupporter.collectAllContainers(adventure)).contains(cat);
+        assertThat(AdventureContents.collectAllItems(adventure)).contains(cat, coin);
+        assertThat(AdventureContents.collectAllContainers(adventure)).contains(cat);
     }
 
     @Test
     void aHolderAsContainer_isNamedByItsContents() {
-        assertThat(ViewSupporter.containerLabel(adventure, cat)).isEqualTo("Contents of a cat");
-        assertThat(ViewSupporter.containerLabel(adventure, adventure.getPlayerPocket())).isEqualTo("your pocket");
+        assertThat(AdventureContents.containerLabel(adventure, cat)).isEqualTo("Contents of a cat");
+        assertThat(AdventureContents.containerLabel(adventure, adventure.getPlayerPocket())).isEqualTo("your pocket");
     }
 }

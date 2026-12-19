@@ -1,14 +1,11 @@
 package com.pdg.adventure.view.workflow;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.NativeLabel;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.binder.Binder;
-import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.function.SerializableFunction;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -17,8 +14,6 @@ import com.vaadin.flow.router.BeforeLeaveObserver;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,16 +28,14 @@ import com.pdg.adventure.model.WorkflowData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 import com.pdg.adventure.view.command.CommandViewModel;
 import com.pdg.adventure.view.command.PreconditionActionEditor;
-import com.pdg.adventure.view.component.ResetBackSaveView;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.component.VocabularyPicker;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
-import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Single-command editor page, shared by {@link WorkflowTwoEntryEditorView} (Workflow II),
@@ -57,15 +50,13 @@ import com.pdg.adventure.view.support.ViewSupporter;
 public class SingleCommandEditorView extends VerticalLayout
         implements HasDynamicTitle, BeforeLeaveObserver, BeforeEnterObserver {
 
-    private static final Logger LOG = LoggerFactory.getLogger(SingleCommandEditorView.class);
-
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
     private final String itemLabel;
     private final SerializableFunction<WorkflowData, List<CommandData>> listAccessor;
     private final Class<? extends Component> listViewClass;
 
-    private final Binder<CommandViewModel> binder;
+    private final EditorLifecycle<CommandViewModel> lifecycle;
     private final VocabularyPicker verbSelector;
     private final VocabularyPicker adjectiveSelector;
     private final VocabularyPicker nounSelector;
@@ -75,16 +66,12 @@ public class SingleCommandEditorView extends VerticalLayout
     // Only Workflow II is run by a click on the picture or by a timeout, so CLICKED and TIMEOUT are offered only there
     // and in a sub-workflow, which Workflow II may call.
     private final boolean offersClickedAndTimeout;
-    private Button saveButton;
-    private Button resetButton;
 
     private transient String commandId;
     private String pageTitle;
     private AdventureData adventureData;
     private WorkflowData workflowData;
-    private transient CommandViewModel cvm;
     private transient CommandData commandData;
-    private boolean editorHasChanges = false;
 
     protected SingleCommandEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService,
                                        String anItemLabel, CommandListType aCommandListType,
@@ -95,7 +82,7 @@ public class SingleCommandEditorView extends VerticalLayout
         itemLabel = anItemLabel;
         listAccessor = aListAccessor;
         listViewClass = aListViewClass;
-        binder = new Binder<>(CommandViewModel.class);
+        lifecycle = new EditorLifecycle<>(CommandViewModel.class, "the " + anItemLabel);
         offersWildcardNoun = aCommandListType == CommandListType.RESPONSE
                              || aCommandListType == CommandListType.SUB_WORKFLOW;
         offersClickedAndTimeout = aCommandListType == CommandListType.WORKFLOW_TWO
@@ -112,7 +99,7 @@ public class SingleCommandEditorView extends VerticalLayout
 
         HorizontalLayout commandFieldsRow = new HorizontalLayout(verbSelector, adjectiveSelector, nounSelector);
 
-        final ResetBackSaveView resetBackSaveView = setUpNavigationButtons();
+        setUpLifecycle();
 
         preconditionAndActionHolder = new Span();
         VerticalLayout editorSection = new VerticalLayout(new NativeLabel("Preconditions & Actions"),
@@ -121,7 +108,7 @@ public class SingleCommandEditorView extends VerticalLayout
         setSizeFull();
         setMargin(true);
         setPadding(true);
-        add(helpText, commandFieldsRow, editorSection, resetBackSaveView);
+        add(helpText, commandFieldsRow, editorSection, lifecycle.buttons());
     }
 
     /** For a list that is not one of {@code WorkflowData}'s own: the subclass overrides {@link #commands()}. */
@@ -141,6 +128,7 @@ public class SingleCommandEditorView extends VerticalLayout
     }
 
     private void setUpBinding(boolean aVerbIsRequired) {
+        final Binder<CommandViewModel> binder = lifecycle.binder();
         Binder.BindingBuilder<CommandViewModel, Word> verbBinding = binder.forField(verbSelector);
         if (aVerbIsRequired) {
             verbBinding = verbBinding.asRequired("Verb is required")
@@ -150,39 +138,18 @@ public class SingleCommandEditorView extends VerticalLayout
         verbBinding.bind(CommandViewModel::getVerb, CommandViewModel::setVerb);
         binder.forField(adjectiveSelector).bind(CommandViewModel::getAdjective, CommandViewModel::setAdjective);
         binder.forField(nounSelector).bind(CommandViewModel::getNoun, CommandViewModel::setNoun);
-
-        binder.addStatusChangeListener(event -> {
-            updateSaveButtonState();
-            resetButton.setEnabled(event.getBinder().hasChanges() || editorHasChanges);
-        });
     }
 
-    private ResetBackSaveView setUpNavigationButtons() {
-        final ResetBackSaveView resetBackSaveView = new ResetBackSaveView();
-
-        Button backButton = resetBackSaveView.getBack();
-        backButton.addClickShortcut(Key.ESCAPE);
-        saveButton = resetBackSaveView.getSave();
-        saveButton.setEnabled(false);
-        saveButton.setText("Save " + itemLabel);
-        resetButton = resetBackSaveView.getReset();
-        resetButton.setEnabled(false);
-
-        backButton.addClickListener(_ -> navigateBack());
-        saveButton.addClickListener(_ -> saveCommand());
-        resetButton.addClickListener(_ -> {
-            binder.readBean(cvm);
-            preconditionActionEditor.setCommand(commandData != null ? commandData : new CommandData());
-            editorHasChanges = false;
-            resetButton.setEnabled(false);
-        });
-
-        return resetBackSaveView;
-    }
-
-    private void navigateBack() {
-        HistoryNavigation.navigateUp(listViewClass, routeParameters(null),
-                binder.hasChanges() || editorHasChanges);
+    /** Unlike the command editor, this one checks the action editors all the time, as Save is enabled. */
+    private void setUpLifecycle() {
+        lifecycle.buttons().getSave().setText("Save " + itemLabel);
+        lifecycle.onBack(() -> adventureData == null
+                ? null
+                : new EditorLifecycle.BackTarget(listViewClass, routeParameters(null)));
+        lifecycle.alsoValidWhen(() -> preconditionActionEditor != null && preconditionActionEditor.validate());
+        lifecycle.onSave(this::store);
+        lifecycle.onSaved(lifecycle::back);
+        lifecycle.onReset(() -> preconditionActionEditor.setCommand(commandData != null ? commandData : new CommandData()));
     }
 
     /** The route parameters of this screen, or of the list it came from for {@code null}. */
@@ -202,46 +169,25 @@ public class SingleCommandEditorView extends VerticalLayout
         return true;
     }
 
-    private void updateSaveButtonState() {
-        boolean valid = binder.isValid() && preconditionActionEditor != null && preconditionActionEditor.validate();
-        saveButton.setEnabled(valid && (binder.hasChanges() || editorHasChanges));
-    }
-
-    private void saveCommand() {
-        if (persistCommand()) {
-            navigateBack();
-        }
-    }
-
     /**
-     * Package-private for testing: the actual validate/write/persist work, without the
-     * navigate-back that follows a real save. Driving Save through the real verb/adjective/noun
-     * {@code ComboBox} fields is unreliable under {@code BrowserlessTest} (see
-     * {@link #getVerbSelector()}), and {@code navigateBack()} targets a Spring-managed view
-     * {@code BrowserlessTest} can't instantiate outside a real application context - so tests
-     * call this directly instead of clicking the Save button. Returns whether the save actually
-     * happened (false on a validation failure, mirroring the button click's no-op in that case).
+     * Package-private for testing: saves as the Save button does. Driving Save through the real verb/adjective/noun
+     * {@code ComboBox} fields is unreliable under {@code BrowserlessTest} (see {@link #getVerbSelector()}), so tests
+     * call this directly instead of clicking the Save button.
+     *
+     * @return whether the save actually happened (false on a validation failure, as the button click does nothing then)
      */
     boolean persistCommand() {
-        try {
-            if (!preconditionActionEditor.validate() || !binder.validate().isOk()) {
-                return false;
-            }
-            binder.writeBean(cvm);
-            commandData.setCommandDescription(cvm.getData());
-            preconditionActionEditor.saveToCommand(commandData);
+        return lifecycle.save();
+    }
 
-            if (!commands().contains(commandData)) {
-                commands().add(commandData);
-            }
-
-            adventureService.saveAdventureData(adventureData);
-            editorHasChanges = false;
-            return true;
-        } catch (ValidationException e) {
-            LOG.error(e.getMessage());
-            return false;
+    // Repeatable: an entry already in the list is not added again.
+    private void store(CommandViewModel aModel) {
+        commandData.setCommandDescription(aModel.getData());
+        preconditionActionEditor.saveToCommand(commandData);
+        if (!commands().contains(commandData)) {
+            commands().add(commandData);
         }
+        adventureService.saveAdventureData(adventureData);
     }
 
     /** The list the edited entry belongs to; a new entry is added to its end. */
@@ -271,11 +217,7 @@ public class SingleCommandEditorView extends VerticalLayout
 
         if (preconditionActionEditor == null) {
             preconditionActionEditor = new PreconditionActionEditor(adventureData, offersClickedAndTimeout);
-            preconditionActionEditor.setOnChange(() -> {
-                editorHasChanges = true;
-                updateSaveButtonState();
-                resetButton.setEnabled(true);
-            });
+            preconditionActionEditor.setOnChange(lifecycle::markChanged);
             preconditionAndActionHolder.add(preconditionActionEditor);
         }
 
@@ -286,7 +228,7 @@ public class SingleCommandEditorView extends VerticalLayout
         CommandDescriptionData commandDescriptionData;
         if (commandData != null) {
             commandDescriptionData = commandData.getCommandDescription();
-            String words = ViewSupporter.getDescriptionText(commandDescriptionData);
+            String words = DescriptionTexts.getDescriptionText(commandDescriptionData);
             pageTitle = "Edit " + itemLabel + (words.isEmpty() ? "" : ": " + words);
         } else {
             commandData = new CommandData();
@@ -303,17 +245,13 @@ public class SingleCommandEditorView extends VerticalLayout
         adjectiveSelector.populate(vocabularyData.getWords(ADJECTIVE).stream().filter(word -> word.getSynonym() == null).toList());
         nounSelector.populate(vocabularyData.getWords(NOUN).stream().filter(word -> word.getSynonym() == null).toList());
 
-        saveButton.setEnabled(false);
-        cvm = new CommandViewModel(commandDescriptionData);
-        binder.readBean(cvm);
-        editorHasChanges = false;
-
         preconditionActionEditor.setCommand(commandData);
+        lifecycle.load(new CommandViewModel(commandDescriptionData));
     }
 
     @Override
     public void beforeLeave(BeforeLeaveEvent event) {
-        AdventuresMainLayout.checkIfUserWantsToLeavePage(event, binder.hasChanges() || editorHasChanges);
+        lifecycle.beforeLeave(event);
     }
 
     /** Test seam: exposes the verb picker so tests can assert vocabulary reached it and check

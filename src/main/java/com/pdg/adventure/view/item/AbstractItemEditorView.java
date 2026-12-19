@@ -1,11 +1,8 @@
 package com.pdg.adventure.view.item;
 
-import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
@@ -14,11 +11,8 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 import static com.pdg.adventure.model.Word.Type.ADJECTIVE;
@@ -27,16 +21,15 @@ import static com.pdg.adventure.model.Word.Type.NOUN;
 import com.pdg.adventure.model.*;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 import com.pdg.adventure.view.command.CommandsMenuView;
 import com.pdg.adventure.view.command.OrdersMenuView;
-import com.pdg.adventure.view.component.ResetBackSaveView;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
-import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.UserDialogs;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * The item editor. The routes are on the subclasses: Vaadin's {@code @RouteAlias} is inherited, so a subclass of a
@@ -44,8 +37,6 @@ import com.pdg.adventure.view.support.ViewSupporter;
  */
 public abstract class AbstractItemEditorView extends VerticalLayout
         implements HasDynamicTitle, BeforeLeaveObserver, BeforeEnterObserver {
-
-    private static final Logger LOG = LoggerFactory.getLogger(AbstractItemEditorView.class);
 
     private static final int MIN_LUMEN = 0;
     private static final int MAX_LUMEN = 100;
@@ -62,13 +53,11 @@ public abstract class AbstractItemEditorView extends VerticalLayout
 
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
-    private final Binder<ItemViewModel> binder;
+    private final EditorLifecycle<ItemViewModel> lifecycle = new EditorLifecycle<>(ItemViewModel.class, "the item");
     private final VocabularyPickerField adjectiveSelector;
     private final VocabularyPickerField nounSelector;
 
-    private Button saveButton;
-    private Button resetButton;
-    private Button commandsButton;
+    private final Button commandsButton;
     private final Button contentsButton;
     private final Button ordersButton;
     private final Checkbox canHoldThings;
@@ -76,7 +65,6 @@ public abstract class AbstractItemEditorView extends VerticalLayout
 
     private transient String itemId;
     private transient ItemData itemData;
-    private transient ItemViewModel ivm;
     private transient AdventureData adventureData;
     private transient LocationData locationData;
     // the location's container, or the item that holds the edited one
@@ -90,7 +78,7 @@ public abstract class AbstractItemEditorView extends VerticalLayout
 
         adventureService = anAdventureService;
         accessService = anAccessService;
-        binder = new Binder<>(ItemViewModel.class);
+        final Binder<ItemViewModel> binder = lifecycle.binder();
 
         itemData = new ItemData();
         itemId = itemData.getId();
@@ -108,7 +96,8 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         IntegerField weight = getWeightField();
 
         // Checkboxes for item properties
-        final var isContainableCheckbox = createIsContainableCheckbox();
+        Checkbox isContainableCheckbox = new Checkbox("Can be picked up / Is containable");
+        isContainableCheckbox.setTooltipText("If checked, this item can be picked up and placed in containers.");
 
         Checkbox isWearableCheckbox = new Checkbox("Is wearable");
         isWearableCheckbox.setTooltipText("If checked, this item can be worn by the player.");
@@ -149,7 +138,7 @@ public abstract class AbstractItemEditorView extends VerticalLayout
                 UI.getCurrent().navigate(ItemContentsMenuView.class, itemRoute(itemId)));
         contentsButton.setEnabled(false);
 
-        final ResetBackSaveView resetBackSaveView = setUpNavigationButtons();
+        setUpLifecycle();
 
         // Bind fields
         binder.forField(nounSelector).asRequired("Noun is required")
@@ -179,14 +168,6 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         binder.bindReadOnly(locationIdTF, ItemViewModel::getLocationId);
         binder.bindReadOnly(adventureIdTF, ItemViewModel::getAdventureId);
 
-        binder.addStatusChangeListener(event -> {
-            boolean isValid = event.getBinder().isValid();
-            boolean hasChanges = event.getBinder().hasChanges();
-
-            saveButton.setEnabled(hasChanges && isValid);
-            resetButton.setEnabled(hasChanges);
-        });
-
         HorizontalLayout h1 = new HorizontalLayout(adjectiveSelector, nounSelector);
         HorizontalLayout h2 = new HorizontalLayout(lumen, weight);
         HorizontalLayout checkboxRow = new HorizontalLayout(isContainableCheckbox, isWearableCheckbox, isWornCheckbox,
@@ -201,26 +182,7 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         setPadding(true);
 
         HorizontalLayout idRow = new HorizontalLayout(itemIdTF, locationIdTF, adventureIdTF);
-        add(idRow, h1, h2, shortDescription, longDescription, checkboxRow, holdingRow, resetBackSaveView);
-    }
-
-    private Checkbox createIsContainableCheckbox() {
-        Checkbox isContainableCheckbox = new Checkbox("Can be picked up / Is containable");
-        isContainableCheckbox.setTooltipText("If checked, this item can be picked up and placed in containers.");
-
-        // Add value change listener to handle both checking and unchecking
-        isContainableCheckbox.addValueChangeListener(event -> {
-            // Only process user interactions, not programmatic changes
-            if (!event.isFromClient()) {
-                return;
-            }
-
-            if (Boolean.TRUE.equals(event.getValue())) {
-                binder.writeBeanIfValid(ivm);
-            }
-        });
-
-        return isContainableCheckbox;
+        add(idRow, h1, h2, shortDescription, longDescription, checkboxRow, holdingRow, lifecycle.buttons());
     }
 
     private TextField getItemIdTF() {
@@ -283,20 +245,11 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         return field;
     }
 
-    private ResetBackSaveView setUpNavigationButtons() {
-        final ResetBackSaveView resetBackSaveView = new ResetBackSaveView();
-
-        Button backButton = resetBackSaveView.getBack();
-        saveButton = resetBackSaveView.getSave();
-        resetButton = resetBackSaveView.getReset();
-        resetButton.setEnabled(false);
-
-        backButton.addClickListener(_ -> navigateBack());
-        saveButton.addClickListener(_ -> validateSave(ivm));
-        resetButton.addClickListener(_ -> binder.readBean(ivm));
-        resetBackSaveView.getCancel().addClickShortcut(Key.ESCAPE);
-
-        return resetBackSaveView;
+    private void setUpLifecycle() {
+        lifecycle.onBack(this::backTarget);
+        lifecycle.checkBeforeSave(this::refuseToStopHolding);
+        lifecycle.onSave(this::store);
+        lifecycle.onSaved(lifecycle::back);
     }
 
     /** The query parameters that tell the editor it was opened from the {@link AllItemsMenuView}. */
@@ -304,18 +257,17 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         return QueryParameters.of(FROM_QUERY_PARAM, FROM_ALL_ITEMS);
     }
 
-    private void navigateBack() {
+    private EditorLifecycle.BackTarget backTarget() {
         if (queryParameters.getParameters().getOrDefault(FROM_QUERY_PARAM, List.of()).contains(FROM_ALL_ITEMS)) {
-            HistoryNavigation.navigateUp(AllItemsMenuView.class, new RouteParameters(
-                    new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())), binder.hasChanges());
-        } else if (parentContainer != locationData.getItemContainerData()) {
-            HistoryNavigation.navigateUp(ItemContentsMenuView.class, itemRoute(parentContainer.getId()),
-                                         binder.hasChanges());
-        } else {
-            HistoryNavigation.navigateUp(ItemsMenuView.class, new RouteParameters(
-                    new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                    new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())), binder.hasChanges());
+            return new EditorLifecycle.BackTarget(AllItemsMenuView.class, new RouteParameters(
+                    new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())));
         }
+        if (parentContainer != locationData.getItemContainerData()) {
+            return new EditorLifecycle.BackTarget(ItemContentsMenuView.class, itemRoute(parentContainer.getId()));
+        }
+        return new EditorLifecycle.BackTarget(ItemsMenuView.class, new RouteParameters(
+                new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())));
     }
 
     private RouteParameters itemRoute(String anItemId) {
@@ -324,72 +276,27 @@ public abstract class AbstractItemEditorView extends VerticalLayout
                                    new RouteParam(RouteIds.ITEM_ID.getValue(), anItemId));
     }
 
-    private void validateSave(ItemViewModel anItemViewModel) {
-        try {
-            if (binder.validate().isOk() && !refusesToStopHolding()) {
-                binder.writeBean(anItemViewModel);
-                final ItemData form = inChosenForm(anItemViewModel.getData(), anItemViewModel);
-
-                form.setAdventureId(adventureData.getId());
-                form.setLocationId(locationData.getId());
-                form.setParentContainerId(parentContainer.getId());
-
-                putIntoParent(form);
-                adventureData.getLocationData().put(locationData.getId(), locationData);
-                adventureService.saveAdventureData(adventureData);
-
-                navigateBack();
-            }
-        } catch (Exception e) {
-            LOG.error(e.getMessage());
+    private void refuseToStopHolding(Runnable aProceed) {
+        Optional<String> reason = canHoldThings.getValue()
+                ? Optional.empty()
+                : ItemForms.reasonToKeepHolding(adventureData, itemData);
+        if (reason.isPresent()) {
+            UserDialogs.showError("'Can hold things' cannot be unticked because " + reason.get() + ".");
+        } else {
+            aProceed.run();
         }
     }
 
-    /**
-     * An item that holds things is another class of data than one that does not. Answers the item itself, or a copy
-     * in the other form if "Can hold things" was changed.
-     */
-    private static ItemData inChosenForm(ItemData anItem, ItemViewModel aModel) {
-        ItemData form = anItem;
-        if (aModel.isCanHoldThings() != (anItem instanceof ItemContainerData)) {
-            form = aModel.isCanHoldThings() ? new ItemContainerData(anItem.getId()) : new ItemData();
-            anItem.copyAttributesTo(form);
-        }
-        if (form instanceof ItemContainerData holder) {
-            holder.setMaxSize(aModel.getMaxThings());
-            holder.setMaxWeight(aModel.getMaxWeight());
-        }
-        return form;
-    }
+    // Repeatable: the copy made for another form replaces the item by its id.
+    private void store(ItemViewModel anItemViewModel) {
+        final ItemData form = ItemForms.inChosenForm(anItemViewModel.getData(), anItemViewModel);
+        form.setAdventureId(adventureData.getId());
+        form.setLocationId(locationData.getId());
+        form.setParentContainerId(parentContainer.getId());
 
-    private void putIntoParent(ItemData anItem) {
-        List<ItemData> items = parentContainer.getItems();
-        for (int i = 0; i < items.size(); i++) {
-            ItemData item = items.get(i);
-            if (item != null && item.getId().equals(anItem.getId())) {
-                items.set(i, anItem);
-                return;
-            }
-        }
-        items.add(anItem);
-    }
-
-    /** What is in an item, or put there by a command, would be left without a place if it stopped holding things. */
-    // TODO: Review needed — the item's own commands that name its contents block unticking too, although they do not
-    //  block deleting the item.
-    private boolean refusesToStopHolding() {
-        if (canHoldThings.getValue() || !(itemData instanceof ItemContainerData holder)) {
-            return false;
-        }
-        long held = holder.getItems().stream().filter(Objects::nonNull).count();
-        int uses = ItemUsageTracker.findContentsUsages(adventureData, holder.getId()).size();
-        if (held == 0 && uses == 0) {
-            return false;
-        }
-        String reason = held > 0 ? "it still holds " + held + " thing(s)" : uses + " command(s) use its contents";
-        Notification.show("'Can hold things' cannot be unticked because " + reason + ".", 5000,
-                          Notification.Position.MIDDLE).addThemeVariants(NotificationVariant.LUMO_ERROR);
-        return true;
+        ItemForms.putInto(parentContainer, form);
+        adventureData.getLocationData().put(locationData.getId(), locationData);
+        adventureService.saveAdventureData(adventureData);
     }
 
     /** The id of the item to edit as the route names it; empty for a new item. */
@@ -423,7 +330,7 @@ public abstract class AbstractItemEditorView extends VerticalLayout
         queryParameters = event.getLocation().getQueryParameters();
         setData(resolvedAdventure.get(), resolvedLocation.get(), newItemContainer.get());
         pageTitle = optionalItemId.isPresent()
-                ? "Edit Item: " + ViewSupporter.getDescriptionText(itemData.getDescriptionData())
+                ? "Edit Item: " + DescriptionTexts.getDescriptionText(itemData.getDescriptionData())
                 : "New Item";
     }
 
@@ -434,7 +341,7 @@ public abstract class AbstractItemEditorView extends VerticalLayout
 
     @Override
     public void beforeLeave(BeforeLeaveEvent event) {
-        AdventuresMainLayout.checkIfUserWantsToLeavePage(event, binder.hasChanges());
+        lifecycle.beforeLeave(event);
     }
 
     private void setData(AdventureData anAdventureData, LocationData aLocationData,
@@ -464,15 +371,12 @@ public abstract class AbstractItemEditorView extends VerticalLayout
             nounSelector.setHelperText("Give this a descriptive name.");
         }
 
-        saveButton.setEnabled(false);
         // Commands live on the persisted item; only offer them for an item already in the container.
         // Saving commands for an unsaved item would create a dangling document.
         commandsButton.setEnabled(existingItem);
         ordersButton.setText("Orders (" + itemData.getOrdersData().countCommands() + ")");
         ordersButton.setEnabled(existingItem);
         contentsButton.setEnabled(existingItem && itemData instanceof ItemContainerData);
-        ivm = new ItemViewModel(itemData);
-
-        binder.readBean(ivm);
+        lifecycle.load(new ItemViewModel(itemData));
     }
 }

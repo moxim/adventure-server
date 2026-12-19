@@ -14,7 +14,8 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.action.ActionData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 public abstract class AbstractSingleItemActionEditor<T extends ActionData>
         extends ActionEditorComponent<T> {
@@ -69,11 +70,11 @@ public abstract class AbstractSingleItemActionEditor<T extends ActionData>
         Span description = new Span(descriptionText);
         description.getStyle().set("color", "var(--lumo-secondary-text-color)");
 
-        List<ItemData> allItems = ViewSupporter.collectAllItems(adventureData);
+        List<ItemData> allItems = AdventureContents.collectAllItems(adventureData);
 
         itemSelector = new ComboBox<>(itemLabel);
         itemSelector.setItems(allItems);
-        itemSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        itemSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
         itemSelector.setPlaceholder(itemPlaceholder);
         itemSelector.setWidthFull();
         itemSelector.setRequired(true);
@@ -123,7 +124,7 @@ public abstract class AbstractSingleItemActionEditor<T extends ActionData>
     public final String getActionSummary() {
         if (isTyped()) return VocabularyData.WILDCARD_NOUN;
         if (itemSelector == null || itemSelector.getValue() == null) return "(none)";
-        return ViewSupporter.formatDescription(itemSelector.getValue());
+        return DescriptionTexts.formatDescription(itemSelector.getValue());
     }
 
     private boolean isTyped() {

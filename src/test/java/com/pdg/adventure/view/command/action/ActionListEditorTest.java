@@ -61,6 +61,39 @@ class ActionListEditorTest {
     }
 
     @Test
+    void editingAnAction_leavesTheGivenActionAsItWas_soLoadingItAgainRestoresTheChoice() {
+        SetVariableActionData stored = new SetVariableActionData("score", 1);
+        stored.setId("stored-id");
+        ActionListEditor editor = new ActionListEditor(adventureData);
+        editor.setActions(List.of(stored));
+
+        textFieldsOf(rowsOf(editor).getFirst()).getFirst().setValue("lives");
+        integerFieldsOf(rowsOf(editor).getFirst()).getFirst().setValue(7);
+
+        assertThat(stored.getVariableName()).isEqualTo("score");
+        assertThat(stored.getValue()).isEqualTo(1);
+        editor.setActions(List.of(stored));
+        assertThat(textFieldsOf(rowsOf(editor).getFirst()).getFirst().getValue()).isEqualTo("score");
+        assertThat(rowsOf(editor).getFirst().getSummaryText()).isEqualTo("SetVariable: score = 1");
+    }
+
+    @Test
+    void theEditedActions_keepTheirIdsAndCarryTheEdits() {
+        SetVariableActionData stored = new SetVariableActionData("score", 1);
+        stored.setId("stored-id");
+        ActionListEditor editor = new ActionListEditor(adventureData);
+        editor.setActions(List.of(stored));
+
+        integerFieldsOf(rowsOf(editor).getFirst()).getFirst().setValue(7);
+
+        SetVariableActionData edited = (SetVariableActionData) editor.getActions().getFirst();
+        assertThat(edited).isNotSameAs(stored);
+        assertThat(edited.getId()).isEqualTo("stored-id");
+        assertThat(edited.getVariableName()).isEqualTo("score");
+        assertThat(edited.getValue()).isEqualTo(7);
+    }
+
+    @Test
     void addingAnActionFromTheSelector_focusesItsFirstSelectBoxAndScrollsItIntoView() {
         UI ui = attachedUi();
         ActionListEditor editor = new ActionListEditor(adventureData);

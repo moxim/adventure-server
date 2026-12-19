@@ -7,6 +7,7 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeLeaveEvent;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
@@ -190,5 +191,38 @@ class MessageEditorViewRoutingTest extends BrowserlessTest {
         FlashNotifier.showPending();
         Notification notification = find(Notification.class).single();
         assertThat(test(notification).getText()).isEqualTo("Adventure not found or access denied: missing");
+    }
+
+    @Test
+    void aFailedSave_tellsTheAuthor() {
+        MessageData message = new MessageData("Greeting", "Welcome!");
+        enter(adventureWith(message), new RouteParam(RouteIds.MESSAGE_ID.getValue(), message.getId()));
+        doThrow(new IllegalStateException("no connection")).when(adventureService).saveAdventureData(any());
+        test(find(TextField.class, view).single()).setValue("Farewell");
+
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Could not save the message: no connection");
+        BeforeLeaveEvent leaving = mock(BeforeLeaveEvent.class);
+        view.beforeLeave(leaving);
+        verify(leaving).postpone();
+    }
+
+    @Test
+    void savingANewMessageAgainAfterAFailure_storesItOnce() {
+        AdventureData adventure = adventureWith();
+        enter(adventure);
+        doThrow(new IllegalStateException("no connection")).doNothing()
+                .when(adventureService).saveAdventureData(any());
+        test(find(TextField.class, view).single()).setValue("Greeting");
+        test(find(TextArea.class, view).single()).setValue("Welcome!");
+        Button save = find(Button.class, view).withText("Save").single();
+
+        test(save).click();
+        test(save).click();
+
+        verify(adventureService, times(2)).saveAdventureData(adventure);
+        assertThat(adventure.getMessages()).hasSize(1);
     }
 }

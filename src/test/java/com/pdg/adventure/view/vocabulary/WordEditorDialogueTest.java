@@ -21,7 +21,6 @@ import com.pdg.adventure.model.Word;
  * circular reference detection, and form state management.
  * <p>
  * These tests maximize code coverage by testing the critical paths:
- * 1. Circular reference detection across synonym chains
  * 2. Form validation rules
  * 3. Synonym filtering to exclude current word
  * 4. Word creation and editing logic
@@ -45,58 +44,6 @@ class WordEditorDialogueTest {
         wordText = getField(dialogue, "wordText");
         typeSelector = getField(dialogue, "typeSelector");
         synonyms = getField(dialogue, "synonyms");
-    }
-
-    @Test
-    @DisplayName("Test 1: Circular reference detection - detects direct circular reference (A->B->A)")
-    void hasCircularReference_shouldDetectDirectCircularReference() {
-        // given: Word A wants to point to Word B, but B points to A
-        Word wordA = new Word("attack", Word.Type.VERB);
-        Word wordB = new Word("strike", Word.Type.VERB);
-        wordB.setSynonym(wordA); // B -> A
-
-        // when: trying to set A -> B (would create A -> B -> A)
-        boolean hasCircle = dialogue.hasCircularReference(wordA, wordB);
-
-        // then: should detect the circular reference
-        assertThat(hasCircle).isTrue();
-    }
-
-    @Test
-    @DisplayName("Test 1b: Circular reference detection - detects deep circular reference (A->B->C->A)")
-    void hasCircularReference_shouldDetectDeepCircularReference() {
-        // given: Chain A -> B -> C, and C wants to point back to A
-        Word wordA = new Word("attack", Word.Type.VERB);
-        Word wordB = new Word("strike", Word.Type.VERB);
-        Word wordC = new Word("hit", Word.Type.VERB);
-
-        wordB.setSynonym(wordA); // B -> A
-        wordC.setSynonym(wordB); // C -> B (so chain is C -> B -> A)
-
-        // when: trying to set A -> C (would create A -> C -> B -> A)
-        boolean hasCircle = dialogue.hasCircularReference(wordA, wordC);
-
-        // then: should detect the circular reference
-        assertThat(hasCircle).isTrue();
-    }
-
-    @Test
-    @DisplayName("Test 1c: Circular reference detection - allows valid synonym chains")
-    void hasCircularReference_shouldAllowValidChains() {
-        // given: Valid chain A -> B -> C with no cycle
-        Word wordA = new Word("attack", Word.Type.VERB);
-        Word wordB = new Word("strike", Word.Type.VERB);
-        Word wordC = new Word("hit", Word.Type.VERB);
-
-        wordC.setSynonym(wordB); // C -> B
-        wordB.setSynonym(wordA); // B -> A (chain: C -> B -> A)
-
-        // when: trying to create a new word D that points to C
-        Word wordD = new Word("smash", Word.Type.VERB);
-        boolean hasCircle = dialogue.hasCircularReference(wordD, wordC);
-
-        // then: should not detect circular reference (D -> C -> B -> A is valid)
-        assertThat(hasCircle).isFalse();
     }
 
     @Test

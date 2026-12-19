@@ -247,10 +247,10 @@ and
    `*MainLayout`s) per
    [`07-ui-and-navigation.md` § Layouts](07-ui-and-navigation.md#layouts).
 3. Implement the reusable components:
-   `BaseEditorView`, `ResetBackSaveView`, `VocabularyPicker`,
+   `EditorLifecycle`, `EntityList`, `ResetBackSaveView`, `VocabularyPicker`,
    `VocabularyPickerField`, `AdventureGrid`, `GridFactory`,
-   `NavigationHelper`. And the support utilities: `ViewSupporter`,
-   `RouteIds`, `GridProvider`, `TrackedUsage`.
+   `NavigationHelper`. And the support utilities: `AdventureContents`,
+   `DescriptionTexts`, `ViewHints`, `UserDialogs`, `RouteIds`, `GridProvider`, `TrackedUsage`.
 4. Implement views in this order so each layer can lean on the previous:
    - `RootView`, `LoginView`, `LogoutView`, `AboutView`.
    - `AdminDashboardView`, `AuthorDashboardView`, `PlayerLibraryView`.
@@ -391,7 +391,7 @@ Guidance for the rebuild today, even before the split:
 
 - Avoid coupling editor code to engine internals; route through services.
 - Keep `view/` free of direct engine imports beyond what
-  `BaseEditorView` already needs (mainly `AdventureService`).
+  the editors already need (mainly `AdventureService`).
 - When placement is genuinely ambiguous, leave a
   `// TODO: Review placement for future module split` comment so the split
   PR can find it.
@@ -440,5 +440,5 @@ rebuild are:
 - `src/main/java/com/pdg/adventure/server/mapping/` (action and condition mapping registries)
 - `src/main/java/com/pdg/adventure/server/security/service/AdventureAccessService.java`
 - `src/main/java/com/pdg/adventure/config/{SecurityConfig,DatabaseConfig,DataInitializer}.java`
-- `src/main/java/com/pdg/adventure/view/component/{AdventureAppLayout,BaseEditorView,ResetBackSaveView}.java`
+- `src/main/java/com/pdg/adventure/view/component/{AdventureAppLayout,EditorLifecycle,ResetBackSaveView}.java`
 - `pom.xml` and `src/main/resources/application.properties`.

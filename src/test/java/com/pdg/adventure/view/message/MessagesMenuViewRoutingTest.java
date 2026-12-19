@@ -4,7 +4,9 @@ import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
@@ -27,6 +29,11 @@ import static org.mockito.Mockito.*;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.AdventureFont;
 import com.pdg.adventure.model.MessageData;
+import com.pdg.adventure.model.CommandData;
+import com.pdg.adventure.model.WorkflowData;
+import com.pdg.adventure.model.Word;
+import com.pdg.adventure.model.action.MessageActionData;
+import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
@@ -83,9 +90,7 @@ class MessagesMenuViewRoutingTest extends BrowserlessTest {
     }
 
     // Delete goes through a GridContextMenu item click, which has no reliable way to be driven
-    // from a browserless test - this test instead builds the confirmation dialog directly
-    // (buildDeleteConfirmDialog is package-private for exactly this) and drives it as a user
-    // would: open it, then confirm.
+    // from a browserless test - this test calls what the menu entry calls, then confirms.
     @Test
     void confirmingDeleteDialog_removesTheMessage_andDoesNotConsultMessageService() {
         Map<String, MessageData> messages = new HashMap<>();
@@ -101,9 +106,8 @@ class MessagesMenuViewRoutingTest extends BrowserlessTest {
 
         MessageDescriptionAdapter adapter = new MessageDescriptionAdapter(
                 new MessageViewModel(message));
-        ConfirmDialog dialog = view.buildDeleteConfirmDialog(adapter);
-        UI.getCurrent().add(dialog);
-        dialog.open();
+        view.list().requestDelete(adapter);
+        ConfirmDialog dialog = find(ConfirmDialog.class).single();
 
         test(dialog).confirm();
 
@@ -149,5 +153,51 @@ class MessagesMenuViewRoutingTest extends BrowserlessTest {
                     assertThat(copy.getSummary()).isEqualTo("The note (copy)");
                     assertThat(copy.getFont()).isEqualTo(AdventureFont.SPECIAL_ELITE);
                 });
+    }
+
+    private AdventureData enterAdventureWith(MessageData... someMessages) {
+        Map<String, MessageData> messages = new HashMap<>();
+        for (MessageData message : someMessages) {
+            messages.put(message.getId(), message);
+        }
+        AdventureData adventure = new AdventureData();
+        adventure.setId("adv-1");
+        adventure.setTitle("The Demo");
+        adventure.setMessages(messages);
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+        return adventure;
+    }
+
+    @Test
+    void theNumberOfMessages_isShown() {
+        enterAdventureWith(new MessageData("Greeting", "Welcome!"), new MessageData("Farewell", "Goodbye!"));
+
+        assertThat(find(Span.class, view).all()).extracting(Span::getText).contains("Total messages: 2");
+
+        test(find(TextField.class, view).single()).setValue("greet");
+
+        assertThat(find(Span.class, view).all()).extracting(Span::getText).contains("Total messages: 2");
+    }
+
+    @Test
+    void aUsedEntry_isNotDeletedAndSaysWhy() {
+        MessageData greeting = new MessageData("Greeting", "Welcome!");
+        MessageActionData showIt = new MessageActionData();
+        showIt.setMessageId(greeting.getId());
+        CommandData command = new CommandData(new CommandDescriptionData(new Word("tick", Word.Type.VERB), null, null));
+        command.addAction(showIt);
+        WorkflowData workflow = new WorkflowData();
+        workflow.getWorkflowOne().add(command);
+        AdventureData adventure = enterAdventureWith(greeting);
+        adventure.setWorkflowData(workflow);
+
+        view.list().requestDelete(new MessageDescriptionAdapter(new MessageViewModel(greeting, 1)));
+
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Cannot delete message 'Greeting' because it is still referenced 1 time(s). "
+                           + "Please remove those references first.");
+        assertThat(adventure.getMessages()).containsKey(greeting.getId());
+        verify(adventureService, never()).saveAdventureData(any());
     }
 }

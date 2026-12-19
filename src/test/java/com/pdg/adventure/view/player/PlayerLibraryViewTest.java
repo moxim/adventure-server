@@ -19,7 +19,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.AdventureSummary;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 
@@ -87,6 +87,6 @@ class PlayerLibraryViewTest extends BrowserlessTest {
         test(theGrid(view)).select(1);
 
         assertThat(runButton.isEnabled()).isFalse();
-        assertThat(runButton.getTooltip().getText()).isEqualTo(ViewSupporter.NO_START_LOCATION_TEXT);
+        assertThat(runButton.getTooltip().getText()).isEqualTo(ViewHints.NO_START_LOCATION_TEXT);
     }
 }

@@ -3,19 +3,11 @@ package com.pdg.adventure.view.sound;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.contextmenu.GridContextMenu;
-import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
@@ -26,8 +18,6 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 
 import jakarta.annotation.security.RolesAllowed;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -37,10 +27,10 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.storage.service.SoundService;
 import com.pdg.adventure.view.adventure.AdventureEditorView;
+import com.pdg.adventure.view.component.EntityList;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
 
 /** The list of an adventure's sounds, with a play button per sound; modelled on the picture menu. */
 @Route(value = "author/adventures/:adventureId/sounds", layout = SoundsMainLayout.class)
@@ -55,16 +45,10 @@ public class SoundMenuView extends VerticalLayout implements BeforeEnterObserver
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
 
-    private final Div gridContainer;
-    private final TextField searchField;
-    private final Button create;
-    private final Button edit;
-    private final Button backButton;
+    private final EntityList<SoundData> list;
     private final Span numberOfSounds;
 
-    private String targetSoundId;
     private transient AdventureData adventureData;
-    private transient List<SoundData> sounds;
 
     public SoundMenuView(SoundService aSoundService, AdventureService anAdventureService,
                          AdventureAccessService anAccessService) {
@@ -76,13 +60,20 @@ public class SoundMenuView extends VerticalLayout implements BeforeEnterObserver
 
         numberOfSounds = new Span();
 
-        edit = new Button("Edit Sound", _ -> navigateToSoundEditor(targetSoundId));
-        edit.setEnabled(false);
+        list = new EntityList<>(buildGrid(), "Find sound", "Find sounds by name",
+                                (sound, term) -> sound.getName().toLowerCase(Locale.ROOT).contains(term));
+        list.onOpen("Edit", this::navigateToSoundEditor);
+        list.usages("sound", SoundData::getName,
+                    sound -> SoundUsageTracker.findSoundUsages(adventureData, sound.getId()));
+        list.onDelete(this::delete);
 
-        create = new Button("Create Sound", _ -> UI.getCurrent().navigate(SoundEditorView.class,
+        Button edit = new Button("Edit Sound", _ -> list.selected().ifPresent(this::navigateToSoundEditor));
+        list.enableWithSelection(edit);
+
+        Button create = new Button("Create Sound", _ -> UI.getCurrent().navigate(SoundEditorView.class,
                 new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()))));
 
-        backButton = new Button("Back", _ -> HistoryNavigation.navigateUp(AdventureEditorView.class,
+        Button backButton = new Button("Back", _ -> HistoryNavigation.navigateUp(AdventureEditorView.class,
                 new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()))));
         backButton.addClickShortcut(Key.ESCAPE);
 
@@ -91,22 +82,11 @@ public class SoundMenuView extends VerticalLayout implements BeforeEnterObserver
         leftSide.setMinWidth("25%");
         leftSide.setWidth("25%");
 
-        searchField = new TextField();
-        searchField.setWidth("50%");
-        searchField.setPlaceholder("Find sound");
-        searchField.setTooltipText("Find sounds by name");
-        searchField.setPrefixComponent(new Icon(VaadinIcon.SEARCH));
-        searchField.setValueChangeMode(ValueChangeMode.EAGER);
-        searchField.addValueChangeListener(_ -> refreshGrid());
-
-        gridContainer = new Div();
-        gridContainer.setSizeFull();
-
         Span hint = new Span("Sounds must be mp3 files, at most 6MB. "
                              + "Double-click a sound to edit it, or right-click for more options.");
         hint.addClassNames(LumoUtility.TextColor.SECONDARY, LumoUtility.FontSize.SMALL);
 
-        VerticalLayout rightSide = new VerticalLayout(hint, searchField, gridContainer);
+        VerticalLayout rightSide = new VerticalLayout(hint, list.searchField(), list.grid());
         rightSide.setSizeFull();
 
         HorizontalLayout mainRow = new HorizontalLayout(leftSide, rightSide);
@@ -130,14 +110,8 @@ public class SoundMenuView extends VerticalLayout implements BeforeEnterObserver
     }
 
     private void fillGUI() {
-        sounds = new ArrayList<>(adventureData.getSoundData().values());
-        numberOfSounds.setText("Sounds: " + sounds.size());
-        refreshGrid();
-    }
-
-    private void refreshGrid() {
-        gridContainer.removeAll();
-        gridContainer.add(buildGrid());
+        numberOfSounds.setText("Sounds: " + adventureData.getSoundData().size());
+        list.setItems(adventureData.getSoundData().values());
     }
 
     private Grid<SoundData> buildGrid() {
@@ -150,28 +124,6 @@ public class SoundMenuView extends VerticalLayout implements BeforeEnterObserver
             .setHeader("Used").setAutoWidth(true);
         grid.setSizeFull();
         grid.setEmptyStateText("No sounds found. Upload some to bring your adventure to life.");
-
-        ListDataProvider<SoundData> dataProvider = new ListDataProvider<>(sounds);
-        dataProvider.setFilter(sound -> matchesTerm(sound.getName(), searchField.getValue()));
-        grid.setItems(dataProvider);
-
-        grid.addSelectionListener(selection -> {
-            Optional<SoundData> selected = selection.getFirstSelectedItem();
-            if (selected.isPresent()) {
-                targetSoundId = selected.get().getId();
-                edit.setEnabled(true);
-            } else {
-                edit.setEnabled(false);
-            }
-        });
-
-        grid.addItemDoubleClickListener(e -> navigateToSoundEditor(e.getItem().getId()));
-
-        GridContextMenu<SoundData> contextMenu = new GridContextMenu<>(grid);
-        contextMenu.addItem("Edit", e -> e.getItem().ifPresent(sound -> navigateToSoundEditor(sound.getId())));
-        contextMenu.addItem("Find Usage", e -> e.getItem().ifPresent(this::showSoundUsage));
-        contextMenu.addItem("Delete", e -> e.getItem().ifPresent(this::confirmDeleteSound));
-
         return grid;
     }
 
@@ -191,42 +143,23 @@ public class SoundMenuView extends VerticalLayout implements BeforeEnterObserver
         return aSizeBytes + " B";
     }
 
-    private boolean matchesTerm(String value, String searchTerm) {
-        return searchTerm == null || searchTerm.isBlank()
-               || value.toLowerCase().contains(searchTerm.trim().toLowerCase());
-    }
-
-    private void navigateToSoundEditor(String aSoundId) {
+    private void navigateToSoundEditor(SoundData aSound) {
         UI.getCurrent().navigate(SoundEditorView.class,
-                                 new RouteParameters(new RouteParam(RouteIds.SOUND_ID.getValue(), aSoundId),
+                                 new RouteParameters(new RouteParam(RouteIds.SOUND_ID.getValue(), aSound.getId()),
                                                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
                                                                     adventureData.getId())));
     }
 
-    private void showSoundUsage(SoundData aSound) {
-        ViewSupporter.showUsages("Sound Usage", "sound", aSound.getName(),
-                                 SoundUsageTracker.findSoundUsages(adventureData, aSound.getId()));
-    }
-
-    void confirmDeleteSound(SoundData aSound) {
-        if (SoundUsageTracker.countSoundUsages(adventureData, aSound.getId()) > 0) {
-            showSoundUsage(aSound);
-        } else {
-            buildDeleteConfirmDialog(aSound).open();
-        }
-    }
-
-    // Package-private so a browserless test can drive the dialog directly - a GridContextMenu
-    // item click has no reliable way to be triggered from such a test.
-    ConfirmDialog buildDeleteConfirmDialog(SoundData aSound) {
+    /** The adventure is saved before the audio goes, so it never points at a missing sound. */
+    private void delete(SoundData aSound) {
         String soundId = aSound.getId();
-        final ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete Sound", "sound", aSound.getName());
-        dialog.addConfirmListener(_ -> {
-            adventureData.getSoundData().remove(soundId);
-            adventureService.saveAdventureData(adventureData);
-            soundService.delete(soundId);
-            fillGUI();
-        });
-        return dialog;
+        adventureData.getSoundData().remove(soundId);
+        adventureService.saveAdventureData(adventureData);
+        soundService.delete(soundId);
+        fillGUI();
+    }
+
+    EntityList<SoundData> list() {
+        return list;
     }
 }

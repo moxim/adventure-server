@@ -7,7 +7,7 @@ import com.vaadin.flow.component.html.Span;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.action.MovePlayerActionData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Editor component for MovePlayerActionData.
@@ -33,7 +33,7 @@ public class MovePlayerActionEditor extends ActionEditorComponent<MovePlayerActi
 
         locationSelector = new ComboBox<>("Destination Location");
         locationSelector.setItems(adventureData.getLocationData().values());
-        locationSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        locationSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
         locationSelector.setPlaceholder("Select destination location");
         locationSelector.setWidthFull();
         locationSelector.setRequired(true);
@@ -73,6 +73,6 @@ public class MovePlayerActionEditor extends ActionEditorComponent<MovePlayerActi
     @Override
     public String getActionSummary() {
         if (locationSelector == null || locationSelector.getValue() == null) return "(none)";
-        return ViewSupporter.formatDescription(locationSelector.getValue());
+        return DescriptionTexts.formatDescription(locationSelector.getValue());
     }
 }

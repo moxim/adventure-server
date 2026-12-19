@@ -15,7 +15,7 @@ import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 
-class ViewSupporterTest {
+class AdventureContentsTest {
 
     private AdventureData adventureData;
     private ItemData locationItem;
@@ -58,38 +58,38 @@ class ViewSupporterTest {
 
     @Test
     void collectAllItems_shouldIncludeItemsFromLocations() {
-        List<ItemData> result = ViewSupporter.collectAllItems(adventureData);
+        List<ItemData> result = AdventureContents.collectAllItems(adventureData);
         assertThat(result).contains(locationItem);
     }
 
     @Test
     void collectAllItems_shouldIncludeItemsFromPlayerPocket() {
-        List<ItemData> result = ViewSupporter.collectAllItems(adventureData);
+        List<ItemData> result = AdventureContents.collectAllItems(adventureData);
         assertThat(result).contains(pocketItem);
     }
 
     @Test
     void collectAllItems_withNullItemList_shouldNotThrow() {
         container.setItems(null);
-        List<ItemData> result = ViewSupporter.collectAllItems(adventureData);
+        List<ItemData> result = AdventureContents.collectAllItems(adventureData);
         assertThat(result).containsExactly(pocketItem);
     }
 
     @Test
     void collectAllContainers_shouldReturnPocketFirst() {
-        List<ItemContainerData> result = ViewSupporter.collectAllContainers(adventureData);
+        List<ItemContainerData> result = AdventureContents.collectAllContainers(adventureData);
         assertThat(result.getFirst()).isSameAs(playerPocket);
     }
 
     @Test
     void collectAllContainers_shouldIncludeLocationContainers() {
-        List<ItemContainerData> result = ViewSupporter.collectAllContainers(adventureData);
+        List<ItemContainerData> result = AdventureContents.collectAllContainers(adventureData);
         assertThat(result).contains(container);
     }
 
     @Test
     void collectAllLocations_shouldReturnAllLocations() {
-        List<LocationData> result = ViewSupporter.collectAllLocations(adventureData);
+        List<LocationData> result = AdventureContents.collectAllLocations(adventureData);
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().getId()).isEqualTo("loc-1");
     }
@@ -97,7 +97,7 @@ class ViewSupporterTest {
     @Test
     void collectAllLocations_withNoLocations_shouldReturnEmpty() {
         adventureData.setLocationData(new HashMap<>());
-        List<LocationData> result = ViewSupporter.collectAllLocations(adventureData);
+        List<LocationData> result = AdventureContents.collectAllLocations(adventureData);
         assertThat(result).isEmpty();
     }
 }

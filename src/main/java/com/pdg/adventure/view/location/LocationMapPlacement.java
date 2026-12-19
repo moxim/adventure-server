@@ -13,7 +13,7 @@ import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.view.direction.DirectionBuilder;
 import com.pdg.adventure.view.support.PictureGrid;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * The rules behind the world map: which location sits in a grid cell, which locations are still unplaced, which
@@ -41,7 +41,7 @@ public final class LocationMapPlacement {
     public static List<LocationData> unplaced(AdventureData anAdventure) {
         return anAdventure.getLocationData().values().stream()
                           .filter(location -> location.getMapColumn() == null || location.getMapRow() == null)
-                          .sorted(Comparator.comparing(ViewSupporter::formatDescription,
+                          .sorted(Comparator.comparing(DescriptionTexts::formatDescription,
                                                        String.CASE_INSENSITIVE_ORDER))
                           .toList();
     }

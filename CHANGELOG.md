@@ -28,10 +28,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Locations, containers and items are now stored inside their adventure instead of in collections of their own. Stored adventures are converted once, when the builder starts. A database converted this way can no longer be read by an older builder, so back it up before the first start.
 - Adventure files are now written in format version 3 (actions and conditions under short type names, consistent field names, locations, containers and items inside the adventure). This builder still imports files in versions 1 and 2, but an older builder cannot import files exported by this one.
 - The lists of adventures no longer load every adventure in full.
+- When a location, message, sound, picture, direction, item, command or adventure cannot be saved, the editor now says why and keeps your changes, including an uploaded file, so you can try again. Before, the location, direction, item, command and adventure editors said nothing.
+- The adventure editor now asks before you leave it with unsaved changes, also through its menu buttons (Locations, Items, …). Before, those buttons left without a word and the edit was lost.
+- In the adventure editor, **Save** is enabled only after a change, as in every other editor (before: as soon as it opened). An empty title now says "You must provide a title."; before, it only greyed out Save.
 - Stored adventures are converted to the new type and field names when the builder starts, once. A database converted this way can no longer be read by an older builder.
 - Each start of an adventure (Test or Run) reads the adventure once and gets its own, fresh game state, which is dropped as a whole when the game ends. Nothing changes in play.
 
 ### Fixed
+- The **Update Synonym References** dialog, which appears when a word with synonyms becomes a synonym itself, has a **Cancel** button: it goes back to the word dialog and saves nothing. Before, it offered only **Skip** and **Update All**, and the word was already changed when it appeared.
+- The messages list shows "Total messages: N" again; it stayed empty.
+- The notification for a message that is still used reads properly ("still referenced 1 time(s). Please …").
+- In the sound, picture and location lists, **Edit** is disabled again after a delete. Before, it still pointed at the deleted entry.
+- The picture list's usage dialog names the picture instead of showing its internal id, as the sound list does.
+- In a command chain (several commands with the same words), changes to one command's preconditions and actions are no longer lost when you select, move or delete another command of the chain before pressing **Save**; Save stores the changes of every command you edited, and **Reset** drops them all. Before, added or removed rows of the command you left were lost.
+- In the command editors (location and item commands, Workflow I and II, Responses, sub-workflows), **Reset** now brings back an action's or condition's arguments. Before, a newly chosen argument stayed selected, because the editor wrote every change straight into the stored command.
+- In the item editor, **Reset** now restores everything after ticking "Can be picked up / Is containable". Before, the tick had already written the whole form into the item, so Reset restored nothing and Save stayed enabled.
 - Deleting an adventure now also deletes its saved games. Before, they stayed in the database for good.
 - Saving in a browser tab that was open while a picture or sound was deleted in another tab no longer makes the adventure impossible to open.
 - An adventure with a missing picture, sound or word can now be deleted.

@@ -121,14 +121,8 @@ class DirectionEditorViewDataIntegrityTest {
         // given
         enterWithDirectionId("direction-1");
 
-        // Create a valid direction view model
-        DirectionViewModel directionViewModel = new DirectionViewModel(directionData);
-        directionViewModel.setDestinationId("location-2");
-        directionViewModel.setLocationId("location-1");
-        directionViewModel.setAdventureId("adventure-1");
-
         // when
-        view.validateSave(directionViewModel);
+        view.save();
 
         // then
         verify(adventureService).saveAdventureData(adventureData);

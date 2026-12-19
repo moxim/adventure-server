@@ -4,7 +4,7 @@ import lombok.Getter;
 
 import com.pdg.adventure.api.Describable;
 import com.pdg.adventure.model.LocationData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 public class LocationDescriptionAdapter implements Describable {
     private final LocationData locationData;
@@ -18,18 +18,18 @@ public class LocationDescriptionAdapter implements Describable {
 
     @Override
     public String getAdjective() {
-        return ViewSupporter.getWordText(locationData.getDescriptionData().getAdjective());
+        return DescriptionTexts.getWordText(locationData.getDescriptionData().getAdjective());
     }
 
     @Override
     public String getNoun() {
-        return ViewSupporter.getWordText(locationData.getDescriptionData().getNoun());
+        return DescriptionTexts.getWordText(locationData.getDescriptionData().getNoun());
     }
 
     @Override
     public String getBasicDescription() {
-        return ViewSupporter.getWordText(locationData.getDescriptionData().getAdjective()) + " " +
-               ViewSupporter.getWordText(locationData.getDescriptionData().getNoun());
+        return DescriptionTexts.getWordText(locationData.getDescriptionData().getAdjective()) + " " +
+               DescriptionTexts.getWordText(locationData.getDescriptionData().getNoun());
     }
 
     @Override

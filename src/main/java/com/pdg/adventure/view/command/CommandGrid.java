@@ -17,7 +17,8 @@ import java.util.Comparator;
 import java.util.List;
 
 import com.pdg.adventure.model.CommandData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
+import com.pdg.adventure.view.support.ViewHints;
 
 /**
  * The overview grid of commands shared by {@link CommandsMenuView} (location/item commands) and
@@ -34,11 +35,11 @@ public class CommandGrid extends Grid<CommandData> {
     // (CommandExecutor fully disambiguates or asks the player to clarify; Workflow.process()
     // orders its preCommands the same way independently).
     static final Comparator<CommandData> ALPHABETICAL = Comparator
-            .comparing((CommandData cmd) -> ViewSupporter.getWordText(cmd.getCommandDescription().getVerb()),
+            .comparing((CommandData cmd) -> DescriptionTexts.getWordText(cmd.getCommandDescription().getVerb()),
                        String.CASE_INSENSITIVE_ORDER)
-            .thenComparing(cmd -> ViewSupporter.getWordText(cmd.getCommandDescription().getAdjective()),
+            .thenComparing(cmd -> DescriptionTexts.getWordText(cmd.getCommandDescription().getAdjective()),
                             String.CASE_INSENSITIVE_ORDER)
-            .thenComparing(cmd -> ViewSupporter.getWordText(cmd.getCommandDescription().getNoun()),
+            .thenComparing(cmd -> DescriptionTexts.getWordText(cmd.getCommandDescription().getNoun()),
                             String.CASE_INSENSITIVE_ORDER);
 
     // Set by the owning view once the adventure is resolved (in beforeEnter), after this grid has
@@ -48,11 +49,11 @@ public class CommandGrid extends Grid<CommandData> {
 
     public CommandGrid(String anEmptyStateText) {
         super(CommandData.class, false);
-        addColumn(cmd -> ViewSupporter.getWordText(cmd.getCommandDescription().getVerb()))
+        addColumn(cmd -> DescriptionTexts.getWordText(cmd.getCommandDescription().getVerb()))
                 .setHeader("Verb").setAutoWidth(true);
-        addColumn(cmd -> ViewSupporter.getWordText(cmd.getCommandDescription().getAdjective()))
+        addColumn(cmd -> DescriptionTexts.getWordText(cmd.getCommandDescription().getAdjective()))
                 .setHeader("Adjective").setAutoWidth(true);
-        addColumn(cmd -> ViewSupporter.getWordText(cmd.getCommandDescription().getNoun()))
+        addColumn(cmd -> DescriptionTexts.getWordText(cmd.getCommandDescription().getNoun()))
                 .setHeader("Noun").setAutoWidth(true);
         addColumn(new ComponentRenderer<>(cmd -> stack(formatter.formatConditions(cmd.getPreConditions()))))
                 .setHeader("Preconditions").setAutoWidth(true);
@@ -60,7 +61,7 @@ public class CommandGrid extends Grid<CommandData> {
                 .setHeader("Actions").setAutoWidth(true);
         addThemeVariants(GridVariant.LUMO_WRAP_CELL_CONTENT);
         setEmptyStateText(anEmptyStateText);
-        ViewSupporter.setSize(this);
+        ViewHints.setSize(this);
     }
 
     public void setFormatter(PreconditionActionFormatter aFormatter) {

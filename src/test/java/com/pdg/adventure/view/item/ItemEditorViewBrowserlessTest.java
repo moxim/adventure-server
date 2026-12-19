@@ -5,8 +5,11 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeLeaveEvent;
 import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
@@ -369,5 +372,38 @@ class ItemEditorViewBrowserlessTest extends BrowserlessTest {
 
         lumenField().setValue(100);
         assertThat(save.isEnabled()).isTrue();
+    }
+
+    @Test
+    void resetAfterTickingPickedUp_restoresEverything() {
+        locationData.getItemContainerData().getItems().add(existingItem);
+        enterWithItemId(ITEM_ID);
+        TextArea shortDescription = find(TextArea.class, view).withCaption("Short description").single();
+        Checkbox pickedUp = find(Checkbox.class, view).withCaption("Can be picked up / Is containable").single();
+
+        test(shortDescription).setValue("typed text");
+        test(pickedUp).click();
+        test(find(Button.class, view).withText("Reset").single()).click();
+
+        assertThat(shortDescription.getValue()).isEqualTo("A golden sword");
+        assertThat(pickedUp.getValue()).isFalse();
+        assertThat(existingItem.getDescriptionData().getShortDescription()).isEqualTo("A golden sword");
+        assertThat(existingItem.isContainable()).isFalse();
+    }
+
+    @Test
+    void aFailedSave_tellsTheAuthor() {
+        locationData.getItemContainerData().getItems().add(existingItem);
+        enterWithItemId(ITEM_ID);
+        doThrow(new IllegalStateException("no connection")).when(adventureService).saveAdventureData(any());
+
+        test(find(TextArea.class, view).withCaption("Short description").single()).setValue("A dull sword");
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Could not save the item: no connection");
+        BeforeLeaveEvent leaving = mock(BeforeLeaveEvent.class);
+        view.beforeLeave(leaving);
+        verify(leaving).postpone();
     }
 }

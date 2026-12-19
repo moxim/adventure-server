@@ -260,44 +260,6 @@ class CommandEditorViewTest {
     }
 
     @Test
-    void editingOneCommandsTriggerInAMultiCommandChain_keepsItsSiblings() throws Exception {
-        // given: two commands sharing one chain (same verb/noun -> same chain on add())
-        Word go = vocabularyData.getWords().stream()
-                .filter(w -> "go".equals(w.getText())).findFirst().orElseThrow();
-        Word north = vocabularyData.getWords().stream()
-                .filter(w -> "north".equals(w.getText())).findFirst().orElseThrow();
-        Word take = vocabularyData.getWords().stream()
-                .filter(w -> "take".equals(w.getText())).findFirst().orElseThrow();
-
-        CommandData first = new CommandData(new CommandDescriptionData(go, null, north));
-        first.setActions(java.util.List.of(new MessageActionData()));
-        CommandData second = new CommandData(new CommandDescriptionData(go, null, north));
-        second.setActions(java.util.List.of(new MessageActionData()));
-        commandProviderData.add(first);
-        commandProviderData.add(second);
-        String chainId = commandProviderData.findChainIdContaining(first).orElseThrow();
-
-        view = new CommandEditorView(adventureService, accessService);
-        enterWithCommandId(chainId); // loads the chain; selects `first` (index 0) into the editor
-
-        // when: the selected command's verb is changed (as if the user re-picked it) and saved
-        Field cvmField = AbstractCommandEditorView.class.getDeclaredField("cvm");
-        cvmField.setAccessible(true);
-        CommandViewModel cvm = (CommandViewModel) cvmField.get(view);
-        cvm.setVerb(take);
-
-        Method swivelTheSaveButton = AbstractCommandEditorView.class.getDeclaredMethod("swivelTheSaveButton");
-        swivelTheSaveButton.setAccessible(true);
-        swivelTheSaveButton.invoke(view);
-
-        // then: both commands are still in the SAME chain - the sibling wasn't dropped
-        CommandChainData chain = commandProviderData.getAvailableCommands().get(chainId);
-        assertThat(chain).isNotNull();
-        assertThat(chain.getCommands()).hasSize(2);
-        assertThat(chain.getCommands()).contains(second);
-    }
-
-    @Test
     void movingACommandInAChain_reordersTheChainAndKeepsItSelected() throws Exception {
         // given: three commands sharing one chain, in order [first, second, third]
         Word go = vocabularyData.getWords().stream()
@@ -354,18 +316,12 @@ class CommandEditorViewTest {
         enterWithCommandId(chainId); // loads the chain; selects `only` into the editor
 
         // when: the author deletes the only command in the chain (via the grid's context menu),
-        // then clicks Save without picking a new trigger - exercised through validateSave, the
+        // then clicks Save without picking a new trigger - exercised through save(), the
         // real Save-button entry point, so the required-verb validation gate is respected rather
         // than bypassed.
-        Method deleteCommandFromChain = AbstractCommandEditorView.class.getDeclaredMethod(
-                "deleteCommandFromChain", CommandData.class);
-        deleteCommandFromChain.setAccessible(true);
-        deleteCommandFromChain.invoke(view, only);
+        view.deleteCommandFromChain(only);
 
-        Method validateSave = AbstractCommandEditorView.class.getDeclaredMethod(
-                "validateSave", CommandProviderData.class);
-        validateSave.setAccessible(true);
-        validateSave.invoke(view, commandProviderData);
+        view.save();
 
         // then: the chain is gone, and nothing new was created to replace it (no chain anywhere
         // in the map now contains a command with this trigger)
@@ -400,10 +356,8 @@ class CommandEditorViewTest {
         enterWithCommandId(commandProviderData.findChainIdContaining(command).orElseThrow());
     }
 
-    private void pressSave() throws Exception {
-        Method validateSave = AbstractCommandEditorView.class.getDeclaredMethod("validateSave", CommandProviderData.class);
-        validateSave.setAccessible(true);
-        validateSave.invoke(view, commandProviderData);
+    private void pressSave() {
+        view.save();
     }
 
     @Test
@@ -462,5 +416,128 @@ class CommandEditorViewTest {
         pressSave();
 
         assertThat(variablesWhenAdventureWasSaved).containsKey("abc").doesNotContainKey("abx");
+    }
+
+    // --- several commands of one chain: an edit stays with its command until Save or Reset ---
+
+    @Test
+    void anActionEdit_survivesSwitchingToAnotherCommandOfTheChain_andIsSaved() throws Exception {
+        CommandData[] chain = openChainOf(new SetVariableActionData("score", 1), new SetVariableActionData("lives", 3));
+        shownVariableSelector().setValue("health");
+
+        chainGrid().select(chain[1]);
+        pressSave();
+
+        assertThat(variableOf(chain[0])).isEqualTo("health");
+        assertThat(variableOf(chain[1])).isEqualTo("lives");
+    }
+
+    @Test
+    void aVariableNamedByAnotherCommandOfTheChain_isStoredOnSave() throws Exception {
+        rememberVariablesWhenTheAdventureIsSaved();
+        CommandData[] chain = openChainOf(new SetVariableActionData("score", 1), new SetVariableActionData("lives", 3));
+        shownVariableSelector().setValue("health");
+
+        chainGrid().select(chain[1]);
+        pressSave();
+
+        assertThat(variablesWhenAdventureWasSaved).containsKeys("health", "lives");
+    }
+
+    @Test
+    void switchingBackToAnEditedCommand_showsTheEditAgain() throws Exception {
+        CommandData[] chain = openChainOf(new SetVariableActionData("score", 1), new SetVariableActionData("lives", 3));
+        shownVariableSelector().setValue("health");
+
+        chainGrid().select(chain[1]);
+        assertThat(shownVariableSelector().getValue()).isEqualTo("lives");
+        chainGrid().select(chain[0]);
+
+        assertThat(shownVariableSelector().getValue()).isEqualTo("health");
+    }
+
+    @Test
+    void anActionEdit_survivesMovingTheCommand() throws Exception {
+        CommandData[] chain = openChainOf(new SetVariableActionData("score", 1), new SetVariableActionData("lives", 3));
+        shownVariableSelector().setValue("health");
+
+        Method move = AbstractCommandEditorView.class.getDeclaredMethod("moveCommandInChain", CommandData.class, int.class);
+        move.setAccessible(true);
+        move.invoke(view, chain[0], 1);
+        pressSave();
+
+        assertThat(variableOf(chain[0])).isEqualTo("health");
+    }
+
+    @Test
+    void anActionEdit_survivesDeletingAnotherCommandOfTheChain() throws Exception {
+        CommandData[] chain = openChainOf(new SetVariableActionData("score", 1), new SetVariableActionData("lives", 3),
+                                          new SetVariableActionData("gold", 5));
+        shownVariableSelector().setValue("health");
+
+        view.deleteCommandFromChain(chain[2]);
+        pressSave();
+
+        assertThat(variableOf(chain[0])).isEqualTo("health");
+    }
+
+    @Test
+    void reset_forgetsTheEditsOfTheOtherCommandsToo() throws Exception {
+        CommandData[] chain = openChainOf(new SetVariableActionData("score", 1), new SetVariableActionData("lives", 3));
+        shownVariableSelector().setValue("health");
+        chainGrid().select(chain[1]);
+
+        Method reset = com.pdg.adventure.view.component.EditorLifecycle.class.getDeclaredMethod("reset");
+        reset.setAccessible(true);
+        reset.invoke(lifecycleOf(view));
+        chainGrid().select(chain[0]);
+
+        assertThat(shownVariableSelector().getValue()).isEqualTo("score");
+        assertThat(variableOf(chain[0])).isEqualTo("score");
+    }
+
+    /** Opens a chain (go north) with one command per action; the first command is shown. */
+    private CommandData[] openChainOf(ActionData... someActions) {
+        Word go = vocabularyData.getWords().stream().filter(w -> "go".equals(w.getText())).findFirst().orElseThrow();
+        Word north = vocabularyData.getWords().stream().filter(w -> "north".equals(w.getText())).findFirst().orElseThrow();
+        CommandData[] commands = new CommandData[someActions.length];
+        for (int i = 0; i < someActions.length; i++) {
+            commands[i] = new CommandData(new CommandDescriptionData(go, null, north));
+            commands[i].setActions(new java.util.ArrayList<>(List.of(someActions[i])));
+            commandProviderData.add(commands[i]);
+        }
+        view = new CommandEditorView(adventureService, accessService);
+        enterWithCommandId(commandProviderData.findChainIdContaining(commands[0]).orElseThrow());
+        return commands;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Grid<CommandData> chainGrid() throws Exception {
+        Field grid = AbstractCommandEditorView.class.getDeclaredField("commandChainGrid");
+        grid.setAccessible(true);
+        return (Grid<CommandData>) grid.get(view);
+    }
+
+    private static Object lifecycleOf(AbstractCommandEditorView aView) throws Exception {
+        Field lifecycle = AbstractCommandEditorView.class.getDeclaredField("lifecycle");
+        lifecycle.setAccessible(true);
+        return lifecycle.get(aView);
+    }
+
+    private VariableNameSelector shownVariableSelector() {
+        List<VariableNameSelector> selectors = descendants(view)
+                .filter(VariableNameSelector.class::isInstance).map(VariableNameSelector.class::cast).toList();
+        assertThat(selectors).as("one action is shown").hasSize(1);
+        return selectors.getFirst();
+    }
+
+    private static java.util.stream.Stream<com.vaadin.flow.component.Component> descendants(
+            com.vaadin.flow.component.Component aComponent) {
+        return aComponent.getChildren().flatMap(child -> java.util.stream.Stream.concat(
+                java.util.stream.Stream.of(child), descendants(child)));
+    }
+
+    private static String variableOf(CommandData aCommand) {
+        return ((SetVariableActionData) aCommand.getActions().getFirst()).getVariableName();
     }
 }

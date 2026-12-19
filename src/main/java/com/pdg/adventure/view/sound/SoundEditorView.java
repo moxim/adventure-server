@@ -1,18 +1,15 @@
 package com.pdg.adventure.view.sound;
 
-import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.data.binder.Binder;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.BeforeLeaveEvent;
@@ -37,12 +34,11 @@ import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.storage.service.SoundService;
-import com.pdg.adventure.view.adventure.AdventuresMainLayout;
-import com.pdg.adventure.view.component.ResetBackSaveView;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.UserDialogs;
 
 /** Uploads, renames, replaces and deletes one mp3 sound of an adventure; modelled on the picture editor. */
 @Route(value = "author/adventures/:adventureId/sounds/:soundId/edit", layout = SoundsMainLayout.class)
@@ -57,18 +53,14 @@ public class SoundEditorView extends VerticalLayout
     private final transient SoundService soundService;
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
-    private final Binder<SoundViewModel> binder;
+    private final EditorLifecycle<SoundViewModel> lifecycle = new EditorLifecycle<>(SoundViewModel.class, "the sound");
     private final Upload upload;
     private final SoundPlayButton playButton;
     private final Button deleteButton = new Button("Delete");
-    private Button saveButton;
-    private Button resetButton;
     private String pageTitle;
-    private boolean hasPendingUpload;
     private byte[] pendingContent;
     private transient String soundId;
     private transient SoundData soundData;
-    private transient SoundViewModel svm;
     private transient AdventureData adventureData;
 
     public SoundEditorView(SoundService aSoundService, AdventureService anAdventureService,
@@ -78,13 +70,12 @@ public class SoundEditorView extends VerticalLayout
         soundService = aSoundService;
         adventureService = anAdventureService;
         accessService = anAccessService;
-        binder = new Binder<>(SoundViewModel.class);
-
         soundData = new SoundData();
         soundId = soundData.getId();
 
         TextField nameField = new TextField("Name");
         nameField.setWidthFull();
+        nameField.setValueChangeMode(ValueChangeMode.EAGER);
 
         upload = new Upload(this::handleUpload);
         // TODO: Review needed — the server now refuses a file whose name does not end in .mp3 (any case), besides
@@ -92,7 +83,7 @@ public class SoundEditorView extends VerticalLayout
         upload.setAcceptedFileExtensions(".mp3");
         upload.setMaxFileSize(Mp3Format.MAX_BYTES);
         upload.setMaxFiles(1);
-        upload.addFileRejectedListener(event -> showError(event.getErrorMessage()));
+        upload.addFileRejectedListener(event -> UserDialogs.showError(event.getErrorMessage()));
 
         playButton = new SoundPlayButton(this::currentBytes);
         playButton.setVisible(false);
@@ -100,9 +91,9 @@ public class SoundEditorView extends VerticalLayout
         deleteButton.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
         deleteButton.addClickListener(_ -> onDelete());
 
-        final ResetBackSaveView resetBackSaveView = setUpNavigationButtons();
+        setUpLifecycle();
 
-        binder.forField(nameField)
+        lifecycle.binder().forField(nameField)
               .asRequired("Name is required")
               .withValidator(name -> !name.isBlank(), "Name is required")
               .withValidator(name -> !SoundService.isNameTaken(adventureData == null ? null : adventureData.getSoundData(),
@@ -110,13 +101,11 @@ public class SoundEditorView extends VerticalLayout
                              "A sound with this name already exists")
               .bind(SoundViewModel::getName, SoundViewModel::setName);
 
-        binder.addStatusChangeListener(_ -> updateButtons());
-
         setMargin(true);
         setPadding(true);
 
         add(nameField, upload, new HorizontalLayout(new Span("Listen:"), playButton), deleteButton,
-            resetBackSaveView);
+            lifecycle.buttons());
     }
 
     /** The bytes the play button plays: the staged upload, else the stored sound. */
@@ -129,13 +118,6 @@ public class SoundEditorView extends VerticalLayout
 
     private boolean hasContent() {
         return pendingContent != null || soundData.getContent() != null;
-    }
-
-    private void updateButtons() {
-        boolean valid = binder.isValid() && hasContent();
-        boolean hasChanges = binder.hasChanges() || hasPendingUpload;
-        saveButton.setEnabled(hasChanges && valid);
-        resetButton.setEnabled(hasChanges);
     }
 
     /**
@@ -165,81 +147,51 @@ public class SoundEditorView extends VerticalLayout
     }
 
     private static void showUploadError(UI aUi, String aMessage) {
-        aUi.access(() -> showError(aMessage));
-    }
-
-    private static void showError(String aMessage) {
-        Notification notification = Notification.show(aMessage, 5000, Notification.Position.MIDDLE);
-        notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+        aUi.access(() -> UserDialogs.showError(aMessage));
     }
 
     // Package-private so a browserless test can exercise the staging path directly.
     void stagePendingUpload(byte[] bytes) {
         pendingContent = bytes;
-        hasPendingUpload = true;
         playButton.refresh();
         playButton.setVisible(true);
-        updateButtons();
+        lifecycle.markChanged();
     }
 
-    private ResetBackSaveView setUpNavigationButtons() {
-        final ResetBackSaveView resetBackSaveView = new ResetBackSaveView();
-
-        Button backButton = resetBackSaveView.getBack();
-        saveButton = resetBackSaveView.getSave();
-        resetButton = resetBackSaveView.getReset();
-        resetButton.setEnabled(false);
-        saveButton.setEnabled(false);
-
-        backButton.addClickListener(_ -> navigateBack());
-        saveButton.addClickListener(_ -> validateSave(svm));
-        resetButton.addClickListener(_ -> {
-            binder.readBean(svm);
-            clearPendingUpload();
-            playButton.refresh();
-            playButton.setVisible(soundData.getContent() != null);
-            updateButtons();
+    private void setUpLifecycle() {
+        lifecycle.onBack(() -> new EditorLifecycle.BackTarget(SoundMenuView.class, adventureRoute()));
+        lifecycle.alsoValidWhen(this::hasContent);
+        lifecycle.onSave(this::store);
+        lifecycle.onSaved(() -> deleteButton.setEnabled(true));
+        lifecycle.onReset(() -> {
+            pendingContent = null;
+            upload.clearFileList();
+            showPlayButton();
         });
-        resetBackSaveView.getCancel().addClickShortcut(Key.ESCAPE);
-
-        return resetBackSaveView;
     }
 
-    private void clearPendingUpload() {
-        hasPendingUpload = false;
-        pendingContent = null;
-    }
-
-    private void navigateBack() {
-        HistoryNavigation.navigateUp(SoundMenuView.class, adventureRoute(), binder.hasChanges() || hasPendingUpload);
+    private void showPlayButton() {
+        playButton.refresh();
+        playButton.setVisible(soundData.getContent() != null);
     }
 
     private RouteParameters adventureRoute() {
         return new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()));
     }
 
-    private void validateSave(SoundViewModel aSoundViewModel) {
-        try {
-            if (binder.validate().isOk() && hasContent()) {
-                binder.writeBean(aSoundViewModel);
-                final SoundData data = aSoundViewModel.getData();
-                soundService.save(data, hasPendingUpload ? pendingContent : null);
-                adventureData.getSoundData().put(aSoundViewModel.getId(), data);
-                adventureService.saveAdventureData(adventureData);
-                clearPendingUpload();
-                saveButton.setEnabled(false);
-                deleteButton.setEnabled(true);
-            }
-        } catch (Exception e) {
-            LOG.error(e.getMessage());
-            showError("Could not save the sound: " + e.getMessage());
-        }
+    private void store(SoundViewModel aSoundViewModel) {
+        final SoundData data = aSoundViewModel.getData();
+        soundService.save(data, pendingContent);
+        adventureData.getSoundData().put(aSoundViewModel.getId(), data);
+        adventureService.saveAdventureData(adventureData);
+        // Last, so that a failed save keeps the upload for the next try.
+        pendingContent = null;
     }
 
     private void onDelete() {
         int usages = SoundUsageTracker.countSoundUsages(adventureData, soundId);
         if (usages > 0) {
-            ViewSupporter.showUsages("Sound Usage", "sound", soundData.getName(),
+            UserDialogs.showUsages("Sound Usage", "sound", soundData.getName(),
                                      SoundUsageTracker.findSoundUsages(adventureData, soundId));
         } else {
             buildDeleteConfirmDialog().open();
@@ -249,12 +201,14 @@ public class SoundEditorView extends VerticalLayout
     // Package-private so a browserless test can confirm the dialog directly.
     ConfirmDialog buildDeleteConfirmDialog() {
         final String idToDelete = soundId;
-        final ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete Sound", "sound", soundData.getName());
+        final ConfirmDialog dialog = UserDialogs.getConfirmDialog("Delete Sound", "sound", soundData.getName());
         dialog.addConfirmListener(_ -> {
             adventureData.getSoundData().remove(idToDelete);
             adventureService.saveAdventureData(adventureData);
             soundService.delete(idToDelete);
-            clearPendingUpload();
+            pendingContent = null;
+            // Nothing is left to save, so leaving must not ask about the deleted sound.
+            lifecycle.load(lifecycle.bean());
             HistoryNavigation.navigateUp(SoundMenuView.class, adventureRoute());
         });
         return dialog;
@@ -280,7 +234,7 @@ public class SoundEditorView extends VerticalLayout
 
     @Override
     public void beforeLeave(BeforeLeaveEvent event) {
-        AdventuresMainLayout.checkIfUserWantsToLeavePage(event, binder.hasChanges() || hasPendingUpload);
+        lifecycle.beforeLeave(event);
     }
 
     private void setData(AdventureData anAdventureData) {
@@ -288,16 +242,12 @@ public class SoundEditorView extends VerticalLayout
         soundData = adventureData.getSoundData().getOrDefault(soundId, new SoundData());
         soundId = soundData.getId();
 
-        clearPendingUpload();
-        svm = new SoundViewModel(soundData);
+        pendingContent = null;
+        SoundViewModel svm = new SoundViewModel(soundData);
         svm.setAdventureId(adventureData.getId());
 
-        binder.readBean(svm);
-        boolean stored = adventureData.getSoundData().containsKey(soundId);
-        deleteButton.setEnabled(stored);
-        playButton.refresh();
-        playButton.setVisible(soundData.getContent() != null);
-        saveButton.setEnabled(false);
-        resetButton.setEnabled(false);
+        lifecycle.load(svm);
+        deleteButton.setEnabled(adventureData.getSoundData().containsKey(soundId));
+        showPlayButton();
     }
 }

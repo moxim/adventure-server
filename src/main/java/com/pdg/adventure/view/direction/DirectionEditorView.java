@@ -1,8 +1,5 @@
 package com.pdg.adventure.view.direction;
 
-import com.vaadin.flow.component.Key;
-import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
@@ -14,8 +11,6 @@ import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.RolesAllowed;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,37 +24,33 @@ import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.adventure.AdventuresMainLayout;
-import com.pdg.adventure.view.component.ResetBackSaveView;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
-import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 @Route(value = "author/adventures/:adventureId/locations/:locationId/direction/:directionId/edit", layout = DirectionsMainLayout.class)
 @RouteAlias(value = "author/adventures/:adventureId/locations/:locationId/direction/new", layout = DirectionsMainLayout.class)
 @RolesAllowed("ROLE_AUTHOR")
 public class DirectionEditorView extends VerticalLayout
         implements HasDynamicTitle, BeforeLeaveObserver, BeforeEnterObserver {
-    private static final Logger LOG = LoggerFactory.getLogger(DirectionEditorView.class);
-
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
-    private final Binder<DirectionViewModel> binder;
+    private final EditorLifecycle<DirectionViewModel> lifecycle =
+            new EditorLifecycle<>(DirectionViewModel.class, "the direction");
+    // A field of its own because DirectionEditorViewBinderTest reads it.
+    private final Binder<DirectionViewModel> binder = lifecycle.binder();
     private final VocabularyPickerField verbSelector;
     private final VocabularyPickerField nounSelector;
     private final VocabularyPickerField adjectiveSelector;
     private final Grid<LocationData> destinationGrid;
 
-    private Button saveButton;
-    private Button resetButton;
     private String pageTitle;
 
     private transient String directionId;
     private transient String selectedDestinationId;
     private transient DirectionData directionData;
-    private transient DirectionViewModel dvm;
     private transient AdventureData adventureData;
     private transient LocationData locationData;
 
@@ -69,8 +60,6 @@ public class DirectionEditorView extends VerticalLayout
 
         adventureService = anAdventureService;
         accessService = anAccessService;
-        binder = new Binder<>(DirectionViewModel.class);
-
         directionData = new DirectionData();
         directionId = directionData.getId();
 
@@ -87,7 +76,7 @@ public class DirectionEditorView extends VerticalLayout
 
         destinationGrid = new Grid<>();
         destinationGrid.setSelectionMode(Grid.SelectionMode.SINGLE);
-        destinationGrid.addColumn(ViewSupporter::formatDescription).setHeader("Short Description").setSortable(true)
+        destinationGrid.addColumn(DescriptionTexts::formatDescription).setHeader("Short Description").setSortable(true)
                        .setAutoWidth(true);
         destinationGrid.addSelectionListener(selectionEvent -> {
             selectedDestinationId = selectionEvent.getFirstSelectedItem().map(LocationData::getId).orElse(null);
@@ -99,7 +88,7 @@ public class DirectionEditorView extends VerticalLayout
         gridContainer.setWidth("90%");
         gridContainer.setMinHeight("200px");
 
-        final ResetBackSaveView resetBackSaveView = setUpNavigationButtons();
+        setUpLifecycle();
 
         // Bind fields
         binder.forField(verbSelector).asRequired("Verb is required")
@@ -124,21 +113,13 @@ public class DirectionEditorView extends VerticalLayout
                     dvm.setDestinationId(location != null ? location.getId() : null);
                 });
 
-        binder.addStatusChangeListener(event -> {
-            boolean isValid = event.getBinder().isValid();
-            boolean hasChanges = event.getBinder().hasChanges();
-
-            saveButton.setEnabled(hasChanges && isValid);
-            resetButton.setEnabled(hasChanges);
-        });
-
         HorizontalLayout h1 = new HorizontalLayout(verbSelector, adjectiveSelector, nounSelector);
 
         setMargin(true);
         setPadding(true);
 
         HorizontalLayout idRow = new HorizontalLayout(directionIdTF, locationIdTF, adventureIdTF);
-        add(idRow, h1, gridContainer, shortDescription, longDescription, resetBackSaveView);
+        add(idRow, h1, gridContainer, shortDescription, longDescription, lifecycle.buttons());
     }
 
     private TextField getDirectionIdTF() {
@@ -179,73 +160,46 @@ public class DirectionEditorView extends VerticalLayout
         return field;
     }
 
-    private ResetBackSaveView setUpNavigationButtons() {
-        final ResetBackSaveView resetBackSaveView = new ResetBackSaveView();
-
-        Button backButton = resetBackSaveView.getBack();
-        saveButton = resetBackSaveView.getSave();
-        resetButton = resetBackSaveView.getReset();
-        resetButton.setEnabled(false);
-
-        backButton.addClickListener(_ -> navigateBack());
-        saveButton.addClickListener(_ -> validateSave(dvm));
-        resetButton.addClickListener(_ -> binder.readBean(dvm));
-        resetBackSaveView.getCancel().addClickShortcut(Key.ESCAPE);
-
-        return resetBackSaveView;
+    private void setUpLifecycle() {
+        lifecycle.onBack(this::backTarget);
+        lifecycle.checkBeforeSave(this::askUserIfLocationLoopsAreOK);
+        lifecycle.onSave(this::store);
+        lifecycle.onSaved(lifecycle::back);
     }
 
-    private void navigateBack() {
-        final UI ui = UI.getCurrent();
-        if (ui != null && adventureData != null && locationData != null) {
-            HistoryNavigation.navigateUp(DirectionsMenuView.class, new RouteParameters(
-                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
-                      new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId())),
-                      binder.hasChanges());
+    private EditorLifecycle.BackTarget backTarget() {
+        if (adventureData == null || locationData == null) {
+            return null;
         }
+        return new EditorLifecycle.BackTarget(DirectionsMenuView.class, new RouteParameters(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
+                new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId())));
     }
 
-    protected void validateSave(DirectionViewModel aDirectionViewModel) {
-        if (binder.validate().isOk()) {
-            askUserIfLocationLoopsAreOK(aDirectionViewModel);
-        }
+    /** Saves the form as the Save button does; package-private for tests. */
+    boolean save() {
+        return lifecycle.save();
     }
 
-    private void askUserIfLocationLoopsAreOK(DirectionViewModel aDirectionViewModel) {
-        if (selectedDestinationId.equals(locationData.getId())) {
-            ConfirmDialog dialog = new ConfirmDialog();
-            dialog.setHeader("Dangerous Destination");
-            dialog.setText(
-                    "The selected destination is the same as the current location. This will trap the player if they follow this direction. Do you want to proceed?");
-            dialog.setCancelable(true);
-            dialog.setConfirmText("Proceed");
-            dialog.addConfirmListener(_ -> {
-                // UserData confirmed, do nothing and allow save to proceed
-                saveData(aDirectionViewModel);
-            });
-            dialog.addCancelListener(_ -> {
-                // UserData cancelled, throw an exception to prevent save
-                destinationGrid.select(null);
-            });
-            dialog.open();
-        } else {
-            // Destination is fine, proceed with save
-            saveData(aDirectionViewModel);
+    private void askUserIfLocationLoopsAreOK(Runnable aProceed) {
+        if (!locationData.getId().equals(selectedDestinationId)) {
+            aProceed.run();
+            return;
         }
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader("Dangerous Destination");
+        dialog.setText(
+                "The selected destination is the same as the current location. This will trap the player if they follow this direction. Do you want to proceed?");
+        dialog.setCancelable(true);
+        dialog.setConfirmText("Proceed");
+        dialog.addConfirmListener(_ -> aProceed.run());
+        dialog.addCancelListener(_ -> destinationGrid.select(null));
+        dialog.open();
     }
 
-    private void saveData(DirectionViewModel aDirectionViewModel) {
-        try {
-            binder.writeBean(aDirectionViewModel);
-            final DirectionData directionData = aDirectionViewModel.getData();
-            DirectionBuilder.attach(directionData, locationData);
-
-            adventureService.saveAdventureData(adventureData);
-
-            navigateBack();
-        } catch (Exception e) {
-            LOG.error(e.getMessage());
-        }
+    private void store(DirectionViewModel aDirectionViewModel) {
+        DirectionBuilder.attach(aDirectionViewModel.getData(), locationData);
+        adventureService.saveAdventureData(adventureData);
     }
 
     @Override
@@ -262,7 +216,7 @@ public class DirectionEditorView extends VerticalLayout
         optionalDirectionId.ifPresent(id -> directionId = id);
         setData(resolvedLocation.get(), resolvedAdventure.get());
         pageTitle = optionalDirectionId.isPresent()
-                ? "Edit Direction: " + ViewSupporter.getDescriptionText(directionData.getDescriptionData())
+                ? "Edit Direction: " + DescriptionTexts.getDescriptionText(directionData.getDescriptionData())
                 : "New Direction";
     }
 
@@ -273,7 +227,7 @@ public class DirectionEditorView extends VerticalLayout
 
     @Override
     public void beforeLeave(BeforeLeaveEvent event) {
-        AdventuresMainLayout.checkIfUserWantsToLeavePage(event, binder.hasChanges());
+        lifecycle.beforeLeave(event);
     }
 
     private void setData(LocationData aLocationData, AdventureData anAdventureData) {
@@ -307,12 +261,11 @@ public class DirectionEditorView extends VerticalLayout
             }
         }
 
-        saveButton.setEnabled(false);
-        dvm = new DirectionViewModel(directionData);
+        DirectionViewModel dvm = new DirectionViewModel(directionData);
         dvm.setLocationId(locationData.getId());
         dvm.setAdventureId(adventureData.getId());
 
-        binder.readBean(dvm);
+        lifecycle.load(dvm);
     }
 
     // for testing purposes
@@ -322,6 +275,6 @@ public class DirectionEditorView extends VerticalLayout
 
     // for testing purposes
     protected DirectionViewModel getViewModel() {
-        return dvm;
+        return lifecycle.bean();
     }
 }

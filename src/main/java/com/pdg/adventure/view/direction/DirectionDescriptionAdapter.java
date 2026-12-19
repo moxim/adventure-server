@@ -4,7 +4,7 @@ import com.pdg.adventure.api.Describable;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.DirectionData;
 import com.pdg.adventure.model.LocationData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 public class DirectionDescriptionAdapter implements Describable {
 
@@ -28,12 +28,12 @@ public class DirectionDescriptionAdapter implements Describable {
 
     @Override
     public String getAdjective() {
-        return ViewSupporter.getWordText(directionData.getCommandData().getCommandDescription().getAdjective());
+        return DescriptionTexts.getWordText(directionData.getCommandData().getCommandDescription().getAdjective());
     }
 
     @Override
     public String getNoun() {
-        return ViewSupporter.getWordText(directionData.getCommandData().getCommandDescription().getNoun());
+        return DescriptionTexts.getWordText(directionData.getCommandData().getCommandDescription().getNoun());
     }
 
     @Override
@@ -48,7 +48,7 @@ public class DirectionDescriptionAdapter implements Describable {
 
     @Override
     public String getShortDescription() {
-        return ViewSupporter.formatDescription(directionData.getCommandData().getCommandDescription());
+        return DescriptionTexts.formatDescription(directionData.getCommandData().getCommandDescription());
     }
 
     @Override
@@ -70,7 +70,7 @@ public class DirectionDescriptionAdapter implements Describable {
         if (destination == null) {
             return "";
         }
-        return ViewSupporter.formatDescription(destination);
+        return DescriptionTexts.formatDescription(destination);
     }
 
     public String getDestinationId() {
@@ -78,7 +78,7 @@ public class DirectionDescriptionAdapter implements Describable {
         if (destinationId == null || destinationId.isEmpty()) {
             return "";
         }
-        return ViewSupporter.formatId(destinationId);
+        return DescriptionTexts.formatId(destinationId);
     }
 
     public DirectionData getDirectionData() {

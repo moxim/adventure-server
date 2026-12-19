@@ -25,7 +25,9 @@ import com.pdg.adventure.view.command.PreconditionActionFormatter;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
+import com.pdg.adventure.view.support.UserDialogs;
+import com.pdg.adventure.view.support.ViewHints;
 
 /**
  * Lists all commands of one type, shared by {@link WorkflowTwoEditorView} (Workflow II),
@@ -91,7 +93,7 @@ public class CommandListEditorView extends VerticalLayout
         gridButtons.setMinWidth("10%");
         gridButtons.setWidth("10%");
 
-        VerticalLayout gridSection = new VerticalLayout(ViewSupporter.doubleClickEditHint(), grid);
+        VerticalLayout gridSection = new VerticalLayout(ViewHints.doubleClickEditHint(), grid);
 
         HorizontalLayout hl = new HorizontalLayout(gridButtons, gridSection);
         hl.setSizeFull();
@@ -197,7 +199,7 @@ public class CommandListEditorView extends VerticalLayout
      * listener) in isolation from the context-menu click that triggers it.
      */
     ConfirmDialog buildDeleteConfirmDialog(CommandData aCommand) {
-        ConfirmDialog dialog = ViewSupporter.getConfirmDialog("Delete " + itemLabel, inSentence(itemLabel),
+        ConfirmDialog dialog = UserDialogs.getConfirmDialog("Delete " + itemLabel, inSentence(itemLabel),
                                                               nameOf(aCommand));
         dialog.addConfirmListener(_ -> {
             commands().remove(aCommand);
@@ -209,7 +211,7 @@ public class CommandListEditorView extends VerticalLayout
 
     /** The entry's words, or what it does when it has none. */
     private String nameOf(CommandData aCommand) {
-        String words = ViewSupporter.formatDescription(aCommand.getCommandDescription());
+        String words = DescriptionTexts.formatDescription(aCommand.getCommandDescription());
         return words.isEmpty()
                ? new PreconditionActionFormatter(adventureData).formatEntryWithoutWords(aCommand.getActions())
                : words;

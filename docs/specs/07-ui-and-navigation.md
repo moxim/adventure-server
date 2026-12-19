@@ -210,50 +210,67 @@ Authors move between views a lot, so views must not add a browser-history entry 
   routed editor must not be subclassed. For the same reason `CommandsMenuView`/`OrdersMenuView` extend
   `AbstractCommandsMenuView`, and `CommandEditorView`/`OrderEditorView` extend `AbstractCommandEditorView`.
 
-## Editor template: `BaseEditorView<T>`
+## Editors: `EditorLifecycle<T>`
 
-Every authoring editor extends `BaseEditorView<T>` (in `view/component/`):
+An editor view is a plain layout. It *owns* an `EditorLifecycle<T>` (in `view/component/`) for everything around its
+form, instead of inheriting it. The message, location, sound, picture, direction, item (also `HeldItemEditorView`), command (the command chain editors `CommandEditorView` and `OrderEditorView`, and `SingleCommandEditorView` with its Workflow I, Response and sub-workflow entry editors) and adventure editors use it. `CommandListEditorView` (with `WorkflowOneEditorView`, `WorkflowTwoEditorView`, `ResponsesEditorView`, `SubWorkflowEditorView`) and `SystemMessagesView` are lists without a form and do not use it.
+In the command chain editors the precondition/action editor works on copies (`EditingCopy`); the edited rows of a command stay with it while the author selects, moves or deletes other commands of the chain, are all written on Save (with the variables they name), and are dropped by Reset. A staged sound or picture upload counts as
+a change (`markChanged()`) and is dropped only once the save has succeeded, so a failed save keeps it.
+The adventure editor shows only Back and Save of `buttons()`, in its own row with Test, and puts Escape on Back; it
+never adds the four-button row, whose Cancel would leave a second time. Its twelve menu buttons simply navigate, so
+leaving through them asks too.
 
-```java
-public abstract class BaseEditorView<T> extends VerticalLayout
-        implements HasDynamicTitle, BeforeEnterObserver, BeforeLeaveObserver {
+| The view does | With |
+|---|---|
+| bind its fields | `binder()` (always buffered: `readBean`/`writeBean`) |
+| place the buttons | `buttons()`, a `ResetBackSaveView` |
+| say where Back leads | `onBack(() -> new BackTarget(Parent.class, parameters[, query]))` |
+| say how to store the bean | `onSave(step)`; the bean already holds the form's values |
+| optional: act after a save or a reset | `onSaved(…)`, for example `lifecycle::back`; `onReset(…)` |
+| optional: ask a question before saving | `checkBeforeSave(proceed -> …)`: call `proceed` now, later or never |
+| optional: require more than valid fields | `alsoValidWhen(…)`, then `refresh()` when it changes |
+| optional: report a change the binder does not see | `markChanged()` |
+| load in `beforeEnter` | `load(bean)` |
+| delegate `beforeLeave` | `beforeLeave(event)` |
 
-    protected final transient AdventureService adventureService;
-    protected final Binder<T> binder;
-    protected final ResetBackSaveView navigationButtons;
-    protected String pageTitle;
-    protected AdventureData adventureData;
-    protected String adventureId;
-    protected String locationId;
+What every such editor then does:
 
-    protected abstract void navigateBack();
-    protected abstract void save();
-    protected abstract String getDefaultPageTitle();
-}
-```
-
-Behaviour the template enforces:
-
-1. **`BeanValidationBinder<T>`** — every editor binds to its `*ViewModel` or
-   `*Data` with bean-validation enabled. Field constraints come from
-   `jakarta.validation` annotations on the view model.
-2. **Button wiring** — `BACK` calls `navigateBack()`, `SAVE` calls `save()`,
-   `RESET` calls `binder.readBean(binder.getBean())`, `CANCEL` is bound to
-   `Key.ESCAPE` and triggers reset+back via `ResetBackSaveView`.
-3. **Save/reset enabled state** — listens to `binder.addStatusChangeListener`
-   so SAVE is enabled only when there are valid changes, and RESET only when
-   there are changes.
-4. **Route parameters** — `beforeEnter` reads `RouteIds.ADVENTURE_ID`,
-   `RouteIds.LOCATION_ID` (defaulting to `"new"` when absent).
-5. **Unsaved-change guard** — `beforeLeave` calls
-   `AdventuresMainLayout.checkIfUserWantsToLeavePage(event, binder.hasChanges())`,
-   which posts a `ConfirmDialog` if there are pending changes.
+1. **Save** is enabled while there are unsaved changes and the form is valid, **Reset** while there are changes.
+2. **Back** calls `HistoryNavigation.navigateUp` with the unsaved state. **Cancel** clicks Back, and Escape clicks
+   Cancel, so all three ask before unsaved changes are lost.
+3. **Saving** validates, runs the pre-save check, writes the bean, runs the save step and is clean afterwards.
+4. **A failed save** is logged and shown as "Could not save the …: <message>". The form still counts as unsaved:
+   Save can be pressed again and leaving asks. Reset is off then, because the bean already holds the new values. A save
+   step must therefore be repeatable.
 
 `ResetBackSaveView` (`view/component/`) is a `Composite<HorizontalLayout>`
 containing the four buttons in fixed order: **Cancel, Reset, Back, Save**.
-The `Cancel` button's listener invokes `reset.clickInClient()` followed by
-`back.clickInClient()` so the side effects run on the client side and the
-unsaved-change dialog only fires once.
+
+## Lists: `EntityList<T>`
+
+A list view of an adventure's things (sounds, pictures, messages, variables, locations, all items) *owns* an
+`EntityList<T>` (in `view/component/`). It is not a layout: the view builds the grid and its columns (often from
+`GridProvider`), hands it over, and places `grid()` and `searchField()` where it wants them.
+
+| The view does | With |
+|---|---|
+| hand over the grid and the search | `new EntityList<>(grid, placeholder, tooltipOrNull, (entry, term) -> …)`; the term is trimmed and lower case, and a blank term shows everything |
+| open an entry (menu entry and double-click) | `onOpen("Edit", entry -> …)` |
+| add a menu entry | `addAction(label, entry -> …)`; entries appear in the order of the calls; `contextMenu()` for lines and the like |
+| offer "Find Usage" | `usages("sound", nameOf, usageFinder)`: the dialog is headed "Sound Usage: <name>" |
+| offer "Delete" | `onDelete(entry -> …)` after `usages(…)`: a used entry shows the usages dialog (or what `onBlockedDelete((entry, count) -> …)` does instead), an unused one asks "Delete Sound" first |
+| keep a button in step with the selection | `enableWithSelection(button)`; `selected()` |
+| fill or refill the list | `setItems(entries)`: the search stays, the selection is cleared |
+
+Which list does what:
+
+| List | Double-click | Menu | Blocked delete |
+|---|---|---|---|
+| Sounds, Pictures | edit | Edit, Find Usage, Delete | the usages dialog |
+| Messages | edit | (the message text,) Edit, Find Usage, Duplicate, Delete | a notification |
+| Variables | the usages | Find Usage, Delete | a notification |
+| Locations | edit | Edit, Select as start, Find Usage, (the long description,) Delete | a notification |
+| All Items | edit | Edit, Find Usage, Delete | Delete is an `addAction` with the item's own rule (`ItemViewSupporter.confirmDeleteItem`) |
 
 ## Reusable components
 
@@ -262,7 +279,8 @@ unsaved-change dialog only fires once.
 | Class | Role |
 |-------|------|
 | `AdventureAppLayout` | Base layout. Adds the standard header + drawer; auto-updates the title on navigation. |
-| `BaseEditorView<T>` | Editor template (above). |
+| `EditorLifecycle<T>` | Everything around an editor's form (above). |
+| `EntityList<T>` | Search, menu, double-click, usages and delete of a list (above). |
 | `ResetBackSaveView` | Standard Cancel / Reset / Back / Save button bar. |
 | `VocabularyPicker` | `ComboBox<Word>` extension. Configurable populate from a vocabulary; renders `Word.text`. |
 | `VocabularyPickerField` | Convenience subclass with `(label)`, `(label, tooltip)`, and `(label, tooltip, type, vocabulary)` constructors that populate non-synonym words for a given `Word.Type`. |
@@ -273,9 +291,12 @@ unsaved-change dialog only fires once.
 
 | Class | Role |
 |-------|------|
-| `ViewSupporter` | Cross-cutting helpers: current user lookup (`getCurrentUser` — throws if no security context), id formatter (truncates ULIDs to 26 chars), location/description/word formatters used by grids, two-way `Binder` wiring helpers for vocabulary pickers, the standard `getConfirmDialog()`, and `setSize(grid)` defaults (`1024 px` max width, `640 px` max height). Aggregate collection helpers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)`, `collectAllLocations(AdventureData)` — gather items / containers / locations across all locations for multi-location pickers. Constants: `MAX_TEXT_IN_GRID = 32`, `MAX_ID_LENGTH = 26`. |
+| `AdventureContents` | What an adventure holds, for lists and pickers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)` (pocket, location containers, items that hold things), `collectAllLocations(AdventureData)`, `getItemLocationPairs(locations)`, `containerLabel(adventure, container)` ("your pocket", the location, or "Contents of …"). |
+| `DescriptionTexts` | How grids write things: `formatDescription` (location, item, command, `Describable`, `DescriptionData`; cut to `MAX_TEXT_IN_GRID = 32` with "..."), `getDescriptionText`, `getLocationsShortedDescription`, `getWordText`, `formatId` (cuts ids to `MAX_ID_LENGTH = 26`). Both constants are `final`. |
+| `ViewHints` | Small things every view uses: `doubleClickEditHint()` / `doubleClickHint(action)`, `enableIfStartable(button, startable, tooltip)` with `NO_START_LOCATION_TEXT`, `setSize(grid)` (full size, at least 640 × 500 px, at most 640 px high) and `getCurrentUser()` (throws without a security context). |
+| `UserDialogs` | Messages and questions that look the same everywhere: `showError(message)`, the standard delete question `getConfirmDialog(header, type, name)` and the usage list `showUsages(header, type, name, usages)`. |
 | `RouteIds` | Enum mapping logical route parameter names → string keys: `ADVENTURE_ID`, `LOCATION_ID`, `COMMAND_ID`, `DIRECTION_ID`, `MESSAGE_ID`, `PICTURE_ID`, `ITEM_ID`. |
-| `GridProvider` | Lazy-loading data-provider helpers for grids. |
+| `GridProvider` | Builds a grid with the hidden Id and the Short Description columns, plus column and listener helpers. |
 | `TrackedUsage` | Interface for usage trackers (see below). |
 
 ## Usage trackers
@@ -283,7 +304,7 @@ unsaved-change dialog only fires once.
 Authoring requires showing where a vocabulary word, location, item, or
 message is referenced — both for context and to refuse deletion when in use.
 The pattern is uniform: a `*UsageTracker` aggregates references across the
-adventure and surfaces them via `ViewSupporter.showUsages(...)`.
+adventure and surfaces them via `UserDialogs.showUsages(...)`.
 
 | Tracker | Tracks |
 |---------|--------|
@@ -359,7 +380,7 @@ The contract from [`02-functional-requirements.md` § Validation feedback](02-fu
 | Field-level constraint (required, format, length) | `Binder` inline error | `BeanValidationBinder<T>` + `jakarta.validation` annotations on the view model |
 | Operation success (save, assign, delete) | `Notification` toast | `NotificationVariant.LUMO_SUCCESS`, 2000 ms, `BOTTOM_START` |
 | Operation failure (error, conflict) | `Notification` toast | `NotificationVariant.LUMO_ERROR`, 5000 ms, `MIDDLE` |
-| Destructive or blocking action | `ConfirmDialog` | `ViewSupporter.getConfirmDialog()` |
+| Destructive or blocking action | `ConfirmDialog` | `UserDialogs.getConfirmDialog()` |
 | In-use deletion refused | `Dialog` listing usages | `*UsageTracker.show(...)` |
 
 ## Special components
@@ -367,16 +388,27 @@ The contract from [`02-functional-requirements.md` § Validation feedback](02-fu
 ### `WordEditorDialogue` synonym cascade
 
 `WordEditorDialogue` (`view/vocabulary/`) opens as a `Dialog` when creating or
-editing a word. When the author picks a new synonym for the word and saves,
-the dialogue:
+editing a word. The rules themselves are plain code in `WordRules` (same package):
+`isSingleWord` (one word of Unicode letters, trimmed), `isTaken` (a word keeps its
+own text), `isCircular`, `problemWith` (the wildcard noun `~` must stay a noun of
+its own; no circular synonym), `apply` and `pointTo`. When the author saves an
+edited word, the dialogue:
 
-1. Calls `VocabularyData.findWordsBySynonym(oldSynonym)` to find every word
-   that still points to the old synonym.
-2. If any such words exist, opens a confirmation `Dialog` listing them and
-   offering **Update All** (reroute all to the new synonym) or **Skip**
-   (leave them pointing to the old one).
-3. Emits a type-mutation warning when synonym adoption would change a word's
-   `Word.Type` (because a word's type is inherited from its synonym).
+1. Refuses a text another word has (error on the word field), then asks
+   `WordRules.problemWith` and shows its text as an error notification. Both
+   checks come **before** anything changes.
+2. Asks `WordRules.wordsToRepoint` which words point at the edited word
+   (`VocabularyData.findWordsBySynonym`) and would point at a synonym instead
+   of a root once it becomes a synonym itself. Still nothing has changed.
+3. With no such words, calls `WordRules.apply`, which renames the word, points
+   it at the **root** of the chosen synonym (never at an intermediate word) or
+   gives it the chosen type.
+4. With such words, opens a confirmation `Dialog` listing them and offering
+   **Cancel** (back to the word dialog, nothing saved), **Skip** (`apply`; they
+   keep pointing at the edited word) or **Update All** (`apply`, then
+   `WordRules.pointTo`: point them at the new root and give them its type). It
+   warns that the update changes their `Word.Type`, because a synonym inherits
+   its root's type. Escape does nothing in this dialog.
 
 This cascade is `VocabularyData.findWordsBySynonym`'s primary call site.
 
@@ -510,7 +542,7 @@ pocket and as the location's description for a location's item container.
 ### Workflow editors: `CommandListEditorView`
 
 `view/workflow/CommandListEditorView` is a single concrete, constructor-
-parameterized class — **not** a `BaseEditorView` subclass — providing a
+parameterized class — it has no form and no `EditorLifecycle` — providing a
 grid-of-commands + single-command editor with a **Back / New / Delete /
 Save** button set (Delete prompts a `ConfirmDialog`). Two thin subclasses
 differ only in fixed data (label, page-title prefix, help text, empty-state
@@ -624,14 +656,14 @@ tests can drive them without a context-menu click.
   renders a Picture action as `PICTURE <name>` and an Overlay action as
   `OVERLAY <x> <y> <width> <height> <name>` (`?` for a missing value or an unknown id).
 - **Where they are shown** — `AdventureRunView` has a picture panel above the
-  transcript (an `Image`, at most 1280×720 and at most half the window height so the transcript keeps its room, hidden when empty) refreshed by
-  `refreshPictureDisplay()` after each submit. The picture is **clickable**: a DOM `click`
+  transcript, `view/adventure/PictureDisplay` (a `Div` holding an `Image`, at most 1280×720 and at most half the window height so the transcript keeps its room, hidden when empty, and the overlay layer). After each submit the view calls
+  `PictureDisplay.show(pictureId, overlays, pictures)` with what `GameContext` holds; it does nothing when neither changed, and `clear()` forgets it when the view is entered again. `PictureDisplay` never sees `GameContext`. The picture is **clickable**: a DOM `click`
   listener on the image requests `event.offsetX/offsetY`, `element.clientWidth/clientHeight`
-  and `element.naturalWidth/naturalHeight`; `AdventureRunView.handlePictureClick` hands them
+  and `element.naturalWidth/naturalHeight`; `PictureDisplay.clickAt` (also reached through `AdventureRunView.handlePictureClick`) hands them
   to `view/support/PictureGrid.cellAt`, which draws the picture like CSS `object-fit: contain`
   (scaled to fit and centred), ignores clicks in the empty margin, and numbers the cell on
   the same 20 × 20 grid as `LocationMapView` (`PictureGrid.SIZE`; column from the left, row
-  from the top, from 0). A cell goes to `AdventureRunSession.submitClick` and its result is
+  from the top, from 0). The display reports the cell to the view, and the view hands it to `AdventureRunSession.submitClick` and its result is
   rendered like a typed turn (the click itself is not echoed). Clicks are ignored while the message input is disabled (game over, or a run conflict), so a finished game cannot be clicked on. The overlays of
   `GameContext.getOverlays()` are images in a layer kept exactly over the drawn picture, each placed and
   sized in percent of it; the layer has `pointer-events: none`, so a click reaches the picture. The rules for what is shown when
@@ -696,8 +728,8 @@ grid/dialog read-model record.
 | `SysMesActionEditor` | Combo box of the system messages, labelled "id: text" (e.g. "15: OK."), with the message's description below it. Messages whose text contains a `%s` placeholder are not offered. `getActionTypeName()` returns `SystemMsgActionData`. Shown in the selector as "SystemMsg". |
 | `RandomActionEditor` | Variable name combo box that accepts a new name (like Set Variable); a new name is defined in the adventure at 0 straight away, an existing variable keeps its initial value. Shown in the selector as "Random". |
 | `PrintActionEditor` | Variable name dropdown (defined variables only, the engine's own included, see `VariableNameSelector` below). Shown in the selector as "Print". |
-| `MoveItemActionEditor` | Item selector (uses `ViewSupporter.collectAllItems`). |
-| `MovePlayerActionEditor` | Location selector (uses `ViewSupporter.collectAllLocations`). |
+| `MoveItemActionEditor` | Item selector (uses `AdventureContents.collectAllItems`). |
+| `MovePlayerActionEditor` | Location selector (uses `AdventureContents.collectAllLocations`). |
 | `WearActionEditor` | Item selector (wearable items only, via `AbstractSingleItemActionEditor`). |
 | `TakeActionEditor` | Item selector (via `AbstractSingleItemActionEditor`). |
 | `DropActionEditor` | Item selector (via `AbstractSingleItemActionEditor`). |
@@ -797,16 +829,16 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - `src/main/java/com/pdg/adventure/view/login/{LoginView,LogoutView}.java`
 - `src/main/java/com/pdg/adventure/view/about/AboutView.java`
 - `src/main/java/com/pdg/adventure/view/component/`
-  — `AdventureAppLayout`, `BaseEditorView`, `ResetBackSaveView`, `VocabularyPicker`, `VocabularyPickerField`, `AdventureGrid`, `GridFactory`, `NavigationHelper`.
+  — `AdventureAppLayout`, `EditorLifecycle`, `EntityList`, `ResetBackSaveView`, `VocabularyPicker`, `VocabularyPickerField`, `AdventureGrid`, `GridFactory`, `NavigationHelper`.
 - `src/main/java/com/pdg/adventure/view/support/`
-  — `ViewSupporter`, `RouteIds`, `GridProvider`, `TrackedUsage`, `PictureGrid`, `HistoryNavigation`, `HistoryNavigationInitializer`.
+  — `AdventureContents`, `DescriptionTexts`, `ViewHints`, `UserDialogs`, `RouteIds`, `GridProvider`, `TrackedUsage`, `PictureGrid`, `HistoryNavigation`, `HistoryNavigationInitializer`.
 - `src/main/java/com/pdg/adventure/view/admin/{AdminDashboardView,AdventureAssignmentView,UserManagementView}.java`
 - `src/main/java/com/pdg/adventure/view/author/AuthorDashboardView.java`
 - `src/main/java/com/pdg/adventure/view/player/PlayerLibraryView.java`
-- `src/main/java/com/pdg/adventure/view/adventure/{AdventuresMainLayout,AdventuresMenuView,AdventureEditorView,AdventureRunView}.java`
+- `src/main/java/com/pdg/adventure/view/adventure/{AdventuresMainLayout,AdventuresMenuView,AdventureEditorView,AdventureRunView,PictureDisplay,RunTakeover,InputTimer,SoundPlayer}.java`
 - `src/main/java/com/pdg/adventure/view/workflow/{WorkflowMainLayout,CommandListEditorView,WorkflowOneEditorView,WorkflowTwoEditorView,ResponsesEditorView}.java`
 - `src/main/java/com/pdg/adventure/view/systemmessage/{SystemMessagesView,SystemMessageEntry}.java`
-- `src/main/java/com/pdg/adventure/view/location/{LocationsMainLayout,LocationsMenuView,LocationEditorView,LocationMapView,LocationCreator,LocationMapPlacement,LocationMapSaver,PlaceLocationDialog,ReplaceLocationDialog,ConnectLocationsDialog,RemoveLocationDialog,LocationViewModel,LocationDescriptionAdapter,LocationProvider,LocationUsageTracker}.java`
+- `src/main/java/com/pdg/adventure/view/location/{LocationsMainLayout,LocationsMenuView,LocationEditorView,LocationMapView,LocationCreator,LocationMapPlacement,LocationMapSaver,PlaceLocationDialog,ReplaceLocationDialog,ConnectLocationsDialog,RemoveLocationDialog,LocationViewModel,LocationDescriptionAdapter,LocationUsageTracker}.java`
 - `src/main/java/com/pdg/adventure/view/item/*.java`
 - `src/main/java/com/pdg/adventure/view/direction/*.java`
 - `src/main/java/com/pdg/adventure/view/command/*.java` (and `command/action/`, `command/condition/`)
@@ -831,8 +863,6 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - **Unsaved-changes prompt and browser history.** After one Cancel on the prompt, Flow ignores further
   client-side navigations (browser Back, drawer links) on that view; BACK buttons are unaffected because they
   navigate on the server when there are unsaved changes (see [Browser history](#browser-history)).
-- **`AdventureEditorView`'s leave guard never fires:** `binder.hasChanges()` is always false in `setBean` mode
-  (the view says so itself), so leaving it never asks about unsaved edits.
 - **ComboBox browserless test workarounds.** Two ComboBox quirks
   (silent `setValue`, wrong scope on `$()` queries) are documented in the
   testing strategy; until the upstream fix lands, browserless tests for

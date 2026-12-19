@@ -36,7 +36,7 @@ import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 
 @Route(value = "author/adventures/:adventureId/vocabulary", layout = VocabularyMainLayout.class)
 //@RouteAlias(value = "adventures/vocabulary", layout = VocabularyMainLayout.class)
@@ -92,7 +92,7 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
 
         gridContainer = new Div();
         gridContainer.setSizeFull();
-        VerticalLayout rightSide = new VerticalLayout(searchField, ViewSupporter.doubleClickEditHint(), gridContainer);
+        VerticalLayout rightSide = new VerticalLayout(searchField, ViewHints.doubleClickEditHint(), gridContainer);
         rightSide.setSizeFull();
 
         return rightSide;
@@ -139,7 +139,7 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
         gridProvider.addColumn(DescribableWordAdapter::getType, "Type");
         gridProvider.addColumn(DescribableWordAdapter::getSynonym, "Synonym");
         Grid<DescribableWordAdapter> grid = gridProvider.getGrid();
-        ViewSupporter.setSize(grid);
+        ViewHints.setSize(grid);
 
         List<DescribableWordAdapter> wordList = new ArrayList<>();
         for (Word word : aVocabularyData.getWords()) {

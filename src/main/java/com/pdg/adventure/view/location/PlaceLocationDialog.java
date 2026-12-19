@@ -18,7 +18,7 @@ import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.PictureGrid;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 /**
  * Puts a location into an empty cell of the world map: either one of the locations that are not on the map yet, or a
@@ -52,7 +52,7 @@ public class PlaceLocationDialog extends Dialog {
         setHeaderTitle("Place a location at " + cell.column() + " : " + cell.row());
 
         List<LocationData> unplaced = LocationMapPlacement.unplaced(adventure);
-        unplacedGrid.addColumn(ViewSupporter::formatDescription).setHeader("Short Description").setAutoWidth(true);
+        unplacedGrid.addColumn(DescriptionTexts::formatDescription).setHeader("Short Description").setAutoWidth(true);
         unplacedGrid.setSelectionMode(Grid.SelectionMode.SINGLE);
         unplacedGrid.setItems(unplaced);
         unplacedGrid.addSelectionListener(_ -> updatePlace());

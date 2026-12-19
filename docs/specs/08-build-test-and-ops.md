@@ -255,7 +255,7 @@ Use `com.vaadin.browserless.BrowserlessTest`, **not**
 `com.vaadin.testbench.unit.BrowserlessTest`.
 
 `SpringBrowserlessTest` is **not** appropriate for this project:
-`ViewSupporter.getCurrentUser()` throws without a real Spring Security
+`ViewHints.getCurrentUser()` throws without a real Spring Security
 context, and the test `application.properties` configures only MongoDB —
 a full Spring context would fail on missing MySQL / JPA config.
 

@@ -1,6 +1,5 @@
 package com.pdg.adventure.view.location;
 
-import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -13,8 +12,6 @@ import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.RolesAllowed;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
 
@@ -27,16 +24,14 @@ import com.pdg.adventure.model.PictureData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 import com.pdg.adventure.view.command.CommandsMenuView;
-import com.pdg.adventure.view.component.ResetBackSaveView;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.direction.DirectionsMenuView;
 import com.pdg.adventure.view.item.ItemsMenuView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
-import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 @Route(value = "author/adventures/:adventureId/locations/:locationId/edit", layout = LocationsMainLayout.class)
 @RouteAlias(value = "author/adventures/:adventureId/locations/new", layout = LocationsMainLayout.class)
@@ -44,26 +39,21 @@ import com.pdg.adventure.view.support.ViewSupporter;
 public class LocationEditorView extends VerticalLayout
         implements HasDynamicTitle, BeforeLeaveObserver, BeforeEnterObserver {
 
-    private static final Logger LOG = LoggerFactory.getLogger(LocationEditorView.class);
-
     private static final int MIN_LUMEN = 0;
     private static final int MAX_LUMEN = 100;
     private static final int LUMEN_STEP = 1;
 
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
-    private final Binder<LocationViewModel> binder;
+    private final EditorLifecycle<LocationViewModel> lifecycle;
     private final VocabularyPickerField adjectiveSelector;
     private final VocabularyPickerField nounSelector;
     private final ComboBox<PictureData> pictureSelector;
 
-    private Button saveButton;
-    private Button resetButton;
     private String pageTitle;
 
     private transient String locationId;
     private transient LocationData locationData;
-    private transient LocationViewModel lvm;
     private transient AdventureData adventureData;
 
     public LocationEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
@@ -72,7 +62,11 @@ public class LocationEditorView extends VerticalLayout
 
         adventureService = anAdventureService;
         accessService = anAccessService;
-        binder = new Binder<>(LocationViewModel.class);
+        lifecycle = new EditorLifecycle<>(LocationViewModel.class, "the location");
+        lifecycle.onBack(() -> new EditorLifecycle.BackTarget(LocationsMenuView.class, new RouteParameters(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()))));
+        lifecycle.onSave(this::save);
+        final Binder<LocationViewModel> binder = lifecycle.binder();
 
         locationData = new LocationData();
         locationId = locationData.getId();
@@ -90,8 +84,6 @@ public class LocationEditorView extends VerticalLayout
         IntegerField exits = getExitsField();
         IntegerField commands = getCommandsField();
         pictureSelector = getPictureSelector();
-
-        final ResetBackSaveView resetBackSaveView = setUpNavigationButtons();
 
         // Bind fields
         binder.forField(nounSelector).asRequired("Noun is required")
@@ -113,14 +105,6 @@ public class LocationEditorView extends VerticalLayout
         binder.bindReadOnly(adventureIdTF, LocationViewModel::getAdventureId);
         binder.bindReadOnly(exits, LocationViewModel::getNumberOfExits);
         binder.bindReadOnly(commands, LocationViewModel::getNumberOfCommands);
-
-        binder.addStatusChangeListener(event -> {
-            boolean isValid = event.getBinder().isValid();
-            boolean hasChanges = event.getBinder().hasChanges();
-
-            saveButton.setEnabled(hasChanges && isValid);
-            resetButton.setEnabled(hasChanges);
-        });
 
         HorizontalLayout h1 = new HorizontalLayout(adjectiveSelector, nounSelector);
         HorizontalLayout h2 = new HorizontalLayout(lumen, exits, commands, pictureSelector);
@@ -147,7 +131,7 @@ public class LocationEditorView extends VerticalLayout
 
         HorizontalLayout commandRow = new HorizontalLayout(manageCommands, manageItems, manageExits);
         HorizontalLayout idRow = new HorizontalLayout(locationIdTF, adventureIdTF);
-        add(idRow, hl, shortDescription, longDescription, commandRow, resetBackSaveView);
+        add(idRow, hl, shortDescription, longDescription, commandRow, lifecycle.buttons());
     }
 
     private TextField getLocationIdTF() {
@@ -214,42 +198,11 @@ public class LocationEditorView extends VerticalLayout
         return field;
     }
 
-    private ResetBackSaveView setUpNavigationButtons() {
-        final ResetBackSaveView resetBackSaveView = new ResetBackSaveView();
-
-        Button backButton = resetBackSaveView.getBack();
-        saveButton = resetBackSaveView.getSave();
-        resetButton = resetBackSaveView.getReset();
-        resetButton.setEnabled(false);
-
-        backButton.addClickListener(_ -> navigateBack());
-        saveButton.addClickListener(_ -> validateSave(lvm));
-        resetButton.addClickListener(_ -> binder.readBean(lvm));
-        resetBackSaveView.getCancel().addClickShortcut(Key.ESCAPE);
-
-        return resetBackSaveView;
-    }
-
-    private void navigateBack() {
-        HistoryNavigation.navigateUp(LocationsMenuView.class,
-                                     new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
-                                                                        adventureData.getId())),
-                                     binder.hasChanges());
-    }
-
-    private void validateSave(LocationViewModel aLocationViewModel) {
-        try {
-            if (binder.validate().isOk()) {
-                binder.writeBean(aLocationViewModel);
-                final LocationData data = aLocationViewModel.getData();
-                LocationCreator.syncItemContainerDescription(data);
-                adventureData.getLocationData().put(aLocationViewModel.getId(), data);
-                adventureService.saveAdventureData(adventureData);
-                saveButton.setEnabled(false);
-            }
-        } catch (Exception e) {
-            LOG.error(e.getMessage());
-        }
+    private void save(LocationViewModel aLocation) {
+        final LocationData data = aLocation.getData();
+        LocationCreator.syncItemContainerDescription(data);
+        adventureData.getLocationData().put(aLocation.getId(), data);
+        adventureService.saveAdventureData(adventureData);
     }
 
     @Override
@@ -262,7 +215,7 @@ public class LocationEditorView extends VerticalLayout
         optionalLocationId.ifPresent(id -> locationId = id);
         setData(resolvedAdventure.get());
         pageTitle = optionalLocationId.isPresent()
-                ? "Edit Location: " + ViewSupporter.getDescriptionText(locationData.getDescriptionData())
+                ? "Edit Location: " + DescriptionTexts.getDescriptionText(locationData.getDescriptionData())
                 : "New Location";
     }
 
@@ -273,7 +226,7 @@ public class LocationEditorView extends VerticalLayout
 
     @Override
     public void beforeLeave(BeforeLeaveEvent event) {
-        AdventuresMainLayout.checkIfUserWantsToLeavePage(event, binder.hasChanges());
+        lifecycle.beforeLeave(event);
     }
 
     private void setData(AdventureData anAdventureData) {
@@ -286,11 +239,9 @@ public class LocationEditorView extends VerticalLayout
         adjectiveSelector.populate(vocabularyData.getWords(ADJECTIVE));
         nounSelector.populate(vocabularyData.getWords(NOUN));
 
-        saveButton.setEnabled(false);
-        lvm = new LocationViewModel(locationData);
-        lvm.setAdventureId(adventureData.getId());
-
-        binder.readBean(lvm);
+        final LocationViewModel location = new LocationViewModel(locationData);
+        location.setAdventureId(adventureData.getId());
+        lifecycle.load(location);
     }
 
 }

@@ -1,7 +1,9 @@
 package com.pdg.adventure.view.vocabulary;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
@@ -9,6 +11,8 @@ import com.vaadin.flow.component.textfield.TextField;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -21,10 +25,9 @@ import com.pdg.adventure.model.Word;
 /**
  * Browserless (UI-unit) tests for WordEditorDialogue, covering the save/cancel flows and
  * dialog wiring that the plain-JUnit WordEditorDialogueTest can't exercise without a UI
- * (Dialog.open() needs a current UI). Synonym-selection paths (circular reference rejection,
- * the synonym cascade dialog) are deliberately left to WordEditorDialogueTest's pure
- * hasCircularReference() tests instead - ComboBox.setValue() is unreliable in browserless
- * (DataKeyMapper not initialised), so driving a real synonym selection here would be flaky.
+ * (Dialog.open() needs a current UI), including the synonym cascade dialog (Cancel, Skip,
+ * Update All). The rules themselves (circular synonyms, the wildcard noun) are tested in
+ * WordRulesTest.
  */
 class WordEditorDialogueBrowserlessTest extends BrowserlessTest {
 
@@ -152,5 +155,75 @@ class WordEditorDialogueBrowserlessTest extends BrowserlessTest {
         assertThat(vocabularyData.findWord("blade")).isPresent();
         verify(guiListener, never()).updateGui();
         verify(saveListener, never()).persistData();
+    }
+
+    @Test
+    @DisplayName("Cancel on the reference update changes nothing and goes back to the word dialog")
+    void cancellingTheReferenceUpdate_changesNothingAndKeepsTheWordDialogOpen() {
+        Word take = vocabularyData.createWord("take", Word.Type.VERB);
+        Word grab = vocabularyData.createWord("grab", Word.Type.VERB);
+        Word snatch = vocabularyData.createSynonym("snatch", grab);
+
+        Dialog cascade = saveGrabAsSynonymOf(grab, take);
+        test(find(Button.class, cascade).withText("Cancel").single()).click();
+
+        assertThat(find(Dialog.class).all()).as("only the word dialog stays open").hasSize(1);
+        assertThat(find(H2.class, find(Dialog.class).single()).single().getText()).isEqualTo("Edit word");
+        assertThat(grab.getSynonym()).isNull();
+        assertThat(snatch.getSynonym()).isSameAs(grab);
+        assertThat(vocabularyData.findWord("grab")).containsSame(grab);
+        verify(guiListener, never()).updateGui();
+        verify(saveListener, never()).persistData();
+    }
+
+    @Test
+    @DisplayName("Skip on the reference update saves the word and leaves its synonyms pointing at it")
+    void skippingTheReferenceUpdate_savesTheWordOnly() {
+        Word take = vocabularyData.createWord("take", Word.Type.VERB);
+        Word grab = vocabularyData.createWord("grab", Word.Type.VERB);
+        Word snatch = vocabularyData.createSynonym("snatch", grab);
+
+        Dialog cascade = saveGrabAsSynonymOf(grab, take);
+        test(find(Button.class, cascade).withText("Skip").single()).click();
+
+        assertThat(find(Dialog.class).all()).isEmpty();
+        assertThat(grab.getSynonym()).isSameAs(take);
+        assertThat(snatch.getSynonym()).isSameAs(grab);
+        verify(guiListener).updateGui();
+        verify(saveListener).persistData();
+    }
+
+    @Test
+    @DisplayName("Update All on the reference update saves the word and points its synonyms at the new root")
+    void updatingAllReferences_pointsTheSynonymsAtTheNewRoot() {
+        Word take = vocabularyData.createWord("take", Word.Type.VERB);
+        Word grab = vocabularyData.createWord("grab", Word.Type.VERB);
+        Word snatch = vocabularyData.createSynonym("snatch", grab);
+
+        Dialog cascade = saveGrabAsSynonymOf(grab, take);
+        test(find(Button.class, cascade).withText("Update All").single()).click();
+
+        assertThat(find(Dialog.class).all()).isEmpty();
+        assertThat(grab.getSynonym()).isSameAs(take);
+        assertThat(snatch.getSynonym()).isSameAs(take);
+        verify(guiListener).updateGui();
+        verify(saveListener).persistData();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Dialog saveGrabAsSynonymOf(Word aGrab, Word aTake) {
+        dialogue.open(WordEditorDialogue.EditType.EDIT, new DescribableWordAdapter(aGrab));
+        Dialog wordDialog = find(Dialog.class).single();
+        ((ComboBox<Word>) find(ComboBox.class, wordDialog).single()).setValue(aTake);
+        test(find(Button.class, wordDialog).withText("Save").single()).click();
+
+        List<Dialog> dialogs = find(Dialog.class).all();
+        assertThat(dialogs).as("the reference update opens over the word dialog").hasSize(2);
+        // Flow attaches a dialog opened over a modal one inside it, so find it from its own button.
+        Component component = find(Button.class).withText("Update All").single();
+        while (!(component instanceof Dialog)) {
+            component = component.getParent().orElseThrow();
+        }
+        return (Dialog) component;
     }
 }

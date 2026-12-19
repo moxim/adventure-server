@@ -13,6 +13,7 @@ import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -22,6 +23,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -166,9 +168,8 @@ class SoundMenuViewBrowserlessTest extends BrowserlessTest {
     void delete_ofAnUnusedSound_removesItFromTheAdventureAndTheStore() {
         enter();
 
-        ConfirmDialog dialog = view.buildDeleteConfirmDialog(tavern);
-        UI.getCurrent().add(dialog);
-        dialog.open();
+        view.list().requestDelete(tavern);
+        ConfirmDialog dialog = find(ConfirmDialog.class).single();
         test(dialog).confirm();
 
         assertThat(adventureData.getSoundData()).doesNotContainKey("snd-1").containsKey("snd-2");
@@ -181,10 +182,23 @@ class SoundMenuViewBrowserlessTest extends BrowserlessTest {
         usedByAPlayInTheWorkflow("snd-1");
         enter();
 
-        view.confirmDeleteSound(tavern);
+        view.list().requestDelete(tavern);
 
         assertThat(find(ConfirmDialog.class).single()).isNotNull();
         assertThat(adventureData.getSoundData()).containsKey("snd-1");
         verify(soundService, never()).delete(any());
+    }
+
+    @Test
+    void confirmingDelete_savesTheAdventureBeforeItDeletesTheDocument() {
+        enter();
+
+        view.list().requestDelete(tavern);
+        ConfirmDialog dialog = find(ConfirmDialog.class).single();
+        test(dialog).confirm();
+
+        InOrder order = inOrder(adventureService, soundService);
+        order.verify(adventureService).saveAdventureData(adventureData);
+        order.verify(soundService).delete("snd-1");
     }
 }

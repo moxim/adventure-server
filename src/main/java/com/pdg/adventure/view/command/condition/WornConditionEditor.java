@@ -5,7 +5,7 @@ import java.util.List;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.condition.WornConditionData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
 
 public class WornConditionEditor extends AbstractSingleItemConditionEditor<WornConditionData> {
 
@@ -15,7 +15,7 @@ public class WornConditionEditor extends AbstractSingleItemConditionEditor<WornC
 
     @Override
     protected List<ItemData> provideItems() {
-        return ViewSupporter.collectAllItems(adventureData).stream()
+        return AdventureContents.collectAllItems(adventureData).stream()
                 .filter(ItemData::isWearable).toList();
     }
 

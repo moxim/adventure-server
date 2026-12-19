@@ -8,7 +8,8 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.condition.ItemAtConditionData;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.AdventureContents;
+import com.pdg.adventure.view.support.DescriptionTexts;
 
 public class ItemAtConditionEditor extends ConditionEditorComponent<ItemAtConditionData> {
     private final AdventureData adventureData;
@@ -24,18 +25,18 @@ public class ItemAtConditionEditor extends ConditionEditorComponent<ItemAtCondit
 
     @Override
     protected void buildUI() {
-        List<ItemData> items = ViewSupporter.collectAllItems(adventureData);
+        List<ItemData> items = AdventureContents.collectAllItems(adventureData);
         itemSelector = new ComboBox<>("Item");
         itemSelector.setItems(items);
-        itemSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        itemSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
         itemSelector.setPlaceholder("Select item");
         itemSelector.setWidthFull();
         itemSelector.setRequired(true);
 
-        List<LocationData> locations = ViewSupporter.collectAllLocations(adventureData);
+        List<LocationData> locations = AdventureContents.collectAllLocations(adventureData);
         locationSelector = new ComboBox<>("Location");
         locationSelector.setItems(locations);
-        locationSelector.setItemLabelGenerator(ViewSupporter::formatDescription);
+        locationSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
         locationSelector.setPlaceholder("Select location");
         locationSelector.setWidthFull();
         locationSelector.setRequired(true);
@@ -71,9 +72,9 @@ public class ItemAtConditionEditor extends ConditionEditorComponent<ItemAtCondit
     @Override
     public String getConditionSummary() {
         String item = (itemSelector != null && itemSelector.getValue() != null)
-                ? ViewSupporter.formatDescription(itemSelector.getValue()) : "?";
+                ? DescriptionTexts.formatDescription(itemSelector.getValue()) : "?";
         String loc = (locationSelector != null && locationSelector.getValue() != null)
-                ? ViewSupporter.formatDescription(locationSelector.getValue()) : "?";
+                ? DescriptionTexts.formatDescription(locationSelector.getValue()) : "?";
         return item + " @ " + loc;
     }
 }

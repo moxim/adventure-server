@@ -19,7 +19,7 @@ import com.pdg.adventure.model.AdventureSummary;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.view.adventure.AdventureRunView;
 import com.pdg.adventure.view.adventure.AdventuresMainLayout;
-import com.pdg.adventure.view.support.ViewSupporter;
+import com.pdg.adventure.view.support.ViewHints;
 
 @PageTitle("Your Adventure Library")
 @Route(value = "player/library", layout = AdventuresMainLayout.class)
@@ -38,7 +38,7 @@ public class PlayerLibraryView extends VerticalLayout {
 
         VerticalLayout leftSide = new VerticalLayout(runAdventureButton);
 
-        List<AdventureSummary> adventures = anAccessService.getAdventuresForUser(ViewSupporter.getCurrentUser());
+        List<AdventureSummary> adventures = anAccessService.getAdventuresForUser(ViewHints.getCurrentUser());
         Div gridContainer = getGridContainer(adventures);
         VerticalLayout rightSide = new VerticalLayout(doubleClickRunHint(), gridContainer);
         rightSide.setSizeFull();
@@ -56,7 +56,7 @@ public class PlayerLibraryView extends VerticalLayout {
             Optional<AdventureSummary> optionalAdventure = selection.getFirstSelectedItem();
             if (optionalAdventure.isPresent()) {
                 selectedAdventureId = optionalAdventure.get().id();
-                ViewSupporter.enableIfStartable(runAdventureButton, optionalAdventure.get().startable(), null);
+                ViewHints.enableIfStartable(runAdventureButton, optionalAdventure.get().startable(), null);
             } else {
                 runAdventureButton.setEnabled(false);
             }
@@ -68,7 +68,7 @@ public class PlayerLibraryView extends VerticalLayout {
         });
 
         grid.setItems(adventures);
-        ViewSupporter.setSize(grid);
+        ViewHints.setSize(grid);
         grid.setEmptyStateText("No adventures have been assigned to you yet.");
 
         Div gridContainer = new Div(grid);
