@@ -647,7 +647,7 @@ class CommandExecutorTest {
 
         GenericCommandDescription jumpSeaSpec = new GenericCommandDescription("jump", "sea");
         GenericCommand jumpSeaOk = new GenericCommand(jumpSeaSpec, new MessageAction("jump_sea_ok"));
-        jumpSeaOk.addPreCondition(new WornCondition(aNeopreneSuit));
+        jumpSeaOk.addPreCondition(new WornCondition(aNeopreneSuit, aGameContext));
         jumpSeaOk.addPreCondition(new PlayerAtCondition(location, aGameContext));
         jumpSeaOk.addAction(new MovePlayerAction(aSea, aGameContext, variableProvider));
         if (aBreakAfterTheMove) {
@@ -657,7 +657,7 @@ class CommandExecutorTest {
 
         GenericCommand jumpSeaNoSuit = new GenericCommand(jumpSeaSpec,
                 new MessageAction("jetty_jump_sea_no_suit"));
-        jumpSeaNoSuit.addPreCondition(new NotCondition(new WornCondition(aNeopreneSuit)));
+        jumpSeaNoSuit.addPreCondition(new NotCondition(new WornCondition(aNeopreneSuit, aGameContext)));
         location.addCommand(jumpSeaNoSuit);
 
         location.addCommand(new GenericCommand(jumpSeaSpec, new MessageAction("jump_sea_also_here")));

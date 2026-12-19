@@ -622,7 +622,7 @@ clears the shared `VariableProvider` and defines each authored `VariableData` at
 | `RandomAction(name, vars)` | **RANDOM.** Write a random integer from 0 to 99 inclusive into the variable. A variable that does not exist is created — no `ConfigurationException`. Always `SUCCESS`, no text. |
 | `IncrementVariableAction(name, vars, msgs)` | Read the variable, parse it as an integer, write `+1`. |
 | `DecrementVariableAction(name, vars, msgs)` | Same, `-1`. |
-| `CreateAction(thing, containerSupplier, gameContext)` | Put `thing` into the supplied container with `Container.place`, which unlike `add` does not ask `isContainable()`, then take it out of the one it was in. A container that is full (`SM54`) or inside the thing itself (`SM65`) refuses it, and it stays where it was; a thing that is already there stays there. Emits `SM58` only if `GameContext.playerNoticesChangeIn(container)`; otherwise the thing is placed without a message. Authorable via the "Create Item" action editor. |
+| `CreateAction(thing, containerSupplier, gameContext)` | Put `thing` into the supplied container with `Container.place`, which unlike `add` does not ask `isContainable()`, then take it out of the one it was in. A container that is full (`SM54`) or inside the thing itself (`SM65`) refuses it, and it stays where it was; a thing that is already there stays there. Anywhere but in the pocket the thing is no longer worn. Emits `SM58` only if `GameContext.playerNoticesChangeIn(container)`; otherwise the thing is placed without a message. Authorable via the "Create Item" action editor. |
 | `DestroyAction(thing, gameContext)` | Remove `thing` from its current parent container. Emits `SM57` only if `GameContext.playerNoticesChangeIn(parent)`, asked before the removal; otherwise the thing is removed without a message. Authorable via the "Destroy" action editor. |
 | `GameContext.playerNoticesChangeIn(container)` | Whether the player would notice a change in a container: it is the player's pocket (felt even in the dark) or the item container of the current location, unless that location is too dark to see (`Location.isTooDarkToSee()`). Any other container, a chest or bag included, goes unnoticed. Location and pocket are read on every call, as the player moves. |
 | `BreakAction(msgs)` | Stop execution of the current command chain immediately and return the supplied message as SUCCESS. Used to short-circuit multi-action chains when a condition is met. Authorable via the "Break" action editor. |
@@ -776,7 +776,7 @@ conditions wrap others.
 | Condition | Returns SUCCESS when… |
 |-----------|----------------------|
 | `CarriedCondition(item, gc)` | `gc.pocket.contains(item)`. Failure message SM28 (default text `"I don't have one of those."`). |
-| `WornCondition(wearable)` | `wearable.isWorn() == true`. Failure message SM50 (default text `"I'm not wearing the %s."`), filled with `getStrippedBasicDescription()` (article-less). |
+| `WornCondition(wearable, gc)` | `wearable.isWorn() == true` and it is in the pocket or with the actor: an item that lies somewhere or is not placed is not worn. Failure message SM50 (default text `"I'm not wearing the %s."`), filled with `getStrippedBasicDescription()` (article-less). |
 | `HereCondition(item, gc)` | `gc.currentLocation.contains(item)`. Failure message SM26 (default text `"There isn't one of those here."`). |
 | `ItemAtCondition(item, location, gc)` | The item is at the named location. |
 | `PlayerAtCondition(location, gc)` | `gc.currentLocation.equals(location)`. |

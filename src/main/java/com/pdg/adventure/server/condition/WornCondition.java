@@ -3,6 +3,7 @@ package com.pdg.adventure.server.condition;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 
+import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.NamedItems;
@@ -19,19 +20,14 @@ public class WornCondition extends AbstractCondition {
     private final Wearable thing;
     private final transient GameContext gameContext;
 
-    public WornCondition(Wearable aThing) {
+    public WornCondition(Wearable aThing, GameContext aGameContext) {
         thing = aThing;
-        gameContext = null;
-    }
-
-    private WornCondition(GameContext aGameContext) {
-        thing = null;
         gameContext = aGameContext;
     }
 
     /** A condition on the item the player typed: worn, among what the actor carries. */
     public static WornCondition typedItem(GameContext aGameContext) {
-        return new WornCondition(aGameContext);
+        return new WornCondition(null, aGameContext);
     }
 
     public boolean isTypedItem() {
@@ -41,7 +37,7 @@ public class WornCondition extends AbstractCondition {
     @Override
     public ExecutionResult check() {
         ExecutionResult result = new CommandExecutionResult();
-        if (isTypedItem() ? someNamedItemIsWorn() : thing.isWorn()) {
+        if (isTypedItem() ? someNamedItemIsWorn() : thing.isWorn() && isCarried()) {
             result.setExecutionState(ExecutionResult.State.SUCCESS);
         } else {
             result.setExecutionState(ExecutionResult.State.FAILURE);
@@ -49,6 +45,15 @@ public class WornCondition extends AbstractCondition {
                     isTypedItem() ? gameContext.getCurrentNoun() : thing.getStrippedBasicDescription()));
         }
         return result;
+    }
+
+    /** By the player, also while a character acts, or by that character. Nobody wears what lies somewhere. */
+    private boolean isCarried() {
+        return isIn(gameContext.getPocket()) || isIn(gameContext.getActorContainer());
+    }
+
+    private boolean isIn(Container aContainer) {
+        return aContainer != null && aContainer.contains(thing);
     }
 
     private boolean someNamedItemIsWorn() {

@@ -145,6 +145,44 @@ class UnplacedItemsMappingTest {
         assertThat(world.location("hall").contains(world.item("ghost"))).isTrue();
     }
 
+    @Test
+    void anItemThatIsNotPlaced_isNotWorn_evenIfItShallStartWorn() {
+        ghost.setWorn(true);
+
+        startRun();
+
+        assertThat(check(wornGhost())).isEqualTo(ExecutionResult.State.FAILURE);
+    }
+
+    @Test
+    void anItemThatStartsWorn_isNoLongerWorn_whenCreatedInALocation() {
+        ghost.setWorn(true);
+        startRun();
+
+        ExecutionResult created = TestMappings.action(createGhostInTheHall(), run).execute();
+
+        assertThat(created.getResultMessage()).contains("appears").doesNotContain("(worn)");
+        assertThat(world.item("ghost").isWorn()).isFalse();
+    }
+
+    @Test
+    void anItemThatStartsWorn_isWorn_whenCreatedInThePocket() {
+        ghost.setWorn(true);
+        startRun();
+        CreateActionData create = createGhostInTheHall();
+        create.setContainerId(adventure.getPlayerPocket().getId());
+
+        TestMappings.action(create, run).execute();
+
+        assertThat(check(wornGhost())).isEqualTo(ExecutionResult.State.SUCCESS);
+    }
+
+    private static WornConditionData wornGhost() {
+        WornConditionData worn = new WornConditionData();
+        worn.setThingId("ghost");
+        return worn;
+    }
+
     private CreateActionData createGhostInTheHall() {
         CreateActionData create = new CreateActionData();
         create.setThingId("ghost");

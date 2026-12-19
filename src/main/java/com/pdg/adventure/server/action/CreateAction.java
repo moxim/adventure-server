@@ -9,6 +9,7 @@ import static ch.qos.logback.core.util.StringUtil.capitalizeFirstLetter;
 import com.pdg.adventure.api.Containable;
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.ExecutionResult;
+import com.pdg.adventure.api.Wearable;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
@@ -43,6 +44,10 @@ public class CreateAction extends AbstractAction {
         if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
             if (previous != null && previous != container) {
                 previous.remove(thing);
+            }
+            // only what the player is given can be worn from the start
+            if (thing instanceof Wearable wearable && container != gameContext.getPocket()) {
+                wearable.setIsWorn(false);
             }
             if (gameContext.playerNoticesChangeIn(container)) {
                 result.setResultMessage(SystemMessageKey.SM58.defaultText().formatted(

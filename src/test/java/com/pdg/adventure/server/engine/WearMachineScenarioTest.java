@@ -57,7 +57,7 @@ class WearMachineScenarioTest {
 
         GenericCommand wearNeoprene = new GenericCommand(wearSuit, new WearAction(neopreneSuit));
         wearNeoprene.addPreCondition(new CarriedCondition(neopreneSuit, gameContext));
-        wearNeoprene.addPreCondition(new NotCondition(new WornCondition(neopreneSuit)));
+        wearNeoprene.addPreCondition(new NotCondition(new WornCondition(neopreneSuit, gameContext)));
 
         GenericCommand machineCannotHelp = new GenericCommand(wearSuit, new MessageAction(MACHINE_CANNOT_HELP));
         machineCannotHelp.addPreCondition(new NotCondition(new HereCondition(neopreneSuit, gameContext)));
