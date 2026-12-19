@@ -144,4 +144,46 @@ class ContainerTest {
         // then
         assertThat(result.getResultMessage()).contains("already in the");
     }
+
+    @Test
+    void place_takesAThingThatCannotBePickedUp() {
+        Item statue = new Item(new DescriptionProvider("statue"), false);
+
+        assertThat(sut.place(statue).getExecutionState()).isEqualTo(ExecutionResult.State.SUCCESS);
+
+        assertThat(sut.getContents()).containsExactly(statue);
+        assertThat(statue.getParentContainer()).isSameAs(sut);
+    }
+
+    @Test
+    void add_stillRefusesIt() {
+        Item statue = new Item(new DescriptionProvider("statue"), false);
+
+        assertThat(sut.add(statue).getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
+
+        assertThat(sut.getContents()).isEmpty();
+    }
+
+    @Test
+    void place_refusesWhenFull() {
+        sut.setMaxSize(0);
+
+        ExecutionResult result = sut.place(new Item(descriptionProvider, false));
+
+        assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
+        assertThat(result.getResultMessage()).contains("is full");
+    }
+
+    @Test
+    void place_refusesAContainerInsideItself() {
+        GenericContainer bag = new GenericContainer(new DescriptionProvider("bag"), 10, true);
+        GenericContainer purse = new GenericContainer(new DescriptionProvider("purse"), 10, true);
+        bag.add(purse);
+
+        ExecutionResult result = purse.place(bag);
+
+        assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
+        assertThat(result.getResultMessage()).contains("can't put");
+        assertThat(purse.getContents()).isEmpty();
+    }
 }
