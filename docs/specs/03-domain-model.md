@@ -232,7 +232,7 @@ DO fields beyond `ThingData`:
 | `adventureId` | `String` | The adventure it belongs to. |
 | `locationId` | `String` | The location it is in; null in the pocket and for an item that is not placed. |
 | `isContainable` | `boolean` | Can be placed in a container. |
-| `parentContainerId` | `String` | Current parent. Empty/null when in a location. |
+| `parentContainerId` | `String` | The id of the container whose list the item is in: a location's, the pocket's, that of `unplacedItems`, or an item that holds things. A run takes the item's parent from it. |
 | `isWearable` | `boolean` | Can be worn. |
 | `isWorn` | `boolean` | Is currently worn. Implies carried. While worn, the item's short, long **and** enriched-short descriptions get the `SystemMessageKey.SM10` marker (default `" (worn)"`) appended by `Item`. |
 

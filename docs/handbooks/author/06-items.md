@@ -57,6 +57,22 @@ things. The move is saved at once, and what the item holds moves with it. A
 place that already holds its maximum number of things refuses it. An item
 that leaves your pocket no longer starts worn.
 
+## Items that appear during the game
+
+An item that is **Not placed** is nowhere when the game starts: the player
+cannot see, take or name it until a **Create** action brings it in. For a
+ghost that appears when the player rings a bell:
+
+1. In the list of all items, leave **Create in** on **Not placed** and create
+   the ghost. Leave **Can be picked up** unticked, so nobody can take it.
+2. In the location with the bell, add the command `ring bell` with a
+   **Create** action: the ghost as the item, that location as the
+   destination.
+3. Give the ghost commands of its own, such as `ask ghost`. They work once
+   the ghost is there.
+
+The destination can also be your pocket, for something the player is given.
+
 ## Items that hold things
 
 Tick **Can hold things**, save, and open the item again: **Contents** lists

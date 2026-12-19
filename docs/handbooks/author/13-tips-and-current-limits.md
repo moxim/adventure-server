@@ -71,9 +71,9 @@ worth planning around.
 - **No save/load mid-playtest.** A Test or Run session is one continuous
   sitting; there's nothing to resume later. See
   [Chapter 12](12-testing-and-running.md#what-you-can-type).
-- **Items always live where you created them.** There's no parent-container
-  picker in the item editor — to move something programmatically, use a
-  **Move Item** action. See [Chapter 6](06-items.md).
+- **The item editor only shows where an item starts.** To change it, use
+  **Move to…** in an item list. See
+  [Chapter 6](06-items.md#moving-an-item).
 - **Conditions only combine with AND**, and there's no separate "Not"
   condition type — every condition row has a **Negate** checkbox instead.
   If you need "either/or" logic, build it as separate command-chain
