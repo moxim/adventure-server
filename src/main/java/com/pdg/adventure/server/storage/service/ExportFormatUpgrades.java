@@ -25,7 +25,9 @@ final class ExportFormatUpgrades {
             // 1 → 2: actions and conditions stored under their type alias, reference fields renamed
             someDocuments -> someDocuments.values().forEach(ActionConditionDocumentUpgrade::upgrade),
             // 2 → 3: locations, containers and items stored inside the adventure document
-            ExportFormatUpgrades::embedOwnedDocuments);
+            ExportFormatUpgrades::embedOwnedDocuments,
+            // 3 → 4: items that are not placed; older files have none
+            _ -> { });
 
     private ExportFormatUpgrades() {
     }

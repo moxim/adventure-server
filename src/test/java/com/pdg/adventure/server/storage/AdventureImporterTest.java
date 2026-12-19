@@ -207,7 +207,7 @@ class AdventureImporterTest {
         AdventureData survivor = mongoTemplate.findById(original.getId(), AdventureData.class);
         assertThat(survivor).isNotNull();
         assertThat(survivor.getLocationData()).hasSize(2);
-        assertThat(EmbeddedKeys.ofAll(mongoTemplate)).hasSize(14);
+        assertThat(EmbeddedKeys.ofAll(mongoTemplate)).hasSize(16);
     }
 
     @Test
@@ -519,13 +519,13 @@ class AdventureImporterTest {
     }
 
     @Test
-    void aVersionThreeFileWithALocationsCollection_isRejected() {
+    void aCurrentFileWithALocationsCollection_isRejected() {
         assertRejected(editedExport(envelope -> envelope.get("documents", Document.class)
                 .put("locations", List.of(new Document("_id", "evil")))), "locations");
     }
 
     @Test
-    void aVersionThreeReferenceToAStoredItem_isRejected() {
+    void aReferenceToAStoredItem_isRejected() {
         assertRejected(editedExport(envelope -> itemsOf(adventureIn(envelope).get("playerPocket", Document.class))
                 .add(new Document("$ref", "items").append("$id", "someone-elses"))), "reference");
     }
@@ -542,6 +542,53 @@ class AdventureImporterTest {
             List<Object> items = itemsOf(adventureIn(envelope).get("playerPocket", Document.class));
             items.add(new Document((Document) items.getFirst()));
         }), "damaged");
+    }
+
+    @Test
+    void twoItemsWithTheSameId_oneNotPlaced_areRejected() {
+        assertRejected(editedExport(envelope -> {
+            Document adventure = adventureIn(envelope);
+            Document key = (Document) itemsOf(adventure.get("playerPocket", Document.class)).getFirst();
+            itemsOf(adventure.get("unplacedItems", Document.class)).add(new Document(key));
+        }), "damaged");
+    }
+
+    @Test
+    void exportThenImport_keepsUnplacedItems() {
+        ItemContainerData chest = new ItemContainerData("chest");
+        ItemData coin = new ItemData();
+        coin.setWeight(7);
+        chest.getItems().add(coin);
+        TestSupporter.addUnplaced(original, chest);
+        persist(original);
+
+        String id = importer.importAdventure(exporter.export(original.getId())).adventureId();
+
+        AdventureData imported = mongoTemplate.findById(id, AdventureData.class);
+        assertThat(imported.getUnplacedItems().getItems()).singleElement().isInstanceOfSatisfying(
+                ItemContainerData.class, holder -> {
+                    assertThat(holder.getId()).isNotEqualTo(chest.getId());
+                    assertThat(holder.getItems()).singleElement().satisfies(held -> {
+                        assertThat(held.getWeight()).isEqualTo(7);
+                        assertThat(held.getId()).isNotEqualTo(coin.getId());
+                    });
+                });
+    }
+
+    /** A file written before items could be without a place (format 3) has no list of them. */
+    @Test
+    void importsAVersionThreeFile() {
+        byte[] file = editedExport(envelope -> {
+            envelope.put("formatVersion", 3);
+            adventureIn(envelope).remove("unplacedItems");
+        });
+
+        AdventureData imported = mongoTemplate.findById(importer.importAdventure(file).adventureId(),
+                                                        AdventureData.class);
+
+        assertThat(imported.getUnplacedItems().getItems()).isEmpty();
+        assertThat(imported.getLocationData()).hasSize(2);
+        assertThat(imported.getPlayerPocket().getItems()).hasSize(1);
     }
 
     @Test

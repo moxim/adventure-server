@@ -102,7 +102,7 @@ public class TestSupporter {
     /**
      * An adventure with two locations (cellar -> attic), a lamp in the cellar, a key in the pocket, a picture on the
      * cellar, a "take"/"grab" vocabulary, a message and the variable score=3. Not persisted: save the picture(s)
-     * first, then the adventure. Persisted it is 1 adventure (which holds 2 locations, 3 containers and 2 items),
+     * first, then the adventure. Persisted it is 1 adventure (which holds 2 locations, 4 containers and 2 items),
      * 1 picture, 1 vocabulary and 2 words.
      */
     public static AdventureData createSampleAdventure(String aTitle) {
@@ -159,6 +159,14 @@ public class TestSupporter {
         item.setId(anId);
         item.setDescriptionData(description);
         return item;
+    }
+
+    /** Puts the item among those that are nowhere at the start. */
+    public static void addUnplaced(AdventureData anAdventure, ItemData anItem) {
+        ItemContainerData unplaced = anAdventure.getUnplacedItems();
+        anItem.setLocationId(null);
+        anItem.setParentContainerId(unplaced.getId());
+        unplaced.getItems().add(anItem);
     }
 
     /** A location, described by its id, that holds the given items. */

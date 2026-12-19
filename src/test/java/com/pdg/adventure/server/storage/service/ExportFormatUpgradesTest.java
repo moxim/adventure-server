@@ -56,4 +56,16 @@ class ExportFormatUpgradesTest {
         assertThat(EmbeddedKeys.of(documents.get("adventures").getFirst())).hasSize(10)
                                                                            .doesNotContain("items/item-stray");
     }
+
+    @Test
+    void versionThreeToFour_changesNothing() {
+        Map<String, List<Document>> documents = StoredAdventures.formatTwoDocuments();
+        ExportFormatUpgrades.upgrade(2, documents);
+        Document adventure = documents.get("adventures").getFirst();
+        Document before = Document.parse(adventure.toJson());
+
+        ExportFormatUpgrades.upgrade(3, documents);
+
+        assertThat(Document.parse(documents.get("adventures").getFirst().toJson())).isEqualTo(before);
+    }
 }

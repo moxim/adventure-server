@@ -79,7 +79,7 @@ class AdventureDeleteTest {
         TestSupporter.save(mongoTemplate, adventure);
 
         assertThat(EmbeddedKeys.of(mongoTemplate, adventure.getId()))
-                .as("location, its container, its item, pocket, pocket item").hasSize(5);
+                .as("location, its container, its item, pocket, pocket item, list of unplaced items").hasSize(6);
 
         // when: deleting the same way AdventureService.deleteAdventure does — load fresh, then delete
         AdventureData reloaded = mongoTemplate.findById(adventure.getId(), AdventureData.class);
@@ -119,6 +119,7 @@ class AdventureDeleteTest {
         assertThat(EmbeddedKeys.of(mongoTemplate, adventure.getId())).containsExactlyInAnyOrder(
                 "locations/" + kept.getId(), "containers/" + kept.getItemContainerData().getId(),
                 "containers/" + adventure.getPlayerPocket().getId(),
+                "containers/" + adventure.getUnplacedItems().getId(),
                 "items/" + adventure.getPlayerPocket().getItems().getFirst().getId());
     }
 

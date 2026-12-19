@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.server.storage.service.OwnedDocuments.Owned;
 import com.pdg.adventure.server.testhelper.StoredAdventures;
 
@@ -121,11 +122,11 @@ class OwnedDocumentsTest {
 
     @Test
     void refusesContainersNestedTooDeep() {
-        nestInPocket(OwnedDocuments.MAX_CONTAINER_DEPTH);
+        nestInPocket(ItemContainerData.MAX_DEPTH);
         assertThat(keys(embed())).contains("containers/nested-30", "items/nested-item");
 
         readTheRecordedFile();
-        nestInPocket(OwnedDocuments.MAX_CONTAINER_DEPTH + 1);
+        nestInPocket(ItemContainerData.MAX_DEPTH + 1);
         assertThatThrownBy(this::embed).isInstanceOf(EmbeddingException.class)
                                        .hasMessageContaining("containers/nested-31");
     }

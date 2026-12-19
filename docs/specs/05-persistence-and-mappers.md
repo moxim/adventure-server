@@ -37,7 +37,7 @@ of `AdventureData` in MongoDB and also stored as a string column in
 
 | Collection | Document class | Notes |
 |------------|----------------|-------|
-| `adventures` | `AdventureData` | Root aggregate. The player's pocket, all locations, their containers and the items in them, messages, system messages, variables and workflows are **embedded**. References its vocabulary, pictures and sounds by `@DBRef`. |
+| `adventures` | `AdventureData` | Root aggregate. The player's pocket, the items that are not placed, all locations, their containers and the items in them, messages, system messages, variables and workflows are **embedded**. References its vocabulary, pictures and sounds by `@DBRef`. |
 | `vocabularies` | `VocabularyData` | One per adventure. References its `Word` documents by `@DBRef`. |
 | `words` | `Word` | Vocabulary entries. Synonyms link via `@DBRef`; descriptions and commands anywhere in the adventure refer to words by `@DBRef`. |
 | `pictures` | `PictureData` | Uploaded images (`name`, `contentType`, `adventureId`), one document per picture. The bytes are not in it but behind a lazy `@DBRef` in `picturecontent`. |
@@ -52,6 +52,8 @@ of `AdventureData` in MongoDB and also stored as a string column in
 adventures/<id>
   ├── playerPocket: container
   │     └── items[]
+  ├── unplacedItems: container      items that are nowhere at the start
+  │     └── items[]
   └── locationData: { <locationId>: location }
         └── itemContainerData: container
               └── items[]            an item, or a container that holds items[] itself
@@ -63,7 +65,7 @@ adventures/<id>
   (`_class`). Do not rename or move that class without a migration. Everywhere else the declared type is enough and no
   `_class` is stored.
 - MongoDB limits a document to 16 MB and 100 nesting levels. The largest adventure at the time of the change was 65 KB.
-  Containers may sit 30 deep inside each other when old data is converted (`OwnedDocuments.MAX_CONTAINER_DEPTH`).
+  Containers may sit 30 deep inside each other when old data is converted (`ItemContainerData.MAX_DEPTH`).
 - Auditing stamps the adventure document only: `createdAt` / `updatedAt` of locations and items are not maintained.
 
 ### Index conventions
@@ -324,7 +326,7 @@ classes, so it follows the model without per-type code.
 ```json
 {
   "format": "adventurebuilder-adventure",
-  "formatVersion": 3,
+  "formatVersion": 4,
   "builderVersion": "1.2.3",
   "exportedAt": "2026-10-09T12:00:00Z",
   "documents": {
@@ -347,10 +349,12 @@ classes, so it follows the model without per-type code.
   appears without a decision on it.
 - `formatVersion` is bumped when the envelope or the stored form of the documents changes incompatibly.
   The importer brings an older file up to date with `ExportFormatUpgrades`, one step per version, so files in
-  formats 1 and 2 still import:
+  formats 1 to 3 still import:
   - 1 → 2: type aliases and renamed reference fields, via `ActionConditionDocumentUpgrade`;
   - 2 → 3: locations, containers and items moved into the adventure, via `OwnedDocuments.embed`. Documents are looked
-    up in the file only, never in the database. One that the adventure does not refer to is left out and logged.
+    up in the file only, never in the database. One that the adventure does not refer to is left out and logged;
+  - 3 → 4: nothing to change. The adventure may have `unplacedItems`; the new version makes an older builder refuse the
+    file instead of losing them.
 - Sub-workflows are embedded in the adventure document (`workflowData.subWorkflows`), so they travel with it.
   Import and duplication renumber document ids only: a Sub-workflow keeps its id and the Call actions that
   name it stay valid.

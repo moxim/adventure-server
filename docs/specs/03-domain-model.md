@@ -133,6 +133,7 @@ Fields:
 |-------|------|-------|
 | `title` | `String` | Display name. |
 | `playerPocket` | `ItemContainerData` | The player's pocket. Embedded. |
+| `unplacedItems` | `ItemContainerData` | The items that are nowhere at the start. Only a list: no action and no URL names it, and its `maxSize` is not checked. Never null; adventures stored without it have an empty one. Embedded. |
 | `locationData` | `Map<String, LocationData>` | All locations, keyed by their id. Embedded, with their containers and items. |
 | `currentLocationId` | `String` | Resolves into `locationData`. |
 | `vocabularyData` | `@DBRef(lazy=false) VocabularyData` | The adventure's vocabulary. Saved and deleted with the adventure. Every word a text or command refers to must be in it. |
@@ -148,7 +149,7 @@ Fields:
 | `builderVersion` | `String`, default `null` | The version of the adventure builder that last wrote this adventure, stamped by `AdventureService.saveAdventureData` from Spring Boot build info (the pom version). `null` means unknown. Saved games record it so `load` can warn when the adventure changed version since the save. |
 
 Constructors initialise empty maps (including `systemMessages`) and an empty
-`ItemContainerData("your pocket")`.
+`ItemContainerData("your pocket")`, and no `unplacedItems`.
 
 `model/AdventureSummary.java` is a read-only record (`id`, `title`, `notes`,
 `startable`) for the lists of adventures; it is never saved. See
@@ -229,7 +230,7 @@ DO fields beyond `ThingData`:
 | Field | Type | Notes |
 |-------|------|-------|
 | `adventureId` | `String` | The adventure it belongs to. |
-| `locationId` | `String` | The location it is in; null in the pocket. |
+| `locationId` | `String` | The location it is in; null in the pocket and for an item that is not placed. |
 | `isContainable` | `boolean` | Can be placed in a container. |
 | `parentContainerId` | `String` | Current parent. Empty/null when in a location. |
 | `isWearable` | `boolean` | Can be worn. |

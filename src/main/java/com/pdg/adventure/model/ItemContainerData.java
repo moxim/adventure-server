@@ -14,6 +14,12 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class ItemContainerData extends ItemData {
+    /**
+     * How many containers may sit inside each other. MongoDB refuses documents nested deeper than 100 levels, and a
+     * container takes two (itself and its list of items).
+     */
+    public static final int MAX_DEPTH = 30;
+
     private List<ItemData> items = new ArrayList<>();
 
     private int maxSize;
