@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.location;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.flow.component.HasLabel;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -40,6 +41,7 @@ import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.RouteIds;
 
 class LocationEditorViewBrowserlessTest extends BrowserlessTest {
@@ -275,5 +277,14 @@ class LocationEditorViewBrowserlessTest extends BrowserlessTest {
         maxThings().setValue(0);
         assertThat(save.isEnabled()).isFalse();
         assertThat(maxThings().getErrorMessage()).isEqualTo("It must be possible to hold at least one thing");
+    }
+
+    @Test
+    void theReadOnlyCounts_standInTheRowOfAdjectiveAndNoun() {
+        enterWithLocationId("loc-1");
+
+        assertThat(find(VocabularyPickerField.class, view).withLabel("Adjective").single().getParent().orElseThrow()
+                           .getChildren().map(component -> ((HasLabel) component).getLabel()))
+                .containsExactly("Adjective", "Noun", "Number of exits", "Number of commands");
     }
 }

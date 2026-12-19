@@ -112,8 +112,8 @@ public class LocationEditorView extends VerticalLayout
         binder.bindReadOnly(exits, LocationViewModel::getNumberOfExits);
         binder.bindReadOnly(commands, LocationViewModel::getNumberOfCommands);
 
-        HorizontalLayout h1 = new HorizontalLayout(adjectiveSelector, nounSelector);
-        HorizontalLayout h2 = new HorizontalLayout(lumen, maxThings, exits, commands, pictureSelector);
+        HorizontalLayout h1 = new HorizontalLayout(adjectiveSelector, nounSelector, exits, commands);
+        HorizontalLayout h2 = new HorizontalLayout(lumen, maxThings, pictureSelector);
 
         VerticalLayout hl = new VerticalLayout(h1, h2);
 

@@ -26,10 +26,10 @@ import com.pdg.adventure.view.command.action.ActionEditorRegistry;
 import com.pdg.adventure.view.command.condition.ConditionEditorRegistry;
 
 /**
- * Finds every action and every precondition of an adventure together with where it lives. A command can live in seven
+ * Finds every action and every precondition of an adventure together with where it lives. A command can live in eight
  * places: a location's own commands, its directions, items lying in a location (including items nested
- * in containers), items carried in the player's pocket, the three workflow lists and the sub-workflow tables. The
- * usage trackers (a message or picture "is used where?") share this one traversal so none of them misses a place.
+ * in containers), items carried in the player's pocket, items that are not placed, the three workflow lists and the
+ * sub-workflow tables. The usage trackers (a message or picture "is used where?") share this one traversal so none of them misses a place.
  */
 public final class ActionScanner {
 
@@ -229,7 +229,9 @@ public final class ActionScanner {
             }
         }
 
-        scanItems(adventureData.getPlayerPocket(), "in pocket", new Origin(null, null, null), visitedItems, visitor);
+        Origin noLocation = new Origin(null, null, null);
+        scanItems(adventureData.getPlayerPocket(), "in pocket", noLocation, visitedItems, visitor);
+        scanItems(adventureData.getUnplacedItems(), "not placed", noLocation, visitedItems, visitor);
         scanWorkflow(adventureData.getWorkflowData(), visitor);
     }
 

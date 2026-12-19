@@ -17,6 +17,7 @@ import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.model.action.MesActionData;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 class MessageUsageTrackerTest {
 
@@ -472,5 +473,13 @@ class MessageUsageTrackerTest {
                     assertThat(usage.context()).isEqualTo("Action #1");
                     assertThat(usage.getDisplayText()).isEqualTo("Msg Action: Workflow II entry | Command: tick|| | Action #1");
                 });
+    }
+
+    @Test
+    void anUnplacedItemsCommand_isAUsage() {
+        TestSupporter.addUnplaced(adventureData, itemNamed("ghost", commandWithMessage("haunt", "msg")));
+
+        assertThat(MessageUsageTracker.findMessageUsages(adventureData, "msg"))
+                .extracting(MessageUsageTracker.MessageUsage::source).containsExactly("Item 'ghost' (not placed)");
     }
 }

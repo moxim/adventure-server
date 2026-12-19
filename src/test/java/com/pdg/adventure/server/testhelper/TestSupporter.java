@@ -280,6 +280,7 @@ public class TestSupporter {
             addWordsOfItems(location.getItemContainerData(), used);
         });
         addWordsOfItems(anAdventure.getPlayerPocket(), used);
+        addWordsOfItems(anAdventure.getUnplacedItems(), used);
         ActionScanner.scanCommands(anAdventure).forEach(scanned -> {
             CommandDescriptionData description = scanned.command().getCommandDescription();
             addWords(description, used);

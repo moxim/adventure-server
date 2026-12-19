@@ -230,4 +230,15 @@ class WordUsageTrackerPlacesTest {
         assertThat(WordUsageTracker.plural(aType)).isEqualTo(anExpectedPlural);
     }
 
+    @Test
+    void anUnplacedItemsCommandAndDescription_areUsages() {
+        ItemData ghost = TestSupporter.createItem("ghost", "ghost", vocabulary);
+        ghost.getDescriptionData().setAdjective(sword);
+        ghost.setCommandProviderData(TestSupporter.createCommandProvider("chain", commandUsing(sword)));
+        TestSupporter.addUnplaced(adventure, ghost);
+
+        assertThat(usages()).extracting(usage -> usage.usageType, usage -> usage.itemType, usage -> usage.itemId)
+                            .containsExactlyInAnyOrder(tuple("Adjective", "Item", "ghost"),
+                                                       tuple("Noun in Command", "Item", "ghost"));
+    }
 }

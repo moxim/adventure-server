@@ -67,6 +67,9 @@ public class WordUsageTracker {
         if (adventureData.getPlayerPocket() != null) {
             checkItemDescriptions(adventureData.getPlayerPocket().getItems(), targetWord, visitedItems, usages);
         }
+        if (adventureData.getUnplacedItems() != null) {
+            checkItemDescriptions(adventureData.getUnplacedItems().getItems(), targetWord, visitedItems, usages);
+        }
 
         for (ActionScanner.ScannedCommand scanned : ActionScanner.scanCommands(adventureData)) {
             checkCommandDataUsage(scanned.command(), targetWord, typeOf(scanned.origin()),

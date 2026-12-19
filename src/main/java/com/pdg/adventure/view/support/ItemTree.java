@@ -37,13 +37,14 @@ public final class ItemTree {
         return under(aContainer).stream().filter(placed -> placed.item().getId().equals(anItemId)).findFirst();
     }
 
-    /** Every item of the adventure: those of each location, then those the player starts with. */
+    /** Every item of the adventure: those of each location, those the player starts with, then those not placed. */
     public static List<Placed> all(AdventureData anAdventure) {
         List<Placed> found = new ArrayList<>();
         for (LocationData location : anAdventure.getLocationData().values()) {
             collect(location.getItemContainerData(), found);
         }
         collect(anAdventure.getPlayerPocket(), found);
+        collect(anAdventure.getUnplacedItems(), found);
         return found;
     }
 

@@ -291,7 +291,7 @@ Which list does what:
 
 | Class | Role |
 |-------|------|
-| `AdventureContents` | What an adventure holds, for lists and pickers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)` (pocket, location containers, items that hold things), `collectAllLocations(AdventureData)`, `getItemLocationPairs(locations)`, `containerLabel(adventure, container)` ("your pocket", the location, or "Contents of …"). |
+| `AdventureContents` | What an adventure holds, for lists and pickers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)` (pocket, location containers, items that hold things, placed or not), `collectAllLocations(AdventureData)`, `getItemLocationPairs(locations)`, `containerLabel(adventure, container)` ("your pocket", the location, or "Contents of …"). |
 | `DescriptionTexts` | How grids write things: `formatDescription` (location, item, command, `Describable`, `DescriptionData`; cut to `MAX_TEXT_IN_GRID = 32` with "..."), `getDescriptionText`, `getLocationsShortedDescription`, `getWordText`, `formatId` (cuts ids to `MAX_ID_LENGTH = 26`). Both constants are `final`. |
 | `ViewHints` | Small things every view uses: `doubleClickEditHint()` / `doubleClickHint(action)`, `enableIfStartable(button, startable, tooltip)` with `NO_START_LOCATION_TEXT`, `setSize(grid)` (full size, at least 640 × 500 px, at most 640 px high) and `getCurrentUser()` (throws without a security context). |
 | `UserDialogs` | Messages and questions that look the same everywhere: `showError(message)`, the standard delete question `getConfirmDialog(header, type, name)` and the usage list `showUsages(header, type, name, usages)`. |
@@ -308,7 +308,7 @@ adventure and surfaces them via `UserDialogs.showUsages(...)`.
 
 | Tracker | Tracks |
 |---------|--------|
-| `WordUsageTracker` (`view/vocabulary/`) | Words that name this word as their synonym; commands (verb, adjective, noun) anywhere a command can live (see below); item, location and direction descriptions, including items in containers and in the pocket; and the Noun2, Adjective2, Preposition and Adverb conditions, which hold a word's text and count for the word with that text and type (case ignored). |
+| `WordUsageTracker` (`view/vocabulary/`) | Words that name this word as their synonym; commands (verb, adjective, noun) anywhere a command can live (see below); item, location and direction descriptions, including items in containers, in the pocket and not placed; and the Noun2, Adjective2, Preposition and Adverb conditions, which hold a word's text and count for the word with that text and type (case ignored). |
 | `LocationUsageTracker` (`view/location/`) | The starting location, directions leading to a location, and — anywhere a command can live (see below) — `MovePlayerAction`s to it, Move Item, List At and Create actions that name its item container, and Player At and Item At conditions. What lives in the location itself (its commands, exits, items) does not count: it is deleted with it. |
 | `ItemUsageTracker` (`view/item/`) | A location holding the item, and actions that name it (Take, Drop, Wear, Remove, Move Item, Create, Destroy, Light, Describe) anywhere a command can hold actions (see below). The item's own commands do not count: they are deleted with it. Preconditions that name an item (Carried, Here, Worn, Item At, also inside a Not) count as well. |
 | `VariableUsageTracker` (`view/variable/`) | Actions that name a variable (Set, Increment, Decrement, Add, Subtract, Random, Print, Diagnose) and Equals, Greater than, Less than and Same conditions (also inside a Not), anywhere a command can live (see below). `findAllUsages` does one pass for all variables. |
@@ -319,12 +319,12 @@ adventure and surfaces them via `UserDialogs.showUsages(...)`.
 `MessageUsageTracker`, `PictureUsageTracker`, `ItemUsageTracker`,
 `LocationUsageTracker`, `WordUsageTracker`, `VariableUsageTracker` and `SubWorkflowUsageTracker` share one traversal, `view/support/ActionScanner`, which
 finds every action (`scan`), precondition (`scanConditions`, also those inside
-a Not), command (`scanCommands`) or reference (`scanReferences`) in the seven places a command can live: a location's own commands, its exits, items lying
+a Not), command (`scanCommands`) or reference (`scanReferences`) in the eight places a command can live: a location's own commands, its exits, items lying
 in a location (including items nested in containers), items in the player's
-pocket, the Workflow I, Workflow II and Response lists, and the Sub-workflows. An item reachable
+pocket, items that are not placed, the Workflow I, Workflow II and Response lists, and the Sub-workflows. An item reachable
 twice is visited once, and an unresolved (`null`) item is skipped. Each usage
 names its source, e.g. `Item 'brass key' in 'Hall'`, `Direction 'north' in
-'Hall'`, `Item 'torch' (in pocket)`, `Workflow I entry` or `Sub-workflow 'wizard moves' entry`. What an action or condition points at comes from the data itself:
+'Hall'`, `Item 'torch' (in pocket)`, `Item 'ghost' (not placed)`, `Workflow I entry` or `Sub-workflow 'wizard moves' entry`. What an action or condition points at comes from the data itself:
 `references()` (see 03-domain-model) gives kind and key, and `scanReferences` pairs each reference with the usage
 label of the type's editor entry (`ActionEditorRegistry.usageLabel` / `ConditionEditorRegistry.usageLabel`, e.g.
 `Move Item Action`) and its context (`Action #2`, `Condition #1`). A Not is not listed itself; its wrapped
@@ -454,7 +454,7 @@ description plus **Lumen**, **Used** (`LocationUsageTracker.countLocationUsages`
 leading here) and, as its rightmost column, **Commands**
 (`LocationDescriptionAdapter.getCommandCount()`). `LocationEditorView` has the required field
 **Maximum number of things** (`LocationData.maxItems`, default 99, at least 1) and shows the read-only
-integer fields **Number of exits** and, right next to it, **Number of commands**, both
+integer fields **Number of exits** and **Number of commands** in the row of Adjective and Noun, both
 bound with `bindReadOnly` to `LocationViewModel.getNumberOfExits()` /
 `getNumberOfCommands()`, read when the location is loaded. The number of commands is
 `CommandProviderData.countCommands()`: the commands summed over all chains, i.e. the

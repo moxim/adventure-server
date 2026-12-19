@@ -14,6 +14,7 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 class AdventureContentsTest {
 
@@ -99,5 +100,13 @@ class AdventureContentsTest {
         adventureData.setLocationData(new HashMap<>());
         List<LocationData> result = AdventureContents.collectAllLocations(adventureData);
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    void collectAllContainers_offersHoldersThatAreNotPlaced_butNotTheListItself() {
+        ItemContainerData chest = new ItemContainerData("chest");
+        TestSupporter.addUnplaced(adventureData, chest);
+
+        assertThat(AdventureContents.collectAllContainers(adventureData)).containsExactly(playerPocket, container, chest);
     }
 }
