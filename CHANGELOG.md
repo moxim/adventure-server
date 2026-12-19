@@ -53,6 +53,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A Workflow I or Workflow II entry without a verb can be saved. The editor showed the verb as optional but still required it.
 - The item and container pickers, the command lists and the deletion checks also cover things that an item holds.
 - **Create** no longer makes an item vanish when the destination refuses it, for example a holder that is full.
+- **Drop** no longer says "I've dropped the …" when the location is full: the game says that it is full, and an item you were wearing stays on.
 - **Move Item** no longer makes an item vanish when the destination refuses it, for example an item that cannot be put into containers. The item now stays where it was and the game says so, instead of reporting the move.
 - The author handbook (chapter 8, appendix A and the flow diagram) and the specs said a command chain runs only the first variant whose preconditions pass. The engine has run every variant that passes since June, and a **Break** action stops the rest. The text now says so, and the "open door" example ends its locked variant with a Break.
 - A word can no longer be deleted while it is still used. Before, only locations, their exits and the items lying in them were checked. Now the check also covers Workflow I, Workflow II and Responses, items in containers and in the pocket, and the Noun2, Adjective2, Preposition and Adverb conditions (which name a word by its text and type). Show Usages lists these places too.

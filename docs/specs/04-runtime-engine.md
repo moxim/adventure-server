@@ -584,7 +584,7 @@ The main kinds, all author-placeable:
 | `MessageAction(text)` | Emit a literal text as SUCCESS. |
 | `DescribeAction(supplier)` | Emit `supplier.get()` (used for thing & location descriptions). AI augmentation is wired but commented out. |
 | `TakeAction(item, pocket, msgs)` | Move `item` into the pocket via `MoveItemAction`; emits `SM36` (taken) / `SM26` (not here). Used by the `get` command. |
-| `DropAction(item, container, msgs)` | Move `item` into the supplied container via `MoveItemAction`, and automatically remove it from its parent container; emits `SM39` + the item description. Used by the `drop` commands. |
+| `DropAction(item, container, msgs)` | Move `item` into the supplied container via `MoveItemAction`, and automatically remove it from its parent container; emits `SM39` + the item description, and the item is no longer worn. If the container refuses it, the result is that of `MoveItemAction` (e.g. `SM54`, full) and the item stays carried, and worn if it was. Used by the `drop` commands. |
 | `AutoTakeAction(gameContext, allItems)` | **AutoTake.** Resolve the item from the typed noun and take it — see [§ Auto item actions](#auto-item-actions-autotake-autodrop-autowear-autoremove). |
 | `AutoDropAction(gameContext, allItems)` | **AutoDrop.** Resolve the item from the typed noun and drop it into the current location. |
 | `AutoWearAction(gameContext, allItems)` | **AutoWear.** Resolve the item from the typed noun and wear it (delegates to `WearAction`). |

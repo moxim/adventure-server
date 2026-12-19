@@ -28,9 +28,11 @@ public class DropAction extends AbstractAction {
         if (place == null) { // a character that is nowhere
             return new CommandExecutionResult(ExecutionResult.State.FAILURE, SystemMessageKey.SM8.defaultText());
         }
-        item.setIsWorn(false);
-        ExecutionResult result =  new MoveItemAction(item, place).execute();
-        result.setResultMessage(SystemMessageKey.SM39.defaultText().formatted(item.getStrippedBasicDescription()));
+        ExecutionResult result = new MoveItemAction(item, place).execute();
+        if (result.getExecutionState() == ExecutionResult.State.SUCCESS) { // a refused item stays carried, and worn
+            item.setIsWorn(false);
+            result.setResultMessage(SystemMessageKey.SM39.defaultText().formatted(item.getStrippedBasicDescription()));
+        }
         return result;
     }
 }

@@ -12,6 +12,9 @@ import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.engine.ContainerSupplier;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
+import com.pdg.adventure.server.storage.message.SystemMessageKey;
+import com.pdg.adventure.server.support.DescriptionProvider;
+import com.pdg.adventure.server.tangible.GenericContainer;
 import com.pdg.adventure.server.tangible.Item;
 
 @ExtendWith(MockitoExtension.class)
@@ -32,5 +35,42 @@ class DropActionTest {
 
         assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.SUCCESS);
         verify(locationContainer).add(item);
+    }
+
+    @Test
+    void execute_intoAFullLocation_saysSoAndLeavesTheItemCarriedAndWorn() {
+        GenericContainer pocket = new GenericContainer(new DescriptionProvider("pocket"), 5);
+        GenericContainer room = new GenericContainer(new DescriptionProvider("small", "room"), 0);
+        Item hat = wornHatIn(pocket);
+
+        ExecutionResult result = new DropAction(hat, new ContainerSupplier(room)).execute();
+
+        assertThat(result.getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
+        assertThat(result.getResultMessage())
+                .isEqualTo(SystemMessageKey.SM54.defaultText().formatted(room.getStrippedBasicDescription()));
+        assertThat(hat.getParentContainer()).isSameAs(pocket);
+        assertThat(hat.isWorn()).isTrue();
+    }
+
+    @Test
+    void execute_dropsAWornItem_whichIsNoLongerWorn() {
+        GenericContainer pocket = new GenericContainer(new DescriptionProvider("pocket"), 5);
+        GenericContainer room = new GenericContainer(new DescriptionProvider("small", "room"), 1);
+        Item hat = wornHatIn(pocket);
+
+        ExecutionResult result = new DropAction(hat, new ContainerSupplier(room)).execute();
+
+        assertThat(result.getResultMessage())
+                .isEqualTo(SystemMessageKey.SM39.defaultText().formatted(hat.getStrippedBasicDescription()));
+        assertThat(hat.getParentContainer()).isSameAs(room);
+        assertThat(hat.isWorn()).isFalse();
+    }
+
+    private static Item wornHatIn(GenericContainer aPocket) {
+        Item hat = new Item(new DescriptionProvider("red", "hat"), true);
+        hat.setIsWearable(true);
+        hat.setIsWorn(true);
+        aPocket.add(hat);
+        return hat;
     }
 }
