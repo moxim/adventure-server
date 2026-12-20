@@ -22,6 +22,12 @@ Both **Create Word** and **Edit Word** open the same dialog:
 | **Type** | A radio choice between all seven word types: **Verb**, **Noun**, **Adjective**, **Adverb**, **Preposition**, **Conjunction**, and **Pronoun**. *Conjunction* and *Pronoun* are the two special ones: a Conjunction (`and`, `then`) lets the player chain commands in one line, and a Pronoun (`it`) stands for the last thing they mentioned. The engine adds no words of its own, so your vocabulary needs at least one of each if you want chaining and `it` to work. |
 | **Synonyms** | Optionally point this word at another as its canonical form. The dialog's own hint: *"A synonym has precedence over a type."* — pick a synonym and the word inherits that word's type. |
 
+You can make a word a synonym at any time, even if commands, conditions or items already use it. If `take` becomes a
+synonym of `get`, your Response for `take apple` answers both `take apple` and `get apple`; you don't have to change it.
+If `apple` becomes a synonym of `fruit`, the player can type either, and the game still calls the thing an apple. If you
+have commands for both `take apple` and `get apple` in the same place, they now belong together: they are tried one after
+the other, like any commands with the same words.
+
 ### Adverbs and Prepositions
 
 Most commands are built from a verb plus an optional adjective and noun (see

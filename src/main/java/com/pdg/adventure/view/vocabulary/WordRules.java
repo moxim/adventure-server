@@ -3,7 +3,6 @@ package com.pdg.adventure.view.vocabulary;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -111,9 +110,9 @@ final class WordRules {
         }
     }
 
-    /** The word a synonym points at, or the word itself when it is a root. */
+    /** The word a synonym finally points at, or the word itself when it is a root. */
     static Word rootOf(Word aWord) {
-        return Objects.requireNonNullElse(aWord.getSynonym(), aWord);
+        return aWord.root();
     }
 
     private static String normalise(String aText) {

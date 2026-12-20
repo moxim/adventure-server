@@ -457,9 +457,9 @@ registries.
 | `ThingMapper` | `ThingData` → `Thing` | Description + command provider. |
 | `CommandMapper` | `CommandData` → `Command` | Maps description + actions + preconditions (used by play and by `WorkflowMapper`). |
 | `CommandChainMapper` | `CommandChainData` → `CommandChain` | |
-| `CommandProviderMapper` | `CommandProviderData` → `GenericCommandProvider` | |
-| `CommandDescriptionMapper` | `CommandDescriptionData` → `GenericCommandDescription` | |
-| `DescriptionMapper` | `DescriptionData` → runtime description |  |
+| `CommandProviderMapper` | `CommandProviderData` → `GenericCommandProvider` | Chains whose words have the same roots are joined. |
+| `CommandDescriptionMapper` | `CommandDescriptionData` → `GenericCommandDescription` | Holds the root words (`Word.root()`). |
+| `DescriptionMapper` | `DescriptionData` → runtime description | Found by the root words, shown with the stored ones. |
 | `WorkflowMapper` | `WorkflowData` → `Workflow` (populate-only) | **Not** a `Mapper<DO,BO>` — `Workflow` needs its owning `GameContext`. `populate(WorkflowData, Workflow, RunContext)` layers the author's `commands` (Workflow II) via `Workflow.addWorkflowTwoEntry`, `interceptorCommands` (Responses) via `Workflow.addResponse` and `workflowOne` (Workflow I, stored as `arrivalProcesses`) via `Workflow.addWorkflowOneEntry` and the Sub-workflows (`subWorkflows`) via `Workflow.addSubWorkflow` / `addSubWorkflowEntry`, in list order, onto an already-built runtime `Workflow`. |
 
 Actions and conditions are mapped by the registries above (`server/mapping/`).

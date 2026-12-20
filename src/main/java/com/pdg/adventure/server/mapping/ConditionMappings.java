@@ -72,11 +72,13 @@ public class ConditionMappings implements ConditionMappingCatalogue {
                                                                            run.variables())),
                 map(ClickedConditionData.class, (d, run) -> new ClickedCondition(d.getX(), d.getY(), run.game())),
                 map(TimeoutConditionData.class, (d, run) -> new TimeoutCondition(run.game())),
-                map(AdverbConditionData.class, (d, run) -> new AdverbCondition(d.getAdverbText(), run.game())),
-                map(PrepositionConditionData.class, (d, run) -> new PrepositionCondition(d.getPrepositionText(),
-                                                                                         run.game())),
-                map(Noun2ConditionData.class, (d, run) -> new Noun2Condition(d.getNoun2Text(), run.game())),
-                map(Adjective2ConditionData.class, (d, run) -> new Adjective2Condition(d.getAdjective2Text(),
-                                                                                       run.game())));
+                map(AdverbConditionData.class, (d, run) -> new AdverbCondition(
+                        run.vocabulary().rootText(d.getAdverbText()), run.game())),
+                map(PrepositionConditionData.class, (d, run) -> new PrepositionCondition(
+                        run.vocabulary().rootText(d.getPrepositionText()), run.game())),
+                map(Noun2ConditionData.class, (d, run) -> new Noun2Condition(
+                        run.vocabulary().rootText(d.getNoun2Text()), run.game())),
+                map(Adjective2ConditionData.class, (d, run) -> new Adjective2Condition(
+                        run.vocabulary().rootText(d.getAdjective2Text()), run.game())));
     }
 }

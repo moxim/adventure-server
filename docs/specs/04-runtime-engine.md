@@ -198,7 +198,13 @@ verb/adjective/noun).
 2. Lower-case, then tokenise with `java.util.Scanner`.
 3. For each token: `Vocabulary.findWord(token)` → `Optional<Word>`; unknown
    tokens are silently skipped. A word with a synonym is replaced by its
-   canonical form.
+   canonical form, `Word.root()`: the end of the chain of synonyms, however long it is.
+   Whatever is stored and compared with typed words goes through the same method on load, so
+   making a word a synonym later does not cut off what already uses it: commands
+   (`CommandDescriptionMapper`), the nouns and adjectives of items and locations (`DescriptionMapper`) and the
+   Noun2, Adjective2, Preposition and Adverb conditions (`ConditionMappings`). The texts still show the author's
+   word (`Describable.getShownNoun()` / `getShownAdjective()`, `GenericDirection.setShownWords`). Entries whose words
+   come to mean the same form one chain.
 4. A `"."` token, or a resolved word of type `CONJUNCTION` (`and`; `then` is
    its synonym), **closes the current sub-command** — if it has any content,
    it is finished via `closeSentence` and a fresh `SimpleSentence` starts.

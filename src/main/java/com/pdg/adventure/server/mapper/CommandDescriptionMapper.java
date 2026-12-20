@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 
 import com.pdg.adventure.api.CommandDescription;
 import com.pdg.adventure.server.engine.RunContext;
+import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
 
@@ -12,11 +13,10 @@ public class CommandDescriptionMapper implements Mapper<CommandDescriptionData, 
 
     @Override
     public CommandDescription mapToBO(CommandDescriptionData aCommandDescriptionData, RunContext aRun) {
-        var verb = aCommandDescriptionData.getVerb() == null ? "" : aCommandDescriptionData.getVerb().getText();
-        var adjective = aCommandDescriptionData.getAdjective() == null ? "" :
-                        aCommandDescriptionData.getAdjective().getText();
-        var noun = aCommandDescriptionData.getNoun() == null ? "" : aCommandDescriptionData.getNoun().getText();
-        CommandDescription result = new GenericCommandDescription(verb, adjective, noun);
+        // The parser hands over root words, so a command is known by them, too, even if the author used a synonym
+        CommandDescription result = new GenericCommandDescription(Word.rootText(aCommandDescriptionData.getVerb()),
+                                                                  Word.rootText(aCommandDescriptionData.getAdjective()),
+                                                                  Word.rootText(aCommandDescriptionData.getNoun()));
         result.setId(aCommandDescriptionData.getId());
         return result;
     }

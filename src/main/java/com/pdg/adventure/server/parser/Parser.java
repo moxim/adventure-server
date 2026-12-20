@@ -1,7 +1,6 @@
 package com.pdg.adventure.server.parser;
 
 import lombok.Data;
-import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +62,7 @@ public class Parser {
                         continue; // don't know this word
                     }
                     Word word = optionalWord.get();
-                    resolved = checkIfSynonymHasBeenResolved(word);
+                    resolved = word.root();
                     isSeparator = resolved.getType() == Word.Type.CONJUNCTION;
                 }
 
@@ -111,10 +110,6 @@ public class Parser {
         if (currentHasContent || commands.isEmpty()) {
             commands.add(closeSentence(currentSentence));
         }
-    }
-
-    private static @NonNull Word checkIfSynonymHasBeenResolved(final Word word) {
-        return word.getSynonym() == null ? word : word.getSynonym();
     }
 
     // "." and "," are not vocabulary words (they can't be looked up by findWord), so they are split

@@ -20,7 +20,7 @@ public class GenericDirection implements Direction {
     private final String destinationId;
     @Getter
     private final boolean destinationMustBeMentioned;
-    private final CommandDescription description;
+    private CommandDescription description;
     private final Map<String, Location> locations;
     private Container parentContainer;
 
@@ -37,6 +37,11 @@ public class GenericDirection implements Direction {
         destinationMustBeMentioned = aFlagWhetherDestinationMustBeMentioned;
         locations = aLocationMap;
         id = UUID.randomUUID().toString();
+    }
+
+    /** The author's own words for this exit, shown to the player; its command is found by the root words. */
+    public void setShownWords(CommandDescription someWords) {
+        description = someWords;
     }
 
     // -------------------------------------------------------------------------
@@ -94,7 +99,7 @@ public class GenericDirection implements Direction {
     public String getLongDescription() {
         if (destinationMustBeMentioned) {
             String result = "You may " + description.getVerb();
-            String noun = getDestination().getNoun();
+            String noun = getDestination().getShownNoun();
             if (!VocabularyData.EMPTY_STRING.equals(noun)) {
                 result += " the ";
             }
@@ -194,11 +199,11 @@ public class GenericDirection implements Direction {
 
     private String constructDescriptionFromAdjectiveAndNoun() {
         String result = "";
-        String adjective = getDestination().getAdjective();
+        String adjective = getDestination().getShownAdjective();
         if (!VocabularyData.EMPTY_STRING.equals(adjective)) {
             result += adjective + " ";
         }
-        String noun = getDestination().getNoun();
+        String noun = getDestination().getShownNoun();
         if (!VocabularyData.EMPTY_STRING.equals(noun)) {
             result += noun;
         }

@@ -80,6 +80,28 @@ class AdventureSaveTest {
     }
 
     @Test
+    void aReloadedCommand_knowsTheRootOfAWordThatBecameASynonym() {
+        AdventureData adventure = new AdventureData();
+        VocabularyData vocabulary = adventure.getVocabularyData();
+        Word take = vocabulary.createWord("take", Word.Type.VERB);
+        adventure.getWorkflowData().getInterceptorCommands().add(
+                new CommandData(new CommandDescriptionData(take, null, null)));
+        adventureService.saveAdventureData(adventure);
+
+        AdventureData edited = adventureService.findAdventureById(adventure.getId()).orElseThrow();
+        edited.getVocabularyData().createWord("get", Word.Type.VERB);
+        edited.getVocabularyData().createSynonym("take", "get");
+        adventureService.saveAdventureData(edited);
+
+        AdventureData reloaded = adventureService.findAdventureById(adventure.getId()).orElseThrow();
+        Word verb = reloaded.getWorkflowData().getInterceptorCommands().getFirst().getCommandDescription().getVerb();
+        assertSoftly(softly -> {
+            softly.assertThat(verb.getText()).isEqualTo("take");
+            softly.assertThat(verb.root().getText()).isEqualTo("get");
+        });
+    }
+
+    @Test
     void savingAStaleCopy_dropsThePicturesAndSoundsDeletedMeanwhile() {
         AdventureData adventure = new AdventureData();
         for (int i = 0; i < 3; i++) {

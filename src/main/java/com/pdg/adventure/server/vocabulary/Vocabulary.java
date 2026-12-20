@@ -75,6 +75,14 @@ public class Vocabulary extends BasicData implements Ided {
         words.forEach(data::addWord);
     }
 
+    /**
+     * The text the parser hands over when this word is typed: that of its root, see {@link Word#root()}. A text that
+     * is not in the vocabulary stays as it is.
+     */
+    public String rootText(String aWordText) {
+        return aWordText == null ? null : findWord(aWordText).map(Word::rootText).orElse(aWordText);
+    }
+
     public Optional<Word> findWord(String aWordText) {
         return data.findWord(aWordText);
     }
