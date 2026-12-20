@@ -4,7 +4,6 @@ import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.exception.QuitException;
 import com.pdg.adventure.server.exception.UnresolvedReferenceException;
-import com.pdg.adventure.server.parser.CommandExecutor;
 import com.pdg.adventure.server.parser.CommandSequence;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
 import com.pdg.adventure.server.parser.Parser;
@@ -17,6 +16,7 @@ public class GameLoop {
     private final Parser parser;
     private final GameContext gameContext;
     private final VariableProvider variableProvider;
+    private final CommandDispatcher dispatcher;
 
     /** For a loop whose turn count nobody reads: it counts into a provider of its own. */
     public GameLoop(Parser aParser, GameContext aGameContext) {
@@ -28,6 +28,7 @@ public class GameLoop {
         parser = aParser;
         gameContext = aGameContext;
         variableProvider = aVariableProvider;
+        dispatcher = new CommandDispatcher(gameContext);
     }
 
     /**
@@ -48,7 +49,7 @@ public class GameLoop {
             for (GenericCommandDescription command : sequence.commands()) {
                 // Set fresh per sub-command, unconditionally, before dispatch AND before the
                 // runWorkflowTwo() call below (which runs even when this sub-command fails) - the
-                // same location-staleness trap documented on runOneCommandSucceeded: a stale
+                // same location-staleness trap documented on CommandDispatcher: a stale
                 // preposition/adverb left over from an earlier sub-command (or turn) must never
                 // leak into a PrepositionCondition/AdverbCondition check for this one.
                 gameContext.setCurrentPreposition(command.getPreposition());
@@ -135,13 +136,8 @@ public class GameLoop {
     }
 
     /**
-     * Runs one already-parsed sub-command of a (possibly conjunction-joined) turn: tries the
-     * current location/pocket commands first (CommandExecutor) and, only if nothing local
-     * matched the verb at all (FAILURE carrying the SM8 sentinel), falls back to the workflow
-     * Responses (gameContext.respondTo()); then tells the result. Re-reads
-     * gameContext.getCurrentLocation()/getPocket() rather than reusing a value captured once
-     * for the whole turn, because an earlier sub-command in the same sequence (e.g. "go north")
-     * may have moved the player, and this sub-command must see that new location.
+     * Runs one already-parsed sub-command of a (possibly conjunction-joined) turn through the {@link
+     * CommandDispatcher}, which reads the current location and pocket anew each time, and tells the result.
      *
      * @return true if this sub-command succeeded and the sequence should continue; false if it
      * failed (or couldn't be understood) and the remaining sub-commands must not be attempted.
@@ -160,31 +156,8 @@ public class GameLoop {
         // not understood (the SM6 case above).
         variableProvider.increment(VariableProvider.TURNS_VARIABLE_NAME);
 
-        // Check commands that are possible because of the players inventory or the current location.
-        CommandExecutor commandExecuter = new CommandExecutor(gameContext.getPocket(), gameContext.getCurrentLocation());
-        ExecutionResult result = commandExecuter.execute(command);
-
-        // Nothing local handled this verb - fall back to the workflow Responses (inventory, quit,
-        // help, and any the author added).
-        if (result.getExecutionState() == ExecutionResult.State.FAILURE &&
-            result.getResultMessage().equals(SystemMessageKey.SM8.defaultText())) {
-            result = gameContext.respondTo(command);
-        }
-
-        if (result.getExecutionState() != ExecutionResult.State.FAILURE) {
-            gameContext.tell(result.getResultMessage());
-            return true;
-        }
-
-        if (!VocabularyData.EMPTY_STRING.equals(result.getResultMessage())) {
-            gameContext.tell(result.getResultMessage());
-        } else {
-            if (result.getExecutionState() == ExecutionResult.State.FAILURE) {
-                gameContext.tell(SystemMessageKey.SM8.defaultText());
-            } else {
-                gameContext.tell(SystemMessageKey.SM15.defaultText());
-            }
-        }
+        ExecutionResult result = dispatcher.dispatch(command);
+        gameContext.tell(result.getResultMessage());
         return result.getExecutionState() != ExecutionResult.State.FAILURE;
     }
 }
