@@ -42,7 +42,8 @@ List<GenericCommandDescription>       ← one per conjunction/period-separated s
    │                                        not once per typed line
    ├─ empty-verb check → SM6 ("I was not able to understand any of that…"); stop the sequence
    ├─ TURNS + 1                           ← one turn per valid sub-command, counted before dispatch (see TURNS below)
-   ├─ CommandExecutor(pocket, location).execute(cmd)      ← LOCAL dispatch, tried first
+   ├─ CommandDispatcher.dispatch(cmd)     ← the two steps below; for a character its Orders instead
+   ├─ CommandExecutor(pocket, location, itemInTurn).execute(cmd)      ← LOCAL dispatch, tried first
    │      ├─ pocket.getMatchingCommandChain(cmd)  +  location.getMatchingCommandChain(cmd)
    │      ├─ ItemChainResolver: item-level take/drop chains pick their item like AutoTake/AutoDrop
    │      ├─ reduceCommandChains: drop empty → reduce by adjective → reduce by noun
@@ -597,6 +598,7 @@ The main kinds, all author-placeable:
 | `PictureModeAction(mode, gameContext)` | Set `gameContext.pictureMode`; always SUCCESS with no text (informational-only). |
 | `PictureAction(pictureId, gameContext)` | Set `gameContext.currentPictureId` so the play screen shows that picture; always SUCCESS with no text (informational-only). |
 | `OverlayAction(x, y, width, height, pictureId, gameContext)` | Call `gameContext.showOverlay` to lay the picture over that area of the picture on show; always SUCCESS with no text (informational-only) — see [§ Pictures](#pictures). |
+| `DoAllAction(scope, place, gameContext)` | **Do All** (PAW's DOALL). Repeat the typed command for every item that fits — see [§ Do All](#do-all). |
 | `CallAction(subWorkflowId, gameContext)` | **Call** (PAW's PROCESS). Return `gameContext.callSubWorkflow(id)` — see [§ Sub-workflows](#sub-workflows). Authorable via the "Call" action editor. |
 | `ExitAction()` | **Exit** (PAW's DONE). Silent `SUCCESS` with `isExit()` true: ends the command's action list and the table being run. Authorable via the "Exit" action editor. |
 | `SpeakAction(gameContext, allItems)` | **Speak.** Finds the addressee by the typed noun among items with Orders (the actor's place first, then what it carries; `SM81` if several differ, `SM82` if the thing has no orders, `SM26`/`SM8` if it is not there). For each quoted sentence it sets that sentence's words, makes the addressee the actor and runs its Orders (`CommandLookup`, inside `whileMatchingWords`, so a Call in an order picks entries by the order's words), framing the answer with `SM78` (the article is part of the message); an empty verb answers `SM6`, an unknown order `SM8`; the first failure ends the rest. Words and actor are restored afterwards. `SM79` without a quotation (so a Speak inside an order cannot recurse), `SM80` without a noun. |
@@ -766,6 +768,39 @@ Deliberate gaps and choices relative to PAW:
   own `take`/`drop` commands answers first. `ItemEditorView` no longer
   generates those commands; adventures rely on the AUTO* Responses (or
   hand-built commands) instead.
+
+### Do All
+
+`DoAllAction` answers `take all` and the like. It runs the typed command once more for each item that fits, each
+time through `CommandDispatcher`, so an item's own commands, the location's and the Responses (for a character: its
+Orders) apply as if the player had typed `take lamp`.
+
+| `DoAllScope` | Items |
+|---|---|
+| `HERE` | in the actor's place, `isContainable` |
+| `DROPPABLE` | carried by the actor, not worn |
+| `WEARABLE` | carried by the actor, wearable and not worn |
+| `WORN` | worn by the actor |
+| `INSIDE` | in the given place, `isContainable` |
+
+- **The list** is made once, in the order the items lie there. Items that do not fit are passed over without a word.
+  Left out are also the acting character, items without a noun, and the items the second noun names
+  (`take all except lamp`, `put all in bag`); a second adjective narrows those if one of the items has it.
+- **Each turn** replaces noun and adjective only; verb, preposition, adverb and the second words stay. An item that an
+  earlier turn moved or changed, so that it no longer fits, is passed over.
+- **The item in turn** (`GameContext.getItemInTurn()`) is what the typed words mean: `NamedItems` finds only that one,
+  and `CommandExecutor` leaves out the commands of other items. Two equal coins are both taken, without `SM61`.
+  `SpeakAction` clears it while orders are carried out.
+- **Texts** are joined line by line. A refusal (`FAILURE`) with a text already told is not told again. The text of
+  `SM27` ends the loop; no other refusal does. No item at all answers `SM84`.
+- **Break** and **Exit** end only the command of the one item. **Quit** ends the game and keeps the texts so far.
+- The result is always `SUCCESS`. It is one turn: `TURNS` rises by one, and Workflow II runs once, with the words the
+  player typed. They are restored even when a command throws.
+- Inside another Do All, or while Workflow I or II runs every entry (also through a sub-workflow), there is no command
+  to repeat: it does nothing and logs a warning. The editor does not offer it in Workflow I and II.
+
+An item inside a holder is not found by the automatic actions, so for `INSIDE` the author writes the Responses that take
+each item out.
 
 ## PreCondition catalog
 

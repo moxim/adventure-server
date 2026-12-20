@@ -242,6 +242,37 @@ room, drop/wear/remove what is carried, a typed adjective wins, and wear/remove 
 items that can be put on or are worn), as long as they use the **Take**, **Drop**, **Wear** and
 **Remove** actions.
 
+## Commands for everything at once
+
+With **Do All**, `take all` takes whatever lies here. The action runs the typed command again for every item that fits:
+`take all` becomes `take lamp`, `take coin` and so on. So it needs the `~` Responses above, and next to them one
+Response each:
+
+| Response (verb + noun) | Action | **Which things** |
+|------------------------|--------|------------------|
+| `take` + `all` | **Do All** | Things here that can be picked up |
+| `drop` + `all` | **Do All** | Carried things that can be dropped |
+| `wear` + `all` | **Do All** | Carried things that can be worn |
+| `remove` + `all` | **Do All** | Worn things |
+
+Put the noun `all` into your vocabulary first; `everything` makes a good synonym.
+
+- Things that don't fit are passed over without a word: `take all` doesn't mention the statue, and `drop all` keeps on
+  what the player wears.
+- Your special cases still count. If `take ticket` has a Response of its own, `take all` uses it for the ticket.
+- The thing named second is left out: `take all except lamp`, or the bag itself in `put all in bag`. The word in
+  between (`except`, `in`) has to be a preposition in your vocabulary.
+- If something is too heavy, the game says so and goes on. Only *"I can't carry any more things."* ends it.
+- If there is nothing to do, the game says *"There is nothing here for that."*
+- It all counts as one turn.
+
+`put all in bag` is a Do All with "Carried things that can be dropped", together with a `put ~` Response that has
+**Move Item** with *the item the player typed*. Emptying the bag is more work. Choose "Things in a certain place that
+can be picked up", and write a Response for each thing that can be in there, because **AutoTake** doesn't look into bags.
+
+A character can be told `take all`, too: give it the same entries as **Orders**. Do All isn't offered in Workflow I and
+II, where nothing was typed that it could repeat.
+
 ### Saving and loading
 
 The same wildcard lets players keep their progress. Create the verbs `save` and `load` in your vocabulary, then add

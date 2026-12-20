@@ -68,6 +68,12 @@ break commands elsewhere that expected a specific type.
 Refused if any command, item, location, or exit still references it — you'll
 see the list of what's using it so you know what to fix first.
 
+## "All" and "everything"
+
+`all` is an ordinary noun, and it isn't there until you add it. Make `everything` a synonym of it, then one Response
+with the **Do All** action answers both. See
+[Chapter 9](09-workflow.md#commands-for-everything-at-once).
+
 ## Looking, inventory, help and quit
 
 There is no screen for "special" words: taking, dropping and the other

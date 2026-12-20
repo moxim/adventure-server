@@ -68,6 +68,9 @@ worth planning around.
   the Response won't fire there. (Built-ins like `look` / `help` still get
   replaced by a same-verb Response, because nothing local defines them.)
   See [Chapter 9](09-workflow.md).
+- **`take all out of bag` needs a Response for each thing in the bag.** **Do All** repeats `take lamp out of bag`, but
+  **AutoTake** only finds what lies in the room. See
+  [Chapter 9](09-workflow.md#commands-for-everything-at-once).
 - **No save/load mid-playtest.** A Test or Run session is one continuous
   sitting; there's nothing to resume later. See
   [Chapter 12](12-testing-and-running.md#what-you-can-type).
