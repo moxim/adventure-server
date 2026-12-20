@@ -17,7 +17,7 @@ class AdventureFontTest {
 
     private static final String STYLESHEET = "/META-INF/resources/styles/adventure-fonts.css";
     private static final Pattern FONT_FACE_FAMILY = Pattern.compile("font-family:\\s*\"([^\"]+)\"");
-    private static final Pattern FONT_FACE_URL = Pattern.compile("url\\(\"([^\"]+)\"\\)");
+    private static final Pattern FONT_FACE_URL = Pattern.compile("url\\([\"']?([^\"')]+)[\"']?\\)");
     private static final List<String> GENERIC_FAMILIES = List.of("sans-serif", "serif", "monospace", "fantasy");
 
     @Test
@@ -86,6 +86,15 @@ class AdventureFontTest {
         }
     }
 
+    private static List<String> declarationsIn(String aRuleBody) {
+        return Arrays.stream(aRuleBody.split(";")).map(AdventureFontTest::withoutFormatting).toList();
+    }
+
+    /** The production build minifies the stylesheet, so spaces and the kind of quotes must not matter. */
+    private static String withoutFormatting(String aDeclaration) {
+        return aDeclaration.trim().replace('\'', '"').replaceAll("\\s*([:,])\\s*", "$1");
+    }
+
     @Test
     void defaultHasNoMessageClassAndEveryOtherFontHasAUniqueOne() {
         assertThat(AdventureFont.DEFAULT.cssClassName()).isEmpty();
@@ -108,9 +117,9 @@ class AdventureFontTest {
                     softly.assertThat(found).as("rule for %s", font).isTrue();
                     if (found) {
                         // set both: the message element may take its font from the property or from font-family
-                        softly.assertThat(rule.group(1)).as("rule body of %s", font)
-                              .contains("font-family: " + stack + ";")
-                              .contains("--lumo-font-family: " + stack + ";");
+                        softly.assertThat(declarationsIn(rule.group(1))).as("rule body of %s", font)
+                              .contains(withoutFormatting("font-family: " + stack),
+                                        withoutFormatting("--lumo-font-family: " + stack));
                     }
                 }));
     }
