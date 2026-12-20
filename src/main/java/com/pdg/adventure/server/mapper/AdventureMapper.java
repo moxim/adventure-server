@@ -45,12 +45,14 @@ public class AdventureMapper implements Mapper<AdventureData, Adventure> {
         List<LocationData> locationDataList = List.copyOf(locationDataSet);
         // Commands (and their conditions/actions) resolve item references by id, and may point at
         // an item anywhere in the adventure. So: register every location, container and item first
-        // — including the player's pocket — and only then map any commands.
+        // — including the player's pocket and the items that are not placed — and only then map any commands.
         List<Location> locationList = locationMapper.createLocations(locationDataList, aRun);
         locationMapper.registerItems(locationDataList, aRun);
         GenericContainer pocket = containerMapper.registerContainer(anAdventureData.getPlayerPocket(), aRun);
+        containerMapper.registerUnplacedItems(anAdventureData.getUnplacedItems(), aRun);
         locationMapper.mapCommands(locationDataList, aRun);
         containerMapper.mapItemCommands(anAdventureData.getPlayerPocket(), aRun);
+        containerMapper.mapItemCommands(anAdventureData.getUnplacedItems(), aRun);
         adventure.setLocations(locationList);
         adventure.setCurrentLocationId(anAdventureData.getCurrentLocationId());
         adventure.setPocket(pocket);

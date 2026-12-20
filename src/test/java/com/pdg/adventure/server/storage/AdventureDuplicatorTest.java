@@ -19,6 +19,7 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.AdventureFont;
+import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.DirectionData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
@@ -29,6 +30,7 @@ import com.pdg.adventure.model.SoundContentData;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
+import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.storage.service.AdventureDuplicator;
 import com.pdg.adventure.server.storage.service.EmbeddedKeys;
@@ -130,8 +132,8 @@ class AdventureDuplicatorTest {
         // guards the fixture: the vocabulary must really be stored, or the copy checks prove nothing
         assertSoftly(softly -> {
             softly.assertThat(mongoTemplate.getCollection("adventures").countDocuments()).isEqualTo(1);
-            // 2 locations, 3 containers (the pocket is one) and 2 items
-            softly.assertThat(EmbeddedKeys.of(mongoTemplate, original.getId())).hasSize(7);
+            // 2 locations, 4 containers (with the pocket and the items that are not placed) and 2 items
+            softly.assertThat(EmbeddedKeys.of(mongoTemplate, original.getId())).hasSize(8);
             softly.assertThat(mongoTemplate.getCollectionNames()).doesNotContain("locations", "containers", "items");
             softly.assertThat(mongoTemplate.getCollection("pictures").countDocuments()).isEqualTo(1);
             softly.assertThat(mongoTemplate.getCollection("sounds").countDocuments()).isEqualTo(1);
@@ -160,7 +162,7 @@ class AdventureDuplicatorTest {
             COLLECTIONS.forEach(c -> newIds.addAll(allIds(c)));
             newIds.removeAll(idsBefore);
             softly.assertThat(newIds).as("new ids").hasSize(idsBefore.size());
-            softly.assertThat(EmbeddedKeys.of(mongoTemplate, copyId)).hasSize(7)
+            softly.assertThat(EmbeddedKeys.of(mongoTemplate, copyId)).hasSize(8)
                   .doesNotContainAnyElementsOf(EmbeddedKeys.of(mongoTemplate, original.getId()));
         });
     }
@@ -232,7 +234,7 @@ class AdventureDuplicatorTest {
                   .containsExactly(key.getId());
             softly.assertThat(survivor.getVocabularyData().getWords()).hasSize(2);
             softly.assertThat(mongoTemplate.getCollection("adventures").countDocuments()).isEqualTo(1);
-            softly.assertThat(EmbeddedKeys.ofAll(mongoTemplate)).hasSize(7);
+            softly.assertThat(EmbeddedKeys.ofAll(mongoTemplate)).hasSize(8);
             softly.assertThat(mongoTemplate.getCollection("words").countDocuments()).isEqualTo(2);
         });
     }
@@ -278,7 +280,35 @@ class AdventureDuplicatorTest {
 
         TestSupporter.adventureService(mongoTemplate).deleteAdventure(copyId);
 
-        assertThat(EmbeddedKeys.ofAll(mongoTemplate)).hasSize(9)
+        assertThat(EmbeddedKeys.ofAll(mongoTemplate)).hasSize(10)
                                                      .contains("items/" + coin.getId(), "containers/" + cat.getId());
+    }
+
+    @Test
+    void duplicate_renewsTheIdsOfUnplacedItems() {
+        ItemData ghost = new ItemData();
+        TestSupporter.addUnplaced(original, ghost);
+        CreateActionData create = new CreateActionData();
+        create.setThingId(ghost.getId());
+        create.setContainerId(cellar.getItemContainerData().getId());
+        CommandData ringBell = new CommandData();
+        ringBell.getActions().add(create);
+        cellar.setCommandProviderData(TestSupporter.createCommandProvider("ring", ringBell));
+        TestSupporter.save(mongoTemplate, original);
+
+        AdventureData copy = mongoTemplate.findById(duplicator().duplicate(original.getId(), "Copy of Original"),
+                                                    AdventureData.class);
+
+        ItemData copiedGhost = copy.getUnplacedItems().getItems().getFirst();
+        assertThat(copiedGhost.getId()).isNotEqualTo(ghost.getId());
+        assertThat(copy.getUnplacedItems().getId()).isNotEqualTo(original.getUnplacedItems().getId());
+        assertThat(copiedGhost.getParentContainerId()).isEqualTo(copy.getUnplacedItems().getId());
+        LocationData copiedCellar = copy.getLocationData().get(copy.getCurrentLocationId());
+        assertThat(copiedCellar.getCommandProviderData().getAvailableCommands().get("ring").getCommands().getFirst()
+                               .getActions().getFirst())
+                .isInstanceOfSatisfying(CreateActionData.class, action -> {
+                    assertThat(action.getThingId()).isEqualTo(copiedGhost.getId());
+                    assertThat(action.getContainerId()).isEqualTo(copiedCellar.getItemContainerData().getId());
+                });
     }
 }

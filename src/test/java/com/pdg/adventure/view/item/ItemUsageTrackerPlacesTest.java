@@ -260,4 +260,15 @@ class ItemUsageTrackerPlacesTest {
 
         assertThat(blockingUsages()).isEmpty();
     }
+
+    @Test
+    void anUnplacedItemsCommand_isAUsage() {
+        ItemData ghost = TestSupporter.createItem("ghost", "ghost", vocabulary);
+        ghost.setCommandProviderData(TestSupporter.createCommandProvider("chain", commandWith(moveLamp())));
+        TestSupporter.addUnplaced(adventure, ghost);
+
+        assertThat(blockingUsages()).singleElement()
+                .satisfies(usage -> assertThat(usage.getDisplayText()).contains("Item 'a ghost' (not placed)")
+                                                                      .doesNotContain("null"));
+    }
 }

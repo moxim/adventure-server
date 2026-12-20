@@ -40,7 +40,7 @@ class ItemFormsTest {
 
     @Test
     void tickingHolding_makesAContainerWithTheSameIdAndAttributes() {
-        ItemViewModel model = new ItemViewModel(lamp);
+        ItemViewModel model = new ItemViewModel(lamp, "hall");
         model.setCanHoldThings(true);
         model.setMaxThings(4);
         model.setMaxWeight(10);
@@ -60,7 +60,7 @@ class ItemFormsTest {
     @Test
     void unticking_makesAPlainItem() {
         ItemContainerData bag = bag();
-        ItemViewModel model = new ItemViewModel(bag);
+        ItemViewModel model = new ItemViewModel(bag, "hall");
         model.setCanHoldThings(false);
 
         ItemData form = ItemForms.inChosenForm(bag, model);
@@ -72,9 +72,9 @@ class ItemFormsTest {
 
     @Test
     void anUnchangedForm_isTheSameObject() {
-        assertThat(ItemForms.inChosenForm(lamp, new ItemViewModel(lamp))).isSameAs(lamp);
+        assertThat(ItemForms.inChosenForm(lamp, new ItemViewModel(lamp, "hall"))).isSameAs(lamp);
         ItemContainerData bag = bag();
-        assertThat(ItemForms.inChosenForm(bag, new ItemViewModel(bag))).isSameAs(bag);
+        assertThat(ItemForms.inChosenForm(bag, new ItemViewModel(bag, "hall"))).isSameAs(bag);
     }
 
     @Test

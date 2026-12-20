@@ -1,5 +1,6 @@
 package com.pdg.adventure.view.command.action;
 
+import com.vaadin.flow.component.combobox.ComboBox;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -14,8 +15,11 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.ThingData;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.model.basic.DescriptionData;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 
 class CreateActionEditorTest {
 
@@ -157,5 +161,65 @@ class CreateActionEditorTest {
         editor.initialize();
 
         assertThat(editor.getActionSummary()).isEqualTo("Rusty Key @ Forest");
+    }
+
+    private CreateActionEditor openEditor() {
+        CreateActionEditor editor = new CreateActionEditor(createActionData, adventureData);
+        editor.initialize();
+        return editor;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> ComboBox<T> comboBox(CreateActionEditor anEditor, String aLabel) {
+        return (ComboBox<T>) anEditor.getChildren().filter(ComboBox.class::isInstance).map(ComboBox.class::cast)
+                                     .filter(box -> aLabel.equals(box.getLabel())).findFirst().orElseThrow();
+    }
+
+    private static <T> List<String> offered(ComboBox<T> aBox) {
+        return aBox.getListDataView().getItems().map(aBox.getItemLabelGenerator()::apply).toList();
+    }
+
+    @Test
+    void offersThePocketFirst() {
+        ComboBox<ThingData> places = comboBox(openEditor(), "Container / Location");
+
+        assertThat(offered(places)).containsExactly("your pocket", "Forest");
+
+        places.setValue(playerPocket);
+        assertThat(createActionData.getContainerId()).isEqualTo("pocket-1");
+    }
+
+    @Test
+    void aStoredPocket_isShownAgain() {
+        createActionData.setThingId(item1.getId());
+        createActionData.setContainerId("pocket-1");
+
+        CreateActionEditor editor = openEditor();
+
+        assertThat(editor.getActionSummary()).isEqualTo("Rusty Key @ your pocket");
+        assertThat(editor.validate()).isTrue();
+    }
+
+    @Test
+    void aLocation_isStoredByItsOwnId() {
+        ComboBox<ThingData> places = comboBox(openEditor(), "Container / Location");
+
+        places.setValue(location1);
+
+        assertThat(createActionData.getContainerId()).isEqualTo("loc-1");
+    }
+
+    @Test
+    void offersAnUnplacedItemToCreate() {
+        TestSupporter.addUnplaced(adventureData, TestSupporter.createItem("ghost", "ghost", new VocabularyData()));
+
+        assertThat(offered(comboBox(openEditor(), "Item to Create"))).hasSize(2).anyMatch(label -> label.contains("ghost"));
+    }
+
+    @Test
+    void withoutAPocket_offersTheOtherPlaces() {
+        adventureData.setPlayerPocket(null);
+
+        assertThat(offered(comboBox(openEditor(), "Container / Location"))).containsExactly("Forest");
     }
 }

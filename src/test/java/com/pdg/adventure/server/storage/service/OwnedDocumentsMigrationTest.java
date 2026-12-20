@@ -146,7 +146,8 @@ class OwnedDocumentsMigrationTest {
         AdventureData opened = load(NESTED);
         adventureService.saveAdventureData(opened);
         assertThat(OwnedDocuments.hasReferences(adventureDocument(NESTED))).isFalse();
-        assertThat(EmbeddedKeys.of(adventureDocument(NESTED))).hasSize(9).doesNotContain("items/item-coin");
+        // the save adds the list of items that are not placed
+        assertThat(EmbeddedKeys.of(adventureDocument(NESTED))).hasSize(10).doesNotContain("items/item-coin");
         migration.migrate();
         assertThat(mongoTemplate.getCollectionNames()).doesNotContain("locations", "containers", "items");
     }
@@ -166,7 +167,7 @@ class OwnedDocumentsMigrationTest {
         assertThat(opened.getLocationData().get("loc-cellar").getItemContainerData().getItems()).hasSize(2);
 
         adventureService.saveAdventureData(opened);
-        assertThat(EmbeddedKeys.of(adventureDocument(NESTED))).hasSize(11)
+        assertThat(EmbeddedKeys.of(adventureDocument(NESTED))).hasSize(12)
                                                              .filteredOn("items/item-coin"::equals).hasSize(2);
     }
 

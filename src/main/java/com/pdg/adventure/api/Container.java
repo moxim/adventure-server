@@ -10,6 +10,12 @@ public interface Container extends Actionable {
 
     ExecutionResult add(Containable aThing);
 
+    /**
+     * Like {@link #add}, but also for a thing that cannot be picked up: the author puts it here, not the player. A full
+     * container, a thing that is already in it and one that would end up inside itself are still refused.
+     */
+    ExecutionResult place(Containable aThing);
+
     ExecutionResult remove(Containable aThing);
 
     int getSize();

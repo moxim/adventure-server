@@ -15,9 +15,10 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.RolesAllowed;
 
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import com.pdg.adventure.model.*;
@@ -30,13 +31,11 @@ import com.pdg.adventure.view.support.AdventureRouteResolver;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
-import com.pdg.adventure.view.support.AdventureContents;
-import com.pdg.adventure.view.support.DescriptionTexts;
 import com.pdg.adventure.view.support.ViewHints;
 
 /**
- * View that shows all items across all locations in an adventure.
- * This provides an adventure-level view of items, similar to how LocationsMenuView shows all locations.
+ * Every item of an adventure, wherever it starts: in a location, in another item, in the player's pocket or not placed.
+ * New items can be created in any of these places.
  */
 @Route(value = "author/adventures/:adventureId/items", layout = ItemsMainLayout.class)
 @PageTitle("All Items")
@@ -45,9 +44,8 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
 
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
-    private final EntityList<ItemLocationPairAdapter> list;
-    private final Button createButton;
-    private final ComboBox<LocationData> locationSelector;
+    private final EntityList<ItemRow> list;
+    private final ComboBox<ItemPlacement.Place> placeSelector;
     private final Span numberOfItems;
     private transient ItemViewSupporter itemViewSupporter;
     private transient AdventureData adventureData;
@@ -60,24 +58,20 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
 
         numberOfItems = new Span();
 
-        // Location selector for creating new items
-        locationSelector = new ComboBox<>("Create in Location");
-        locationSelector.setItemLabelGenerator(DescriptionTexts::formatDescription);
-        locationSelector.setPlaceholder("Select location");
-        locationSelector.setTooltipText("Select which location to create the new item in");
-        locationSelector.setWidth("50%");
-
-        // Create item button
-        createButton = new Button("Create Item", _ -> {
-            LocationData selectedLocation = locationSelector.getValue();
-            if (selectedLocation != null) {
-                navigateToCreateItem(selectedLocation.getId());
+        placeSelector = new ComboBox<>("Create in");
+        placeSelector.setItemLabelGenerator(ItemPlacement.Place::label);
+        placeSelector.setTooltipText("Select where the new item starts; a Create action can bring one that is not "
+                                     + "placed into the game");
+        placeSelector.setWidthFull();
+        placeSelector.addValueChangeListener(event -> {
+            if (event.getValue() == null) {
+                selectPlace(null);
             }
         });
+
+        // Create item button
+        Button createButton = new Button("Create Item", _ -> navigateToCreateItem(placeSelector.getValue().container()));
         createButton.setIcon(new Icon(VaadinIcon.PLUS));
-        createButton.setEnabled(false);
-        locationSelector.addValueChangeListener(
-                event -> createButton.setEnabled(event.getValue() != null));
 
         Button backButton = new Button("Back",
                                        _ -> HistoryNavigation.navigateUp(AdventureEditorView.class, new RouteParameters(
@@ -85,7 +79,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
                                                               adventureData.getId()))));
         backButton.addClickShortcut(Key.ESCAPE);
 
-        VerticalLayout leftSide = new VerticalLayout(numberOfItems, locationSelector, createButton, backButton);
+        VerticalLayout leftSide = new VerticalLayout(numberOfItems, placeSelector, createButton, backButton);
         leftSide.setMaxWidth("20%");
 
         list = new EntityList<>(createGrid(), "Find item", "Find items by ID, noun, adjective, or description",
@@ -93,13 +87,11 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
                                                    || contains(adapter.getAdjective(), term)
                                                    || contains(adapter.getNoun(), term)
                                                    || contains(adapter.getShortDescription(), term)
-                                                   || contains(adapter.getLocationDescription(), term));
-        list.onOpen("Edit", adapter -> {
-            ItemLocationPair pair = adapter.getPair();
-            navigateToItemEditor(pair.item().getId(), pair.location().getId());
-        });
-        list.usages("item", adapter -> adapter.getPair().item().getId(),
-                    adapter -> ItemUsageTracker.findItemUsages(adventureData, adapter.getPair().item().getId()));
+                                                   || contains(adapter.getStartsIn(), term));
+        list.onOpen("Edit", adapter -> navigateToItemEditor(adapter.getId()));
+        list.usages("item", ItemRow::getId,
+                    adapter -> ItemUsageTracker.findItemUsages(adventureData, adapter.getId()));
+        list.addAction("Move to…", this::openMoveDialog);
         list.contextMenu().addComponent(new Hr());
         // Not onDelete: an item's own rule decides (what it holds, and only commands count as uses).
         list.addAction("Delete", this::confirmDeleteItem);
@@ -126,12 +118,12 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
         return aValue.toLowerCase(Locale.ROOT).contains(aTerm);
     }
 
-    private void navigateToCreateItem(String locationId) {
+    private void navigateToCreateItem(ItemContainerData aContainer) {
+        boolean unplaced = aContainer == adventureData.getUnplacedItems();
         UI.getCurrent().navigate(ItemEditorView.class,
-                                 new RouteParameters(new RouteParam(RouteIds.LOCATION_ID.getValue(), locationId),
-                                                     new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
+                                 new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
                                                                     adventureData.getId())),
-                                 ItemEditorView.openedFromAllItems());
+                                 ItemEditorView.newItemIn(unplaced ? null : aContainer, true));
     }
 
     @Override
@@ -146,53 +138,70 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
     private void setData(AdventureData anAdventureData) {
         adventureData = anAdventureData;
 
-        // Populate location selector with all locations
-        List<LocationData> locations = new ArrayList<>(adventureData.getLocationData().values());
-        locationSelector.setItems(locations);
-
-        LocationData locationData = new LocationData(); // Dummy, not used in this view
-        Button edit = new Button(); // Dummy, not used in this view
-        itemViewSupporter = new ItemViewSupporter(adventureService, adventureData, locationData,
-                                                  locationData.getItemContainerData(), new Div(), edit);
+        // only its delete is used here, so it gets no container to list, and stand-ins for the components
+        itemViewSupporter = new ItemViewSupporter(adventureService, adventureData, null, new Div(), new Button());
 
         fillGUI();
     }
 
     private void fillGUI() {
-        final var itemPairs = AdventureContents.getItemLocationPairs(adventureData.getLocationData().values());
-        numberOfItems.setText("Total Items: " + itemPairs.size());
-        list.setItems(itemPairs.stream().map(ItemLocationPairAdapter::new).toList());
+        List<ItemPlacement.Place> places = ItemPlacement.places(adventureData);
+        Map<String, String> labels = new HashMap<>();
+        places.forEach(place -> labels.put(place.container().getId(), place.label()));
+        List<ItemRow> rows = ItemTree.all(adventureData).stream()
+                                     .map(placed -> new ItemRow(placed, labels.get(placed.parent().getId()))).toList();
+        numberOfItems.setText("Total Items: " + rows.size());
+        list.setItems(rows);
+
+        ItemPlacement.Place chosen = placeSelector.getValue();
+        placeSelector.setItems(places);
+        selectPlace(chosen);
     }
 
-    private Grid<ItemLocationPairAdapter> createGrid() {
-        GridProvider<ItemLocationPairAdapter> gridProvider = new GridProvider<>(ItemLocationPairAdapter.class);
-        gridProvider.hideIdColumn();
-        gridProvider.addColumn(ItemLocationPairAdapter::getAdjective, VocabularyData.ADJECTIVE_TEXT);
-        gridProvider.addColumn(ItemLocationPairAdapter::getNoun, VocabularyData.NOUN_TEXT);
-        gridProvider.addColumn(ItemLocationPairAdapter::getLocationDescription, "Location");
-        gridProvider.addColumn(ItemLocationPairAdapter::getContainable, VocabularyData.CONTAINABLE_TEXT);
-        gridProvider.addColumn(ItemLocationPairAdapter::getWearable, VocabularyData.WEARABLE_TEXT);
-        gridProvider.addColumn(ItemLocationPairAdapter::getWorn, VocabularyData.WORN_TEXT);
+    /**
+     * Selects the place if it still exists, otherwise Not placed, which is always the first. The label does not
+     * count: that of a holder changes when it is moved.
+     */
+    private void selectPlace(ItemPlacement.Place aPlaceOrNull) {
+        List<ItemPlacement.Place> places = placeSelector.getListDataView().getItems().toList();
+        if (!places.isEmpty()) {
+            placeSelector.setValue(places.stream()
+                                         .filter(place -> aPlaceOrNull != null
+                                                          && place.container().equals(aPlaceOrNull.container()))
+                                         .findFirst().orElseGet(places::getFirst));
+        }
+    }
 
-        Grid<ItemLocationPairAdapter> grid = gridProvider.getGrid();
+    private Grid<ItemRow> createGrid() {
+        GridProvider<ItemRow> gridProvider = new GridProvider<>(ItemRow.class);
+        gridProvider.hideIdColumn();
+        gridProvider.addColumn(ItemRow::getAdjective, VocabularyData.ADJECTIVE_TEXT);
+        gridProvider.addColumn(ItemRow::getNoun, VocabularyData.NOUN_TEXT);
+        gridProvider.addColumn(ItemRow::getStartsIn, "Starts in");
+        gridProvider.addColumn(ItemRow::getContainable, VocabularyData.CONTAINABLE_TEXT);
+        gridProvider.addColumn(ItemRow::getWearable, VocabularyData.WEARABLE_TEXT);
+        gridProvider.addColumn(ItemRow::getWorn, VocabularyData.WORN_TEXT);
+
+        Grid<ItemRow> grid = gridProvider.getGrid();
         ViewHints.setSize(grid);
         grid.setEmptyStateText("Create some items.");
         return grid;
     }
 
-    private void navigateToItemEditor(String itemId, String locationId) {
-        UI.getCurrent().navigate(ItemEditorView.class,
-                                 new RouteParameters(new RouteParam(RouteIds.ITEM_ID.getValue(), itemId),
-                                                     new RouteParam(RouteIds.LOCATION_ID.getValue(), locationId),
-                                                     new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
-                                                                    adventureData.getId())),
+    private void navigateToItemEditor(String itemId) {
+        UI.getCurrent().navigate(ItemEditorView.class, RouteIds.item(adventureData.getId(), itemId),
                                  ItemEditorView.openedFromAllItems());
     }
 
+    // package-private for tests, as confirmDeleteItem
+    void openMoveDialog(ItemRow aRow) {
+        new MoveItemDialog(adventureData, aRow.getPlaced(), () -> adventureService.saveAdventureData(adventureData),
+                           this::fillGUI).open();
+    }
+
     // package-private for tests: a GridContextMenu click cannot be driven reliably
-    void confirmDeleteItem(ItemLocationPairAdapter adapter) {
-        ItemData item = adapter.getPair().item();
-        ItemTree.find(adapter.getPair().location().getItemContainerData(), item.getId())
-                .ifPresent(placed -> itemViewSupporter.confirmDeleteItem(placed.parent(), item, this::fillGUI));
+    void confirmDeleteItem(ItemRow adapter) {
+        ItemTree.Placed placed = adapter.getPlaced();
+        itemViewSupporter.confirmDeleteItem(placed.parent(), placed.item(), this::fillGUI);
     }
 }

@@ -2,15 +2,19 @@ package com.pdg.adventure.view.item;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.Location;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -23,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,7 +41,7 @@ import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
-import com.pdg.adventure.view.location.LocationsMenuView;
+import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.FlashNotifier;
 import com.pdg.adventure.view.support.RouteIds;
 
@@ -89,11 +94,9 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
 
         view.beforeEnter(eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1"),
                 new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1")));
 
         assertThat(find(TextField.class, view).withValue("item-1").exists()).isTrue();
-        assertThat(find(TextField.class, view).withValue("loc-1").exists()).isTrue();
         assertThat(find(TextField.class, view).withValue("adv-1").exists()).isTrue();
         assertThat(view.getPageTitle()).isEqualTo("Edit Item: a rusty key");
     }
@@ -103,8 +106,7 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
         when(accessService.findAdventureById(eq("missing"), any(UserData.class)))
                 .thenReturn(Optional.empty());
         BeforeEnterEvent event = eventWithParams(
-                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "missing"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1"));
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "missing"));
 
         view.beforeEnter(event);
 
@@ -112,26 +114,6 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
         FlashNotifier.showPending();
         Notification notification = find(Notification.class).single();
         assertThat(test(notification).getText()).isEqualTo("Adventure not found or access denied: missing");
-    }
-
-    @Test
-    void beforeEnter_unknownLocationId_forwardsToLocationsMenuViewForThatAdventure() {
-        AdventureData adventure = new AdventureData();
-        adventure.setId("adv-1");
-        adventure.setLocationData(Map.of());
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
-                .thenReturn(Optional.of(adventure));
-        BeforeEnterEvent event = eventWithParams(
-                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "missing"));
-
-        view.beforeEnter(event);
-
-        verify(event).forwardTo(LocationsMenuView.class,
-                new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
-        FlashNotifier.showPending();
-        Notification notification = find(Notification.class).single();
-        assertThat(test(notification).getText()).isEqualTo("Location not found or access denied: missing");
     }
 
     @Test
@@ -146,24 +128,138 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
 
         view.beforeEnter(eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1"),
                 new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1")));
 
         assertThat(view.getPageTitle()).isEqualTo("Edit Item: a key");
     }
 
-    @Test
-    void beforeEnter_newItemInALocationWithAMissingItemReference_opensAnEmptyEditor() {
+    /** A hall with a key and a cat that holds nothing yet; nothing in the pocket, nothing unplaced. */
+    private AdventureData openableAdventure() {
         VocabularyData vocabulary = new VocabularyData();
+        ItemContainerData cat = new ItemContainerData("cat");
+        TestSupporter.createItem("cat", "cat", vocabulary).copyAttributesTo(cat);
         AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary,
-                TestSupporter.createLocation("loc-1", (ItemData) null));
+                TestSupporter.createLocation("hall", null, TestSupporter.createItem("key", "key", vocabulary), cat));
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
+        return adventure;
+    }
 
-        view.beforeEnter(eventWithParams(
-                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1")));
+    private static BeforeEnterEvent newItemEvent(QueryParameters aQuery) {
+        BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"));
+        when(event.getLocation()).thenReturn(new Location("author/adventures/adv-1/items/new", aQuery));
+        return event;
+    }
 
+    /** Opens the editor for a new item, picks a noun and saves. */
+    private void saveNewItemIn(AdventureData anAdventure, ItemContainerData aContainerOrNull) {
+        view.beforeEnter(newItemEvent(ItemEditorView.newItemIn(aContainerOrNull, false)));
         assertThat(view.getPageTitle()).isEqualTo("New Item");
+        find(VocabularyPickerField.class, view).all().stream().filter(field -> "Noun".equals(field.getLabel()))
+                .findFirst().orElseThrow().setValue(anAdventure.getVocabularyData().findWord("key").orElseThrow());
+
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        verify(adventureService).saveAdventureData(anAdventure);
+    }
+
+    @Test
+    void newItem_withoutIn_isNotPlaced() {
+        AdventureData adventure = openableAdventure();
+
+        saveNewItemIn(adventure, null);
+
+        assertThat(adventure.getUnplacedItems().getItems()).singleElement().satisfies(item -> {
+            assertThat(item.getParentContainerId()).isEqualTo(adventure.getUnplacedItems().getId());
+            assertThat(item.getLocationId()).isNull();
+            assertThat(item.getAdventureId()).isEqualTo("adv-1");
+        });
+    }
+
+    @Test
+    void newItem_inALocationWithAMissingItemReference_isPutThere() {
+        AdventureData adventure = openableAdventure();
+        ItemContainerData hall = adventure.getLocationData().get("hall").getItemContainerData();
+
+        saveNewItemIn(adventure, hall);
+
+        assertThat(hall.getItems()).hasSize(4);
+        assertThat(hall.getItems().getLast().getParentContainerId()).isEqualTo(hall.getId());
+        assertThat(hall.getItems().getLast().getLocationId()).isEqualTo("hall");
+    }
+
+    @Test
+    void newItem_inAHolder_isPutThere() {
+        AdventureData adventure = openableAdventure();
+        ItemContainerData cat = ItemPlacement.findContainer(adventure, "cat").orElseThrow();
+
+        saveNewItemIn(adventure, cat);
+
+        assertThat(cat.getItems()).singleElement().satisfies(item -> {
+            assertThat(item.getParentContainerId()).isEqualTo("cat");
+            assertThat(item.getLocationId()).isEqualTo("hall");
+        });
+    }
+
+    @Test
+    void newItem_inThePocket_isPutThere() {
+        AdventureData adventure = openableAdventure();
+
+        saveNewItemIn(adventure, adventure.getPlayerPocket());
+
+        assertThat(adventure.getPlayerPocket().getItems()).singleElement().satisfies(item -> {
+            assertThat(item.getParentContainerId()).isEqualTo(adventure.getPlayerPocket().getId());
+            assertThat(item.getLocationId()).isNull();
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void newItem_inAHolderOutsideTheLocations_isPutThere(boolean anInThePocket) {
+        AdventureData adventure = openableAdventure();
+        ItemContainerData bag = new ItemContainerData("bag");
+        TestSupporter.createItem("bag", "bag", adventure.getVocabularyData()).copyAttributesTo(bag);
+        if (anInThePocket) {
+            adventure.getPlayerPocket().getItems().add(bag);
+        } else {
+            TestSupporter.addUnplaced(adventure, bag);
+        }
+
+        saveNewItemIn(adventure, bag);
+
+        assertThat(bag.getItems()).singleElement().satisfies(item -> {
+            assertThat(item.getParentContainerId()).isEqualTo("bag");
+            assertThat(item.getLocationId()).isNull();
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "key", ""})
+    void newItem_inAnUnknownContainer_forwardsToAllItems(String aContainerId) {
+        openableAdventure();
+        BeforeEnterEvent event = newItemEvent(QueryParameters.of("in", aContainerId));
+
+        view.beforeEnter(event);
+
+        verify(event).forwardTo(AllItemsMenuView.class,
+                new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
+        verify(adventureService, never()).saveAdventureData(any());
+        FlashNotifier.showPending();
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Container not found or access denied: " + aContainerId);
+    }
+
+    @Test
+    void anUnknownItem_forwardsToAllItems() {
+        openableAdventure();
+        BeforeEnterEvent event = eventWithParams(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
+                new RouteParam(RouteIds.ITEM_ID.getValue(), "missing"));
+
+        view.beforeEnter(event);
+
+        verify(event).forwardTo(AllItemsMenuView.class,
+                new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
+        verify(adventureService, never()).saveAdventureData(any());
     }
 }

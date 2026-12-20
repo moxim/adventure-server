@@ -65,4 +65,17 @@ class ItemTreeTest {
         assertThat(AdventureContents.containerLabel(adventure, cat)).isEqualTo("Contents of a cat");
         assertThat(AdventureContents.containerLabel(adventure, adventure.getPlayerPocket())).isEqualTo("your pocket");
     }
+
+    @Test
+    void all_endsWithTheItemsThatAreNotPlaced() {
+        ItemData key = new ItemData();
+        adventure.getPlayerPocket().getItems().add(key);
+        ItemContainerData chest = new ItemContainerData("chest");
+        ItemData ring = new ItemData();
+        chest.getItems().add(ring);
+        TestSupporter.addUnplaced(adventure, chest);
+
+        assertThat(ItemTree.all(adventure)).extracting(ItemTree.Placed::item)
+                                           .containsExactly(cat, coin, key, chest, ring);
+    }
 }

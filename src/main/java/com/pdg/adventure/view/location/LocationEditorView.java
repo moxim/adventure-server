@@ -42,6 +42,8 @@ public class LocationEditorView extends VerticalLayout
     private static final int MIN_LUMEN = 0;
     private static final int MAX_LUMEN = 100;
     private static final int LUMEN_STEP = 1;
+    private static final int MIN_ITEMS = 1;
+    private static final String TOO_FEW_ITEMS = "It must be possible to hold at least one thing";
 
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
@@ -81,6 +83,7 @@ public class LocationEditorView extends VerticalLayout
         TextArea shortDescription = getShortDescTextArea();
         TextArea longDescription = getLongDescTextArea();
         IntegerField lumen = getLumenField();
+        IntegerField maxThings = getMaxThingsField();
         IntegerField exits = getExitsField();
         IntegerField commands = getCommandsField();
         pictureSelector = getPictureSelector();
@@ -96,6 +99,9 @@ public class LocationEditorView extends VerticalLayout
               .withValidator(value -> value >= MIN_LUMEN && value <= MAX_LUMEN,
                              "Lumen must be between " + MIN_LUMEN + " and " + MAX_LUMEN)
               .bind(LocationViewModel::getLumen, LocationViewModel::setLumen);
+        binder.forField(maxThings).asRequired("Maximum number of things is required")
+              .withValidator(value -> value >= MIN_ITEMS, TOO_FEW_ITEMS)
+              .bind(LocationViewModel::getMaxItems, LocationViewModel::setMaxItems);
         binder.forField(pictureSelector)
               .withConverter(
                       picture -> picture == null ? null : picture.getId(),
@@ -106,8 +112,8 @@ public class LocationEditorView extends VerticalLayout
         binder.bindReadOnly(exits, LocationViewModel::getNumberOfExits);
         binder.bindReadOnly(commands, LocationViewModel::getNumberOfCommands);
 
-        HorizontalLayout h1 = new HorizontalLayout(adjectiveSelector, nounSelector);
-        HorizontalLayout h2 = new HorizontalLayout(lumen, exits, commands, pictureSelector);
+        HorizontalLayout h1 = new HorizontalLayout(adjectiveSelector, nounSelector, exits, commands);
+        HorizontalLayout h2 = new HorizontalLayout(lumen, maxThings, pictureSelector);
 
         VerticalLayout hl = new VerticalLayout(h1, h2);
 
@@ -173,6 +179,18 @@ public class LocationEditorView extends VerticalLayout
         field.setStep(LUMEN_STEP);
         field.setTooltipText(
                 "Set the lighting of this location. (" + MAX_LUMEN + " = max, " + MIN_LUMEN + " = total darkness)");
+        field.setValueChangeMode(ValueChangeMode.EAGER);
+        return field;
+    }
+
+    private IntegerField getMaxThingsField() {
+        IntegerField field = new IntegerField("Maximum number of things");
+        field.setMin(MIN_ITEMS);
+        // the field checks its minimum before the binder does, and would turn red without a word
+        field.setI18n(new IntegerField.IntegerFieldI18n().setMinErrorMessage(TOO_FEW_ITEMS));
+        field.setStepButtonsVisible(true);
+        field.setWidth("15em"); // the label is cut off at the default width
+        field.setTooltipText("How many things can lie here, e.g. when the player drops them.");
         field.setValueChangeMode(ValueChangeMode.EAGER);
         return field;
     }

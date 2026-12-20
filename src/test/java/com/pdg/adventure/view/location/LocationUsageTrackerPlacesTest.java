@@ -205,4 +205,15 @@ class LocationUsageTrackerPlacesTest {
 
         assertThat(LocationUsageTracker.findLocationUsages(adventure, "cellar")).hasSize(1);
     }
+
+    @Test
+    void anUnplacedItemsCommand_isAUsage() {
+        ItemData ghost = TestSupporter.createItem("ghost", "ghost", vocabulary);
+        ghost.setCommandProviderData(TestSupporter.createCommandProvider("chain", commandWith(movePlayerToCellar())));
+        TestSupporter.addUnplaced(adventure, ghost);
+
+        assertThat(blockingUsages()).singleElement()
+                .satisfies(usage -> assertThat(usage.getDisplayText()).contains("Item 'a ghost' (not placed)")
+                                                                      .doesNotContain("null"));
+    }
 }

@@ -89,22 +89,21 @@ primary route.
 | `author/adventures/:adventureId/map` | `LocationMapView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/items` | `AllItemsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/items` | `ItemsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/items/:itemId/edit` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/new` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders` | `OrdersMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders/:commandId/edit` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/:itemId/orders/new` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents` (`:itemId` = the holder) | `ItemContentsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/items/:itemId/contents/new` (`:itemId` = the holder) | `HeldItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/items/:itemId/edit` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/new` (`?in=<container id>`: where the item goes; without it, it is not placed) | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/items/:itemId/orders` | `OrdersMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/items/:itemId/orders/:commandId/edit` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/orders/new` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/items/:itemId/contents` (`:itemId` = the holder) | `ItemContentsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/directions` | `DirectionsMenuView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/direction/:directionId/edit` | `DirectionEditorView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/locations/:locationId/direction/new` | `DirectionEditorView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/commands` | `CommandsMenuView` | `AdventuresMainLayout` (note: not `CommandMainLayout` — see Known gaps) | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/:itemId/commands` | `CommandsMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/commands` | `CommandsMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/commands/:commandId/edit` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/locations/:locationId/commands/new` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/:itemId/commands/:commandId/edit` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/items/:itemId/commands/new` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/commands/:commandId/edit` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/commands/new` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/messages` | `MessagesMenuView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/messages/:messageId/edit` | `MessageEditorView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/messages/new` | `MessageEditorView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
@@ -198,22 +197,27 @@ Authors move between views a lot, so views must not add a browser-history entry 
 - **The item editor returns to the list it was opened from.** `AllItemsMenuView` opens `ItemEditorView` (double-click,
   **Edit**, **Create Item**) with the query parameter `from=all-items`; **Back**, **Cancel**, Escape and **Save** then
   go to `AllItemsMenuView`. Without the parameter (opened from `ItemsMenuView`, or an editor URL without it) they go
-  to that location's `ItemsMenuView`. The editor hands its query parameters to **Manage Commands**; `CommandsMenuView`
+  to the list the item is in: its location's `ItemsMenuView`, its holder's `ItemContentsMenuView`, or
+  `AllItemsMenuView` for an item in the pocket or one that is not placed. The editor hands its query parameters to **Manage Commands**; `CommandsMenuView`
   and `CommandEditorView` do not read them but pass them on and back
   (`navigateUp(parent, params, query, unsavedChanges)`), so the origin survives the round trip, a refresh, and a way
   back that is a new navigation. A history step restores them by itself, as only the path is compared. Leaving through
   the drawer drops them.
 
 - **Items that hold things.** `ItemContentsMenuView extends ItemsMenuView` lists a holder's items; a held item is
-  edited on the ordinary `items/:itemId/edit`, which finds it at any depth and returns to its holder's contents.
-  `ItemEditorView` and `HeldItemEditorView` both extend `AbstractItemEditorView`: `@RouteAlias` is inherited, so a
-  routed editor must not be subclassed. For the same reason `CommandsMenuView`/`OrdersMenuView` extend
+  edited on the ordinary `items/:itemId/edit`.
+- **An item's address does not name its location.** The editor, contents, commands and orders of an item sit below
+  `items/:itemId` (`RouteIds.item`) and find the item wherever it is (`ItemTree.find`): in a location, in another item,
+  in the pocket or not placed. So the addresses survive a move. An unknown item, or an unknown container in `in`,
+  forwards to `AllItemsMenuView` with a message. The editor shows where the item is in the read-only field
+  **Starts in**.
+- `@RouteAlias` is inherited, so a routed view must not be subclassed. That is why `CommandsMenuView`/`OrdersMenuView` extend
   `AbstractCommandsMenuView`, and `CommandEditorView`/`OrderEditorView` extend `AbstractCommandEditorView`.
 
 ## Editors: `EditorLifecycle<T>`
 
 An editor view is a plain layout. It *owns* an `EditorLifecycle<T>` (in `view/component/`) for everything around its
-form, instead of inheriting it. The message, location, sound, picture, direction, item (also `HeldItemEditorView`), command (the command chain editors `CommandEditorView` and `OrderEditorView`, and `SingleCommandEditorView` with its Workflow I, Response and sub-workflow entry editors) and adventure editors use it. `CommandListEditorView` (with `WorkflowOneEditorView`, `WorkflowTwoEditorView`, `ResponsesEditorView`, `SubWorkflowEditorView`) and `SystemMessagesView` are lists without a form and do not use it.
+form, instead of inheriting it. The message, location, sound, picture, direction, item, command (the command chain editors `CommandEditorView` and `OrderEditorView`, and `SingleCommandEditorView` with its Workflow I, Response and sub-workflow entry editors) and adventure editors use it. `CommandListEditorView` (with `WorkflowOneEditorView`, `WorkflowTwoEditorView`, `ResponsesEditorView`, `SubWorkflowEditorView`) and `SystemMessagesView` are lists without a form and do not use it.
 In the command chain editors the precondition/action editor works on copies (`EditingCopy`); the edited rows of a command stay with it while the author selects, moves or deletes other commands of the chain, are all written on Save (with the variables they name), and are dropped by Reset. A staged sound or picture upload counts as
 a change (`markChanged()`) and is dropped only once the save has succeeded, so a failed save keeps it.
 The adventure editor shows only Back and Save of `buttons()`, in its own row with Test, and puts Escape on Back; it
@@ -270,7 +274,11 @@ Which list does what:
 | Messages | edit | (the message text,) Edit, Find Usage, Duplicate, Delete | a notification |
 | Variables | the usages | Find Usage, Delete | a notification |
 | Locations | edit | Edit, Select as start, Find Usage, (the long description,) Delete | a notification |
-| All Items | edit | Edit, Find Usage, Delete | Delete is an `addAction` with the item's own rule (`ItemViewSupporter.confirmDeleteItem`) |
+| All Items | edit | Edit, Find Usage, Move to…, Delete | Lists `ItemTree.all` with a **Starts in** column; **Create in** offers `ItemPlacement.places`, *Not placed* first and preselected. Delete is an `addAction` with the item's own rule (`ItemViewSupporter.confirmDeleteItem`) |
+
+A location's items and an item's contents (`ItemViewSupporter`) have the same menu as All Items. **Move to…** opens
+`MoveItemDialog`: it offers `ItemPlacement.destinations`, names the reason if the place refuses the item (full, or
+nested too deep), moves the item with what it holds, and saves at once. If saving fails, the item goes back.
 
 ## Reusable components
 
@@ -291,7 +299,7 @@ Which list does what:
 
 | Class | Role |
 |-------|------|
-| `AdventureContents` | What an adventure holds, for lists and pickers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)` (pocket, location containers, items that hold things), `collectAllLocations(AdventureData)`, `getItemLocationPairs(locations)`, `containerLabel(adventure, container)` ("your pocket", the location, or "Contents of …"). |
+| `AdventureContents` | What an adventure holds, for lists and pickers: `collectAllItems(AdventureData)`, `collectAllContainers(AdventureData)` (pocket, location containers, items that hold things, placed or not), `collectAllLocations(AdventureData)`, `containerLabel(adventure, container)` ("your pocket", the location, or "Contents of …"). |
 | `DescriptionTexts` | How grids write things: `formatDescription` (location, item, command, `Describable`, `DescriptionData`; cut to `MAX_TEXT_IN_GRID = 32` with "..."), `getDescriptionText`, `getLocationsShortedDescription`, `getWordText`, `formatId` (cuts ids to `MAX_ID_LENGTH = 26`). Both constants are `final`. |
 | `ViewHints` | Small things every view uses: `doubleClickEditHint()` / `doubleClickHint(action)`, `enableIfStartable(button, startable, tooltip)` with `NO_START_LOCATION_TEXT`, `setSize(grid)` (full size, at least 640 × 500 px, at most 640 px high) and `getCurrentUser()` (throws without a security context). |
 | `UserDialogs` | Messages and questions that look the same everywhere: `showError(message)`, the standard delete question `getConfirmDialog(header, type, name)` and the usage list `showUsages(header, type, name, usages)`. |
@@ -308,7 +316,7 @@ adventure and surfaces them via `UserDialogs.showUsages(...)`.
 
 | Tracker | Tracks |
 |---------|--------|
-| `WordUsageTracker` (`view/vocabulary/`) | Words that name this word as their synonym; commands (verb, adjective, noun) anywhere a command can live (see below); item, location and direction descriptions, including items in containers and in the pocket; and the Noun2, Adjective2, Preposition and Adverb conditions, which hold a word's text and count for the word with that text and type (case ignored). |
+| `WordUsageTracker` (`view/vocabulary/`) | Words that name this word as their synonym; commands (verb, adjective, noun) anywhere a command can live (see below); item, location and direction descriptions, including items in containers, in the pocket and not placed; and the Noun2, Adjective2, Preposition and Adverb conditions, which hold a word's text and count for the word with that text and type (case ignored). |
 | `LocationUsageTracker` (`view/location/`) | The starting location, directions leading to a location, and — anywhere a command can live (see below) — `MovePlayerAction`s to it, Move Item, List At and Create actions that name its item container, and Player At and Item At conditions. What lives in the location itself (its commands, exits, items) does not count: it is deleted with it. |
 | `ItemUsageTracker` (`view/item/`) | A location holding the item, and actions that name it (Take, Drop, Wear, Remove, Move Item, Create, Destroy, Light, Describe) anywhere a command can hold actions (see below). The item's own commands do not count: they are deleted with it. Preconditions that name an item (Carried, Here, Worn, Item At, also inside a Not) count as well. |
 | `VariableUsageTracker` (`view/variable/`) | Actions that name a variable (Set, Increment, Decrement, Add, Subtract, Random, Print, Diagnose) and Equals, Greater than, Less than and Same conditions (also inside a Not), anywhere a command can live (see below). `findAllUsages` does one pass for all variables. |
@@ -319,12 +327,12 @@ adventure and surfaces them via `UserDialogs.showUsages(...)`.
 `MessageUsageTracker`, `PictureUsageTracker`, `ItemUsageTracker`,
 `LocationUsageTracker`, `WordUsageTracker`, `VariableUsageTracker` and `SubWorkflowUsageTracker` share one traversal, `view/support/ActionScanner`, which
 finds every action (`scan`), precondition (`scanConditions`, also those inside
-a Not), command (`scanCommands`) or reference (`scanReferences`) in the seven places a command can live: a location's own commands, its exits, items lying
+a Not), command (`scanCommands`) or reference (`scanReferences`) in the eight places a command can live: a location's own commands, its exits, items lying
 in a location (including items nested in containers), items in the player's
-pocket, the Workflow I, Workflow II and Response lists, and the Sub-workflows. An item reachable
+pocket, items that are not placed, the Workflow I, Workflow II and Response lists, and the Sub-workflows. An item reachable
 twice is visited once, and an unresolved (`null`) item is skipped. Each usage
 names its source, e.g. `Item 'brass key' in 'Hall'`, `Direction 'north' in
-'Hall'`, `Item 'torch' (in pocket)`, `Workflow I entry` or `Sub-workflow 'wizard moves' entry`. What an action or condition points at comes from the data itself:
+'Hall'`, `Item 'torch' (in pocket)`, `Item 'ghost' (not placed)`, `Workflow I entry` or `Sub-workflow 'wizard moves' entry`. What an action or condition points at comes from the data itself:
 `references()` (see 03-domain-model) gives kind and key, and `scanReferences` pairs each reference with the usage
 label of the type's editor entry (`ActionEditorRegistry.usageLabel` / `ConditionEditorRegistry.usageLabel`, e.g.
 `Move Item Action`) and its context (`Action #2`, `Condition #1`). A Not is not listed itself; its wrapped
@@ -369,7 +377,7 @@ folder bridge the gap:
 | `CommandDescriptionAdapter` | Flattens `CommandDescriptionData` for inline grid editing. |
 | `MessageDescriptionAdapter` | Same for messages. |
 | `DescribableWordAdapter` | Bridges `Word` for `Describable`-aware components. |
-| `ItemLocationPair` / `ItemLocationPairAdapter` | Used by `AllItemsMenuView` to display "item @ location" rows. |
+| `ItemRow` | An item with the place it starts in, for the rows of `AllItemsMenuView`. |
 
 ## Validation feedback
 
@@ -452,8 +460,9 @@ it. Without a chosen picture it shows a hint and a button to the adventure edito
 **Edit Location**, **Create Location** and **Back**. Its grid (via `GridProvider`, ID column hidden) shows the location's
 description plus **Lumen**, **Used** (`LocationUsageTracker.countLocationUsages`, exits
 leading here) and, as its rightmost column, **Commands**
-(`LocationDescriptionAdapter.getCommandCount()`). `LocationEditorView` shows the read-only
-integer fields **Number of exits** and, right next to it, **Number of commands**, both
+(`LocationDescriptionAdapter.getCommandCount()`). `LocationEditorView` has the required field
+**Maximum number of things** (`LocationData.maxItems`, default 99, at least 1) and shows the read-only
+integer fields **Number of exits** and **Number of commands** in the row of Adjective and Noun, both
 bound with `bindReadOnly` to `LocationViewModel.getNumberOfExits()` /
 `getNumberOfCommands()`, read when the location is loaded. The number of commands is
 `CommandProviderData.countCommands()`: the commands summed over all chains, i.e. the
@@ -735,7 +744,7 @@ grid/dialog read-model record.
 | `DropActionEditor` | Item selector (via `AbstractSingleItemActionEditor`). |
 | `RemoveActionEditor` | Item selector (via `AbstractSingleItemActionEditor`). |
 | `DestroyActionEditor` | Item selector (via `AbstractSingleItemActionEditor`). |
-| `CreateActionEditor` | Container selector (via `AbstractSingleItemActionEditor`, uses `collectAllContainers`). |
+| `CreateActionEditor` | Item selector (every item, placed or not) and destination: the player's pocket first (by its container id), then the locations (by their own id) and the items that hold things. |
 | `DescribeActionEditor` | No extra input (describe current location). |
 | `InventoryActionEditor` | No extra input (list pocket). |
 | `DiagnoseVariableActionEditor` | Variable name dropdown (defined variables only, the engine's own included). Shown in the selector as "Diagnose Variable". |

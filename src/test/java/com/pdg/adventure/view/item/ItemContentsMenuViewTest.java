@@ -12,6 +12,7 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.Location;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
@@ -43,7 +44,7 @@ import com.pdg.adventure.view.support.AdventureContents;
 /** Authoring an item that holds things, and what it holds: a cat in the hall, with a coin. */
 class ItemContentsMenuViewTest extends BrowserlessTest {
 
-    private static final String ITEMS_PATH = "author/adventures/adventure-1/locations/location-1/items";
+    private static final String ITEMS_PATH = "author/adventures/adventure-1/items";
 
     private AdventureService adventureService;
     private AdventureAccessService accessService;
@@ -178,9 +179,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     @Test
     void newItemFromContents_isPutIntoTheHolder() {
         Word coinWord = vocabulary.findWord("coin").orElseThrow();
-        HeldItemEditorView view = new HeldItemEditorView(adventureService, accessService);
-        UI.getCurrent().add(view);
-        view.beforeEnter(event("cat"));
+        ItemEditorView view = openNewItemIn(cat);
         find(VocabularyPickerField.class, view).all().stream().filter(field -> "Noun".equals(field.getLabel()))
                                                .findFirst().orElseThrow().setValue(coinWord);
 
@@ -199,6 +198,47 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         @SuppressWarnings("unchecked")
         Grid<ItemData> grid = find(Grid.class, view).single();
         assertThat(test(grid).size()).isEqualTo(1);
+        assertThat(test(grid).getRow(0)).isSameAs(coin);
+    }
+
+    @Test
+    void createItem_opensANewItemInTheHolder() {
+        ItemContentsMenuView view = openContents("cat");
+        Button create = button(view, "Create Item");
+        UI ui = UI.getCurrent();
+        UI navigator = mock(UI.class);
+        UI.setCurrent(navigator);
+        try {
+            create.click();
+        } finally {
+            UI.setCurrent(ui);
+        }
+
+        verify(navigator).navigate(ItemEditorView.class,
+                new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adventure-1")),
+                QueryParameters.of("in", "cat"));
+    }
+
+    @Test
+    void theContentsOfAPlainItem_forwardToAllItems() {
+        ItemContentsMenuView view = new ItemContentsMenuView(adventureService, accessService);
+        UI.getCurrent().add(view);
+        BeforeEnterEvent event = event("lamp");
+
+        view.beforeEnter(event);
+
+        verify(event).forwardTo(AllItemsMenuView.class,
+                new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adventure-1")));
+    }
+
+    @Test
+    void theContentsOfAnUnplacedHolder_canBeOpened() {
+        hall.getItemContainerData().getItems().remove(cat);
+        TestSupporter.addUnplaced(adventure, cat);
+
+        @SuppressWarnings("unchecked")
+        Grid<ItemData> grid = find(Grid.class, openContents("cat")).single();
+
         assertThat(test(grid).getRow(0)).isSameAs(coin);
     }
 
@@ -224,7 +264,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     void deletingAHolderThatHoldsSomething_isRefused() {
         Div container = new Div();
         UI.getCurrent().add(container);
-        ItemViewSupporter supporter = new ItemViewSupporter(adventureService, adventure, hall,
+        ItemViewSupporter supporter = new ItemViewSupporter(adventureService, adventure,
                 hall.getItemContainerData(), container, new Button());
 
         supporter.confirmDeleteListedItem(cat);
@@ -237,7 +277,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     void deletingAHeldItemFromTheContents_takesItFromTheHolder() {
         Div container = new Div();
         UI.getCurrent().add(container);
-        ItemViewSupporter supporter = new ItemViewSupporter(adventureService, adventure, hall, cat, container,
+        ItemViewSupporter supporter = new ItemViewSupporter(adventureService, adventure, cat, container,
                 new Button());
 
         supporter.confirmDeleteListedItem(coin);
@@ -247,9 +287,28 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     }
 
     @Test
+    void movingAHeldItemOutOfTheContents_removesItsRow() {
+        Div container = new Div();
+        UI.getCurrent().add(container);
+        ItemViewSupporter supporter = new ItemViewSupporter(adventureService, adventure, cat, container,
+                new Button());
+        supporter.fillGUI();
+
+        supporter.openMoveDialog(coin);
+        MoveItemDialog dialog = find(MoveItemDialog.class).single();
+        test(find(com.vaadin.flow.component.combobox.ComboBox.class, dialog).single()).selectItem("location-1");
+        test(find(Button.class, dialog).withText("Move").single()).click();
+
+        assertThat(cat.getItems()).isEmpty();
+        assertThat(hall.getItemContainerData().getItems()).containsExactly(lamp, cat, coin);
+        Grid<?> grid = find(Grid.class, container).single();
+        assertThat(test(grid).size()).isZero();
+    }
+
+    @Test
     void theListOfAllItems_includesHeldThings() {
-        assertThat(AdventureContents.getItemLocationPairs(adventure.getLocationData().values()))
-                .extracting(pair -> pair.item().getId()).containsExactly("lamp", "cat", "coin");
+        assertThat(AdventureContents.collectAllItems(adventure)).extracting(ItemData::getId)
+                .containsExactly("lamp", "cat", "coin");
     }
 
     @Test
@@ -283,8 +342,8 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     void commandsOfAHeldItem_canBeOpened() {
         BeforeEnterEvent event = event("coin");
 
-        assertThat(AdventureRouteResolver.resolveItemOrForward(adventure, hall, event)).contains(coin);
-        verify(event, never()).forwardTo(eq(ItemsMenuView.class), any(RouteParameters.class));
+        assertThat(AdventureRouteResolver.resolveItemOrForward(adventure, event)).contains(coin);
+        verify(event, never()).forwardTo(eq(AllItemsMenuView.class), any(RouteParameters.class));
     }
 
     private ItemContainerData holder(String aNoun) {
@@ -297,7 +356,6 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         List<RouteParam> params = new ArrayList<>(List.of(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adventure-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "location-1"),
                 new RouteParam(RouteIds.ITEM_ID.getValue(), anItemId)));
         when(event.getRouteParameters()).thenReturn(new RouteParameters(params.toArray(RouteParam[]::new)));
         when(event.getLocation()).thenReturn(new Location(ITEMS_PATH));
@@ -308,6 +366,18 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         ItemEditorView view = new ItemEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
         view.beforeEnter(event(anItemId));
+        return view;
+    }
+
+    private ItemEditorView openNewItemIn(ItemContainerData aHolder) {
+        ItemEditorView view = new ItemEditorView(adventureService, accessService);
+        UI.getCurrent().add(view);
+        BeforeEnterEvent event = mock(BeforeEnterEvent.class);
+        when(event.getRouteParameters()).thenReturn(
+                new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adventure-1")));
+        when(event.getLocation()).thenReturn(
+                new Location(ITEMS_PATH + "/new", ItemEditorView.newItemIn(aHolder, false)));
+        view.beforeEnter(event);
         return view;
     }
 
@@ -369,9 +439,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
 
         assertThat(button(openEditor("lamp"), "Orders (1)").isEnabled()).isTrue();
         assertThat(button(openEditor("cat"), "Orders (0)").isEnabled()).isTrue();
-        HeldItemEditorView unsaved = new HeldItemEditorView(adventureService, accessService);
-        UI.getCurrent().add(unsaved);
-        unsaved.beforeEnter(event("cat"));
+        ItemEditorView unsaved = openNewItemIn(cat);
         assertThat(button(unsaved, "Orders (0)").isEnabled()).isFalse();
     }
 }

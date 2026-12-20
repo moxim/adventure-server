@@ -30,11 +30,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.view.support.ViewHints;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
+import com.pdg.adventure.server.testhelper.TestSupporter;
 import com.pdg.adventure.view.support.FlashNotifier;
 import com.pdg.adventure.view.support.RouteIds;
 
@@ -79,6 +81,20 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
         assertThat(view.getPageTitle()).isEqualTo("Edit Adventure: The Demo");
+    }
+
+    @Test
+    void totalItems_countsThoseInThePocketAndNotPlaced() {
+        VocabularyData vocabulary = new VocabularyData();
+        AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary,
+                TestSupporter.createLocation("hall", TestSupporter.createItem("sword", "sword", vocabulary)));
+        adventure.getPlayerPocket().getItems().add(TestSupporter.createItem("lamp", "lamp", vocabulary));
+        TestSupporter.addUnplaced(adventure, TestSupporter.createItem("ghost", "ghost", vocabulary));
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+
+        assertThat(find(TextField.class, view).withCaption("Total Items").single().getValue()).isEqualTo("3");
     }
 
     @Test

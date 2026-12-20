@@ -13,7 +13,7 @@ import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
-import com.pdg.adventure.view.item.ItemsMenuView;
+import com.pdg.adventure.view.item.AllItemsMenuView;
 import com.pdg.adventure.view.location.LocationsMenuView;
 
 /**
@@ -55,14 +55,12 @@ public final class AdventureRouteResolver {
         return Optional.of(location);
     }
 
-    public static Optional<ItemData> resolveItem(LocationData location, BeforeEnterEvent event) {
+    public static Optional<ItemData> resolveItem(AdventureData adventure, BeforeEnterEvent event) {
         Optional<String> itemId = event.getRouteParameters().get(RouteIds.ITEM_ID.getValue());
         if (itemId.isEmpty()) {
             return Optional.empty();
         }
-        // lying in the location, or held by something that does
-        Optional<ItemData> item = ItemTree.find(location.getItemContainerData(), itemId.get())
-                                          .map(ItemTree.Placed::item);
+        Optional<ItemData> item = ItemTree.find(adventure, itemId.get()).map(ItemTree.Placed::item);
         if (item.isEmpty()) {
             showNotFound("Item", itemId.get());
         }
@@ -99,18 +97,16 @@ public final class AdventureRouteResolver {
     }
 
     /**
-     * Resolves the item from the route parameters, forwarding to the given location's items
-     * menu when it cannot be resolved. Only call when the item route parameter is present —
-     * an absent parameter also resolves empty and would forward a location-scoped navigation
-     * away. Callers should {@code return} immediately on an empty result.
+     * Resolves the item from the route parameters, wherever it is in the adventure, forwarding to
+     * the list of all items when it cannot be resolved. Only call when the item route parameter is
+     * present — an absent parameter also resolves empty and would forward the navigation away.
+     * Callers should {@code return} immediately on an empty result.
      */
-    public static Optional<ItemData> resolveItemOrForward(AdventureData adventure, LocationData location,
-                                                          BeforeEnterEvent event) {
-        Optional<ItemData> item = resolveItem(location, event);
+    public static Optional<ItemData> resolveItemOrForward(AdventureData adventure, BeforeEnterEvent event) {
+        Optional<ItemData> item = resolveItem(adventure, event);
         if (item.isEmpty()) {
-            event.forwardTo(ItemsMenuView.class, new RouteParameters(
-                    new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventure.getId()),
-                    new RouteParam(RouteIds.LOCATION_ID.getValue(), location.getId())));
+            event.forwardTo(AllItemsMenuView.class, new RouteParameters(
+                    new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventure.getId())));
         }
         return item;
     }

@@ -12,7 +12,7 @@ order, when that command fires.
 
 | Action | What it does | What you configure |
 |--------|----------------|----------------------|
-| **Ability** | Sets what the player can carry. Taking an item (AutoTake or Take) is refused — "I can't carry any more things." or "The … weighs too much for me." — when the player already carries that many objects or the item would push the carried weight over the limit. Until an Ability runs the weight is unlimited. Items the player already carries stay; the limits are saved with a saved game | Max weight (the sum of the items' weights); max number of objects — both whole numbers from 0 |
+| **Ability** | Sets what the player can carry. Taking an item (AutoTake or Take) is refused — "I can't carry any more things." or "The … weighs too much for me." — when the player already carries that many objects or the item would push the carried weight over the limit. Until an Ability runs the player can carry 666 objects of any weight. **Create** and **Move Item** respect the number of objects but ignore the weight. Items the player already carries stay; the limits are saved with a saved game | Max weight (the sum of the items' weights); max number of objects — both whole numbers from 0 |
 | **Add Variable** | Adds the value of the first variable to the second one (*second = second + first*); the first stays as it is | The two variables, chosen from dropdowns |
 | **AutoDrop** | Player drops the item named by the noun they typed; refuses if it's worn | Nothing — use it in a Response with the noun `~` |
 | **AutoRemove** | Player takes off the worn item named by the noun they typed | Nothing — use it in a Response with the noun `~` |
@@ -20,7 +20,7 @@ order, when that command fires.
 | **AutoWear** | Player puts on the carried item named by the noun they typed | Nothing — use it in a Response with the noun `~` |
 | **Break** | Stops the rest of this action list — and the rest of the command chain — immediately | Nothing — pair it with a **Message** action if you want it to say something as it stops |
 | **Call** | Runs a [sub-workflow](09-workflow.md#sub-workflows), PAW's `PROCESS`, and then carries on with the next action, also when nothing in the table applied. Calls nest 10 deep; an 11th fails with system message 83, *"Sub-workflows call each other too deeply."* | The sub-workflow, picked by its name |
-| **Create Item** | Places an item into a location (bringing it into play). The player is only told ("... appears in the ...") if it appears in the room they are in (and the room is not too dark to see) or in their pocket; what happens inside a chest or bag goes unnoticed | The item; the destination location |
+| **Create Item** | Places an item into a location, an item that holds things, or the player's pocket (bringing it into play). The item can be one that is **Not placed** when the game starts. It works whether or not **Can be picked up** is ticked; a full destination refuses the item. An item ticked **Is worn** starts worn only in the pocket. The player is only told ("... appears in the ...") if it appears in the room they are in (and the room is not too dark to see) or in their pocket; what happens inside a chest or bag goes unnoticed | The item; the destination: your pocket, a location or an item that holds things |
 | **Decrement Variable** | Subtracts an amount from a named variable | Variable name; amount |
 | **Describe** | Prints the description of one fixed item or location | The target |
 | **Exit** | Leaves the table being run, PAW's `DONE`: no later action of this command and no further entry runs. In a [sub-workflow](09-workflow.md#call-and-exit) the caller carries on; in Workflow I and II the remaining entries are skipped; in Responses, location and item commands and orders it does what **Break** does | Nothing |
@@ -174,7 +174,7 @@ flipped with the **Negate** checkbox on its row.
 | **Preposition** | The player typed a specific preposition | The preposition, picked from your vocabulary |
 | **Same** | Two variables hold equal values | Two variable names |
 | **Timeout** | Workflow II is running because the player did nothing in time (only offered in Workflow II and sub-workflows) | Nothing |
-| **Worn** | The item is currently worn | The item or **The item the player typed (~)** |
+| **Worn** | The item is carried and currently worn | The item or **The item the player typed (~)** |
 
 **Chance** is worth calling out for design: it re-rolls every time the
 command is attempted, so a 20% chance condition doesn't mean "one in five

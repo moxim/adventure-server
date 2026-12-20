@@ -36,7 +36,7 @@ class ItemDescriptionTest {
     @Test
     void aLitItem_saysItsLightLevel_inEveryDescription() {
         lamp.setLight(40);
-        String lightLine = "\nThe brass lamp's light level is now 40.";
+        String lightLine = "\nThe brass lamp's light level is now 40";
 
         assertThat(lamp.getShortDescription()).endsWith(" (lit)" + lightLine);
         assertThat(lamp.getLongDescription()).endsWith(" (lit)" + lightLine);

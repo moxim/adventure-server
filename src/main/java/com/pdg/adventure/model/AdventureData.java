@@ -20,6 +20,10 @@ public class AdventureData extends DatedData {
     // Embedded, like the locations with their containers and items: they belong to this adventure only.
     private ItemContainerData playerPocket;
 
+    // The items that are nowhere at the start, for a Create action to bring into play. Only a list: no place a player,
+    // an action or a URL can name, and without a limit. Adventures saved before it existed have an empty one.
+    private ItemContainerData unplacedItems;
+
     private Map<String, LocationData> locationData;
 
     @DBRef(lazy = false)
@@ -66,6 +70,7 @@ public class AdventureData extends DatedData {
     public AdventureData(VocabularyData aVocabularyData) {
         title = "";
         playerPocket = new ItemContainerData("your pocket");
+        unplacedItems = new ItemContainerData("nowhere");
         locationData = new HashMap<>();
         pictureData = new HashMap<>();
         soundData = new HashMap<>();

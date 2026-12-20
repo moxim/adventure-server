@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.location;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.flow.component.HasLabel;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -40,6 +41,7 @@ import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.RouteIds;
 
 class LocationEditorViewBrowserlessTest extends BrowserlessTest {
@@ -237,5 +239,52 @@ class LocationEditorViewBrowserlessTest extends BrowserlessTest {
         BeforeLeaveEvent leaving = mock(BeforeLeaveEvent.class);
         view.beforeLeave(leaving);
         verify(leaving).postpone();
+    }
+
+    private IntegerField maxThings() {
+        return find(IntegerField.class, view).withLabel("Maximum number of things").single();
+    }
+
+    @Test
+    void aNewLocation_holds99Things() {
+        enterWithLocationId(null);
+
+        assertThat(maxThings().getValue()).isEqualTo(99);
+    }
+
+    @Test
+    void aChangedMaximumNumberOfThings_isSaved() {
+        enterWithLocationId("loc-1");
+        test(maxThings()).setValue(12);
+
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        verify(adventureService).saveAdventureData(adventureData);
+        assertThat(adventureData.getLocationData().get("loc-1").getMaxItems()).isEqualTo(12);
+    }
+
+    @Test
+    void anEmptyOrTooSmallMaximumNumberOfThings_disablesSave() {
+        enterWithLocationId("loc-1");
+        Button save = find(Button.class, view).withText("Save").single();
+        maxThings().setValue(1);
+        assertThat(save.isEnabled()).isTrue();
+
+        maxThings().setValue(null);
+        assertThat(save.isEnabled()).isFalse();
+        assertThat(maxThings().getErrorMessage()).isEqualTo("Maximum number of things is required");
+
+        maxThings().setValue(0);
+        assertThat(save.isEnabled()).isFalse();
+        assertThat(maxThings().getErrorMessage()).isEqualTo("It must be possible to hold at least one thing");
+    }
+
+    @Test
+    void theReadOnlyCounts_standInTheRowOfAdjectiveAndNoun() {
+        enterWithLocationId("loc-1");
+
+        assertThat(find(VocabularyPickerField.class, view).withLabel("Adjective").single().getParent().orElseThrow()
+                           .getChildren().map(component -> ((HasLabel) component).getLabel()))
+                .containsExactly("Adjective", "Noun", "Number of exits", "Number of commands");
     }
 }

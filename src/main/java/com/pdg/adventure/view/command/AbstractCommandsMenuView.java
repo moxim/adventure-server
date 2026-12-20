@@ -68,29 +68,14 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
                 cmd -> commandProviderData.findChainIdContaining(cmd).ifPresent(this::navigateToCommandEditor),
                 cmd -> buildDeleteConfirmDialog(cmd).open());
 
-        createButton = new Button("Create", _ -> {
-            if (itemData != null) {
-                UI.getCurrent().navigate(editorView(), new RouteParameters(
-                          new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                          new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
-                          new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())), queryParameters);
-            } else {
-                UI.getCurrent().navigate(editorView(), new RouteParameters(
-                          new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                          new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())), queryParameters);
-            }
-        });
+        createButton = new Button("Create",
+                                  _ -> UI.getCurrent().navigate(editorView(), ownerRoute(), queryParameters));
 
         backButton = new Button("Back", _ -> {
             if (itemData != null) {
-                HistoryNavigation.navigateUp(ItemEditorView.class, new RouteParameters(
-                        new RouteParam(ADVENTURE_ID.getValue(), adventureData.getId()),
-                        new RouteParam(LOCATION_ID.getValue(), locationData.getId()),
-                        new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())), queryParameters, false);
+                HistoryNavigation.navigateUp(ItemEditorView.class, ownerRoute(), queryParameters, false);
             } else {
-                HistoryNavigation.navigateUp(LocationEditorView.class, new RouteParameters(
-                        new RouteParam(LOCATION_ID.getValue(), locationData.getId()),
-                        new RouteParam(ADVENTURE_ID.getValue(), adventureData.getId())));
+                HistoryNavigation.navigateUp(LocationEditorView.class, ownerRoute());
             }
         });
         backButton.addClickShortcut(Key.ESCAPE);
@@ -105,6 +90,14 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
         hl.setSizeFull();
         hl.setFlexGrow(3, vlr);
         add(hl);
+    }
+
+    /** The route parameters of the item, or else of the location, whose commands the view lists. */
+    private RouteParameters ownerRoute() {
+        return itemData != null
+                ? RouteIds.item(adventureData.getId(), itemData.getId())
+                : new RouteParameters(new RouteParam(LOCATION_ID.getValue(), locationData.getId()),
+                                      new RouteParam(ADVENTURE_ID.getValue(), adventureData.getId()));
     }
 
     /** The table of the item that this view lists. */
@@ -131,23 +124,18 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
         if (resolvedAdventure.isEmpty()) {
             return;
         }
-        Optional<LocationData> resolvedLocation = AdventureRouteResolver.resolveLocationOrForward(resolvedAdventure.get(), event);
-        if (resolvedLocation.isEmpty()) {
-            return;
-        }
+        AdventureData adventure = resolvedAdventure.get();
         queryParameters = event.getLocation().getQueryParameters();
-        final Optional<String> optionalItemId = event.getRouteParameters().get(RouteIds.ITEM_ID.getValue());
-        if (optionalItemId.isPresent()) {
-            Optional<ItemData> resolvedItem = AdventureRouteResolver.resolveItemOrForward(
-                    resolvedAdventure.get(), resolvedLocation.get(), event);
-            if (resolvedItem.isEmpty()) {
-                return;
-            }
-            pageTitle = titlePrefix() + DescriptionTexts.getDescriptionText(resolvedItem.get().getDescriptionData());
-            setData(resolvedAdventure.get(), resolvedLocation.get(), resolvedItem.get());
+        if (event.getRouteParameters().get(RouteIds.ITEM_ID.getValue()).isPresent()) {
+            AdventureRouteResolver.resolveItemOrForward(adventure, event).ifPresent(item -> {
+                pageTitle = titlePrefix() + DescriptionTexts.getDescriptionText(item.getDescriptionData());
+                setData(adventure, null, item);
+            });
         } else {
-            pageTitle = titlePrefix() + DescriptionTexts.getDescriptionText(resolvedLocation.get().getDescriptionData());
-            setData(resolvedAdventure.get(), resolvedLocation.get());
+            AdventureRouteResolver.resolveLocationOrForward(adventure, event).ifPresent(location -> {
+                pageTitle = titlePrefix() + DescriptionTexts.getDescriptionText(location.getDescriptionData());
+                setData(adventure, location, null);
+            });
         }
     }
 
@@ -159,19 +147,11 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
         return grid.showCommands(rows);
     }
 
+    /** Shows the commands of the location or of the item; the other one is null. */
     private void setData(AdventureData anAdventureData, LocationData aLocationData, ItemData anItemData) {
-        itemData = anItemData;
-        populate(anAdventureData, aLocationData);
-    }
-
-    private void setData(AdventureData anAdventureData, LocationData aLocationData) {
-        itemData = null;
-        populate(anAdventureData, aLocationData);
-    }
-
-    private void populate(AdventureData anAdventureData, LocationData aLocationData) {
         adventureData = anAdventureData;
         locationData = aLocationData;
+        itemData = anItemData;
 
         commandProviderData = itemData != null
                 ? tableOf(itemData)
@@ -182,18 +162,12 @@ public abstract class AbstractCommandsMenuView extends VerticalLayout
     }
 
     private void navigateToCommandEditor(String aCommandId) {
-        if (itemData != null) {
-            UI.getCurrent().navigate(editorView(), new RouteParameters(
-                      new RouteParam(RouteIds.COMMAND_ID.getValue(), aCommandId),
-                      new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
-                      new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())), queryParameters);
-        } else {
-            UI.getCurrent().navigate(editorView(), new RouteParameters(
-                      new RouteParam(RouteIds.COMMAND_ID.getValue(), aCommandId),
-                      new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
-                      new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())), queryParameters);
-        }
+        RouteParam owner = itemData != null
+                ? new RouteParam(RouteIds.ITEM_ID.getValue(), itemData.getId())
+                : new RouteParam(LOCATION_ID.getValue(), locationData.getId());
+        UI.getCurrent().navigate(editorView(), new RouteParameters(
+                new RouteParam(RouteIds.COMMAND_ID.getValue(), aCommandId), owner,
+                new RouteParam(ADVENTURE_ID.getValue(), adventureData.getId())), queryParameters);
     }
 
     /**

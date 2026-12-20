@@ -234,6 +234,29 @@ class TypedItemTest {
     // ---- the fixed forms are unchanged
 
     @Test
+    void worn_namingItsItem_needsItToBeCarried() {
+        Item coat = item("warm", "coat", hallItems);
+        coat.setIsWorn(true);
+        WornCondition coatIsWorn = new WornCondition(coat, gameContext);
+
+        assertThat(coatIsWorn.check().getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
+
+        hallItems.remove(coat);
+        pocket.add(coat);
+        assertThat(coatIsWorn.check().getExecutionState()).isEqualTo(ExecutionResult.State.SUCCESS);
+    }
+
+    @Test
+    void worn_namingItsItem_seesWhatThePlayerWears_whileACharacterActs() {
+        Item coat = item("warm", "coat", pocket);
+        coat.setIsWorn(true);
+        gameContext.setActor(new GenericContainer(new DescriptionProvider("cat"), 5));
+
+        assertThat(new WornCondition(coat, gameContext).check().getExecutionState())
+                .isEqualTo(ExecutionResult.State.SUCCESS);
+    }
+
+    @Test
     void theFixedForms_stillNameTheirOwnItem() {
         Item coin = item("gold", "coin", pocket);
         Item coat = item("warm", "coat", pocket);
@@ -241,7 +264,7 @@ class TypedItemTest {
 
         assertThat(new CarriedCondition(coin, gameContext).check().getExecutionState())
                 .isEqualTo(ExecutionResult.State.SUCCESS);
-        assertThat(new WornCondition(coat).check().getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
+        assertThat(new WornCondition(coat, gameContext).check().getExecutionState()).isEqualTo(ExecutionResult.State.FAILURE);
         new LightAction(coin, 10).execute();
         assertThat(coin.getLight()).isEqualTo(10);
         new DestroyAction(coin, gameContext).execute();

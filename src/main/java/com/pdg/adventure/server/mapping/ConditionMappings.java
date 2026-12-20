@@ -54,7 +54,7 @@ public class ConditionMappings implements ConditionMappingCatalogue {
                         : new HereCondition(run.world().requireItem(d.getThingId(), d), run.game())),
                 map(WornConditionData.class, (d, run) -> d.isTypedItem()
                         ? WornCondition.typedItem(run.game())
-                        : new WornCondition(run.world().requireItem(d.getThingId(), d))),
+                        : new WornCondition(run.world().requireItem(d.getThingId(), d), run.game())),
                 map(ItemAtConditionData.class, (d, run) -> new ItemAtCondition(
                         run.world().requireItem(d.getThingId(), d), run.world().requireLocation(d.getLocationId(), d))),
                 map(PlayerAtConditionData.class, (d, run) -> new PlayerAtCondition(

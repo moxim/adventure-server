@@ -29,8 +29,8 @@ public class AdventureExporter {
     private static final Logger LOG = LoggerFactory.getLogger(AdventureExporter.class);
 
     public static final String FORMAT = "adventurebuilder-adventure";
-    /** 3: locations, containers and items inside the adventure document (see {@link ExportFormatUpgrades}). */
-    public static final int FORMAT_VERSION = 3;
+    /** 4: the adventure may have items that are not placed (see {@link ExportFormatUpgrades}). */
+    public static final int FORMAT_VERSION = 4;
 
     private static final JsonWriterSettings JSON_SETTINGS =
             JsonWriterSettings.builder().outputMode(JsonMode.EXTENDED).indent(true).build();

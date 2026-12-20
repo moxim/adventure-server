@@ -133,6 +133,7 @@ Fields:
 |-------|------|-------|
 | `title` | `String` | Display name. |
 | `playerPocket` | `ItemContainerData` | The player's pocket. Embedded. |
+| `unplacedItems` | `ItemContainerData` | The items that are nowhere at the start. Only a list: no action and no URL names it, and its `maxSize` is not checked. Never null; adventures stored without it have an empty one. Embedded. |
 | `locationData` | `Map<String, LocationData>` | All locations, keyed by their id. Embedded, with their containers and items. |
 | `currentLocationId` | `String` | Resolves into `locationData`. |
 | `vocabularyData` | `@DBRef(lazy=false) VocabularyData` | The adventure's vocabulary. Saved and deleted with the adventure. Every word a text or command refers to must be in it. |
@@ -148,7 +149,7 @@ Fields:
 | `builderVersion` | `String`, default `null` | The version of the adventure builder that last wrote this adventure, stamped by `AdventureService.saveAdventureData` from Spring Boot build info (the pom version). `null` means unknown. Saved games record it so `load` can warn when the adventure changed version since the save. |
 
 Constructors initialise empty maps (including `systemMessages`) and an empty
-`ItemContainerData("your pocket")`.
+`ItemContainerData("your pocket")`, and no `unplacedItems`.
 
 `model/AdventureSummary.java` is a read-only record (`id`, `title`, `notes`,
 `startable`) for the lists of adventures; it is never saved. See
@@ -168,6 +169,7 @@ DO fields beyond `ThingData`:
 | `itemContainerData` | `ItemContainerData` | Items in the location. Embedded. |
 | `directionsData` | `Set<DirectionData>` | Exits. Embedded. |
 | `timesVisited` | `int` | Increments on entry. |
+| `maxItems` | `int`, default 99 | How many things can lie here; at least 1. `LocationMapper` gives it to the container of the run. The `maxSize` of `itemContainerData` does not count for a location (it was stored as 10 before authors could set a limit). Documents without the field read as 99. |
 | `lumen` | `int`, default 50 | Light level; see `HasLight` API and `DescribeAction` semantics. |
 | `pictureId` | `String`, optional | Id of the location's *default picture* (a key of `AdventureData.pictureData`); `null` = none. See [§ PictureData](#picturedata). |
 | `mapColumn`, `mapRow` | `Integer`, optional | The location's cell on the world map's 20 × 20 grid (`PictureGrid.SIZE`; from 0, column from the left, row from the top); both `null` = not placed on the map. Set by placing, replacing and removing in `LocationMapView`; removing sets both to `null` and keeps the location. |
@@ -228,9 +230,9 @@ DO fields beyond `ThingData`:
 | Field | Type | Notes |
 |-------|------|-------|
 | `adventureId` | `String` | The adventure it belongs to. |
-| `locationId` | `String` | The location it is in; null in the pocket. |
+| `locationId` | `String` | The location it is in; null in the pocket and for an item that is not placed. |
 | `isContainable` | `boolean` | Can be placed in a container. |
-| `parentContainerId` | `String` | Current parent. Empty/null when in a location. |
+| `parentContainerId` | `String` | The id of the container whose list the item is in: a location's, the pocket's, that of `unplacedItems`, or an item that holds things. A run takes the item's parent from it. |
 | `isWearable` | `boolean` | Can be worn. |
 | `isWorn` | `boolean` | Is currently worn. Implies carried. While worn, the item's short, long **and** enriched-short descriptions get the `SystemMessageKey.SM10` marker (default `" (worn)"`) appended by `Item`. |
 
@@ -260,7 +262,7 @@ DO fields beyond `ItemData`:
 | Field | Type | Notes |
 |-------|------|-------|
 | `items` | `List<ItemData>` | Contents: plain items and containers. Embedded. |
-| `maxSize` | `int`, default 10 | Capacity; exceeding raises `ContainerFullException`. |
+| `maxSize` | `int`, default 10 | Capacity (a location has its own, `LocationData.maxItems`); a full container refuses the item with a failure result (`SM54`). |
 | `maxWeight` | `Integer`, may be null | Weight limit of an item that holds things; null is unlimited. Checked when taking (`CarryLimits`), not by Move Item. |
 
 ## Vocabulary, words, command descriptions
@@ -603,9 +605,9 @@ Cross-store
    cannot coexist in one adventure's `VocabularyData.words`.
 4. **Special-word completeness.** Before play begins, every special-word slot on
    `VocabularyData` MUST resolve to a non-null `Word`.
-5. **Container capacity.** Adding to a container at `maxSize` raises
-   `ContainerFullException`. Putting a non-`Containable` raises
-   `NotContainableException`.
+5. **Container capacity.** A container at `maxSize` refuses an item with a
+   failure result (`SM54`); `add` refuses a non-containable one (`SM65`). `place`,
+   which Create uses, takes non-containable ones, too.
 6. **Worn ⇒ Carried.** An item with `isWorn = true` MUST be in the player's
    pocket (or one of its sub-containers). Drop-while-worn auto-runs `RemoveAction`.
 7. **Pictures and sounds are saved on their own.** Creating or changing one goes

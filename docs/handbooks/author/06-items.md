@@ -6,9 +6,11 @@ up, carry, drop, or wear.
 ## Two ways to see your items
 
 - **Items** on the Adventure Editor opens **every item in the
-  adventure**, across all locations, with a **Location** column so you can
-  see where each one lives. It also has a **Create in Location** picker —
-  choose the location first, then create the item into it.
+  adventure**, with a **Starts in** column: a location, "your pocket",
+  "Contents of …" for something another item holds, or "Not placed". The
+  search finds these words, too. **Create in** offers the same places for a
+  new item. **Not placed** is selected at first: such an item is nowhere
+  when the game starts, until a **Create** action brings it in.
 - **Manage Items** on a *location* editor (via **Locations** →
   select a location) opens just that location's items.
 
@@ -28,7 +30,8 @@ Yes/No columns for **Containable**, **Wearable**, and **Worn**.
 | **Can hold things** | Check this for a bag, a chest or a character: other items can then be in it. |
 | **Maximum number of things** | How many it takes, 10 unless you change it. |
 | **Maximum weight** | The most it takes up with `take`; empty means no limit. A **Move Item** action ignores it. |
-| **Item ID** / **Location ID** / **Adventure ID** | Read-only identifiers. |
+| **Item ID** / **Adventure ID** | Read-only identifiers. |
+| **Starts in** | Read-only: where the item is when the game starts. A location, "your pocket", "Contents of …" for something another item holds, or "Not placed". |
 
 **Manage Commands** on this screen takes you to the item's own commands —
 same [command editor](08-commands-actions-and-conditions.md) used
@@ -37,14 +40,40 @@ commands attach to the saved item, so there's nothing to attach them to yet
 on a brand-new, unsaved one.
 
 > **Note:** There's no "parent container" picker on this screen. An item
-> always belongs to where you created it, a location or another item — if you
-> need it somewhere else, create it there instead, or move it at runtime with a
-> **Move Item** action (see the
+> starts where you created it, if it is placed at all. To have it start
+> somewhere else, use **Move to…** in an item list (see below). To move it
+> during the game, use a **Move Item** action (see the
 > [Action reference](appendix-a-action-and-condition-reference.md)).
 
 **Back**, **Cancel** and **Save** take you to the list you came from: all
 items if you opened or created the item there, otherwise the items of its
 location. That still holds after a visit to **Manage Commands**.
+
+## Moving an item
+
+Right-click an item in any item list and choose **Move to…**. Pick where it
+should start: not placed, your pocket, a location, or an item that holds
+things. The move is saved at once, and what the item holds moves with it. A
+place that already holds its maximum number of things refuses it. An item
+that leaves your pocket no longer starts worn.
+
+## Items that appear during the game
+
+An item that is **Not placed** is nowhere when the game starts: the player
+cannot see, take or name it until a **Create** action brings it in. For a
+ghost that appears when the player rings a bell:
+
+1. In the list of all items, leave **Create in** on **Not placed** and create
+   the ghost. Leave **Can be picked up** unticked, so nobody can take it.
+2. In the location with the bell, add the command `ring bell` with a
+   **Create** action: the ghost as the item, that location as the
+   destination.
+3. Give the ghost commands of its own, such as `ask ghost`. They work once
+   the ghost is there.
+
+The destination can also be your pocket, for something the player is given.
+Tick **Can be picked up** for such an item if the player should be able to put
+it down again; without it, they can never drop it.
 
 ## Items that hold things
 

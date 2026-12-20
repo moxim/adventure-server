@@ -49,10 +49,10 @@ class AdventureExporterTest {
     }
 
     @Test
-    void writesFormatThree() {
+    void writesFormatFour() {
         String json = new String(exporter.export(original.getId()), StandardCharsets.UTF_8);
 
-        assertThat(Document.parse(json).getInteger("formatVersion")).isEqualTo(3);
+        assertThat(Document.parse(json).getInteger("formatVersion")).isEqualTo(4);
         assertThat(json).doesNotContain("com.pdg.adventure.model.action.", "com.pdg.adventure.model.condition.");
     }
 
@@ -62,7 +62,7 @@ class AdventureExporterTest {
 
         assertSoftly(softly -> {
             softly.assertThat(envelope.getString("format")).isEqualTo("adventurebuilder-adventure");
-            softly.assertThat(envelope.getInteger("formatVersion")).isEqualTo(3);
+            softly.assertThat(envelope.getInteger("formatVersion")).isEqualTo(4);
             softly.assertThat(envelope.getString("builderVersion")).isEqualTo("1.2.3");
             softly.assertThat(envelope.getString("exportedAt")).isNotBlank();
         });
@@ -77,7 +77,7 @@ class AdventureExporterTest {
                     "adventures", "pictures", "picturecontent", "vocabularies", "words");
             softly.assertThat(documents.getList("adventures", Document.class)).hasSize(1);
             softly.assertThat(EmbeddedKeys.of(documents.getList("adventures", Document.class).getFirst()))
-                  .containsExactlyInAnyOrderElementsOf(EmbeddedKeys.of(mongoTemplate, original.getId())).hasSize(7);
+                  .containsExactlyInAnyOrderElementsOf(EmbeddedKeys.of(mongoTemplate, original.getId())).hasSize(8);
             softly.assertThat(documents.getList("pictures", Document.class)).hasSize(1);
             softly.assertThat(documents.getList("picturecontent", Document.class)).hasSize(1);
             softly.assertThat(documents.getList("vocabularies", Document.class)).hasSize(1);

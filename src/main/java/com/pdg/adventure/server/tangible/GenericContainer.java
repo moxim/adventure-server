@@ -127,13 +127,22 @@ public class GenericContainer extends Item implements Container {
 
     @Override
     public ExecutionResult add(Containable anItem) {
+        return put(anItem, anItem.isContainable());
+    }
+
+    @Override
+    public ExecutionResult place(Containable aThing) {
+        return put(aThing, true);
+    }
+
+    private ExecutionResult put(Containable anItem, boolean isAllowed) {
         ExecutionResult result = new CommandExecutionResult();
         String itemDescription = anItem.getEnrichedBasicDescription();
         String containerDescription = getEnrichedBasicDescription();
 
         if (contents.contains(anItem)) {
             result.setResultMessage(SystemMessageKey.SM64.defaultText().formatted(itemDescription, containerDescription));
-        } else if (!anItem.isContainable() || isOrIsInside(anItem)) {
+        } else if (!isAllowed || isOrIsInside(anItem)) {
             result.setResultMessage(SystemMessageKey.SM65.defaultText().formatted(anItem.getStrippedBasicDescription(),
                                                                                  getStrippedBasicDescription()));
         } else if (contents.size() >= maxSize) {

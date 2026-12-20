@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Items can be created without a place, or directly in the player's pocket: **Create in** in the list of all items offers "Not placed", your pocket, every location and every item that holds things. An item that is not placed is nowhere until a **Create** action brings it into the game. The list now also shows the items in the pocket and those not placed, and its new **Starts in** column (was *Location*) says where each one is; **Total Items** in the adventure editor counts them, too.
+- A **Create** action can put an item into the player's pocket.
+- **Move to…** in the context menu of every item list changes where an item starts: not placed, your pocket, a location or an item that holds things. What the item holds moves with it, and the move is saved at once.
+- **Maximum number of things** in the location editor: how many things can lie in a location. It is 99 unless you change it, also for existing locations; until now every location held at most 10, which no view showed.
 - **Sub-workflows**: any number of named tables of entries per adventure, behind a new **Sub-workflows** button in the adventure editor. Their entries run top to bottom in the author's order (**Move up**, **Move down**). Called from a typed command, the entries matching the typed words run; called from Workflow I or II, all of them do. The **Clicked** and **Timeout** conditions are offered there too. A table that is called from elsewhere cannot be deleted.
 - A **Call** action, PAW's PROCESS: it runs a sub-workflow and carries on with the next action. Calls nest 10 deep; the new system message SM83 answers an 11th.
 - An **Exit** action, PAW's DONE: no later action of its command and no further entry of its table runs.
@@ -20,13 +24,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Move Item**, **Destroy** and **Light** can act on *the item the player typed*, and the **Carried**, **Here** and **Worn** conditions can test it (tick the box in the editor). One `give ~` Response with a second-noun condition then fits every item. The item is looked for among what the actor carries, then what lies where the actor is; several kinds of item ask "Which … should I …?".
 
 ### Changed
+- The message about an item's light level (system message 66) no longer ends with a full stop.
+- The addresses of an item's editor, contents, commands and orders no longer contain a location (`…/items/<item>/edit`), because an item need not be in one. Old bookmarks to them no longer work. The item editor shows **Starts in** (a location, "your pocket", what holds it, or "Not placed") instead of the location's ID, and a link to an item that does not exist leads to the list of all items instead of an empty form.
 - The three global tables have one set of names, as on the buttons of the adventure editor: **Workflow I** (was *Arrival Processes*; runs when a location is described), **Workflow II** (was *Processes*; runs every turn) and **Responses**. Screen titles, messages, handbook and specs follow; a row is a *Workflow I entry*, a *Workflow II entry* or a *Response*. The addresses of the two screens are now `…/workflow1` and `…/workflow2`, so old bookmarks to `…/arrival` and `…/workflow` no longer work. Stored adventures and export files are unchanged.
 - The image bytes of a picture now sit in a document of their own, as the sounds' audio does, so opening an adventure no longer loads every picture (an adventure with hundreds of pictures would have loaded hundreds of megabytes on each view). Pictures are read from the database only when one is shown. Pictures saved before this are moved automatically when the application starts; adventure files exported by an earlier version still import.
 - The command lists and the command chain write preconditions and actions in plainer words: `VAR score >? 3` (instead of `GT score 3`), `PLAYER AT cave`, `ITEM gem AT vault`, `CHANCE <? 75`, `PREPOSITION =? on`, `SETVAR b_fill = 1`, `INCVAR score += 2`, `ADD bonus TO score`, `DEDUCT cost FROM score`, `RANDOM -> dice`, `MOVE apple TO basket` and `MOVE PLAYER TO cave`.
 - The command chain in the command editor now lists all preconditions and all actions of each command, one per line like the command lists do, under the headers "Preconditions" and "Actions" (before: only the "First Precondition" and "First Action").
 - In **Workflow I** and **Workflow II**, an entry whose condition fails is skipped silently, as in PAW: a Here condition no longer prints "There isn't one of those here." on every turn. An entry whose action fails still says why, also when a later entry with the same words fails its condition.
 - Locations, containers and items are now stored inside their adventure instead of in collections of their own. Stored adventures are converted once, when the builder starts. A database converted this way can no longer be read by an older builder, so back it up before the first start.
-- Adventure files are now written in format version 3 (actions and conditions under short type names, consistent field names, locations, containers and items inside the adventure). This builder still imports files in versions 1 and 2, but an older builder cannot import files exported by this one.
+- Adventure files are now written in format version 4 (actions and conditions under short type names, consistent field names, locations, containers and items inside the adventure). This builder still imports files in versions 1 to 3, but an older builder cannot import files exported by this one.
 - The lists of adventures no longer load every adventure in full.
 - When a location, message, sound, picture, direction, item, command or adventure cannot be saved, the editor now says why and keeps your changes, including an uploaded file, so you can try again. Before, the location, direction, item, command and adventure editors said nothing.
 - The adventure editor now asks before you leave it with unsaved changes, also through its menu buttons (Locations, Items, …). Before, those buttons left without a word and the edit was lost.
@@ -35,6 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Each start of an adventure (Test or Run) reads the adventure once and gets its own, fresh game state, which is dropped as a whole when the game ends. Nothing changes in play.
 
 ### Fixed
+- A **Worn** condition on a certain item is true only while that item is carried. Before, an item ticked **Is worn** counted as worn wherever it lay, even when it was not in the game yet. **Create** puts such an item into a location or container as not worn; in the player's pocket it stays worn.
 - The **Update Synonym References** dialog, which appears when a word with synonyms becomes a synonym itself, has a **Cancel** button: it goes back to the word dialog and saves nothing. Before, it offered only **Skip** and **Update All**, and the word was already changed when it appeared.
 - The messages list shows "Total messages: N" again; it stayed empty.
 - The notification for a message that is still used reads properly ("still referenced 1 time(s). Please …").
@@ -51,7 +58,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Find Usage** for a message now names the action that uses it ("Message Action" or "Msg Action"), as it does for items and variables.
 - A Workflow I or Workflow II entry without a verb can be saved. The editor showed the verb as optional but still required it.
 - The item and container pickers, the command lists and the deletion checks also cover things that an item holds.
-- **Create** no longer makes an item vanish when the destination refuses it, for example a holder that is full.
+- **Create** no longer makes an item vanish when the destination refuses it, for example a holder that is full, or when the item is already there.
+- **Create** works for items without **Can be picked up**, such as a ghost or a statue. Before, it answered "I can't put the … into the …".
+- **Drop** no longer says "I've dropped the …" when the location is full: the game says that it is full, and an item you were wearing stays on.
 - **Move Item** no longer makes an item vanish when the destination refuses it, for example an item that cannot be put into containers. The item now stays where it was and the game says so, instead of reporting the move.
 - The author handbook (chapter 8, appendix A and the flow diagram) and the specs said a command chain runs only the first variant whose preconditions pass. The engine has run every variant that passes since June, and a **Break** action stops the rest. The text now says so, and the "open door" example ends its locked variant with a Break.
 - A word can no longer be deleted while it is still used. Before, only locations, their exits and the items lying in them were checked. Now the check also covers Workflow I, Workflow II and Responses, items in containers and in the pocket, and the Noun2, Adjective2, Preposition and Adverb conditions (which name a word by its text and type). Show Usages lists these places too.

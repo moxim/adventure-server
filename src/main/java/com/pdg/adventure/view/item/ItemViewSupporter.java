@@ -9,8 +9,6 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.router.RouteParam;
-import com.vaadin.flow.router.RouteParameters;
 import lombok.Getter;
 
 import java.util.List;
@@ -20,9 +18,9 @@ import java.util.Optional;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
-import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.DescriptionTexts;
 import com.pdg.adventure.view.support.UserDialogs;
@@ -32,7 +30,6 @@ public class ItemViewSupporter {
 
     private final AdventureService adventureService;
     private final AdventureData adventureData;
-    private final LocationData locationData;
     private final ItemContainerData listedContainer;
     private final Div gridContainer;
     private final Button edit;
@@ -41,11 +38,10 @@ public class ItemViewSupporter {
     private String targetItemId;
 
     public ItemViewSupporter(final AdventureService aAdventureService, final AdventureData aAdventureData,
-                             final LocationData aLocationData, final ItemContainerData aListedContainer,
-                             final Div aGridContainer, final Button aEdit) {
+                             final ItemContainerData aListedContainer, final Div aGridContainer,
+                             final Button aEdit) {
         adventureService = aAdventureService;
         adventureData = aAdventureData;
-        locationData = aLocationData;
         listedContainer = aListedContainer;
         gridContainer = aGridContainer;
         edit = aEdit;
@@ -156,12 +152,7 @@ public class ItemViewSupporter {
 
 
     private void navigateToItemEditor(String anItemId) {
-        UI.getCurrent().navigate(ItemEditorView.class,
-                                 new RouteParameters(new RouteParam(RouteIds.ITEM_ID.getValue(), anItemId),
-                                                     new RouteParam(RouteIds.LOCATION_ID.getValue(),
-                                                                    locationData.getId()),
-                                                     new RouteParam(RouteIds.ADVENTURE_ID.getValue(),
-                                                                    adventureData.getId())));
+        UI.getCurrent().navigate(ItemEditorView.class, RouteIds.item(adventureData.getId(), anItemId));
     }
 
     private void showItemUsage(ItemData item) {
@@ -176,12 +167,20 @@ public class ItemViewSupporter {
 
         contextMenu.addItem("Find Usage", e -> e.getItem().ifPresent(this::showItemUsage));
 
+        contextMenu.addItem("Move to…", e -> e.getItem().ifPresent(this::openMoveDialog));
+
         contextMenu.addComponent(new Hr());
 
         contextMenu.addItem("Delete", e -> {
             final Optional<ItemData> item = e.getItem();
             item.ifPresent(this::confirmDeleteListedItem);
         });
+    }
+
+    // package-private for tests, as confirmDeleteListedItem
+    void openMoveDialog(ItemData anItem) {
+        new MoveItemDialog(adventureData, new ItemTree.Placed(anItem, listedContainer),
+                           () -> adventureService.saveAdventureData(adventureData), this::fillGUI).open();
     }
 
     // package-private for tests: a GridContextMenu click cannot be driven reliably

@@ -8,10 +8,11 @@ import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -33,7 +34,7 @@ import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
-import com.pdg.adventure.view.item.ItemsMenuView;
+import com.pdg.adventure.view.item.AllItemsMenuView;
 import com.pdg.adventure.view.location.LocationsMenuView;
 
 class AdventureRouteResolverTest extends BrowserlessTest {
@@ -133,41 +134,34 @@ class AdventureRouteResolverTest extends BrowserlessTest {
 
     // --- resolveItem ---
 
-    @Test
-    void resolveItem_validId_returnsItem() {
-        ItemData item = new ItemData();
-        item.setId("item-1");
-        ItemContainerData container = new ItemContainerData("loc-1");
-        container.setItems(List.of(item));
-        LocationData location = new LocationData();
-        location.setItemContainerData(container);
-        BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1"));
-
-        Optional<ItemData> result = AdventureRouteResolver.resolveItem(location, event);
-
-        assertThat(result).contains(item);
+    /** A key in the hall, a coin in a cat in the hall, a watch in the pocket and a ghost that is not placed. */
+    private static AdventureData adventureWithItemsEverywhere() {
+        VocabularyData vocabulary = new VocabularyData();
+        ItemContainerData cat = new ItemContainerData("cat");
+        TestSupporter.createItem("cat", "cat", vocabulary).copyAttributesTo(cat);
+        cat.getItems().add(TestSupporter.createItem("coin", "coin", vocabulary));
+        AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary,
+                TestSupporter.createLocation("hall", null, TestSupporter.createItem("key", "key", vocabulary), cat));
+        adventure.getPlayerPocket().getItems().add(TestSupporter.createItem("watch", "watch", vocabulary));
+        TestSupporter.addUnplaced(adventure, TestSupporter.createItem("ghost", "ghost", vocabulary));
+        return adventure;
     }
 
-    @Test
-    void resolveItem_skipsMissingItemReferences() {
-        ItemData item = TestSupporter.createItem("item-1", "key", new VocabularyData());
-        LocationData location = TestSupporter.createLocation("loc-1", null, item);
-        BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1"));
+    @ParameterizedTest
+    @ValueSource(strings = {"key", "coin", "watch", "ghost"})
+    void resolveItem_findsTheItemWhereverItIs(String anItemId) {
+        BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ITEM_ID.getValue(), anItemId));
 
-        Optional<ItemData> result = AdventureRouteResolver.resolveItem(location, event);
+        Optional<ItemData> result = AdventureRouteResolver.resolveItem(adventureWithItemsEverywhere(), event);
 
-        assertThat(result).contains(item);
+        assertThat(result).map(ItemData::getId).contains(anItemId);
     }
 
     @Test
     void resolveItem_unknownId_returnsEmptyAndShowsNotification() {
-        ItemContainerData container = new ItemContainerData("loc-1");
-        container.setItems(List.of());
-        LocationData location = new LocationData();
-        location.setItemContainerData(container);
         BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ITEM_ID.getValue(), "missing"));
 
-        Optional<ItemData> result = AdventureRouteResolver.resolveItem(location, event);
+        Optional<ItemData> result = AdventureRouteResolver.resolveItem(adventureWithItemsEverywhere(), event);
 
         assertThat(result).isEmpty();
         assertThat(find(Notification.class).all()).isEmpty();
@@ -249,39 +243,22 @@ class AdventureRouteResolverTest extends BrowserlessTest {
 
     @Test
     void resolveItemOrForward_validId_returnsItemWithoutForwarding() {
-        ItemData item = new ItemData();
-        item.setId("item-1");
-        ItemContainerData container = new ItemContainerData("loc-1");
-        container.setItems(List.of(item));
-        LocationData location = new LocationData();
-        location.setId("loc-1");
-        location.setItemContainerData(container);
-        AdventureData adventure = new AdventureData();
-        adventure.setId("adv-1");
-        BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1"));
+        BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ITEM_ID.getValue(), "key"));
 
-        Optional<ItemData> result = AdventureRouteResolver.resolveItemOrForward(adventure, location, event);
+        Optional<ItemData> result = AdventureRouteResolver.resolveItemOrForward(adventureWithItemsEverywhere(), event);
 
-        assertThat(result).contains(item);
-        verify(event, never()).forwardTo(eq(ItemsMenuView.class), any(RouteParameters.class));
+        assertThat(result).map(ItemData::getId).contains("key");
+        verify(event, never()).forwardTo(eq(AllItemsMenuView.class), any(RouteParameters.class));
     }
 
     @Test
-    void resolveItemOrForward_unknownId_returnsEmptyAndForwardsToItemsMenuForLocation() {
-        ItemContainerData container = new ItemContainerData("loc-1");
-        container.setItems(List.of());
-        LocationData location = new LocationData();
-        location.setId("loc-1");
-        location.setItemContainerData(container);
-        AdventureData adventure = new AdventureData();
-        adventure.setId("adv-1");
+    void resolveItemOrForward_unknownId_returnsEmptyAndForwardsToAllItems() {
         BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ITEM_ID.getValue(), "missing"));
 
-        Optional<ItemData> result = AdventureRouteResolver.resolveItemOrForward(adventure, location, event);
+        Optional<ItemData> result = AdventureRouteResolver.resolveItemOrForward(adventureWithItemsEverywhere(), event);
 
         assertThat(result).isEmpty();
-        verify(event).forwardTo(ItemsMenuView.class, new RouteParameters(
-                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1")));
+        verify(event).forwardTo(AllItemsMenuView.class, new RouteParameters(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
     }
 }

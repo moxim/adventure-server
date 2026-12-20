@@ -8,7 +8,6 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
-import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -167,10 +166,27 @@ class OrderViewsTest extends BrowserlessTest {
         }
     }
 
+    @Test
+    void anOrderOfAnUnplacedItem_isSavedAndLeadsBackToItsOrders() {
+        adventure.getLocationData().get("location-1").getItemContainerData().getItems().remove(cat);
+        TestSupporter.addUnplaced(adventure, cat);
+        OrderEditorView view = openEditor();
+        view.getNounSelector().setValue(vocabulary.findWord(VocabularyData.WILDCARD_NOUN).orElseThrow());
+        verbSelector(view).setValue(vocabulary.findWord("get_verb").orElseThrow());
+        Button save = button(view, "Save");
+
+        try (MockedStatic<HistoryNavigation> navigation = mockStatic(HistoryNavigation.class)) {
+            save.click();
+
+            navigation.verify(() -> HistoryNavigation.navigateUp(eq(OrdersMenuView.class), eq(itemRoute()),
+                                                                 any(QueryParameters.class), anyBoolean()));
+        }
+        verify(adventureService).saveAdventureData(adventure);
+        assertThat(cat.getOrdersData().countCommands()).isEqualTo(2);
+    }
+
     private static RouteParameters itemRoute() {
-        return new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adventure-1"),
-                                   new RouteParam(RouteIds.LOCATION_ID.getValue(), "location-1"),
-                                   new RouteParam(RouteIds.ITEM_ID.getValue(), "cat"));
+        return RouteIds.item("adventure-1", "cat");
     }
 
     private static BeforeEnterEvent entry() {

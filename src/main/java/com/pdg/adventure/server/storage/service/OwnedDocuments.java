@@ -24,15 +24,10 @@ final class OwnedDocuments {
 
     static final Set<String> COLLECTIONS = Set.of(LOCATIONS, CONTAINERS, ITEMS);
 
-    /**
-     * How many containers may sit inside each other. MongoDB refuses documents nested deeper than 100 levels, and a
-     * container takes two (itself and its list of items).
-     */
-    static final int MAX_CONTAINER_DEPTH = 30;
-
     private static final String LOCATION_DATA = "locationData";
     private static final String ITEM_CONTAINER_DATA = "itemContainerData";
     private static final String PLAYER_POCKET = "playerPocket";
+    private static final String UNPLACED_ITEMS = "unplacedItems";
     /** The field of a container, which happens to have the name of the collection. */
     private static final String ITEMS_FIELD = "items";
     private static final String CONTAINER_CLASS = ItemContainerData.class.getName();
@@ -59,7 +54,7 @@ final class OwnedDocuments {
      *
      * @param aLookup finds the document of a reference; null if there is none
      * @throws EmbeddingException if a document is missing or referenced more than once, if a reference is in a place
-     *                            where adventures have none, or beyond {@link #MAX_CONTAINER_DEPTH}
+     *                            where adventures have none, or beyond {@link ItemContainerData#MAX_DEPTH}
      */
     static Document embed(Document anAdventure, Function<DBRef, Document> aLookup) {
         OwnedDocuments owned = new OwnedDocuments(aLookup);
@@ -91,6 +86,7 @@ final class OwnedDocuments {
             }
         }
         addContainer(anAdventure.get(PLAYER_POCKET), result);
+        addContainer(anAdventure.get(UNPLACED_ITEMS), result);
         return result;
     }
 
@@ -136,8 +132,8 @@ final class OwnedDocuments {
         if (!(aContainer.get(ITEMS_FIELD) instanceof List<?> items)) {
             return aContainer; // an item that holds nothing
         }
-        if (aDepth > MAX_CONTAINER_DEPTH) {
-            throw new EmbeddingException("More than " + MAX_CONTAINER_DEPTH + " containers inside each other: "
+        if (aDepth > ItemContainerData.MAX_DEPTH) {
+            throw new EmbeddingException("More than " + ItemContainerData.MAX_DEPTH + " containers inside each other: "
                                          + AdventureDocumentGraph.key(CONTAINERS, aContainer.get("_id")));
         }
         List<Object> copy = new ArrayList<>(items.size());

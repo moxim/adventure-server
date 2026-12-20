@@ -16,14 +16,16 @@ import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,8 +36,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.AdventureData;
-import com.pdg.adventure.model.ItemData;
-import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
@@ -67,7 +68,11 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
         VocabularyData vocabulary = new VocabularyData();
         adventureData = TestSupporter.createAdventure("adventure-1", vocabulary,
                 TestSupporter.createLocation("location-1", TestSupporter.createItem("item-1", "sword", vocabulary)),
-                TestSupporter.createLocation("location-2", TestSupporter.createItem("item-2", "torch", vocabulary)));
+                TestSupporter.createLocation("location-2", TestSupporter.createItem("item-2", "torch", vocabulary),
+                                             holder("cat", "coin", vocabulary)));
+        adventureData.getPlayerPocket().getItems().add(TestSupporter.createItem("watch", "watch", vocabulary));
+        TestSupporter.addUnplaced(adventureData, TestSupporter.createItem("ghost", "ghost", vocabulary));
+        TestSupporter.addUnplaced(adventureData, holder("bag", "feather", vocabulary));
 
         UserData testUser = TestSupporter.createUser("test-author");
         SecurityContextHolder.getContext().setAuthentication(
@@ -79,6 +84,13 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
     @AfterEach
     void clearSecurityContext() {
         SecurityContextHolder.clearContext();
+    }
+
+    private static ItemContainerData holder(String aNoun, String aHeldNoun, VocabularyData aVocabulary) {
+        ItemContainerData holder = new ItemContainerData(aNoun);
+        TestSupporter.createItem(aNoun, aNoun, aVocabulary).copyAttributesTo(holder);
+        holder.getItems().add(TestSupporter.createItem(aHeldNoun, aHeldNoun, aVocabulary));
+        return holder;
     }
 
     private static RouteParameters adventureRoute() {
@@ -93,15 +105,10 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
     private ItemEditorView openEditor(String anItemId, QueryParameters aQuery) {
         ItemEditorView view = new ItemEditorView(adventureService, accessService);
         UI.getCurrent().add(view);
-        List<RouteParam> params = new ArrayList<>(List.of(
-                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adventure-1"),
-                new RouteParam(RouteIds.LOCATION_ID.getValue(), "location-1")));
-        if (anItemId != null) {
-            params.add(new RouteParam(RouteIds.ITEM_ID.getValue(), anItemId));
-        }
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
-        when(event.getRouteParameters()).thenReturn(new RouteParameters(params.toArray(RouteParam[]::new)));
-        when(event.getLocation()).thenReturn(new Location(LOCATION_ITEMS_PATH + "/new", aQuery));
+        when(event.getRouteParameters()).thenReturn(
+                anItemId == null ? adventureRoute() : RouteIds.item("adventure-1", anItemId));
+        when(event.getLocation()).thenReturn(new Location(ALL_ITEMS_PATH + "/new", aQuery));
         view.beforeEnter(event);
         return view;
     }
@@ -142,6 +149,29 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
 
         test(button(view, "Back")).click();
 
+        assertThat(requestedStepBackPaths()).containsExactly(LOCATION_ITEMS_PATH);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"item-1, locations/location-1/items", "coin, items/cat/contents", "watch, items", "ghost, items",
+                "feather, items/bag/contents"})
+    void back_withoutAnOrigin_goesToTheListTheItemIsIn(String anItemId, String anExpectedPath) {
+        ItemEditorView view = openEditor(anItemId, QueryParameters.empty());
+
+        test(button(view, "Back")).click();
+
+        assertThat(requestedStepBackPaths()).containsExactly("author/adventures/adventure-1/" + anExpectedPath);
+    }
+
+    @Test
+    void back_fromANewItem_goesToTheListItWouldBeIn() {
+        ItemEditorView unplaced = openEditor(null, QueryParameters.empty());
+        test(button(unplaced, "Back")).click();
+        assertThat(requestedStepBackPaths()).containsExactly(ALL_ITEMS_PATH);
+
+        ItemEditorView inLocation = openEditor(null, ItemEditorView.newItemIn(
+                adventureData.getLocationData().get("location-1").getItemContainerData(), false));
+        test(button(inLocation, "Back")).click();
         assertThat(requestedStepBackPaths()).containsExactly(LOCATION_ITEMS_PATH);
     }
 
@@ -217,6 +247,10 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
 
     /** Runs the action with a stand-in UI and returns the route parameters it opened the item editor with. */
     private static RouteParameters editorOpenedWithOriginBy(Runnable anAction) {
+        return editorOpenedBy(anAction, FROM_ALL_ITEMS);
+    }
+
+    private static RouteParameters editorOpenedBy(Runnable anAction, QueryParameters anExpectedQuery) {
         UI ui = UI.getCurrent();
         UI navigator = mock(UI.class);
         UI.setCurrent(navigator);
@@ -226,7 +260,7 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
             UI.setCurrent(ui);
         }
         ArgumentCaptor<RouteParameters> route = ArgumentCaptor.forClass(RouteParameters.class);
-        verify(navigator).navigate(eq(ItemEditorView.class), route.capture(), eq(FROM_ALL_ITEMS));
+        verify(navigator).navigate(eq(ItemEditorView.class), route.capture(), eq(anExpectedQuery));
         return route.getValue();
     }
 
@@ -234,44 +268,47 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
     void allItems_createItem_opensTheEditorWithItsOrigin() {
         AllItemsMenuView view = openAllItems();
         @SuppressWarnings("unchecked")
-        ComboBox<LocationData> locations = find(ComboBox.class, view).single();
-        locations.setValue(adventureData.getLocationData().get("location-2"));
+        ComboBox<ItemPlacement.Place> places = find(ComboBox.class, view).single();
+        places.setValue(places.getListDataView().getItems().filter(place -> "location-2".equals(place.label()))
+                              .findFirst().orElseThrow());
         Button create = button(view, "Create Item");
 
-        RouteParameters route = editorOpenedWithOriginBy(create::click);
+        ItemContainerData chosen = adventureData.getLocationData().get("location-2").getItemContainerData();
+        RouteParameters route = editorOpenedBy(create::click, ItemEditorView.newItemIn(chosen, true));
 
-        assertThat(route.get(RouteIds.LOCATION_ID.getValue())).contains("location-2");
-        assertThat(route.get(RouteIds.ITEM_ID.getValue())).isEmpty();
+        assertThat(route).isEqualTo(adventureRoute());
     }
 
     @Test
     void allItems_doubleClick_opensTheEditorWithItsOrigin() {
         AllItemsMenuView view = openAllItems();
         @SuppressWarnings("unchecked")
-        Grid<ItemLocationPairAdapter> grid = find(Grid.class, view).single();
+        Grid<ItemRow> grid = find(Grid.class, view).single();
         var tester = test(grid);
 
-        RouteParameters route = editorOpenedWithOriginBy(() -> tester.doubleClickRow(1));
+        int row = IntStream.range(0, tester.size())
+                           .filter(i -> "item-2".equals(tester.getRow(i).getId())).findFirst().orElseThrow();
 
-        assertThat(route.get(RouteIds.ITEM_ID.getValue())).contains("item-2");
-        assertThat(route.get(RouteIds.LOCATION_ID.getValue())).contains("location-2");
+        RouteParameters route = editorOpenedWithOriginBy(() -> tester.doubleClickRow(row));
+
+        assertThat(route).isEqualTo(RouteIds.item("adventure-1", "item-2"));
     }
 
     @Test
-    void allItems_afterADelete_stillListsAllItemsAndOpensThemWithTheirOwnLocation() {
+    void allItems_afterADelete_stillListsTheOthersAndOpensThem() {
         AllItemsMenuView view = openAllItems();
         @SuppressWarnings("unchecked")
-        Grid<ItemLocationPairAdapter> grid = find(Grid.class, view).single();
+        Grid<ItemRow> grid = find(Grid.class, view).single();
+        int before = test(grid).size();
         view.confirmDeleteItem(test(grid).getRow(0));
 
         test(find(ConfirmDialog.class).single()).confirm();
 
         @SuppressWarnings("unchecked")
-        Grid<ItemLocationPairAdapter> refreshed = find(Grid.class, view).single();
-        assertThat(test(refreshed).size()).isEqualTo(1);
+        Grid<ItemRow> refreshed = find(Grid.class, view).single();
+        assertThat(test(refreshed).size()).isEqualTo(before - 1);
         var tester = test(refreshed);
         RouteParameters route = editorOpenedWithOriginBy(() -> tester.doubleClickRow(0));
-        assertThat(route.get(RouteIds.ITEM_ID.getValue())).contains("item-2");
-        assertThat(route.get(RouteIds.LOCATION_ID.getValue())).contains("location-2");
+        assertThat(route).isEqualTo(RouteIds.item("adventure-1", "item-2"));
     }
 }
