@@ -25,8 +25,8 @@ Both **Create Word** and **Edit Word** open the same dialog:
 You can make a word a synonym at any time, even if commands, conditions or items already use it. If `take` becomes a
 synonym of `get`, your Response for `take apple` answers both `take apple` and `get apple`; you don't have to change it.
 If `apple` becomes a synonym of `fruit`, the player can type either, and the game still calls the thing an apple. If you
-have commands for both `take apple` and `get apple` in the same place, they now belong together: they are tried one after
-the other, like any commands with the same words.
+have commands for both `take apple` and `get apple` in the same place, they now belong together: the game
+tries them all. On an item or a location, don't rely on which comes first; that matters if one of them has a **Break**.
 
 ### Adverbs and Prepositions
 

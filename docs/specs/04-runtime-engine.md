@@ -204,7 +204,9 @@ verb/adjective/noun).
    (`CommandDescriptionMapper`), the nouns and adjectives of items and locations (`DescriptionMapper`) and the
    Noun2, Adjective2, Preposition and Adverb conditions (`ConditionMappings`). The texts still show the author's
    word (`Describable.getShownNoun()` / `getShownAdjective()`, `GenericDirection.setShownWords`). Entries whose words
-   come to mean the same form one chain.
+   come to mean the same form one chain; for items and locations (`CommandProviderMapper`) the order of the joined
+   parts is that of the stored map, which the author does not control. Workflow I and II sort their entries by the root
+   words, so a new synonym can move an entry.
 4. A `"."` token, or a resolved word of type `CONJUNCTION` (`and`; `then` is
    its synonym), **closes the current sub-command** — if it has any content,
    it is finished via `closeSentence` and a fresh `SimpleSentence` starts.
