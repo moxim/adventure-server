@@ -15,8 +15,8 @@
         <maven.compiler.target>25</maven.compiler.target>
         <maven.deploy.skip>true</maven.deploy.skip> <!-- Skip deployment to Maven Central, use our Nexus -->
         <java.version>25</java.version>
-        <spring-boot.version>4.1.1</spring-boot.version>
-        <vaadin.version>25.3.2</vaadin.version>
+        <spring-boot.version>4.2.1</spring-boot.version>
+        <vaadin.version>25.4.0</vaadin.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <org.mockito.mockito-core>5.23.0</org.mockito.mockito-core>
     </properties>
@@ -24,7 +24,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.2.1</version>
         <relativePath />
     </parent>
 
@@ -466,7 +466,7 @@
                <configuration>
                   <tagNameFormat>v@{project.version}</tagNameFormat>
                   <autoVersionSubmodules>true</autoVersionSubmodules>
-                  <releaseProfiles>releases</releaseProfiles>
+                  <releaseProfiles>releases,production</releaseProfiles>
                </configuration>
             </plugin>
 

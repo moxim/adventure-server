@@ -13,26 +13,27 @@ binary-equivalent to the current server module.
 | Layer | Choice | Pinned in |
 |-------|--------|-----------|
 | Language | **Java 25** (`maven.compiler.source/target/release`) | `pom.xml` lines 16-18, 358 |
-| Framework parent | **Spring Boot 4.1.0-M4** (milestone) | `pom.xml:29` |
-| Web stack | Spring MVC + Vaadin 25.1.1 (prerelease) | `pom.xml:20` |
+| Framework parent | **Spring Boot 4.2.1** | `pom.xml:18, 24-29` |
+| Web stack | Spring MVC + Vaadin 25.4.0 | `pom.xml:19` |
 | Backend data | Spring Data MongoDB (Mongo 8.0) | `application.properties` |
 | User data | Spring Data JPA (MySQL 9.6) | `application.properties` |
 | Security | Spring Security + Vaadin `VaadinSecurityConfigurer` | `SecurityConfig.java` |
-| Validation | `spring-boot-starter-validation` | `pom.xml:222` |
-| AI | Spring AI 2.0.0-M1 BOM + `spring-ai-starter-model-ollama` | `pom.xml:307-322` |
-| ID generation | `com.github.f4b6a3:ulid-creator:5.2.4` | `pom.xml:208-211` |
-| Annotations | Lombok 1.18.42 | `pom.xml:354` |
-| Tracing | OpenTelemetry instrumentation annotations 2.14.0 | `pom.xml:295-298` |
-| Tests | JUnit Jupiter (via Spring Boot starter), Mockito 2.23.4 javaagent, AssertJ 4.0.0-M1 | `pom.xml:21-22, 285-286` |
-| Embedded Mongo | `de.flapdoodle.embed.mongo.spring4x` 4.22.0 | `pom.xml:268-272` |
-| Browserless Vaadin tests | `com.vaadin:browserless-test-junit6` | `pom.xml:290-293` |
-| Refactoring | OpenRewrite `rewrite-spring` 6.24.0 | `pom.xml:323-327` |
+| Validation | `spring-boot-starter-validation` | `pom.xml:225` |
+| AI | Spring AI 2.0.0 BOM + `spring-ai-starter-model-ollama` | `pom.xml:309-325` |
+| ID generation | `com.github.f4b6a3:ulid-creator:5.2.4` | `pom.xml:210-214` |
+| Annotations | Lombok 1.18.48 | `pom.xml:358, 457` |
+| Tracing | OpenTelemetry instrumentation annotations 2.14.0 | `pom.xml:297-301` |
+| Tests | JUnit Jupiter (via Spring Boot starter), Mockito 5.23.0 javaagent, AssertJ 4.0.0-M1 | `pom.xml:21, 286-291` |
+| Embedded Mongo | `de.flapdoodle.embed.mongo.spring4x` 4.33.0 | `pom.xml:270-275` |
+| Browserless Vaadin tests | `com.vaadin:browserless-test-junit6` | `pom.xml:292-296` |
+| Refactoring | OpenRewrite `rewrite-spring` 6.33.0 | `pom.xml:326-330` |
 
-The combination of milestones (Spring Boot 4.1.0-M4, Spring AI 2.0.0-M1,
-AssertJ 4.0.0-M1) and prereleases (Vaadin 25) is intentional — the project
-exercises cutting-edge releases. A rebuild MUST keep this combination or
-explicitly justify a downgrade; mixing in stable Spring Boot 3.x will
-break Spring AI integration.
+The project follows the newest releases. Apart from AssertJ 4.0.0-M1, all
+of these are final releases. A Vaadin minor version can require a newer
+Spring Boot: Vaadin 25.4 needs Spring Security 7.2, which comes with
+Spring Boot 4.2 (with Spring Boot 4.1 every page answers with error 500).
+A rebuild MUST keep this combination or explicitly justify a downgrade;
+mixing in Spring Boot 3.x will break Spring AI integration.
 
 ## Repositories
 
@@ -46,10 +47,11 @@ break Spring AI integration.
    (releases only).
 4. **Vaadin Directory** — `https://maven.vaadin.com/vaadin-addons` for
    add-ons such as `org.parttio:canvas-java`.
-5. **Spring Milestones** — `https://repo.spring.io/milestone` for
-   Spring Boot 4.1.0-M4 and Spring AI 2.0.0-M1.
+5. **Spring Milestones** — `https://repo.spring.io/milestone`. It was
+   added for Spring AI 2.0.0-M1; no current dependency needs it.
 
-Plugin repositories add `vaadin-prereleases` for the 25.x plugin.
+Plugin repositories add `vaadin-prereleases`; the current Vaadin plugin, a
+final release, comes from Maven Central.
 
 `pom.xml` also declares a `distributionManagement` pointing at the same
 `pdg-internal` Nexus.
@@ -61,7 +63,8 @@ Plugin repositories add `vaadin-prereleases` for the 25.x plugin.
 | _(default)_ | Run locally with hot-deploy | Default goal `spring-boot:run`. Vaadin frontend is hot-deployed (`<frontendHotdeploy>true</frontendHotdeploy>`). |
 | `dev` | Run with JDWP debug | JVM args `-Xdebug -Xrunjdwp:transport=dt_socket,server=y,suspend=n,address=5195`. Attach IDE on port `5195`. |
 | `production` | Build for production | Adds `vaadin-maven-plugin:build-frontend` (AOT) at `compile` phase with `productionMode=true`. Run as `mvn clean package -Pproduction`. |
-| `it` | Integration tests | Spring Boot maven plugin starts the application before integration tests and stops it after. Failsafe runs `*IT.java`. Surefire injects `-javaagent:${org.mockito.mockito-core}` so Mockito 2.23.4 can mock final classes on Java 17+. Resolves dependency paths via `maven-dependency-plugin`. |
+| `releases` | Upload of a release | Adds `nexus-staging-maven-plugin` for the deploy to Nexus. `mvn release:perform` switches on `releases` and `production` (`releaseProfiles` in `pom.xml`), so the released jar is a production build and the tests run against the minified stylesheets. |
+| `it` | Integration tests | Spring Boot maven plugin starts the application before integration tests and stops it after. Failsafe runs `*IT.java`. Surefire injects `-javaagent:${org.mockito.mockito-core}` so Mockito 5 loads its inline mock maker as an agent instead of attaching it at runtime. Resolves dependency paths via `maven-dependency-plugin`. |
 | `github` | CI (alternative repo set) | Adds GitHub Maven Packages (`https://maven.pkg.github.com/mafw/adventure-server`) to the repository list. |
 
 Default goal is `spring-boot:run`. Spring Boot maven plugin is configured
@@ -99,7 +102,7 @@ This is not bound to a Maven phase; CI runs it explicitly when needed.
    variant is the closest to Spring Boot 3.x defaults and is what the test
    suite expects.
 2. **`spring-boot-grpc-test` is excluded** from
-   `spring-boot-starter-test-classic` (`pom.xml:144-153`). It registers a
+   `spring-boot-starter-test-classic` (`pom.xml:148-162`). It registers a
    `GrpcPortInfoApplicationContextInitializer$Listener` unconditionally via
    `spring.factories`, but the gRPC server core class it depends on is not
    on the classpath — every test publishing events would otherwise fail with
@@ -413,15 +416,11 @@ Bundled under `src/main/resources/META-INF/resources/`:
 
 ## Known gaps
 
-- **Milestone / pre-release stack.** Spring Boot 4.1.0-M4, Spring AI 2.0.0-M1,
-  AssertJ 4.0.0-M1, Vaadin 25 prerelease — track GA releases and pin once
-  available. The Spring AI testcontainers dependency is currently
-  commented out because it does not work with this combination.
-- **Mockito 2.23.4 is *very* old** (current line is 5.x). Upgrading
-  removes the `-javaagent` workaround in the `it` profile, but requires
-  re-checking final-class mocks across the test suite.
-- **Old assertion / fixture libs** (AssertJ M1) may need version bumps when
-  GA ships.
+- **AssertJ 4.0.0-M1 is a milestone.** Move to the final release once it
+  ships.
+- **The Spring AI testcontainers dependency is commented out**; it did not
+  work with the milestone versions, and has not been tried with the
+  current ones.
 - **No `*IT.java` tests yet.** Add Failsafe-named tests when functionality
   warrants — the `it` profile is already wired to host them.
 - **No Flyway.** `spring.jpa.hibernate.ddl-auto=update` is the schema

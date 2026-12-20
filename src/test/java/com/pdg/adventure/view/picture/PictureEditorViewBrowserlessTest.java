@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.picture;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.browserless.ExecutedJavaScript;
 import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
@@ -180,12 +181,12 @@ class PictureEditorViewBrowserlessTest extends BrowserlessTest {
     void reset_clearsTheUploadedFileFromTheUpload() {
         enterWithPictureId("pic-1");
         view.stagePendingUpload(new byte[] {9, 9, 9}, "image/webp");
+        ExecutedJavaScript sentByReset = ExecutedJavaScript.capture();
 
         test(find(Button.class, view).withText("Reset").single()).click();
 
-        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
-        assertThat(UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations())
-                .anyMatch(invocation -> invocation.getInvocation().getExpression().contains("this.files = [];"));
+        assertThat(sentByReset.getExecutions())
+                .anyMatch(execution -> execution.getExpression().contains("this.files = [];"));
     }
 
     @Test

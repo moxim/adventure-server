@@ -9,7 +9,7 @@ fresh team can recreate the system on the same technology stack.
 ## Audience
 
 A working software team that is going to rebuild the Adventure Builder server in the
-same stack: **Spring Boot 4.1, Java 25, Vaadin 25, MongoDB, MySQL** (see
+same stack: **Spring Boot 4.2, Java 25, Vaadin 25, MongoDB, MySQL** (see
 [`08-build-test-and-ops.md`](08-build-test-and-ops.md) for exact versions). Engineering
 guidance for AI agents working in the existing codebase lives in the repo-root
 `AGENTS-*.md` files; the present specifications are upstream of those — they describe

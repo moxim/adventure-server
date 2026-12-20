@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.sound;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.browserless.ExecutedJavaScript;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
@@ -190,16 +191,12 @@ class SoundEditorViewBrowserlessTest extends BrowserlessTest {
         enterWithSoundId("snd-1");
         test(upload()).upload("TAVERN.MP3", "audio/mpeg", mp3Bytes(64));
         test(upload()).ensureUploaded();
+        ExecutedJavaScript sentByReset = ExecutedJavaScript.capture();
 
         test(find(Button.class, view).withText("Reset").single()).click();
 
-        assertThat(scriptsSentToTheBrowser()).anyMatch(script -> script.contains("this.files = [];"));
-    }
-
-    private static List<String> scriptsSentToTheBrowser() {
-        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
-        return UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations().stream()
-                 .map(invocation -> invocation.getInvocation().getExpression()).toList();
+        assertThat(sentByReset.getExecutions())
+                .anyMatch(execution -> execution.getExpression().contains("this.files = [];"));
     }
 
     @Test
