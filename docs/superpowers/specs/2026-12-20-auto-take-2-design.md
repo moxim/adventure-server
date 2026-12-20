@@ -32,9 +32,9 @@ the same as an action, **AutoTake2**, with the place as its only setting.
 | Response | Preconditions | Actions |
 |---|---|---|
 | `take` + `~` | Preposition `out`, Noun 2 `bag` | AutoTake2: bag |
-| `take` + `~` | **Not** Preposition `out` | AutoTake |
+| `take` + `~` | Preposition `out`, negated | AutoTake |
 | `take` + `all` | Preposition `out`, Noun 2 `bag` | Do All: things in the bag |
-| `take` + `all` | **Not** Preposition `out` | Do All: things here |
+| `take` + `all` | Preposition `out`, negated | Do All: things here |
 
 *Changed while building:* the first version ended the entries for the bag with Break. That works only while the item is
 taken: a command whose action refuses never reaches its Break, so the normal AutoTake ran as well and picked up another

@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- An **AutoTake2** action, PAW's AUTOT: it takes the item the player typed out of a place you choose, a location, an item that holds things or the player's pocket. With it one `take ~` Response answers `take coin out of bag` for every item, also for `take all out of bag`.
 - A **Do All** action, PAW's DOALL, for commands such as `take all`, `drop all`, `wear all` and `remove all`: it runs the typed command again for every item that fits and passes over the others. You choose which things it means: here, carried, wearable, worn or in a certain place. The thing named second is left out (`take all except lamp`, `put all in bag`), full hands end it, and it counts as one turn. The new system message SM84 answers when there is nothing to do.
 - Items can be created without a place, or directly in the player's pocket: **Create in** in the list of all items offers "Not placed", your pocket, every location and every item that holds things. An item that is not placed is nowhere until a **Create** action brings it into the game. The list now also shows the items in the pocket and those not placed, and its new **Starts in** column (was *Location*) says where each one is; **Total Items** in the adventure editor counts them, too.
 - A **Create** action can put an item into the player's pocket.
@@ -42,6 +43,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Each start of an adventure (Test or Run) reads the adventure once and gets its own, fresh game state, which is dropped as a whole when the game ends. Nothing changes in play.
 
 ### Fixed
+- An item that is worn is no longer worn after a **Move Item** action has moved it somewhere else. Before, it stayed marked as worn, in a bag for example.
+- Taking an item out of something the player carries no longer counts its weight twice.
 - **Quit** no longer swallows what the same turn said before it: a **Message** with a farewell, the description of the place just reached, the texts of earlier entries and a character's answer are shown, then "Goodbye...". Before, only "Goodbye..." appeared.
 - A **Worn** condition on a certain item is true only while that item is carried. Before, an item ticked **Is worn** counted as worn wherever it lay, even when it was not in the game yet. **Create** puts such an item into a location or container as not worn; in the player's pocket it stays worn.
 - The **Update Synonym References** dialog, which appears when a word with synonyms becomes a synonym itself, has a **Cancel** button: it goes back to the word dialog and saves nothing. Before, it offered only **Skip** and **Update All**, and the word was already changed when it appeared.

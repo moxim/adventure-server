@@ -526,6 +526,7 @@ Print, Random `name`; Add/SubtractVariable `firstName` / `secondName`; Same
 | `OverlayActionData` | `OverlayAction`; fields `x` (column) and `y` (row), each 0 to 19 on the picture's 20 × 20 grid, `width` and `height` in cells (0 or more, never past the grid; default 1), and `pictureId` — a key of `AdventureData.pictureData`; shown to authors as "Overlay" |
 | `DropActionData`, `TakeActionData`, `WearActionData`, `RemoveActionData` | inventory-handling actions |
 | `AutoTakeActionData`, `AutoDropActionData`, `AutoWearActionData`, `AutoRemoveActionData` | AutoTake / AutoDrop / AutoWear / AutoRemove — parameterless; the item is resolved at runtime from the typed noun (see [`04-runtime-engine.md` § Auto item actions](04-runtime-engine.md#auto-item-actions-autotake-autodrop-autowear-autoremove)) |
+| `AutoTake2ActionData` | `AutoTake2Action` (PAW's AUTOT); `containerId` — the id of a location, of the player pocket or of an item that holds things; shown to authors as "AutoTake2" |
 | `MovePlayerActionData`, `MoveItemActionData` | spatial actions |
 | `MessageActionData` | text emission; ends the line after its text (PAW's MESSAGE) |
 | `MesActionData` | text emission without a line break (`MesAction`, PAW's MES); same `messageId` field as `MessageActionData`; shown to authors as "Msg" |

@@ -82,7 +82,8 @@ what is in it and lets you create things there. What an item holds goes with
 it wherever it goes, adds to its weight, and light from it still shines. The
 player cannot reach into it: the commands of the things in it do not run. A
 **Move Item** action moves things in and out, with **Contents of …** as the
-destination.
+destination, and **AutoTake2** takes out what the player names (see
+[Chapter 9](09-workflow.md#taking-things-out-of-something)).
 
 Being able to hold things and **Can be picked up** are separate: a cat can
 carry a coin and still be something you cannot pick up.
