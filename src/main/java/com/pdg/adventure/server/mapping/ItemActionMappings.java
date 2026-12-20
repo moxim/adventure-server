@@ -10,6 +10,7 @@ import com.pdg.adventure.api.Container;
 import com.pdg.adventure.model.action.AbilityActionData;
 import com.pdg.adventure.model.action.AutoDropActionData;
 import com.pdg.adventure.model.action.AutoRemoveActionData;
+import com.pdg.adventure.model.action.AutoTake2ActionData;
 import com.pdg.adventure.model.action.AutoTakeActionData;
 import com.pdg.adventure.model.action.AutoWearActionData;
 import com.pdg.adventure.model.action.CreateActionData;
@@ -29,6 +30,7 @@ import com.pdg.adventure.model.action.WearActionData;
 import com.pdg.adventure.server.action.AbilityAction;
 import com.pdg.adventure.server.action.AutoDropAction;
 import com.pdg.adventure.server.action.AutoRemoveAction;
+import com.pdg.adventure.server.action.AutoTake2Action;
 import com.pdg.adventure.server.action.AutoTakeAction;
 import com.pdg.adventure.server.action.AutoWearAction;
 import com.pdg.adventure.server.action.CreateAction;
@@ -94,6 +96,9 @@ public class ItemActionMappings implements ActionMappingCatalogue {
                 map(AbilityActionData.class, (d, run) -> new AbilityAction(d.getMaxWeight(), d.getMaxItems(),
                                                                            run.game())),
                 map(AutoTakeActionData.class, (d, run) -> new AutoTakeAction(run.game(), run.world().items())),
+                map(AutoTake2ActionData.class, (d, run) -> new AutoTake2Action(
+                        resolveContainer(run.world(), d.getContainerId()),
+                        nameOfPlace(run.world(), d.getContainerId()), run.game(), run.world().items())),
                 map(AutoDropActionData.class, (d, run) -> new AutoDropAction(run.game(), run.world().items())),
                 map(AutoWearActionData.class, (d, run) -> new AutoWearAction(run.game(), run.world().items())),
                 map(AutoRemoveActionData.class, (d, run) -> new AutoRemoveAction(run.game(), run.world().items())),
@@ -124,6 +129,13 @@ public class ItemActionMappings implements ActionMappingCatalogue {
             return location.getItemContainer();
         }
         throw new IllegalStateException("Cannot resolve containerId: " + aContainerId);
+    }
+
+    /** A location's container is named after its id or an earlier name of the location, so the location itself is asked. */
+    private static String nameOfPlace(World aWorld, String aContainerId) {
+        Location location = aWorld.location(aContainerId);
+        return location != null ? location.getStrippedBasicDescription()
+                                : resolveContainer(aWorld, aContainerId).getStrippedBasicDescription();
     }
 
     private static String describe(World aWorld, String aTargetId) {

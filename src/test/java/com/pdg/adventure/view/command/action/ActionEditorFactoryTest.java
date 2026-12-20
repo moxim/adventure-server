@@ -15,6 +15,7 @@ import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.MessageData;
 import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.model.action.AddVariableActionData;
+import com.pdg.adventure.model.action.AutoTake2ActionData;
 import com.pdg.adventure.model.action.PrintActionData;
 import com.pdg.adventure.model.action.ListAtActionData;
 import com.pdg.adventure.model.action.OverlayActionData;
@@ -359,5 +360,11 @@ class ActionEditorFactoryTest {
         public String getActionName() {
             return "Unsupported Action";
         }
+    }
+
+    @Test
+    void createEditor_withAutoTake2ActionData_shouldReturnAutoTake2ActionEditor() {
+        assertThat(ActionEditorFactory.createEditor(new AutoTake2ActionData(), adventureData))
+                .isInstanceOf(AutoTake2ActionEditor.class);
     }
 }

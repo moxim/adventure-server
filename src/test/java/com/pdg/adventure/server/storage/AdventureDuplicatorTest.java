@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import com.pdg.adventure.model.action.DoAllScope;
+import com.pdg.adventure.model.action.AutoTake2ActionData;
 import com.pdg.adventure.model.action.DoAllActionData;
 import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
@@ -340,5 +341,30 @@ class AdventureDuplicatorTest {
                     assertThat(action.getScope()).isEqualTo(DoAllScope.INSIDE);
                     assertThat(action.getContainerId()).isEqualTo(copiedChestId);
                 });
+    }
+
+    @Test
+    void duplicate_renewsThePlaceOfAnAutoTake2Action() {
+        ItemContainerData chest = new ItemContainerData("chest");
+        cellar.getItemContainerData().getItems().add(chest);
+        AutoTake2ActionData takeOut = new AutoTake2ActionData();
+        takeOut.setContainerId(chest.getId());
+        CommandData takeAny = new CommandData();
+        takeAny.getActions().add(takeOut);
+        cellar.setCommandProviderData(TestSupporter.createCommandProvider("take", takeAny));
+        TestSupporter.save(mongoTemplate, original);
+
+        AdventureData copy = mongoTemplate.findById(duplicator().duplicate(original.getId(), "Copy of Original"),
+                                                    AdventureData.class);
+
+        LocationData copiedCellar = copy.getLocationData().get(copy.getCurrentLocationId());
+        String copiedChestId = copiedCellar.getItemContainerData().getItems().stream()
+                                           .filter(ItemContainerData.class::isInstance)
+                                           .reduce((_, last) -> last).orElseThrow().getId();
+        assertThat(copiedChestId).isNotEqualTo(chest.getId());
+        assertThat(copiedCellar.getCommandProviderData().getAvailableCommands().get("take").getCommands().getFirst()
+                               .getActions().getFirst())
+                .isInstanceOfSatisfying(AutoTake2ActionData.class,
+                                        action -> assertThat(action.getContainerId()).isEqualTo(copiedChestId));
     }
 }
