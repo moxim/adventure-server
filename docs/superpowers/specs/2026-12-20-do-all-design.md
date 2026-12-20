@@ -117,6 +117,8 @@ through a sub-workflow called from there, it does nothing and writes a warning t
 
 ### A limit to know about
 
+*Solved since by the action AutoTake2, see `2026-12-20-auto-take-2-design.md`.*
+
 `take all out of bag` finds the things in the bag, but `take ~` then does not: AutoTake looks only at what is here or
 carried, never inside a holder. So this works only with a Response for each thing, as in The Ticket, until the builder
 has a counterpart of PAW's AUTOT. That would be a small feature of its own. `put all in bag` works today, through Move

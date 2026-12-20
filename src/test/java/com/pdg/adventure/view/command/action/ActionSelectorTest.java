@@ -86,6 +86,7 @@ class ActionSelectorTest {
                 "AutoDrop",
                 "AutoRemove",
                 "AutoTake",
+                "AutoTake2",
                 "AutoWear",
                 "Break",
                 "Call",

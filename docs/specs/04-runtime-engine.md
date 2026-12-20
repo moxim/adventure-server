@@ -597,6 +597,7 @@ The main kinds, all author-placeable:
 | `TakeAction(item, pocket, msgs)` | Move `item` into the pocket via `MoveItemAction`; emits `SM36` (taken) / `SM26` (not here). Used by the `get` command. |
 | `DropAction(item, container, msgs)` | Move `item` into the supplied container via `MoveItemAction`, and automatically remove it from its parent container; emits `SM39` + the item description, and the item is no longer worn. If the container refuses it, the result is that of `MoveItemAction` (e.g. `SM54`, full) and the item stays carried, and worn if it was. Used by the `drop` commands. |
 | `AutoTakeAction(gameContext, allItems)` | **AutoTake.** Resolve the item from the typed noun and take it — see [§ Auto item actions](#auto-item-actions-autotake-autodrop-autowear-autoremove). |
+| `AutoTake2Action(place, placeName, gameContext, allItems)` | **AutoTake2** (PAW's AUTOT). Take the typed item out of one place — see [§ AutoTake2](#autotake2). |
 | `AutoDropAction(gameContext, allItems)` | **AutoDrop.** Resolve the item from the typed noun and drop it into the current location. |
 | `AutoWearAction(gameContext, allItems)` | **AutoWear.** Resolve the item from the typed noun and wear it (delegates to `WearAction`). |
 | `AutoRemoveAction(gameContext, allItems)` | **AutoRemove.** Resolve the item from the typed noun and take it off (delegates to `RemoveAction`). |
@@ -611,7 +612,7 @@ The main kinds, all author-placeable:
 | `ExitAction()` | **Exit** (PAW's DONE). Silent `SUCCESS` with `isExit()` true: ends the command's action list and the table being run. Authorable via the "Exit" action editor. |
 | `SpeakAction(gameContext, allItems)` | **Speak.** Finds the addressee by the typed noun among items with Orders (the actor's place first, then what it carries; `SM81` if several differ, `SM82` if the thing has no orders, `SM26`/`SM8` if it is not there). For each quoted sentence it sets that sentence's words, makes the addressee the actor and runs its Orders (`CommandLookup`, inside `whileMatchingWords`, so a Call in an order picks entries by the order's words), framing the answer with `SM78` (the article is part of the message); an empty verb answers `SM6`, an unknown order `SM8`; the first failure ends the rest. Words and actor are restored afterwards. `SM79` without a quotation (so a Speak inside an order cannot recurse), `SM80` without a noun. |
 | *(the actor)* | While a character carries out an order, `GameContext.getActor()` is that character: Take, Drop, the Auto actions, Examine, Inventory and the Carried and Here conditions then use its contents and the place it is in (`getActorContainer` / `getActorPlace`). An actor that holds nothing or is nowhere gets `SM8` (Examine only needs it to be somewhere). Workflow I always run for the player. |
-| `MoveItemAction(item, dest, msgs)` | The primitive: add the item to `dest`, then remove it from its parent if any; an item `dest` refuses stays where it was. Emits `SM56` (moved) / `SM54` (full) / `SM65` (refused). |
+| `MoveItemAction(item, dest, msgs)` | The primitive: add the item to `dest`, then remove it from its parent if any; an item `dest` refuses stays where it was. An item that really moved is no longer worn. Emits `SM56` (moved) / `SM54` (full) / `SM65` (refused). |
 | `WearAction(wearable, msgs)` | If `isWearable && !isWorn`, set `isWorn=true`, `SUCCESS` + `SM37`; else `FAILURE` + `SM40`. Interpolates `thing.getStrippedBasicDescription()` (article-less — the `SMnn` texts already carry *"the %s"*). |
 | `RemoveAction(wearable, msgs)` | Inverse of `WearAction`; clears `isWorn`; `SUCCESS` + `SM38` / `FAILURE` + `SM41`. Also interpolates the *stripped* (article-less) description. |
 | `MovePlayerAction(destination, gameContext, variableProvider)` | Set `gameContext.currentLocation = destination`, run `DescribeAction` over `destination.getArrivalDescription()` (visit-aware: long on first visit, short thereafter), set `gameContext.currentPictureId` by the picture mode (DEFAULT: from that description; ON: `destination.getVisiblePictureId()`; OFF: none), record the `VISITED` variable, increment `timesVisited`, then append the Workflow I' output. |
@@ -764,8 +765,8 @@ message. `ExamineAction` shares the base class but still uses the simple `findIn
 
 Deliberate gaps and choices relative to PAW:
 
-- **No weight limit.** PAW's `SM43` check is absent because the project has no
-  weight system (`// TODO: Review needed` in `AutoTakeAction`).
+- **Carry limits.** Taking is refused with `SM27` (number of things) or `SM43` (weight), see `CarryLimits`. An item
+  inside something the actor carries, at any depth, is not weighed, because its weight counts already.
 - **AutoRemove has no `SM41`/`SM42` case.** Only wearable items can be worn, and
   worn items stay in the pocket and already count toward its limit, so
   removing never needs extra room.
@@ -776,6 +777,28 @@ Deliberate gaps and choices relative to PAW:
   own `take`/`drop` commands answers first. `ItemEditorView` no longer
   generates those commands; adventures rely on the AUTO* Responses (or
   hand-built commands) instead.
+
+### AutoTake2
+
+`AutoTake2Action` (PAW's `AUTOT`) extends `AbstractNounItemAction`, too, but has a parameter: the place. It honours the
+**place**, then looks in the actor's container, then where the actor is; the last two only explain why nothing is taken.
+A typed adjective narrows all three. The item goes to the actor.
+
+| Situation | Answer |
+|-----------|--------|
+| in the place | `SM36`, or a refusal of `CarryLimits` (`SM27`, `SM43`) |
+| several distinct ones in the place | `SM61` |
+| in the place, but not containable, or worn by the player | `SM8` |
+| only carried, or the place is the actor's own container | `SM25` |
+| only where the actor is | `SM45` |
+| elsewhere, or no noun | `SM52` |
+| the noun names no item; the actor holds nothing or is nowhere | `SM8` |
+
+- The texts name a location by its own description, not by that of its item container ("Items of …"), and the player's
+  pocket as `pocket`. `ItemActionMappings` passes the name in.
+- The action does not check that the place is within reach (nor does PAW).
+- A refusal ends the command before a `BreakAction` in it. An entry for the normal `take ~` in the same Response must
+  therefore be kept off by a negated `Preposition` condition, not by Break.
 
 ### Do All
 
@@ -793,7 +816,8 @@ Orders) apply as if the player had typed `take lamp`.
 
 - **The list** is made once, in the order the items lie there. Items that do not fit are passed over without a word.
   Left out are also the acting character, items without a noun, and the items the second noun names
-  (`take all except lamp`, `put all in bag`); a second adjective narrows those if one of the items has it.
+  (`take all except lamp`, `put all in bag`); with a second adjective only those that have it, or else those
+  without an adjective (`take all except red coin` takes a blue coin).
 - **Each turn** replaces noun and adjective only; verb, preposition, adverb and the second words stay. The player did
   not type that adjective, so a Response, order or sub-workflow entry without one answers as well: after the exact
   entry, before those with `~` (`CommandLookup.findForItemInTurn`, `matchesItemInTurn`). An item that an
@@ -801,7 +825,8 @@ Orders) apply as if the player had typed `take lamp`.
 - **The item in turn** (`GameContext.getItemInTurn()`) is what the typed words mean: `NamedItems` finds only that one,
   and `CommandExecutor` leaves out the commands of other items. Two equal coins are both taken, without `SM61`.
   `SpeakAction` clears it while orders are carried out.
-- **Texts** are joined line by line. A refusal (`FAILURE`) with a text already told is not told again. The text of
+- **Texts** are joined line by line. A refusal with a text already told is not told again: a `FAILURE`, or an action
+  that failed in a called sub-workflow (`GameContext.isRefusedInSubWorkflow()`, as the call itself succeeds). The text of
   `SM27` ends the loop; no other refusal does. No item at all answers `SM84`.
 - **Break** and **Exit** end only the command of the one item. **Quit** ends the game and keeps the texts so far.
 - The result is always `SUCCESS`. It is one turn: `TURNS` rises by one, and Workflow II runs once, with the words the

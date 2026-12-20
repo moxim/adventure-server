@@ -267,15 +267,41 @@ Put the noun `all` into your vocabulary first; `everything` makes a good synonym
 
 `put all in bag` is a Do All with "Carried things that can be dropped", together with a `put ~` Response that has
 **Move Item** with *the item the player typed*. Give both the preconditions **Preposition** `in` and **Noun 2** `bag`;
-otherwise `put all in chest` fills the bag, too. Emptying the bag is more work. Choose "Things in a certain place that
-can be picked up", and write a Response for each thing that can be in there, because **AutoTake** doesn't look into bags.
-Here, too, set **Preposition** `out` and **Noun 2** `bag`, and end the entry with **Break**, so that your ordinary
-`take all` doesn't run as well.
+otherwise `put all in chest` fills the bag, too.
 
 Don't name an item `all`: Do All can't take it.
 
 A character can be told `take all`, too: give it the same entries as **Orders**. Do All isn't offered in Workflow I and
 II, where nothing was typed that it could repeat.
+
+### Taking things out of something
+
+**AutoTake** doesn't look into bags. **AutoTake2** does: you choose one place, and it takes the item the player typed out
+of that place. For `take coin out of bag` and `take all out of bag`, add two more Responses with the same words as the
+two you have, and give those two a precondition, so that only one of each pair applies:
+
+| Response | Preconditions | Action |
+|----------|---------------|--------|
+| `take` + `~` | **Preposition** `out`, **Noun 2** `bag` | **AutoTake2**, from the bag |
+| `take` + `~` | **Preposition** `out` with **Negate** ticked | **AutoTake** |
+| `take` + `all` | **Preposition** `out`, **Noun 2** `bag` | **Do All**, "Things in a certain place that can be picked up": the bag |
+| `take` + `all` | **Preposition** `out` with **Negate** ticked | **Do All**, "Things here that can be picked up" |
+
+For a chest, add the two Responses for the bag once more, with `chest`.
+
+- Don't use **Break** instead of the negated condition. If the coin isn't in the bag, AutoTake2 says so and its Response
+  ends there, before the Break. The ordinary **AutoTake** would then run as well, and pick up another coin from the floor.
+- Put `out` into your vocabulary as a preposition. Leave `of` out of it, or make it a synonym of `out`. The game keeps
+  only the last preposition of a line, so an `of` of its own would hide the `out`. Make `from` a synonym of `out`, too, for players who type
+  `take coin from bag`; a word the game doesn't know is skipped, and it would take a coin that lies here.
+- If the coin isn't in the bag, the game says *"I already have the coin."*, *"The coin isn't in the bag."* when it lies
+  here, or *"There isn't one of those in the bag."*
+- What you take out of a bag you carry doesn't get heavier: only the number of things you carry goes up.
+- AutoTake2 doesn't check that the bag is here. For a chest that can't be picked up, add a **Here** condition to its two
+  Responses. A bag is either here or carried, never both, so make its two Responses twice: once with **Here** and once
+  with **Carried**.
+- The place can be a location or your player's pocket, too. The pocket is for **Orders**: a robot told `take lamp` can
+  take it from the player.
 
 ### Saving and loading
 

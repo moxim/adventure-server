@@ -535,6 +535,7 @@ without `ConditionData`/`ActionData`, upper-cased.
 | Message / Msg | `MESSAGE summary`, `MSG summary` (the message's summary, else the id verbatim) |
 | SystemMsg / NewLine | `SYSMESS key`, `NEWLINE` |
 | ListAt | `LISTAT container` |
+| AutoTake2 | `AUTOTAKE2 place` (`AUTOTAKE2 ?` without one) |
 | Do All | `DO ALL here`, `DO ALL carried`, `DO ALL wearable`, `DO ALL worn`, `DO ALL in place` |
 | PictureMode | `PICTUREMODE ON` / `PICTUREMODE OFF` / `PICTUREMODE DEFAULT` (`?` without a mode) |
 | Create / Destroy / Drop / Take / Wear / Remove | `CREATE x`, `DESTROY x`, `DROP x`, `TAKE x`, `WEAR x`, `REMOVE x` |
@@ -734,6 +735,7 @@ grid/dialog read-model record.
 | `MesActionEditor` | Same as `MessageActionEditor` (both extend `AbstractMessageActionEditor`), titled "Msg Action"; `getActionTypeName()` returns `MsgActionData`, so authors see "Msg" in the action list and selector although the data class is `MesActionData`. |
 | `ListAtActionEditor` | Combo box of the player's pocket ("your pocket") and every location (by its short description). Shown in the selector as "ListAt". |
 | `DoAllActionEditor` | **Which things** select with the five scopes, "Things here that can be picked up" preselected; for "Things in a certain place that can be picked up" also a required **Location or container** combo box with the places `CreateActionEditor` offers (`PlaceChoices`). Its registry entry is `typedCommandOnly`: the editors of Workflow I and II do not offer it. Shown in the selector as "Do All". |
+| `AutoTake2ActionEditor` | Required **Location or container** combo box with the places `CreateActionEditor` offers (`PlaceChoices`). Shown in the selector as "AutoTake2"; the command lists write `AUTOTAKE2 pocket` or `AUTOTAKE2 x`. |
 | `PictureModeActionEditor` | Required **Mode** combo box with ON, OFF and DEFAULT (each with a short explanation); stores the `PictureMode`. Summary: the mode's name. Shown in the selector as "PictureMode". |
 | `NewLineActionEditor` | No parameters; explains the action in a short note. Shown in the selector as "NewLine". |
 | `SysMesActionEditor` | Combo box of the system messages, labelled "id: text" (e.g. "15: OK."), with the message's description below it. Messages whose text contains a `%s` placeholder are not offered. `getActionTypeName()` returns `SystemMsgActionData`. Shown in the selector as "SystemMsg". |

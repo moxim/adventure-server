@@ -3,7 +3,6 @@ package com.pdg.adventure.server.action;
 import lombok.EqualsAndHashCode;
 
 import java.util.Map;
-import java.util.Optional;
 
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.engine.GameContext;
@@ -48,17 +47,5 @@ public class AutoTakeAction extends AbstractNounItemAction {
             case NONE -> failure(isKnownObject() ? SystemMessageKey.SM26.defaultText() : SystemMessageKey.SM8.defaultText());
             case FOUND -> take(resolution.item());
         };
-    }
-
-    private ExecutionResult take(Item anItem) {
-        Optional<String> refusal = CarryLimits.refusalFor(pocket(), anItem);
-        if (refusal.isPresent()) {
-            return failure(refusal.get());
-        }
-        ExecutionResult result = new MoveItemAction(anItem, pocket()).execute();
-        if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
-            result.setResultMessage(SystemMessageKey.SM36.defaultText().formatted(anItem.getStrippedBasicDescription()));
-        }
-        return result;
     }
 }

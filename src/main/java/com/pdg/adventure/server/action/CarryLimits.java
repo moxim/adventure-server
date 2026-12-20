@@ -18,7 +18,8 @@ final class CarryLimits {
     /**
      * Why the player cannot take this item into the pocket, or empty if they can: the pocket is full (SM27) or the
      * item would make the carried weight exceed the limit (SM43). The number is checked first. An item that is
-     * already in the pocket is never refused here - there is nothing to add.
+     * already in the pocket is never refused here - there is nothing to add. One that is in something the player carries
+     * is not weighed, as its weight counts already.
      */
     static Optional<String> refusalFor(Container aPocket, Item anItem) {
         if (aPocket.contains(anItem)) {
@@ -28,9 +29,26 @@ final class CarryLimits {
             return Optional.of(SystemMessageKey.SM27.defaultText());
         }
         // long: the default limit is Integer.MAX_VALUE (unlimited)
-        if ((long) aPocket.getCarriedWeight() + anItem.getWeight() > aPocket.getMaxWeight()) {
+        if (!isInside(aPocket, anItem)
+            && (long) aPocket.getCarriedWeight() + anItem.getWeight() > aPocket.getMaxWeight()) {
             return Optional.of(SystemMessageKey.SM43.defaultText().formatted(anItem.getStrippedBasicDescription()));
         }
         return Optional.empty();
+    }
+
+    /** Whether the item is in the pocket at any depth. A parent counts only if it holds the child: Destroy leaves stale ones. */
+    private static boolean isInside(Container aPocket, Item anItem) {
+        Item current = anItem;
+        while (current != null) {
+            Container parent = current.getParentContainer();
+            if (parent == null || !parent.contains(current)) {
+                return false;
+            }
+            if (parent == aPocket) {
+                return true;
+            }
+            current = parent instanceof Item outer ? outer : null;
+        }
+        return false;
     }
 }

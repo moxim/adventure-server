@@ -17,6 +17,7 @@ order, when that command fires.
 | **AutoDrop** | Player drops the item named by the noun they typed; refuses if it's worn | Nothing — use it in a Response with the noun `~` |
 | **AutoRemove** | Player takes off the worn item named by the noun they typed | Nothing — use it in a Response with the noun `~` |
 | **AutoTake** | Player picks up the item named by the noun they typed | Nothing — use it in a Response with the noun `~` |
+| **AutoTake2** | Takes the item named by the noun they typed out of one place, PAW's AUTOT: `take coin out of bag`. The item goes to the player or, in **Orders**, to the character. It doesn't check that the place is within reach. See [Chapter 9](09-workflow.md#taking-things-out-of-something) | The place: a location, an item that holds things, or the player's pocket |
 | **AutoWear** | Player puts on the carried item named by the noun they typed | Nothing — use it in a Response with the noun `~` |
 | **Break** | Stops the rest of this action list — and the rest of the command chain — immediately | Nothing — pair it with a **Message** action if you want it to say something as it stops |
 | **Call** | Runs a [sub-workflow](09-workflow.md#sub-workflows), PAW's `PROCESS`, and then carries on with the next action, also when nothing in the table applied. Calls nest 10 deep; an 11th fails with system message 83, *"Sub-workflows call each other too deeply."* | The sub-workflow, picked by its name |
@@ -38,7 +39,7 @@ order, when that command fires.
 | **SystemMsg** | Prints one of the built-in [system messages](10-messages.md), e.g. *15: OK.*, in your adventure's own wording of it, and, like **Msg**, does **not** end the line. Messages that need a name or number filled in (the ones with a `%s`) are not offered | The system message (picked by its number and text) |
 | **NewLine** | Ends the line, so the text of the next action starts on a new line. Use it after **Msg**, **SystemMsg** or **Print**; after a **Message**, which ends its line itself, it leaves an empty line. On its own in a command it shows nothing | – |
 | **ListAt** | Prints the items in one place, as a list like the one under a room description. It adds no heading: put a **Message** such as *"On the beach lie:"* in front. A place without items shows *"nothing."* (system message 53) | The place: your pocket, or any location |
-| **Move Item** | Moves an item into a different container | The item, or **The item the player typed (~)**; the destination (a location or the player's pocket) |
+| **Move Item** | Moves an item into a different container. An item that was worn is no longer worn there | The item, or **The item the player typed (~)**; the destination (a location or the player's pocket) |
 | **Move Player** | Moves the player to a location and shows its description | Destination location |
 | **Overlay** | Lays a picture over an area of the picture on show, e.g. an open door over the closed one ([details](11-pictures.md#laying-a-picture-over-another-the-overlay-action)). Shows no text; does nothing if no picture is on show or the width or height is 0 | X (column) and Y (row), each 0–19; width and height in cells, at most 20 − X and 20 − Y; the picture |
 | **Picture** | Shows a [picture](11-pictures.md) in the play screen's picture panel until the next move, look or Picture action | The picture |

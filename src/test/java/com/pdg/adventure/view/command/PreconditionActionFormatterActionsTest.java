@@ -451,4 +451,27 @@ class PreconditionActionFormatterActionsTest {
 
         assertThatCode(() -> new PreconditionActionFormatter(adventure)).doesNotThrowAnyException();
     }
+
+    @Test
+    void autoTake2_namesThePlace() {
+        ItemContainerData bag = new ItemContainerData("bag");
+        bag.setId("bag-1");
+        bag.getDescriptionData().setShortDescription("a leather bag");
+        ItemContainerData pocket = new ItemContainerData("player-pocket");
+        pocket.setId("pocket-1");
+        pocket.getItems().add(bag);
+        adventureData.setPlayerPocket(pocket);
+        PreconditionActionFormatter withPocket = new PreconditionActionFormatter(adventureData);
+
+        assertThat(withPocket.formatAction(autoTake2("pocket-1"))).isEqualTo("AUTOTAKE2 pocket");
+        assertThat(withPocket.formatAction(autoTake2("bag-1")))
+                .startsWith("AUTOTAKE2 ").contains("bag").doesNotContain("Contents of");
+        assertThat(withPocket.formatAction(autoTake2(null))).isEqualTo("AUTOTAKE2 ?");
+    }
+
+    private static AutoTake2ActionData autoTake2(String aContainerId) {
+        AutoTake2ActionData data = new AutoTake2ActionData();
+        data.setContainerId(aContainerId);
+        return data;
+    }
 }

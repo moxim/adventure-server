@@ -83,6 +83,7 @@ public class MoveItemAction extends AbstractNounItemAction {
             }
             anItem.setParentContainer(destination); // removing it from the old container cleared this
         }
+        anItem.setIsWorn(false);
         return moved(anItem, result);
     }
 
