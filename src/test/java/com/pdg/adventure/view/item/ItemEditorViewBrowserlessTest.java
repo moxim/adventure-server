@@ -45,6 +45,8 @@ import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.testhelper.TestSupporter;
+import com.pdg.adventure.support.ExpectedLogErrors;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.support.RouteIds;
 
 /**
@@ -433,6 +435,7 @@ class ItemEditorViewBrowserlessTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the item")
     void aFailedSave_tellsTheAuthor() {
         locationData.getItemContainerData().getItems().add(existingItem);
         enterWithItemId(ITEM_ID);

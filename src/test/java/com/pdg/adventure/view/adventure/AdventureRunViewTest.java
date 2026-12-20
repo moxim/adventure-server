@@ -51,6 +51,7 @@ import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.engine.World;
+import com.pdg.adventure.support.ExpectedLogErrors;
 import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.view.player.PlayerLibraryView;
 import com.pdg.adventure.view.support.FlashNotifier;
@@ -929,6 +930,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = AdventureRunView.class, value = "Error during game play")
     void aTypedTurnThatThrows_rearmsTheTimer() {
         enterWithATimeout();
         int token = lastToken();
@@ -941,6 +943,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = AdventureRunView.class, value = "Error during game play")
     void aClickThatThrows_rearmsTheTimer() {
         enterWithATimeout();
         int token = lastToken();
@@ -953,6 +956,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = AdventureRunView.class, value = "Error during game play")
     void aFailureDuringPlay_isLogged_whetherTypedClickedOrTimedOut() {
         enterWithATimeout();
         when(session.submit("go")).thenThrow(new IllegalStateException("boom"));
@@ -976,6 +980,7 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = AdventureRunView.class, value = "Error during game play")
     void aTimeoutThatThrows_disarmsTheTimer_andShowsTheError() {
         enterWithATimeout();
         when(session.submitTimeout()).thenThrow(new IllegalStateException("boom"));

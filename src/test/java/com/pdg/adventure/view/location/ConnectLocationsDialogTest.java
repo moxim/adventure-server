@@ -25,6 +25,7 @@ import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.action.MovePlayerActionData;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.support.ExpectedLogErrors;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.direction.DirectionBuilder;
 
@@ -260,6 +261,7 @@ class ConnectLocationsDialogTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = LocationMapSaver.class, value = "Could not save the world map")
     void aFailedSaveIsReportedAndTheDialogClosedSoNothingCanBeReplayed() {
         doThrow(new IllegalStateException("db down")).when(service).saveAdventureData(any());
         open(source, target);

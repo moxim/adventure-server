@@ -31,6 +31,7 @@ import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.server.storage.mongo.UuidIdGenerationMongoEventListener;
 import com.pdg.adventure.server.testhelper.StoredAdventures;
 import com.pdg.adventure.server.testhelper.TestSupporter;
+import com.pdg.adventure.support.ExpectedLogErrors;
 
 /** Moving the locations, containers and items of earlier builders into their adventures at startup. */
 @DataMongoTest
@@ -127,6 +128,8 @@ class OwnedDocumentsMigrationTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = OwnedDocumentsMigration.class,
+                       value = "Could not move the locations, containers and items of adventure adventure-nested")
     void aDanglingReference_leavesThatAdventureUntouchedAndConvertsTheOthers() {
         String otherId = insertAnotherAdventure();
         mongoTemplate.getCollection("items").deleteOne(new Document("_id", "item-coin"));
@@ -153,6 +156,8 @@ class OwnedDocumentsMigrationTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = OwnedDocumentsMigration.class,
+                       value = "Could not move the locations, containers and items of adventure adventure-nested")
     void anAdventureWithAnItemReferencedTwice_staysAsItIsAndStillOpens() {
         mongoTemplate.getCollection("containers").updateOne(new Document("_id", "box-pocket"),
                                                             Updates.push("items", new DBRef("items", "item-coin")));

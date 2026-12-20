@@ -41,6 +41,8 @@ import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.support.ExpectedLogErrors;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.component.VocabularyPickerField;
 import com.pdg.adventure.view.support.RouteIds;
 
@@ -227,6 +229,7 @@ class LocationEditorViewBrowserlessTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the location")
     void aFailedSave_tellsTheAuthor() {
         enterWithLocationId("loc-1");
         doThrow(new IllegalStateException("no connection")).when(adventureService).saveAdventureData(any());

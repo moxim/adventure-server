@@ -19,6 +19,7 @@ import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.testhelper.TestSupporter;
+import com.pdg.adventure.support.ExpectedLogErrors;
 import com.pdg.adventure.view.support.ItemTree;
 
 /** Moving an item of the hall, where a bag with a coin and a lamp lie, to another place. */
@@ -135,6 +136,7 @@ class MoveItemDialogTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = MoveItemDialog.class, value = "Could not move item bag")
     void aFailedSave_putsTheItemBack() {
         open(bag, () -> {
             throw new IllegalStateException("no database");

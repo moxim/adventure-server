@@ -40,6 +40,7 @@ import com.pdg.adventure.model.Word;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.support.ExpectedLogErrors;
 import com.pdg.adventure.view.support.PictureGrid;
 import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.server.testhelper.TestSupporter;
@@ -312,6 +313,7 @@ class LocationMapViewTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = LocationMapSaver.class, value = "Could not save the world map")
     void placingWhenTheSaveFailsReportsItAndClosesTheDialog() {
         doThrow(new IllegalStateException("db down")).when(adventureService).saveAdventureData(any());
         enterAdventure("MAP", location("u1", "attic", null, null));

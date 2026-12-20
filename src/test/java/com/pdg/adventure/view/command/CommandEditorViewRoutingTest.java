@@ -50,7 +50,9 @@ import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.testhelper.TestSupporter;
+import com.pdg.adventure.support.ExpectedLogErrors;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.item.AllItemsMenuView;
 import com.pdg.adventure.view.location.LocationsMenuView;
 import com.pdg.adventure.view.support.FlashNotifier;
@@ -341,6 +343,7 @@ class CommandEditorViewRoutingTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the command")
     void aFailedSave_tellsTheAuthor() {
         VocabularyData vocabulary = new VocabularyData();
         LocationData location = TestSupporter.createLocation("loc-1");
