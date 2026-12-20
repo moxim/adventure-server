@@ -80,8 +80,10 @@ the Workflow II pass sat above `Parser.handle` and fired once per typed line.)
 
 `QuitException` and `UnresolvedReferenceException` short-circuit:
 
-- `QuitException` — caught in `GameLoop.processCommand`: tell the message,
-  return `QUIT` (the loop ends).
+- `QuitException` — caught in `GameLoop.processCommand`: tell what the turn had said before it quit
+  (`getTextSoFar()`), then the farewell (`SM14`), and return `QUIT` (the loop ends). Everything that collects texts
+  while it runs commands (command, chain, the Workflow tables, sub-workflows, arriving, looking, speaking) catches the
+  exception and rethrows it with its own texts in front (`after`), so no text is lost.
 - `UnresolvedReferenceException` — thrown by `Parser` when `it` has no
   antecedent: caught in `GameLoop.processCommand`, tell the message, `CONTINUE`.
 - Any other `RuntimeException` is not caught by the engine (`processClick` and `processTimeout` let it through
@@ -608,7 +610,7 @@ The main kinds, all author-placeable:
 | `DiagnoseVariablesAction(vars)` | **DIAGNOSE_VARS.** Return every variable currently in the shared provider as `name : value`, one per line in a single message, sorted by name ignoring case; a single hyphen if there are none. Always `SUCCESS`. |
 | `TimeAction(seconds, onlyWhileNothingTyped, vars)` | **TIME.** Write the timeout settings into `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY` (see [§ Timeouts](#timeouts-gameloopprocesstimeout)). A missing duration or one outside 0 to 999 changes nothing. Silent, always `SUCCESS`. Authorable via the "Time" action editor. |
 | `TurnsAction(vars)` | **TURNS.** Return "You have taken x turn(s)." as its result message where x is the `TURNS` variable (0 if it does not exist): `SM17`, the number, `SM18`, `SM19` unless x is exactly 1, `SM20` — see [§ The TURNS variable](#the-turns-variable). |
-| `QuitAction(msgs)` | Throw `QuitException` carrying the supplied bye message. |
+| `QuitAction()` | Throw `QuitException`, whose message is the farewell `SM14`. Texts said before it in the same turn are told first. |
 | `SetVariableAction(name, value, vars, msgs)` | Write `Variable(name, value)` into the `VariableProvider`. 
 The variable itself is *defined* at authoring time (`AdventureData.variables`); at load, `AdventureMapper.mapToBO` 
 clears the shared `VariableProvider` and defines each authored `VariableData` at its initial value (via `VariableMapper`),
@@ -952,7 +954,7 @@ through missed heartbeats. `application.properties` sets
 
 | Exception | Where thrown | What it means |
 |-----------|--------------|---------------|
-| `QuitException` | `QuitAction` | The player has quit; `GameLoop.processCommand` tells the message and returns `QUIT`. Carries an optional bye message. |
+| `QuitException` | `QuitAction` | The player has quit; `GameLoop.processCommand` tells the texts of the turn so far (`getTextSoFar()`), then the message (`SM14`), and returns `QUIT`. |
 | `AdventureNotRunnableException` | `AdventureRunSessionFactory`, `RunLoader` | The adventure is unknown or has no location; the view shows the message. |
 | `RunAlreadyActiveException` | `AdventureRunSessionFactory.start` | This browser session already has an active run; thrown before any state is touched. `AdventureRunView` answers with the takeover dialog (`view/adventure/RunTakeover`; opened once the view is attached). |
 | `UnresolvedReferenceException` | `Parser.populate` | The pronoun `it` was used with no antecedent noun this session. Caught by `GameLoop.processCommand`, which tells the message and continues. |

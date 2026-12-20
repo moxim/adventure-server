@@ -5,6 +5,7 @@ import lombok.EqualsAndHashCode;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.engine.GameContext;
+import com.pdg.adventure.server.exception.QuitException;
 import com.pdg.adventure.server.location.Location;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 
@@ -27,7 +28,12 @@ public class LookAction extends AbstractAction {
         Location.LocationDescription description = gameContext.getCurrentLocation().getLookDescription();
         gameContext.setCurrentPictureId(description.pictureId());
 
-        String arrivals = gameContext.runWorkflowOne().getResultMessage();
+        String arrivals;
+        try {
+            arrivals = gameContext.runWorkflowOne().getResultMessage();
+        } catch (QuitException quit) {
+            throw quit.after(description.text(), "\n");
+        }
         String message = VocabularyData.EMPTY_STRING.equals(arrivals)
                          ? description.text()
                          : description.text() + "\n" + arrivals;

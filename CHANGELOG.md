@@ -41,6 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Each start of an adventure (Test or Run) reads the adventure once and gets its own, fresh game state, which is dropped as a whole when the game ends. Nothing changes in play.
 
 ### Fixed
+- **Quit** no longer swallows what the same turn said before it: a **Message** with a farewell, the description of the place just reached, the texts of earlier entries and a character's answer are shown, then "Goodbye...". Before, only "Goodbye..." appeared.
 - A **Worn** condition on a certain item is true only while that item is carried. Before, an item ticked **Is worn** counted as worn wherever it lay, even when it was not in the game yet. **Create** puts such an item into a location or container as not worn; in the player's pocket it stays worn.
 - The **Update Synonym References** dialog, which appears when a word with synonyms becomes a synonym itself, has a **Cancel** button: it goes back to the word dialog and saves nothing. Before, it offered only **Skip** and **Update All**, and the word was already changed when it appeared.
 - The messages list shows "Total messages: N" again; it stayed empty.

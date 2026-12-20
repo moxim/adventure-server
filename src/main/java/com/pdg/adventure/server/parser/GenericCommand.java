@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.pdg.adventure.api.*;
+import com.pdg.adventure.server.exception.QuitException;
 
 public class GenericCommand implements Command {
     private final CommandDescription commandDescription;
@@ -62,7 +63,12 @@ public class GenericCommand implements Command {
         StringBuilder messages = new StringBuilder();
         boolean previousContinuesLine = false;
         for (Action action : actions) {
-            ExecutionResult fromAction = action.execute();
+            ExecutionResult fromAction;
+            try {
+                fromAction = action.execute();
+            } catch (QuitException quit) {
+                throw quit.after(messages.toString(), previousContinuesLine ? "" : System.lineSeparator());
+            }
             if (fromAction.getExecutionState() == ExecutionResult.State.FAILURE) {
                 result.setExecutionState(ExecutionResult.State.FAILURE);
                 result.setResultMessage(fromAction.getResultMessage());

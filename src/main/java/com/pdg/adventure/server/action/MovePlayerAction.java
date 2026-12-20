@@ -6,6 +6,7 @@ import lombok.Getter;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.PictureMode;
 import com.pdg.adventure.server.engine.GameContext;
+import com.pdg.adventure.server.exception.QuitException;
 import com.pdg.adventure.server.location.Location;
 import com.pdg.adventure.server.support.VariableProvider;
 
@@ -32,7 +33,12 @@ public class MovePlayerAction extends AbstractAction {
         gameContext.setCurrentPictureId(arrivalPictureId(description));
         variableProvider.set(VariableProvider.VISITED_VARIABLE_NAME, destination.getTimesVisited());
         destination.setTimesVisited(destination.getTimesVisited() + 1);
-        String workflowOneMessage = gameContext.runWorkflowOne().getResultMessage();
+        String workflowOneMessage;
+        try {
+            workflowOneMessage = gameContext.runWorkflowOne().getResultMessage();
+        } catch (QuitException quit) {
+            throw quit.after(result.getResultMessage(), "\n");
+        }
         if (!workflowOneMessage.isEmpty()) {
             result.setResultMessage(result.getResultMessage() + "\n" + workflowOneMessage);
         }

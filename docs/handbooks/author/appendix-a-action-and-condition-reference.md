@@ -46,7 +46,7 @@ order, when that command fires.
 | **Print** | Prints the value of a variable (just the number, e.g. *14*) and does **not** end the line, so the next text continues right after it (see below) | The variable, chosen from the dropdown |
 | **Diagnose Variable** | Prints a variable's name and its current value, e.g. *"VISITED : 14"* | The variable, chosen from the dropdown (`VISITED`, `TURNS` and `PROMPT` are always listed) |
 | **Diagnose Variables** | Prints every variable and its current value, one per line, sorted by name: *"TURNS : 3"*, *"VISITED : 14"* | Nothing - fully automatic |
-| **Quit** | Ends the game session | Nothing — pair it with a **Message** action for a farewell line |
+| **Quit** | Ends the game session | Everything the turn said so far, then "Goodbye..." (system message 14) — put a **Message** action before it for a farewell of your own |
 | **Random** | Sets a variable to a random whole number from 0 to 99 (both included) | The variable: pick an existing one or type a new name, which creates it (no error for a new name) |
 | **Remove** | Takes a worn item off the player | The item |
 | **Save Game** | Saves the running game into the slot the player typed (`save 3`), or the first free one; each player has 10 slots per adventure | Nothing — use it in a Response with the verb `save` and the noun `~` |
