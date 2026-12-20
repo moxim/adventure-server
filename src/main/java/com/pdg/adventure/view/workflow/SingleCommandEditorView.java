@@ -66,6 +66,8 @@ public class SingleCommandEditorView extends VerticalLayout
     // Only Workflow II is run by a click on the picture or by a timeout, so CLICKED and TIMEOUT are offered only there
     // and in a sub-workflow, which Workflow II may call.
     private final boolean offersClickedAndTimeout;
+    // Workflow I and II run every entry, whatever was typed, so Do All has no command to repeat there.
+    private final boolean offersDoAll;
 
     private transient String commandId;
     private String pageTitle;
@@ -87,6 +89,8 @@ public class SingleCommandEditorView extends VerticalLayout
                              || aCommandListType == CommandListType.SUB_WORKFLOW;
         offersClickedAndTimeout = aCommandListType == CommandListType.WORKFLOW_TWO
                                   || aCommandListType == CommandListType.SUB_WORKFLOW;
+        offersDoAll = aCommandListType != CommandListType.WORKFLOW_ONE
+                      && aCommandListType != CommandListType.WORKFLOW_TWO;
 
         Span helpText = new Span(helpTextFor(aCommandListType));
         helpText.getStyle().set("font-style", "italic").set("color", "var(--lumo-secondary-text-color)");
@@ -216,7 +220,7 @@ public class SingleCommandEditorView extends VerticalLayout
         workflowData = adventureData.getWorkflowData();
 
         if (preconditionActionEditor == null) {
-            preconditionActionEditor = new PreconditionActionEditor(adventureData, offersClickedAndTimeout);
+            preconditionActionEditor = new PreconditionActionEditor(adventureData, offersClickedAndTimeout, offersDoAll);
             preconditionActionEditor.setOnChange(lifecycle::markChanged);
             preconditionAndActionHolder.add(preconditionActionEditor);
         }

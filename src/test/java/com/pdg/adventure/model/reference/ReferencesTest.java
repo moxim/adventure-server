@@ -45,6 +45,11 @@ class ReferencesTest {
                 row("Create", with(CreateActionData::new, d -> { d.setThingId("i"); d.setContainerId("c"); }),
                     ref(Kind.ITEM, "i"), ref(Kind.CONTAINER, "c")),
                 row("ListAt", with(ListAtActionData::new, d -> d.setContainerId("c")), ref(Kind.CONTAINER, "c")),
+                row("DoAll inside", with(DoAllActionData::new, d -> {
+                    d.setScope(DoAllScope.INSIDE);
+                    d.setContainerId("c");
+                }), ref(Kind.CONTAINER, "c")),
+                row("DoAll here, with a place left over", with(DoAllActionData::new, d -> d.setContainerId("c"))),
                 row("Describe", with(DescribeActionData::new, d -> d.setTargetId("i")), ref(Kind.ITEM, "i")),
                 row("MovePlayer", with(MovePlayerActionData::new, d -> d.setLocationId("l")), ref(Kind.LOCATION, "l")),
                 row("Here", with(HereConditionData::new, d -> d.setThingId("i")), ref(Kind.ITEM, "i")),

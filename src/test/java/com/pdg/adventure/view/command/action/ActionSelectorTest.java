@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -94,6 +95,7 @@ class ActionSelectorTest {
                 "Destroy",
                 "Diagnose Variable",
                 "Diagnose Variables",
+                "Do All",
                 "Drop",
                 "Examine",
                 "Exit",
@@ -226,5 +228,14 @@ class ActionSelectorTest {
         // Then
         assertThat(actionSelector.getChildren().count()).isEqualTo(2);
         assertThat(actionSelector.isVisible()).isTrue();
+    }
+
+    @Test
+    void withoutATypedCommand_onlyDoAllIsMissing() {
+        List<String> all = ActionSelectorProbe.labels(actionSelector);
+        List<String> withoutTypedCommand = ActionSelectorProbe.labels(new ActionSelector(false));
+
+        assertThat(all).contains(ActionSelectorProbe.DO_ALL_LABEL);
+        assertThat(withoutTypedCommand).hasSize(all.size() - 1).doesNotContain(ActionSelectorProbe.DO_ALL_LABEL);
     }
 }

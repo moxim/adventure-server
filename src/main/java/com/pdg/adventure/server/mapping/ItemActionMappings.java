@@ -15,6 +15,8 @@ import com.pdg.adventure.model.action.AutoWearActionData;
 import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.model.action.DescribeActionData;
 import com.pdg.adventure.model.action.DestroyActionData;
+import com.pdg.adventure.model.action.DoAllActionData;
+import com.pdg.adventure.model.action.DoAllScope;
 import com.pdg.adventure.model.action.DropActionData;
 import com.pdg.adventure.model.action.ExamineActionData;
 import com.pdg.adventure.model.action.InventoryActionData;
@@ -32,6 +34,7 @@ import com.pdg.adventure.server.action.AutoWearAction;
 import com.pdg.adventure.server.action.CreateAction;
 import com.pdg.adventure.server.action.DescribeAction;
 import com.pdg.adventure.server.action.DestroyAction;
+import com.pdg.adventure.server.action.DoAllAction;
 import com.pdg.adventure.server.action.DropAction;
 import com.pdg.adventure.server.action.ExamineAction;
 import com.pdg.adventure.server.action.InventoryAction;
@@ -75,6 +78,10 @@ public class ItemActionMappings implements ActionMappingCatalogue {
                 map(CreateActionData.class, (d, run) -> new CreateAction(
                         run.world().requireItem(d.getThingId(), d),
                         new ContainerSupplier(resolveContainer(run.world(), d.getContainerId())),
+                        run.game())),
+                map(DoAllActionData.class, (d, run) -> new DoAllAction(
+                        d.getScope(),
+                        d.getScope() == DoAllScope.INSIDE ? resolveContainer(run.world(), d.getContainerId()) : null,
                         run.game())),
                 map(MoveItemActionData.class, ItemActionMappings::moveItem),
                 map(LightActionData.class, (d, run) -> d.isTypedItem()

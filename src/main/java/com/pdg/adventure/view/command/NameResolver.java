@@ -92,6 +92,11 @@ public final class NameResolver {
         return id;
     }
 
+    /** A place by its plain name: "pocket", a location (by its own id) or an item that holds things. */
+    public String place(String id) {
+        return id != null && id.equals(pocketId) ? "pocket" : name(id);
+    }
+
     /**
      * A container's name for the formatted action: "pocket", the location the container belongs to, or else whatever
      * {@link #name} makes of the id.
