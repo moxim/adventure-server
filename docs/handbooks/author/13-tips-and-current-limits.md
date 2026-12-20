@@ -35,8 +35,9 @@ worth planning around.
   button and the drawer links stop reacting** on that screen until you leave
   it another way (the **Back** button of the screen still asks again). This is
   how the underlying framework behaves.
-- **Taking and carrying have no weight limit.** The AutoTake action only checks
-  how many things the player carries, not how heavy they are.
+- **Carrying has no weight limit until you set one.** Use an **Ability** action,
+  for example in Workflow I. See
+  [Appendix A](appendix-a-action-and-condition-reference.md).
 - **Workflow II entries print their failure message every turn, not once
   — and run once per command, not once per line.** If an entry's
   precondition is unmet, and that precondition (or the command) is set up to

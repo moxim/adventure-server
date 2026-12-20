@@ -535,6 +535,7 @@ without `ConditionData`/`ActionData`, upper-cased.
 | Message / Msg | `MESSAGE summary`, `MSG summary` (the message's summary, else the id verbatim) |
 | SystemMsg / NewLine | `SYSMESS key`, `NEWLINE` |
 | ListAt | `LISTAT container` |
+| AutoTake2 | `AUTOTAKE2 place` (`AUTOTAKE2 ?` without one) |
 | Do All | `DO ALL here`, `DO ALL carried`, `DO ALL wearable`, `DO ALL worn`, `DO ALL in place` |
 | PictureMode | `PICTUREMODE ON` / `PICTUREMODE OFF` / `PICTUREMODE DEFAULT` (`?` without a mode) |
 | Create / Destroy / Drop / Take / Wear / Remove | `CREATE x`, `DESTROY x`, `DROP x`, `TAKE x`, `WEAR x`, `REMOVE x` |

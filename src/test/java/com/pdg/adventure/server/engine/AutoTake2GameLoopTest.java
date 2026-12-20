@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.ExecutionResult;
+import com.pdg.adventure.api.PreCondition;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.model.action.DoAllScope;
@@ -21,6 +22,8 @@ import com.pdg.adventure.server.action.AutoTake2Action;
 import com.pdg.adventure.server.action.AutoTakeAction;
 import com.pdg.adventure.server.action.DoAllAction;
 import com.pdg.adventure.server.action.SpeakAction;
+import com.pdg.adventure.server.condition.CarriedCondition;
+import com.pdg.adventure.server.condition.HereCondition;
 import com.pdg.adventure.server.condition.NotCondition;
 import com.pdg.adventure.server.condition.Noun2Condition;
 import com.pdg.adventure.server.condition.PrepositionCondition;
@@ -303,6 +306,41 @@ class AutoTake2GameLoopTest {
     }
 
     @Test
+    void from_worksWhileItMeansOut() {
+        vocabulary.createSynonym("from", "out");
+        Item coin = in(bag, item("coin"));
+        in(roomItems, item("coin"));
+
+        type("take coin from bag");
+
+        assertThat(pocket.getContents()).containsExactly(coin);
+    }
+
+    /** As the handbook says: a holder that can be picked up needs its entry twice, with Here and with Carried. */
+    @Test
+    void aHolderThatMustBeWithinReach_hereOrCarried() {
+        vocabulary.createNewWord("chest", Word.Type.NOUN);
+        GenericContainer chest = new GenericContainer(new DescriptionProvider("chest"), 10, true);
+        allItems.put(chest.getId(), chest);
+        respondFor("chest", "take ~", takeFrom(chest, "chest"), new HereCondition(chest, gameContext));
+        respondFor("chest", "take ~", takeFrom(chest, "chest"), new CarriedCondition(chest, gameContext));
+        Item coin = in(chest, item("coin"));
+        Item lamp = in(chest, item("lamp"));
+
+        type("take coin out of chest");
+        assertThat(pocket.getContents()).as("the chest is elsewhere").isEmpty();
+
+        roomItems.add(chest);
+        type("take coin out of chest");
+        assertThat(pocket.getContents()).as("the chest is here").containsExactly(coin);
+
+        roomItems.remove(chest);
+        pocket.add(chest);
+        type("take lamp out of chest");
+        assertThat(pocket.getContents()).as("the chest is carried").containsExactly(coin, chest, lamp);
+    }
+
+    @Test
     void thePocket_isCalledPocket() {
         item("coin");
         typed("coin");
@@ -432,10 +470,17 @@ class AutoTake2GameLoopTest {
     }
 
     private void respondForTheBag(String someWords, Action anAction) {
+        respondFor("bag", someWords, anAction);
+    }
+
+    private void respondFor(String aHolder, String someWords, Action anAction, PreCondition... someConditions) {
         GenericCommandDescription words = words(someWords);
         GenericCommand command = new GenericCommand(words, anAction);
         command.addPreCondition(new PrepositionCondition("out", gameContext));
-        command.addPreCondition(new Noun2Condition("bag", gameContext));
+        command.addPreCondition(new Noun2Condition(aHolder, gameContext));
+        for (PreCondition condition : someConditions) {
+            command.addPreCondition(condition);
+        }
         workflow.addResponse(words, command);
     }
 

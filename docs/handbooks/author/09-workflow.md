@@ -277,8 +277,8 @@ II, where nothing was typed that it could repeat.
 ### Taking things out of something
 
 **AutoTake** doesn't look into bags. **AutoTake2** does: you choose one place, and it takes the item the player typed out
-of that place. `take coin out of bag` and `take all out of bag` need two more commands, one in each of your two `take`
-Responses, and one more precondition on the commands you already have there:
+of that place. For `take coin out of bag` and `take all out of bag`, add two more Responses with the same words as the
+two you have, and give those two a precondition, so that only one of each pair applies:
 
 | Response | Preconditions | Action |
 |----------|---------------|--------|
@@ -287,17 +287,19 @@ Responses, and one more precondition on the commands you already have there:
 | `take` + `all` | **Preposition** `out`, **Noun 2** `bag` | **Do All**, "Things in a certain place that can be picked up": the bag |
 | `take` + `all` | **Preposition** `out` with **Negate** ticked | **Do All**, "Things here that can be picked up" |
 
-For a chest, add the same two commands once more, with `chest`.
+For a chest, add the two Responses for the bag once more, with `chest`.
 
-- Don't use **Break** instead of the negated condition. If the coin isn't in the bag, AutoTake2 says so and its command
+- Don't use **Break** instead of the negated condition. If the coin isn't in the bag, AutoTake2 says so and its Response
   ends there, before the Break. The ordinary **AutoTake** would then run as well, and pick up another coin from the floor.
 - Put `out` into your vocabulary as a preposition. Leave `of` out of it, or make it a synonym of `out`. The game keeps
-  only the last preposition of a line, so an `of` of its own would hide the `out`.
+  only the last preposition of a line, so an `of` of its own would hide the `out`. Make `from` a synonym of `out`, too, for players who type
+  `take coin from bag`; a word the game doesn't know is skipped, and it would take a coin that lies here.
 - If the coin isn't in the bag, the game says *"I already have the coin."*, *"The coin isn't in the bag."* when it lies
   here, or *"There isn't one of those in the bag."*
 - What you take out of a bag you carry doesn't get heavier: only the number of things you carry goes up.
-- AutoTake2 doesn't check that the bag is here. Add a **Here** or **Carried** condition for the bag if it can be
-  elsewhere.
+- AutoTake2 doesn't check that the bag is here. For a chest that can't be picked up, add a **Here** condition to its two
+  Responses. A bag is either here or carried, never both, so make its two Responses twice: once with **Here** and once
+  with **Carried**.
 - The place can be a location or your player's pocket, too. The pocket is for **Orders**: a robot told `take lamp` can
   take it from the player.
 
