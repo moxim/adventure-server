@@ -143,6 +143,11 @@ public class Workflow {
         return runWith(false, aRun);
     }
 
+    /** Whether entries are being picked by the typed words; false while Workflow I or II runs every entry. */
+    public boolean isMatchingWords() {
+        return !runsEveryEntry;
+    }
+
     private ExecutionResult runWith(boolean isEveryEntry, Supplier<ExecutionResult> aRun) {
         boolean previous = runsEveryEntry;
         runsEveryEntry = isEveryEntry;

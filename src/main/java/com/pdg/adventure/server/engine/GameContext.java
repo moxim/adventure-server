@@ -38,6 +38,7 @@ public class GameContext {
     private Location currentLocation;
     private Item actor;
     private Item itemInTurn;
+    private boolean runningDoAll;
     private Container pocket;
     private WorkflowData workflowData = new WorkflowData();
     // The console has no fonts: strip the markers a message with its own font carries (see FontMarkup).
@@ -129,6 +130,20 @@ public class GameContext {
     /** @param anItem the item the typed words mean from now on; null for whichever items they name */
     public void setItemInTurn(Item anItem) {
         itemInTurn = anItem;
+    }
+
+    /** Whether a Do All action is repeating a command; a second one inside it does nothing. */
+    public boolean isRunningDoAll() {
+        return runningDoAll;
+    }
+
+    public void setRunningDoAll(boolean isRunning) {
+        runningDoAll = isRunning;
+    }
+
+    /** See {@link Workflow#isMatchingWords}; without a workflow nothing runs every entry. */
+    public boolean isMatchingWords() {
+        return workflow == null || workflow.isMatchingWords();
     }
 
     /** What the actor carries things in: the pocket, or the character itself. Null if the actor holds nothing. */

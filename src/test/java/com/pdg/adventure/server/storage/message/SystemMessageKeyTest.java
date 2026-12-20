@@ -11,7 +11,7 @@ class SystemMessageKeyTest {
 
     @Test
     void catalogHasSeventyNineEntries() {
-        assertThat(SystemMessageKey.values()).hasSize(84);
+        assertThat(SystemMessageKey.values()).hasSize(85);
     }
 
     @Test
