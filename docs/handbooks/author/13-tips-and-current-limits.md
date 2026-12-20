@@ -35,8 +35,9 @@ worth planning around.
   button and the drawer links stop reacting** on that screen until you leave
   it another way (the **Back** button of the screen still asks again). This is
   how the underlying framework behaves.
-- **Taking and carrying have no weight limit.** The AutoTake action only checks
-  how many things the player carries, not how heavy they are.
+- **Carrying has no weight limit until you set one.** Use an **Ability** action,
+  for example in Workflow I. See
+  [Appendix A](appendix-a-action-and-condition-reference.md).
 - **Workflow II entries print their failure message every turn, not once
   — and run once per command, not once per line.** If an entry's
   precondition is unmet, and that precondition (or the command) is set up to
@@ -69,9 +70,8 @@ worth planning around.
   replaced by a same-verb Response, because nothing local defines them.)
   See [Chapter 9](09-workflow.md).
 - **`take all except lamp and coin` still takes the coin.** `and` starts a new command, so only the lamp is left out.
-- **`take all out of bag` needs a Response for each thing in the bag.** **Do All** repeats `take lamp out of bag`, but
-  **AutoTake** only finds what lies in the room. See
-  [Chapter 9](09-workflow.md#commands-for-everything-at-once).
+- **A word the game doesn't know is skipped.** In `take xyzzy out of bag` the bag becomes the first noun, so the game
+  says *"I can't do that."* See [Chapter 9](09-workflow.md#taking-things-out-of-something).
 - **No save/load mid-playtest.** A Test or Run session is one continuous
   sitting; there's nothing to resume later. See
   [Chapter 12](12-testing-and-running.md#what-you-can-type).

@@ -17,9 +17,14 @@ public class DoAllActionData extends ActionData {
     private DoAllScope scope = DoAllScope.HERE;
     private String containerId; // only for INSIDE: the id of a location, the pocket or an item that holds things
 
+    /** Never null: an imported file may name the field without a value. */
+    public DoAllScope getScope() {
+        return scope == null ? DoAllScope.HERE : scope;
+    }
+
     @Override
     public List<Reference> references() {
-        return scope == DoAllScope.INSIDE ? Reference.of(new Reference(Reference.Kind.CONTAINER, containerId))
+        return getScope() == DoAllScope.INSIDE ? Reference.of(new Reference(Reference.Kind.CONTAINER, containerId))
                                           : List.of();
     }
 }

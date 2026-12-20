@@ -186,6 +186,27 @@ class DoAllGameLoopTest {
     }
 
     @Test
+    void aSecondAdjectiveThatFitsNothing_leavesNothingOut() {
+        autoTake();
+        Item blue = here("blue", "coin");
+
+        type("take all except brass coin");
+
+        assertThat(pocket.getContents()).containsExactly(blue);
+    }
+
+    @Test
+    void aSecondAdjective_leavesOutAThingThatHasNone() {
+        autoTake();
+        Item lamp = here("lamp");
+        here("blue", "lamp");
+
+        type("take all except brass lamp");
+
+        assertThat(roomItems.getContents()).containsExactly(lamp);
+    }
+
+    @Test
     void putAllInBag_leavesTheBagOut() {
         GenericContainer bag = bag();
         Item coin = carried("coin");
@@ -323,6 +344,39 @@ class DoAllGameLoopTest {
         type("take all");
 
         assertThat(told).containsExactly(CANNOT);
+    }
+
+    @Test
+    void theSameRefusal_isToldOnce_alsoFromASubWorkflow() {
+        GenericContainer bag = bag();
+        bag.setMaxSize(0);
+        carried("lamp");
+        carried("coin");
+        workflow.addSubWorkflowEntry("put it", words("put ~"),
+                                     command(words("put ~"),
+                                             MoveItemAction.typedItemTo(bag, gameContext, allItems)));
+        workflow.addSubWorkflowEntry("outer", words("put ~"),
+                                     command(words("put ~"), new CallAction("put it", gameContext)));
+        respond("put all", doAll(DoAllScope.DROPPABLE));
+        respond("put ~", new CallAction("outer", gameContext));
+
+        type("put all in bag");
+
+        assertThat(bag.getContents()).isEmpty();
+        assertThat(told).hasSize(1);
+    }
+
+    @Test
+    void theSameText_ofASubWorkflowThatWorked_isToldForEachThing() {
+        here("coin");
+        here("coin");
+        workflow.addSubWorkflowEntry("take it", words("take ~"),
+                                     command(words("take ~"), new AutoTakeAction(gameContext, allItems)));
+        respond("take ~", new CallAction("take it", gameContext));
+
+        type("take all");
+
+        assertThat(told).containsExactly(taken("coin"), taken("coin"));
     }
 
     @Test

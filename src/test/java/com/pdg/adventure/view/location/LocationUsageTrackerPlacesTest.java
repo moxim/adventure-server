@@ -10,6 +10,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pdg.adventure.model.action.DoAllScope;
+import com.pdg.adventure.model.action.AutoTake2ActionData;
 import com.pdg.adventure.model.action.DoAllActionData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.AdventureData;
@@ -90,7 +91,8 @@ class LocationUsageTrackerPlacesTest {
 
     @ParameterizedTest
     @CsvSource({"MOVE_ITEM, Move Item Action", "LIST_AT, List At Action", "CREATE_CONTAINER, Create Action",
-                "CREATE_LOCATION, Create Action", "DO_ALL, Do All Action"})
+                "CREATE_LOCATION, Create Action", "DO_ALL, Do All Action",
+                "AUTO_TAKE_2, AutoTake2 Action"})
     void anActionNamingTheLocationsItemContainer_isAUsage(String aKind, String anExpectedType) {
         adventure.getWorkflowData().getCommands().add(commandWith(actionNamingCellar(aKind)));
 
@@ -176,6 +178,11 @@ class LocationUsageTrackerPlacesTest {
                 yield listAt;
             }
             case "CREATE_CONTAINER" -> create("cellar-container");
+            case "AUTO_TAKE_2" -> {
+                AutoTake2ActionData takeOut = new AutoTake2ActionData();
+                takeOut.setContainerId("cellar");
+                yield takeOut;
+            }
             case "DO_ALL" -> {
                 DoAllActionData doAll = new DoAllActionData();
                 doAll.setScope(DoAllScope.INSIDE);

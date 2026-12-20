@@ -45,6 +45,7 @@ class ReferencesTest {
                 row("Create", with(CreateActionData::new, d -> { d.setThingId("i"); d.setContainerId("c"); }),
                     ref(Kind.ITEM, "i"), ref(Kind.CONTAINER, "c")),
                 row("ListAt", with(ListAtActionData::new, d -> d.setContainerId("c")), ref(Kind.CONTAINER, "c")),
+                row("AutoTake2", with(AutoTake2ActionData::new, d -> d.setContainerId("c")), ref(Kind.CONTAINER, "c")),
                 row("DoAll inside", with(DoAllActionData::new, d -> {
                     d.setScope(DoAllScope.INSIDE);
                     d.setContainerId("c");

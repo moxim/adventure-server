@@ -39,6 +39,7 @@ public class GameContext {
     private Item actor;
     private Item itemInTurn;
     private boolean runningDoAll;
+    private boolean refusedInSubWorkflow;
     private Container pocket;
     private WorkflowData workflowData = new WorkflowData();
     // The console has no fonts: strip the markers a message with its own font carries (see FontMarkup).
@@ -130,6 +131,15 @@ public class GameContext {
     /** @param anItem the item the typed words mean from now on; null for whichever items they name */
     public void setItemInTurn(Item anItem) {
         itemInTurn = anItem;
+        refusedInSubWorkflow = false;
+    }
+
+    /**
+     * Whether an action failed in a sub-workflow called since the item in turn was set. The call itself succeeds, so
+     * its result does not tell.
+     */
+    public boolean isRefusedInSubWorkflow() {
+        return refusedInSubWorkflow;
     }
 
     /** Whether a Do All action is repeating a command; a second one inside it does nothing. */
@@ -483,8 +493,10 @@ public class GameContext {
 
     /** Calls a sub-workflow with the words of the sub-command being dispatched (see {@link Workflow#call}). */
     public ExecutionResult callSubWorkflow(String anId) {
-        return workflow.call(anId, new GenericCommandDescription(currentVerb, currentAdjective, currentNoun),
-                             itemInTurn != null);
+        ExecutionResult result = workflow.call(anId, new GenericCommandDescription(currentVerb, currentAdjective,
+                                                                                   currentNoun), itemInTurn != null);
+        refusedInSubWorkflow |= result.isActionFailed();
+        return result;
     }
 
     /** See {@link Workflow#whileMatchingWords}; without a workflow there is nothing to tell, so it just runs. */

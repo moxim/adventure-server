@@ -10,6 +10,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pdg.adventure.model.action.DoAllScope;
+import com.pdg.adventure.model.action.AutoTake2ActionData;
 import com.pdg.adventure.model.action.DoAllActionData;
 import com.pdg.adventure.model.action.ListAtActionData;
 import com.pdg.adventure.model.ItemContainerData;
@@ -241,6 +242,17 @@ class ItemUsageTrackerPlacesTest {
 
         assertThat(ItemUsageTracker.findContentsUsages(adventure, "cat")).singleElement()
                 .satisfies(usage -> assertThat(usage.getUsageType()).isEqualTo("Do All Action"));
+    }
+
+    @Test
+    void takingSomethingOutOfAHolder_isAContentsUsage() {
+        cat();
+        AutoTake2ActionData takeOut = new AutoTake2ActionData();
+        takeOut.setContainerId("cat");
+        adventure.getWorkflowData().getCommands().add(commandWith(takeOut));
+
+        assertThat(ItemUsageTracker.findContentsUsages(adventure, "cat")).singleElement()
+                .satisfies(usage -> assertThat(usage.getUsageType()).isEqualTo("AutoTake2 Action"));
     }
 
     @Test

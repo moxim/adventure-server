@@ -5,6 +5,7 @@ import lombok.EqualsAndHashCode;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -95,26 +96,50 @@ abstract class AbstractNounItemAction extends AbstractAction {
      * </ol>
      */
     Resolution resolve(Container aHonoured, Container anOther, Predicate<Item> aSuitable) {
-        List<Item> honoured = itemsNamedByNoun(aHonoured.getContents());
-        List<Item> other = itemsNamedByNoun(anOther.getContents());
-        String adjective = gameContext.getCurrentAdjective();
-        if (!VocabularyData.EMPTY_STRING.equals(adjective)
-            && Stream.concat(honoured.stream(), other.stream()).anyMatch(item -> item.getAdjective().equals(adjective))) {
-            honoured = honoured.stream().filter(item -> item.getAdjective().equals(adjective)).toList();
-            other = other.stream().filter(item -> item.getAdjective().equals(adjective)).toList();
-        }
+        return resolve(aHonoured, aSuitable, List.of(anOther));
+    }
+
+    /** The same with any number of other containers: the first of them with a candidate is where the item is. */
+    Resolution resolve(Container aHonoured, Predicate<Item> aSuitable, List<Container> someOthers) {
+        Predicate<Item> meant = matchesTypedAdjective(Stream.concat(Stream.of(aHonoured), someOthers.stream()));
+        List<Item> honoured = itemsNamedByNoun(aHonoured.getContents()).stream().filter(meant).toList();
         if (!honoured.isEmpty()) {
             List<Item> suitable = honoured.stream().filter(aSuitable).toList();
             if (suitable.isEmpty()) {
-                return new Resolution(Kind.UNSUITABLE, honoured.getFirst(), nameOf(honoured));
+                return new Resolution(Kind.UNSUITABLE, honoured.getFirst(), nameOf(honoured), aHonoured);
             }
             Kind kind = distinctAdjectives(suitable) > 1 ? Kind.AMBIGUOUS : Kind.FOUND;
-            return new Resolution(kind, suitable.getFirst(), nameOf(suitable));
+            return new Resolution(kind, suitable.getFirst(), nameOf(suitable), aHonoured);
         }
-        if (!other.isEmpty()) {
-            return new Resolution(Kind.ELSEWHERE, other.getFirst(), nameOf(other));
+        for (Container container : someOthers) {
+            List<Item> other = itemsNamedByNoun(container.getContents()).stream().filter(meant).toList();
+            if (!other.isEmpty()) {
+                return new Resolution(Kind.ELSEWHERE, other.getFirst(), nameOf(other), container);
+            }
         }
-        return new Resolution(Kind.NONE, null, noun());
+        return new Resolution(Kind.NONE, null, noun(), null);
+    }
+
+    /** Items with the typed adjective only, if any of the containers has one; otherwise the adjective is ignored. */
+    private Predicate<Item> matchesTypedAdjective(Stream<Container> someContainers) {
+        String adjective = gameContext.getCurrentAdjective();
+        boolean counts = !VocabularyData.EMPTY_STRING.equals(adjective)
+                         && someContainers.flatMap(container -> itemsNamedByNoun(container.getContents()).stream())
+                                          .anyMatch(item -> item.getAdjective().equals(adjective));
+        return item -> !counts || item.getAdjective().equals(adjective);
+    }
+
+    /** Moves the item into the pocket (SM36) unless that is more than the actor can carry (SM27, SM43). */
+    ExecutionResult take(Item anItem) {
+        Optional<String> refusal = CarryLimits.refusalFor(pocket(), anItem);
+        if (refusal.isPresent()) {
+            return failure(refusal.get());
+        }
+        ExecutionResult result = new MoveItemAction(anItem, pocket()).execute();
+        if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
+            result.setResultMessage(SystemMessageKey.SM36.defaultText().formatted(anItem.getStrippedBasicDescription()));
+        }
+        return result;
     }
 
     private List<Item> itemsNamedByNoun(Collection<? extends Containable> aCandidates) {
@@ -166,15 +191,16 @@ abstract class AbstractNounItemAction extends AbstractAction {
         AMBIGUOUS,
         /** Items in the honoured container, but none is suitable (e.g. all worn, for drop). */
         UNSUITABLE,
-        /** Items only in the other container. */
+        /** Items only in another container. */
         ELSEWHERE
     }
 
     /**
      * @param item the item found, or the first candidate for UNSUITABLE/ELSEWHERE; null for NONE
      * @param name what to call it in a message: its description, or the typed noun when several were possible
+     * @param where the container the candidates are in; null for NONE
      */
-    record Resolution(Kind kind, Item item, String name) {
+    record Resolution(Kind kind, Item item, String name, Container where) {
     }
 
     static ExecutionResult failure(String aMessage) {

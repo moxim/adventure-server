@@ -12,6 +12,7 @@ import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.model.action.AbilityActionData;
 import com.pdg.adventure.model.action.ActionData;
+import com.pdg.adventure.model.action.AutoTake2ActionData;
 import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.model.action.DescribeActionData;
 import com.pdg.adventure.model.action.DestroyActionData;
@@ -20,6 +21,7 @@ import com.pdg.adventure.model.action.LightActionData;
 import com.pdg.adventure.model.action.ListAtActionData;
 import com.pdg.adventure.model.action.RemoveActionData;
 import com.pdg.adventure.server.action.AbilityAction;
+import com.pdg.adventure.server.action.AutoTake2Action;
 import com.pdg.adventure.server.action.CreateAction;
 import com.pdg.adventure.server.action.DescribeAction;
 import com.pdg.adventure.server.action.DestroyAction;
@@ -31,6 +33,7 @@ import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.server.engine.World;
 import com.pdg.adventure.server.exception.ItemNotFoundException;
 import com.pdg.adventure.server.location.Location;
+import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.support.DescriptionProvider;
 import com.pdg.adventure.server.tangible.GenericContainer;
 import com.pdg.adventure.server.tangible.Item;
@@ -208,5 +211,40 @@ class ItemActionMappingsTest {
         data.setThingId("missing");
 
         assertThatThrownBy(() -> map(data)).isInstanceOf(IllegalStateException.class).hasMessageContaining("missing");
+    }
+
+    @Test
+    void autoTake2_thePlaceMayBeALocationOrAContainer() {
+        AutoTake2Action fromHall = autoTake2("hall");
+        AutoTake2Action fromBox = autoTake2("box");
+
+        assertThat(fromHall.getPlace()).isSameAs(hall.getItemContainer());
+        assertThat(fromHall.getPlaceName()).isEqualTo("great hall");
+        assertThat(fromBox.getPlace()).isSameAs(box);
+        assertThat(fromBox.getPlaceName()).isEqualTo("box");
+    }
+
+    @Test
+    void autoTake2_anUnknownPlace_isReported() {
+        assertThatThrownBy(() -> autoTake2("missing")).isInstanceOf(IllegalStateException.class)
+                                                      .hasMessageContaining("missing");
+    }
+
+    /** The container of a location is called "Items of ..." or so; the player must not read that. */
+    @Test
+    void autoTake2_aRefusal_namesTheLocation() {
+        run.game().setPocket(new GenericContainer(new DescriptionProvider("pocket"), 5));
+        run.game().setCurrentLocation(hall);
+        run.game().setCurrentVerb("take");
+        run.game().setCurrentNoun("lamp");
+
+        assertThat(autoTake2("hall").execute().getResultMessage())
+                .isEqualTo(SystemMessageKey.SM52.defaultText().formatted("great hall"));
+    }
+
+    private AutoTake2Action autoTake2(String aContainerId) {
+        AutoTake2ActionData data = new AutoTake2ActionData();
+        data.setContainerId(aContainerId);
+        return (AutoTake2Action) map(data);
     }
 }
