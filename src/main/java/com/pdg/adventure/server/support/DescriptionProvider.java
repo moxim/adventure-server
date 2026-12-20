@@ -13,11 +13,15 @@ import com.pdg.adventure.model.basic.DescriptionData;
 public class DescriptionProvider implements Ided {
     public static final String NOUN_MISSING_MESSAGE = "The noun is mandatory.";
     private String id;
+    // What the thing is found by: root words, as the parser hands them over.
     @Getter
     private final String noun;
     @Getter
     @Setter
     private String adjective;
+    // What the player reads, if the author's words are synonyms of those above; null when they are the same.
+    private String shownNoun;
+    private String shownAdjective;
     @Setter
     private String shortDescription;
     @Setter
@@ -47,6 +51,20 @@ public class DescriptionProvider implements Ided {
         );
         setShortDescription(descriptionData.getShortDescription() != null ? descriptionData.getShortDescription() : VocabularyData.EMPTY_STRING);
         setLongDescription(descriptionData.getLongDescription() != null ? descriptionData.getLongDescription() : VocabularyData.EMPTY_STRING);
+    }
+
+    /** The author's own words, shown to the player instead of the root words the thing is found by. */
+    public void setShownWords(String anAdjective, String aNoun) {
+        shownAdjective = anAdjective;
+        shownNoun = aNoun;
+    }
+
+    public String getShownNoun() {
+        return shownNoun == null ? noun : shownNoun;
+    }
+
+    public String getShownAdjective() {
+        return shownAdjective == null ? adjective : shownAdjective;
     }
 
     private void validateParameters(String noun) {
@@ -86,10 +104,11 @@ public class DescriptionProvider implements Ided {
 
     public String getBasicDescription() {
         StringBuilder result = new StringBuilder();
-        if (adjective != null && !adjective.isEmpty()) {
-            result.append(adjective).append(" ");
+        String shown = getShownAdjective();
+        if (shown != null && !shown.isEmpty()) {
+            result.append(shown).append(" ");
         }
-        result.append(noun);
+        result.append(getShownNoun());
         if (result.isEmpty()) {
             result.append(getShortDescription());
         }

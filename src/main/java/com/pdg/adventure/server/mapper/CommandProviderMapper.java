@@ -32,7 +32,11 @@ public class CommandProviderMapper implements Mapper<CommandProviderData, Generi
             final CommandDescription description = commandChain.getCommands().isEmpty()
                     ? new GenericCommandDescription(VocabularyData.EMPTY_STRING)
                     : commandChain.getCommands().getFirst().getDescription();
-            result.getAvailableCommands().put(description, commandChain);
+            // Chains stored under different words mean the same once one word is a synonym of the other: keep both
+            final CommandChain present = result.getAvailableCommands().putIfAbsent(description, commandChain);
+            if (present != null) {
+                commandChain.getCommands().forEach(present::addCommand);
+            }
         }
         return result;
     }

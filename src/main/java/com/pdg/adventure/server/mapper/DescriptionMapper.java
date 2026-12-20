@@ -14,14 +14,17 @@ public class DescriptionMapper implements Mapper<DescriptionData, DescriptionPro
 
     @Override
     public DescriptionProvider mapToBO(DescriptionData aDescriptionData, RunContext aRun) {
-        Word noun = aDescriptionData.getNoun();
-        DescriptionProvider result = new DescriptionProvider(noun == null ? "" : noun.getText());
+        DescriptionProvider result = new DescriptionProvider(Word.rootText(aDescriptionData.getNoun()));
         result.setId(aDescriptionData.getId());
-        String adjective = aDescriptionData.getAdjective() == null ? "" : aDescriptionData.getAdjective().getText();
-        result.setAdjective(adjective);
+        result.setAdjective(Word.rootText(aDescriptionData.getAdjective()));
+        result.setShownWords(textOf(aDescriptionData.getAdjective()), textOf(aDescriptionData.getNoun()));
         result.setShortDescription(aDescriptionData.getShortDescription());
         result.setLongDescription(aDescriptionData.getLongDescription());
         return result;
+    }
+
+    private static String textOf(Word aWordOrNull) {
+        return aWordOrNull == null ? "" : aWordOrNull.getText();
     }
 
 }

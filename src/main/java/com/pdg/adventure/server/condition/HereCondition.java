@@ -39,7 +39,7 @@ public class HereCondition extends AbstractCondition {
             result.setExecutionState(ExecutionResult.State.SUCCESS);
         } else {
             result.setExecutionState(ExecutionResult.State.FAILURE);
-            result.setResultMessage(SystemMessageKey.SM26.defaultText().formatted(isTypedItem() ? gameContext.getCurrentNoun() : thing.getNoun()));
+            result.setResultMessage(SystemMessageKey.SM26.defaultText().formatted(isTypedItem() ? gameContext.getCurrentNoun() : thing.getShownNoun()));
         }
         return result;
     }

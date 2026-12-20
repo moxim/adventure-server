@@ -59,6 +59,16 @@ public class Thing implements Actionable, HasLight {
     }
 
     @Override
+    public String getShownAdjective() {
+        return descriptionProvider.getShownAdjective();
+    }
+
+    @Override
+    public String getShownNoun() {
+        return descriptionProvider.getShownNoun();
+    }
+
+    @Override
     public String getBasicDescription() {
         return descriptionProvider.getBasicDescription();
     }
