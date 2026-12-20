@@ -31,8 +31,14 @@ the same as an action, **AutoTake2**, with the place as its only setting.
 
 | Response | Preconditions | Actions |
 |---|---|---|
-| `take` + `~` | Preposition `out`, Noun 2 `bag` | AutoTake2: bag, then Break |
-| `take` + `all` | Preposition `out`, Noun 2 `bag` | Do All: things in the bag, then Break |
+| `take` + `~` | Preposition `out`, Noun 2 `bag` | AutoTake2: bag |
+| `take` + `~` | **Not** Preposition `out` | AutoTake |
+| `take` + `all` | Preposition `out`, Noun 2 `bag` | Do All: things in the bag |
+| `take` + `all` | **Not** Preposition `out` | Do All: things here |
+
+*Changed while building:* the first version ended the entries for the bag with Break. That works only while the item is
+taken: a command whose action refuses never reaches its Break, so the normal AutoTake ran as well and picked up another
+coin from the floor.
 
 The parser keeps only the last preposition. `out of` works while `of` is not in the vocabulary, or is a synonym of
 `out`; as a preposition of its own it would hide `out`. The handbook says so.
@@ -95,6 +101,5 @@ the changelog.
 
 1. A worn item in the place is not taken (SM8). It matters only when a character takes from the player.
 2. Without a noun the answer is SM52, as in PAW. `take xyzzy out of bag` does not get there: the parser drops the
-   unknown word, so the bag becomes the first noun and the normal `take ~` entry picks up the bag. That is how every
-   command with an unknown word behaves today, and stays so.
+   unknown word, so the bag becomes the first noun and neither entry applies: "I can't do that."
 3. No new system messages.
