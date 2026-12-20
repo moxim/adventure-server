@@ -466,7 +466,7 @@
                <configuration>
                   <tagNameFormat>v@{project.version}</tagNameFormat>
                   <autoVersionSubmodules>true</autoVersionSubmodules>
-                  <releaseProfiles>releases</releaseProfiles>
+                  <releaseProfiles>releases,production</releaseProfiles>
                </configuration>
             </plugin>
 

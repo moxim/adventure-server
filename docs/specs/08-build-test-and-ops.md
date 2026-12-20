@@ -61,6 +61,7 @@ Plugin repositories add `vaadin-prereleases` for the 25.x plugin.
 | _(default)_ | Run locally with hot-deploy | Default goal `spring-boot:run`. Vaadin frontend is hot-deployed (`<frontendHotdeploy>true</frontendHotdeploy>`). |
 | `dev` | Run with JDWP debug | JVM args `-Xdebug -Xrunjdwp:transport=dt_socket,server=y,suspend=n,address=5195`. Attach IDE on port `5195`. |
 | `production` | Build for production | Adds `vaadin-maven-plugin:build-frontend` (AOT) at `compile` phase with `productionMode=true`. Run as `mvn clean package -Pproduction`. |
+| `releases` | Upload of a release | Adds `nexus-staging-maven-plugin` for the deploy to Nexus. `mvn release:perform` switches on `releases` and `production` (`releaseProfiles` in `pom.xml`), so the released jar is a production build and the tests run against the minified stylesheets. |
 | `it` | Integration tests | Spring Boot maven plugin starts the application before integration tests and stops it after. Failsafe runs `*IT.java`. Surefire injects `-javaagent:${org.mockito.mockito-core}` so Mockito 2.23.4 can mock final classes on Java 17+. Resolves dependency paths via `maven-dependency-plugin`. |
 | `github` | CI (alternative repo set) | Adds GitHub Maven Packages (`https://maven.pkg.github.com/mafw/adventure-server`) to the repository list. |
 
