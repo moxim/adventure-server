@@ -69,8 +69,7 @@ public class GameLoop {
             }
             return CommandOutcome.CONTINUE;
         } catch (QuitException anException) {
-            gameContext.tell(anException.getMessage());
-            return CommandOutcome.QUIT;
+            return quit(anException);
         } catch (UnresolvedReferenceException anException) {
             gameContext.tell(anException.getMessage());
             return CommandOutcome.CONTINUE;
@@ -99,8 +98,7 @@ public class GameLoop {
             gameContext.tell(workflowTwoMessage);
             return CommandOutcome.CONTINUE;
         } catch (QuitException anException) {
-            gameContext.tell(anException.getMessage());
-            return CommandOutcome.QUIT;
+            return quit(anException);
         } finally {
             gameContext.endClick();
         }
@@ -121,11 +119,19 @@ public class GameLoop {
             gameContext.tell(gameContext.runWorkflowTwo().getResultMessage());
             return CommandOutcome.CONTINUE;
         } catch (QuitException anException) {
-            gameContext.tell(anException.getMessage());
-            return CommandOutcome.QUIT;
+            return quit(anException);
         } finally {
             gameContext.endTimeout();
         }
+    }
+
+    /** Tells what the turn had said before it quit, then the farewell. */
+    private CommandOutcome quit(QuitException aQuit) {
+        if (!aQuit.getTextSoFar().isBlank()) {
+            gameContext.tell(aQuit.getTextSoFar());
+        }
+        gameContext.tell(aQuit.getMessage());
+        return CommandOutcome.QUIT;
     }
 
     /**

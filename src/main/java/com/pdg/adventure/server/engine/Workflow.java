@@ -19,6 +19,7 @@ import com.pdg.adventure.api.Command;
 import com.pdg.adventure.api.CommandChain;
 import com.pdg.adventure.api.CommandDescription;
 import com.pdg.adventure.api.ExecutionResult;
+import com.pdg.adventure.server.exception.QuitException;
 import com.pdg.adventure.server.parser.CommandLookup;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.parser.GenericCommandChain;
@@ -185,7 +186,12 @@ public class Workflow {
             boolean due = (runsEveryEntry || CommandLookup.matches(entry.words(), aTypedWords))
                           && !brokenWords.contains(entry.words());
             if (due) {
-                ExecutionResult fromEntry = entry.command().execute();
+                ExecutionResult fromEntry;
+                try {
+                    fromEntry = entry.command().execute();
+                } catch (QuitException quit) {
+                    throw quit.after(String.join(System.lineSeparator(), messages), System.lineSeparator());
+                }
                 boolean succeeded = fromEntry.getExecutionState() == ExecutionResult.State.SUCCESS;
                 // An entry with unmet preconditions is skipped silently, as in Workflow I and II
                 if ((succeeded || fromEntry.isActionFailed()) && !fromEntry.getResultMessage().isBlank()) {
@@ -226,7 +232,12 @@ public class Workflow {
                 .sorted(Map.Entry.comparingByKey(ALPHABETICAL))
                 .toList();
         for (Map.Entry<CommandDescription, CommandChain> commandEntry : sortedEntries) {
-            ExecutionResult innerResult = commandEntry.getValue().execute();
+            ExecutionResult innerResult;
+            try {
+                innerResult = commandEntry.getValue().execute();
+            } catch (QuitException quit) {
+                throw quit.after(result.getResultMessage(), " ");
+            }
             String innerMessage = innerResult.getResultMessage();
             // As in PAW, an entry whose condition fails drops silently to the next one; a failing action still tells why.
             boolean told = innerResult.getExecutionState() == ExecutionResult.State.SUCCESS || innerResult.isActionFailed();

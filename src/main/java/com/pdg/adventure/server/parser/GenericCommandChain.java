@@ -11,6 +11,7 @@ import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.Command;
 import com.pdg.adventure.api.CommandChain;
 import com.pdg.adventure.api.ExecutionResult;
+import com.pdg.adventure.server.exception.QuitException;
 
 public class GenericCommandChain implements CommandChain {
     private final List<Command> commands;
@@ -46,7 +47,12 @@ public class GenericCommandChain implements CommandChain {
         ExecutionResult last = new CommandExecutionResult();   // FAILURE / empty default
         ExecutionResult actionFailure = null;                  // the last command whose action, not condition, failed
         for (Command command : commands) {
-            ExecutionResult fromCommand = command.execute();
+            ExecutionResult fromCommand;
+            try {
+                fromCommand = command.execute();
+            } catch (QuitException quit) {
+                throw quit.after(String.join(System.lineSeparator(), messages), System.lineSeparator());
+            }
             last = fromCommand;
             if (fromCommand.isActionFailed()) {
                 actionFailure = fromCommand;

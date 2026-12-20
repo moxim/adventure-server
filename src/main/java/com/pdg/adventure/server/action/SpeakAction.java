@@ -9,6 +9,7 @@ import java.util.Map;
 import com.pdg.adventure.api.CommandChain;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.engine.GameContext;
+import com.pdg.adventure.server.exception.QuitException;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.parser.CommandLookup;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
@@ -71,7 +72,15 @@ public class SpeakAction extends AbstractNounItemAction {
                 Words.of(order).putInto(context);
                 context.setActor(aCharacter);
                 // an order picks its entries by its words, even when Workflow I or II is what makes the character speak
-                ExecutionResult result = context.whileMatchingWords(() -> carryOut(order, aCharacter));
+                ExecutionResult result;
+                try {
+                    result = context.whileMatchingWords(() -> carryOut(order, aCharacter));
+                } catch (QuitException quit) {
+                    if (!quit.getTextSoFar().isBlank()) {
+                        replies.add(framed(aCharacter, quit.getTextSoFar()));
+                    }
+                    throw new QuitException(String.join(System.lineSeparator(), replies));
+                }
                 String reply = result.getResultMessage();
                 if (reply != null && !reply.isBlank()) {
                     replies.add(framed(aCharacter, reply));
