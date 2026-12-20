@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.workflow;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.browserless.ExecutedJavaScript;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
@@ -257,13 +258,12 @@ class WorkflowTwoEntryEditorViewTest extends BrowserlessTest {
         AdventureData adventure = adventureWithOneWorkflowCommand();
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
-        UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations();
+        ExecutedJavaScript sentByEscape = ExecutedJavaScript.capture();
 
         fireShortcut(Key.ESCAPE);
 
-        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
-        assertThat(UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations())
-                .filteredOn(invocation -> invocation.getInvocation().getExpression().contains("stepBackTo"))
+        assertThat(sentByEscape.getExecutions())
+                .filteredOn(execution -> execution.getExpression().contains("stepBackTo"))
                 .hasSize(1);
     }
 

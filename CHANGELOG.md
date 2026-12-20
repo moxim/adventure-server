@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Updated Vaadin to 25.4.0 and Spring Boot to 4.2.1. This also brings versions of Vite and React Router without known security notices.
+
 ## [2.0.0] - 2026-12-20
 
 ### Added

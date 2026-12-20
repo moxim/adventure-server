@@ -7,7 +7,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -410,11 +409,10 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         return test(find(Notification.class).single()).getText();
     }
 
-    private static List<Object> requestedStepBackPaths() {
-        return UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations().stream()
-                 .map(PendingJavaScriptInvocation::getInvocation)
-                 .filter(invocation -> invocation.getExpression().contains("stepBackTo"))
-                 .map(invocation -> (Object) invocation.getParameters().getFirst())
+    private List<Object> requestedStepBackPaths() {
+        return getExecutedJavaScript().getExecutions().stream()
+                 .filter(execution -> execution.getExpression().contains("stepBackTo"))
+                 .map(execution -> execution.getParameters().getFirst())
                  .toList();
     }
 

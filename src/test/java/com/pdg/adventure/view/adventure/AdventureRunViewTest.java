@@ -5,6 +5,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.browserless.ComponentTester;
+import com.vaadin.browserless.ExecutedJavaScript;
 import com.vaadin.flow.component.html.Image;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -354,14 +355,9 @@ class AdventureRunViewTest extends BrowserlessTest {
                 .containsExactly("A grand throne room.");
     }
 
-    // focus() reaches the browser as a pending JavaScript invocation; reading them also clears the queue.
-    private static boolean aFocusCallIsPendingFor(MessageInput anInput) {
-        // A bare view call (unlike a tester interaction) does not run the deferred before-client-response tasks.
-        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
-        return UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations().stream()
-                .map(pending -> pending.getInvocation())
-                .anyMatch(invocation -> invocation.getExpression().contains("focus")
-                                        && invocation.getParameters().contains(anInput.getElement()));
+    private static boolean aFocusCallWasSentTo(MessageInput anInput, ExecutedJavaScript aCapture) {
+        return aCapture.getExecutions(anInput).stream()
+                       .anyMatch(execution -> execution.getExpression().contains("focus"));
     }
 
     @Test
@@ -370,11 +366,11 @@ class AdventureRunViewTest extends BrowserlessTest {
         when(sessionFactory.startReplacingActive(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
         AdventureRunView conflicted = enterWhileAnotherRunIsActive();
         MessageInput conflictedInput = find(MessageInput.class, conflicted).single();
-        aFocusCallIsPendingFor(conflictedInput); // drop whatever was queued while the view was built
+        ExecutedJavaScript sentByTheTakeover = ExecutedJavaScript.capture();
 
         test(find(ConfirmDialog.class).single()).confirm();
 
-        assertThat(aFocusCallIsPendingFor(conflictedInput)).isTrue();
+        assertThat(aFocusCallWasSentTo(conflictedInput, sentByTheTakeover)).isTrue();
     }
 
     @Test
@@ -384,11 +380,11 @@ class AdventureRunViewTest extends BrowserlessTest {
         when(session.submit("quit")).thenReturn(new RunResult(List.of("Bye."), true));
         MessageInput messageInput = find(MessageInput.class, view).single();
         test(messageInput).send("quit");
-        aFocusCallIsPendingFor(messageInput);
+        ExecutedJavaScript sentByEntering = ExecutedJavaScript.capture();
 
         view.beforeEnter(eventFor("author/adventures/adv-1/test"));
 
-        assertThat(aFocusCallIsPendingFor(messageInput)).isTrue();
+        assertThat(aFocusCallWasSentTo(messageInput, sentByEntering)).isTrue();
     }
 
     @Test
@@ -1070,23 +1066,21 @@ class AdventureRunViewTest extends BrowserlessTest {
         withASound("snd-1");
         stubOpeningRoom("A cave.");
         enterViaAuthorRoute();
-        UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations(); // forget what entering queued
+        ExecutedJavaScript sentByTheCommand = ExecutedJavaScript.capture();
         when(session.submit("go north")).thenReturn(new RunResult(List.of("You head north."), false));
         when(gameContext.drainSoundInstructions())
                 .thenReturn(List.of(new com.pdg.adventure.model.SoundInstruction("snd-1", 2)));
 
         test(find(MessageInput.class, view).single()).send("go north");
 
-        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
-        assertThat(UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations())
-                .extracting(pending -> pending.getInvocation())
-                .filteredOn(invocation -> invocation.getExpression().contains("abSound.play"))
+        assertThat(sentByTheCommand.getExecutions())
+                .filteredOn(execution -> execution.getExpression().contains("abSound.play"))
                 .singleElement()
-                .satisfies(invocation -> {
-                    assertThat(invocation.getParameters()).hasSize(2);
-                    assertThat(invocation.getParameters().getFirst())
+                .satisfies(execution -> {
+                    assertThat(execution.getParameters()).hasSize(2);
+                    assertThat(execution.getParameters().getFirst())
                             .isInstanceOf(com.vaadin.flow.dom.Element.class);
-                    assertThat(invocation.getParameters().getLast()).isEqualTo(2);
+                    assertThat(execution.getParameters().getLast()).isEqualTo(2);
                 });
     }
 
