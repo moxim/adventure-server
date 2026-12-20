@@ -46,6 +46,7 @@ public class DoAllAction extends AbstractAction {
         dispatcher = new CommandDispatcher(aGameContext);
     }
 
+    // TODO: Review needed — PAW does not say what Do All answers; here it always succeeds, so later actions run.
     @Override
     public ExecutionResult execute() {
         TypedWords typed = TypedWords.of(gameContext);
@@ -85,6 +86,7 @@ public class DoAllAction extends AbstractAction {
                 }
                 String text = result.getResultMessage();
                 boolean refused = result.getExecutionState() == ExecutionResult.State.FAILURE;
+                // TODO: Review needed — that the same refusal is told only once is our choice, not PAW's.
                 boolean isNews = !refused || refusals.add(text);
                 if (text != null && !text.isBlank() && isNews) {
                     texts.add(text);
@@ -97,6 +99,7 @@ public class DoAllAction extends AbstractAction {
         return texts;
     }
 
+    // TODO: Review needed — a success text of the author's that ends with SM27 stops the loop, too.
     // A called sub-workflow succeeds even if its AutoTake did not, and may have said something before.
     private static boolean isHandsFull(String aText) {
         String handsFull = SystemMessageKey.SM27.defaultText();

@@ -478,12 +478,13 @@ public class GameContext {
     }
 
     public ExecutionResult respondTo(CommandDescription aCommand) {
-        return workflow.respondTo(aCommand);
+        return workflow.respondTo(aCommand, itemInTurn != null);
     }
 
     /** Calls a sub-workflow with the words of the sub-command being dispatched (see {@link Workflow#call}). */
     public ExecutionResult callSubWorkflow(String anId) {
-        return workflow.call(anId, new GenericCommandDescription(currentVerb, currentAdjective, currentNoun));
+        return workflow.call(anId, new GenericCommandDescription(currentVerb, currentAdjective, currentNoun),
+                             itemInTurn != null);
     }
 
     /** See {@link Workflow#whileMatchingWords}; without a workflow there is nothing to tell, so it just runs. */

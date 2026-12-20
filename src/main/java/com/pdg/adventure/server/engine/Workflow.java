@@ -167,6 +167,11 @@ public class Workflow {
      * @param aTypedWords what an entry has to match, unless Workflow I or II is the caller
      */
     public ExecutionResult call(String anId, CommandDescription aTypedWords) {
+        return call(anId, aTypedWords, false);
+    }
+
+    /** @param isForItemInTurn whether Do All filled in the adjective; an entry without one answers then, too */
+    public ExecutionResult call(String anId, CommandDescription aTypedWords, boolean isForItemInTurn) {
         if (callDepth >= MAX_CALL_DEPTH) {
             LOG.warn("Sub-workflow {} not run: more than {} calls inside one another", anId, MAX_CALL_DEPTH);
             return new CommandExecutionResult(ExecutionResult.State.FAILURE, SystemMessageKey.SM83.defaultText());
@@ -178,17 +183,20 @@ public class Workflow {
         }
         callDepth++;
         try {
-            return runEntries(entries, aTypedWords);
+            return runEntries(entries, aTypedWords, isForItemInTurn);
         } finally {
             callDepth--;
         }
     }
 
-    private ExecutionResult runEntries(List<TableEntry> someEntries, CommandDescription aTypedWords) {
+    private ExecutionResult runEntries(List<TableEntry> someEntries, CommandDescription aTypedWords,
+                                       boolean isForItemInTurn) {
         List<String> messages = new ArrayList<>();
         Set<CommandDescription> brokenWords = new HashSet<>();
         for (TableEntry entry : someEntries) {
-            boolean due = (runsEveryEntry || CommandLookup.matches(entry.words(), aTypedWords))
+            boolean answers = isForItemInTurn ? CommandLookup.matchesItemInTurn(entry.words(), aTypedWords)
+                                              : CommandLookup.matches(entry.words(), aTypedWords);
+            boolean due = (runsEveryEntry || answers)
                           && !brokenWords.contains(entry.words());
             if (due) {
                 ExecutionResult fromEntry;
@@ -259,8 +267,14 @@ public class Workflow {
     }
 
     public ExecutionResult respondTo(CommandDescription aCommand) {
+        return respondTo(aCommand, false);
+    }
+
+    /** @param isForItemInTurn whether Do All filled in the adjective; a Response without one answers then, too */
+    public ExecutionResult respondTo(CommandDescription aCommand, boolean isForItemInTurn) {
         ExecutionResult result = new CommandExecutionResult();
-        CommandChain chain = CommandLookup.find(responses, aCommand);
+        CommandChain chain = isForItemInTurn ? CommandLookup.findForItemInTurn(responses, aCommand)
+                                             : CommandLookup.find(responses, aCommand);
         if (chain != null) {
             result = chain.execute();
         }

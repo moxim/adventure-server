@@ -23,7 +23,7 @@ public class CommandDispatcher {
 
     public ExecutionResult dispatch(GenericCommandDescription aCommand) {
         Item actor = gameContext.getActor();
-        ExecutionResult result = actor == null ? forThePlayer(aCommand) : forACharacter(actor, aCommand);
+        ExecutionResult result = actor == null ? forThePlayer(aCommand) : forTheActor(actor, aCommand);
         if (result.getExecutionState() == ExecutionResult.State.FAILURE
             && (result.getResultMessage() == null || result.getResultMessage().isBlank())) {
             result.setResultMessage(SystemMessageKey.SM8.defaultText());
@@ -51,8 +51,10 @@ public class CommandDispatcher {
         return result;
     }
 
-    private static ExecutionResult forACharacter(Item aCharacter, GenericCommandDescription aCommand) {
-        CommandChain chain = CommandLookup.find(aCharacter.getOrders().getAvailableCommands(), aCommand);
+    private ExecutionResult forTheActor(Item aCharacter, GenericCommandDescription aCommand) {
+        var orders = aCharacter.getOrders().getAvailableCommands();
+        CommandChain chain = gameContext.getItemInTurn() == null ? CommandLookup.find(orders, aCommand)
+                                                                 : CommandLookup.findForItemInTurn(orders, aCommand);
         return chain == null ? new CommandExecutionResult() : chain.execute();
     }
 }

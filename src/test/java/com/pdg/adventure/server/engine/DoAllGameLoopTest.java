@@ -213,6 +213,66 @@ class DoAllGameLoopTest {
     }
 
     @Test
+    void aResponseWithoutAnAdjective_appliesToAThingThatHasOne() {
+        autoTake();
+        Item ticket = here("old", "ticket");
+        Item lamp = here("brass", "lamp");
+        respond("take ticket", new MessageAction("The bird flies off."));
+
+        type("take all");
+
+        assertThat(told).containsExactly("The bird flies off.", taken("brass lamp"));
+        assertThat(roomItems.getContents()).containsExactly(ticket);
+        assertThat(pocket.getContents()).containsExactly(lamp);
+    }
+
+    @Test
+    void aResponseWithTheThingsAdjective_winsOverOneWithout() {
+        here("brass", "lamp");
+        respond("take lamp", new MessageAction("any lamp"));
+        GenericCommandDescription takeBrassLamp = new GenericCommandDescription("take", "brass", "lamp");
+        workflow.addResponse(takeBrassLamp, command(takeBrassLamp, new MessageAction("the brass lamp")));
+
+        type("take all");
+
+        assertThat(told).containsExactly("the brass lamp");
+    }
+
+    @Test
+    void aSubWorkflowEntryWithoutAnAdjective_appliesToAThingThatHasOne() {
+        here("brass", "lamp");
+        workflow.addSubWorkflowEntry("take it", words("take lamp"),
+                                     command(words("take lamp"), new MessageAction("any lamp")));
+        respond("take ~", new CallAction("take it", gameContext));
+
+        type("take all");
+
+        assertThat(told).containsExactly("any lamp");
+    }
+
+    @Test
+    void anOrderWithoutAnAdjective_appliesToAThingThatHasOne() {
+        GenericContainer robot = robot();
+        here("brass", "lamp");
+        order(robot, "take all", doAll(DoAllScope.HERE));
+        order(robot, "take lamp", new MessageAction("any lamp"));
+
+        type("say to robot \"take all\"");
+
+        assertThat(told).hasSize(1).first().asString().contains("any lamp");
+    }
+
+    @Test
+    void aTypedAdjective_countsAsBefore() {
+        here("brass", "lamp");
+        respond("take lamp", new MessageAction("any lamp"));
+
+        type("take brass lamp");
+
+        assertThat(told).containsExactly(CANNOT);
+    }
+
+    @Test
     void fullHands_endIt() {
         autoTake();
         pocket.setMaxSize(1);
@@ -403,15 +463,11 @@ class DoAllGameLoopTest {
 
     @Test
     void aCharacter_takesAll_forItself() {
-        GenericContainer robot = new GenericContainer(new DescriptionProvider("robot"), 10, true);
-        robot.setOrders(new GenericCommandProvider());
-        allItems.put(robot.getId(), robot);
-        roomItems.add(robot);
+        GenericContainer robot = robot();
         Item coin = here("coin");
         order(robot, "take all", doAll(DoAllScope.HERE));
         order(robot, "take ~", new AutoTakeAction(gameContext, allItems));
         respond("take ~", new MessageAction("wrong"));
-        respond("say ~", new SpeakAction(gameContext, allItems));
 
         type("say to robot \"take all\"");
 
@@ -473,6 +529,15 @@ class DoAllGameLoopTest {
         };
     }
 
+    private GenericContainer robot() {
+        GenericContainer robot = new GenericContainer(new DescriptionProvider("robot"), 10, true);
+        robot.setOrders(new GenericCommandProvider());
+        allItems.put(robot.getId(), robot);
+        roomItems.add(robot);
+        respond("say ~", new SpeakAction(gameContext, allItems));
+        return robot;
+    }
+
     private GenericContainer bag() {
         GenericContainer bag = new GenericContainer(new DescriptionProvider("bag"), 10, true);
         allItems.put(bag.getId(), bag);
@@ -492,6 +557,10 @@ class DoAllGameLoopTest {
 
     private Item here(String aNoun) {
         return in(roomItems, item(aNoun));
+    }
+
+    private Item here(String anAdjective, String aNoun) {
+        return in(roomItems, item(anAdjective, aNoun));
     }
 
     private Item carried(String aNoun) {

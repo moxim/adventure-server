@@ -786,7 +786,9 @@ Orders) apply as if the player had typed `take lamp`.
 - **The list** is made once, in the order the items lie there. Items that do not fit are passed over without a word.
   Left out are also the acting character, items without a noun, and the items the second noun names
   (`take all except lamp`, `put all in bag`); a second adjective narrows those if one of the items has it.
-- **Each turn** replaces noun and adjective only; verb, preposition, adverb and the second words stay. An item that an
+- **Each turn** replaces noun and adjective only; verb, preposition, adverb and the second words stay. The player did
+  not type that adjective, so a Response, order or sub-workflow entry without one answers as well: after the exact
+  entry, before those with `~` (`CommandLookup.findForItemInTurn`, `matchesItemInTurn`). An item that an
   earlier turn moved or changed, so that it no longer fits, is passed over.
 - **The item in turn** (`GameContext.getItemInTurn()`) is what the typed words mean: `NamedItems` finds only that one,
   and `CommandExecutor` leaves out the commands of other items. Two equal coins are both taken, without `SM61`.

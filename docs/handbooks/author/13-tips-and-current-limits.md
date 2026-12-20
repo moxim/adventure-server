@@ -68,6 +68,7 @@ worth planning around.
   the Response won't fire there. (Built-ins like `look` / `help` still get
   replaced by a same-verb Response, because nothing local defines them.)
   See [Chapter 9](09-workflow.md).
+- **`take all except lamp and coin` still takes the coin.** `and` starts a new command, so only the lamp is left out.
 - **`take all out of bag` needs a Response for each thing in the bag.** **Do All** repeats `take lamp out of bag`, but
   **AutoTake** only finds what lies in the room. See
   [Chapter 9](09-workflow.md#commands-for-everything-at-once).

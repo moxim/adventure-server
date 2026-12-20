@@ -73,7 +73,8 @@ put all  + preposition "in" + second noun "bag"  ->  Do All: carried things that
 2. A thing named by the second noun (and second adjective, if typed) is left out, as in PAW: `take all except lamp`,
    and `put all in bag` never puts the bag into itself.
 3. Before its turn each thing is looked at again: if an earlier one moved it or made it unsuitable, it is skipped.
-4. The typed noun and adjective are replaced by the thing's own; verb, preposition, adverb and second noun stay. Then
+4. The typed noun and adjective are replaced by the thing's own (a Response, order or sub-workflow entry without an
+   adjective answers all the same, before one with `~`); verb, preposition, adverb and second noun stay. Then
    the command is dispatched like a typed one: item and location commands first, then the Responses.
 5. The texts are collected, one line each, and returned as the action's text. If a command ends the game, what was
    said before is still told (`QuitException.after`).
