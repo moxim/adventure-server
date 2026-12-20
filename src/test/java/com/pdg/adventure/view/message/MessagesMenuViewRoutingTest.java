@@ -8,6 +8,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeLeaveEvent;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
 import org.junit.jupiter.api.AfterEach;
@@ -144,6 +145,9 @@ class MessagesMenuViewRoutingTest extends BrowserlessTest {
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
+
+        // the editor of the copy needs services that are not here
+        UI.getCurrent().addBeforeLeaveListener(BeforeLeaveEvent::postpone);
 
         view.duplicateMessage(new MessageDescriptionAdapter(new MessageViewModel(note)));
 

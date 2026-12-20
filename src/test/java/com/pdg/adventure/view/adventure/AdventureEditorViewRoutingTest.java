@@ -33,6 +33,8 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.Word;
+import com.pdg.adventure.support.ExpectedLogErrors;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.support.ViewHints;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
@@ -256,6 +258,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the adventure")
     void aFailedSave_tellsTheAuthorAndKeepsTestDisabled() {
         AdventureData adventure = adventureWithOneLocation("adv-1", "The Demo");
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));

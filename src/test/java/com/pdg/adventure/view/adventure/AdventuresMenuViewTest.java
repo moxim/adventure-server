@@ -29,6 +29,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.AdventureSummary;
+import com.pdg.adventure.support.ExpectedLogErrors;
 import com.pdg.adventure.view.support.ViewHints;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.exception.AdventureImportException;
@@ -162,6 +163,7 @@ class AdventuresMenuViewTest extends BrowserlessTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    @ExpectedLogErrors(from = AdventuresMenuView.class, value = "Could not duplicate adventure adv-1")
     void duplicate_whenTheCopyFails_leavesTheGridAsItWasAndDoesNotThrow() {
         when(accessService.duplicateAdventure(any(), any(UserData.class)))
                 .thenThrow(new IllegalStateException("boom"));
@@ -241,6 +243,7 @@ class AdventuresMenuViewTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = AdventuresMenuView.class, value = "Could not import an adventure")
     void importAdventure_whenSomethingUnexpectedFails_returnsFalseInsteadOfThrowing() {
         when(accessService.importAdventure(any(), any(UserData.class))).thenThrow(new IllegalStateException("boom"));
         AdventuresMenuView view = new AdventuresMenuView(accessService);
@@ -262,6 +265,7 @@ class AdventuresMenuViewTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = AdventuresMenuView.class, value = "Could not export adventure adv-1")
     void export_whenItIsRefused_offersNoDownloadAndDoesNotThrow() {
         when(accessService.exportAdventure(any(), any(UserData.class)))
                 .thenThrow(new org.springframework.security.access.AccessDeniedException("no"));

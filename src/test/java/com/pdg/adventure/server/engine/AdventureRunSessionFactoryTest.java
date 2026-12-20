@@ -357,6 +357,8 @@ class AdventureRunSessionFactoryTest {
         List<String> seenWhileMapping = new ArrayList<>();
         when(adventureMapper.mapToBO(eq(adventureData), any())).thenAnswer(invocation -> {
             seenWhileMapping.add(SystemMessageKey.SM9.defaultText());
+            RunContext run = invocation.getArgument(1);
+            run.world().add(startLocation);
             return adventure;
         });
 

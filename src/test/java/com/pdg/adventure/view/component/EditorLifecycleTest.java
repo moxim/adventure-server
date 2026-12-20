@@ -19,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockingDetails;
 
+import com.pdg.adventure.support.ExpectedLogErrors;
+
 class EditorLifecycleTest extends BrowserlessTest {
 
     private static final class Note {
@@ -139,6 +141,7 @@ class EditorLifecycleTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the note")
     void aFailedSave_keepsTheFormUnsaved() {
         AtomicBoolean connected = new AtomicBoolean(false);
         AtomicInteger saved = new AtomicInteger();
@@ -167,6 +170,7 @@ class EditorLifecycleTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the note")
     void aFailedSaveOfAMarkedChange_alsoTurnsResetOff() {
         lifecycle.onSave(_ -> {
             throw new IllegalStateException("no connection");

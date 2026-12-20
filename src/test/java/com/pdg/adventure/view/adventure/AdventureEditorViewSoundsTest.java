@@ -88,7 +88,10 @@ class AdventureEditorViewSoundsTest extends BrowserlessTest {
     void soundsButton_navigatesToTheSoundMenu() {
         enterAdventureWithSounds(1);
         List<Class<?>> targets = new ArrayList<>();
-        UI.getCurrent().addBeforeEnterListener(event -> targets.add(event.getNavigationTarget()));
+        UI.getCurrent().addBeforeLeaveListener(event -> {
+            targets.add(event.getNavigationTarget());
+            event.postpone(); // the sound menu itself needs services that are not here
+        });
 
         test(find(Button.class, view).withText("Sounds").single()).click();
 

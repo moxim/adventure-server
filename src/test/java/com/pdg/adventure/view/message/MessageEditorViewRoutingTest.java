@@ -31,7 +31,9 @@ import com.pdg.adventure.model.MessageData;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.support.ExpectedLogErrors;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.support.FlashNotifier;
 import com.pdg.adventure.view.support.RouteIds;
 
@@ -194,6 +196,7 @@ class MessageEditorViewRoutingTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the message")
     void aFailedSave_tellsTheAuthor() {
         MessageData message = new MessageData("Greeting", "Welcome!");
         enter(adventureWith(message), new RouteParam(RouteIds.MESSAGE_ID.getValue(), message.getId()));
@@ -210,6 +213,7 @@ class MessageEditorViewRoutingTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the message")
     void savingANewMessageAgainAfterAFailure_storesItOnce() {
         AdventureData adventure = adventureWith();
         enter(adventure);

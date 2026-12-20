@@ -40,6 +40,7 @@ import com.pdg.adventure.server.mapping.ConditionMappings;
 import com.pdg.adventure.server.mapping.ItemActionMappings;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.support.VariableProvider;
+import com.pdg.adventure.support.ExpectedLogErrors;
 
 /** RunLoader builds a fresh run from stored adventure data, in the order loading has always used. */
 @ExtendWith(SpringExtension.class)
@@ -67,6 +68,10 @@ class RunLoaderTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = RunLoader.class,
+                       value = {"Warning: Could not find location with ID: 'nowhere'",
+                                "Available location IDs: ",
+                                "Using fallback location: hall"})
     void fallsBackToTheFirstLocation() {
         AdventureData data = adventure("hall", "kitchen");
         data.setCurrentLocationId("nowhere");
@@ -120,6 +125,7 @@ class RunLoaderTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = RunLoader.class, value = "The adventure '' has no locations defined.")
     void adventureWithoutLocationsIsNotRunnable() {
         AdventureData data = new AdventureData();
         data.setId("adv-empty");

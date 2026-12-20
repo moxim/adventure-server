@@ -47,6 +47,8 @@ import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.storage.service.SoundService;
+import com.pdg.adventure.support.ExpectedLogErrors;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.support.RouteIds;
 
 class SoundEditorViewBrowserlessTest extends BrowserlessTest {
@@ -289,6 +291,7 @@ class SoundEditorViewBrowserlessTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the sound")
     void aFailedSave_keepsTheUpload() {
         enterWithSoundId(null);
         byte[] bytes = mp3Bytes(64);

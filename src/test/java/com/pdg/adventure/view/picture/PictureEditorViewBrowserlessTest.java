@@ -43,6 +43,8 @@ import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.server.storage.service.PictureService;
+import com.pdg.adventure.support.ExpectedLogErrors;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.support.PictureGrid;
 import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.server.testhelper.TestSupporter;
@@ -200,6 +202,7 @@ class PictureEditorViewBrowserlessTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the picture")
     void aFailedSave_keepsTheUpload() {
         enterWithPictureId("pic-1");
         view.stagePendingUpload(new byte[] {9, 9, 9}, "image/webp");
@@ -286,6 +289,7 @@ class PictureEditorViewBrowserlessTest extends BrowserlessTest {
     }
 
     @Test
+    @ExpectedLogErrors(from = PictureEditorView.class, value = "Failed to read uploaded picture")
     void handleUpload_whenTheStreamCannotBeRead_showsAnErrorNotification() {
         enterWithPictureId(null);
         InputStream broken = new InputStream() {

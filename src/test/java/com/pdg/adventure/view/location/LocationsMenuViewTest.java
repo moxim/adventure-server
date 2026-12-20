@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -147,11 +149,16 @@ class LocationsMenuViewTest extends BrowserlessTest {
     @Test
     void theWorldButton_opensTheMapOfTheAdventure() {
         enterAdventure("adv-1");
+        List<String> paths = new ArrayList<>();
+        UI.getCurrent().addBeforeLeaveListener(event -> {
+            assertThat(event.getNavigationTarget()).isEqualTo(LocationMapView.class);
+            paths.add(event.getLocation().getPath());
+            event.postpone(); // the map itself needs services that are not here
+        });
 
         test(find(Button.class, view).withText("The World").single()).click();
 
-        assertThat(UI.getCurrent().getInternals().getActiveViewLocation().getPath())
-                .isEqualTo("author/adventures/adv-1/map");
+        assertThat(paths).containsExactly("author/adventures/adv-1/map");
     }
 
     @Test
