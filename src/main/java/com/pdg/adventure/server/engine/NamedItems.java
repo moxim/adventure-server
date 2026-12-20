@@ -29,12 +29,14 @@ public class NamedItems {
         return !VocabularyData.EMPTY_STRING.equals(noun());
     }
 
-    /** The items among the candidates whose noun is the typed one. */
+    /** The items among the candidates whose noun is the typed one; of them only the item in turn, if there is one. */
     public List<Item> byNoun(Collection<? extends Containable> aCandidates) {
+        Item inTurn = gameContext.getItemInTurn();
         return aCandidates.stream()
                           .filter(Item.class::isInstance)
                           .map(Item.class::cast)
                           .filter(item -> item.getNoun().equals(noun()))
+                          .filter(item -> inTurn == null || item == inTurn)
                           .toList();
     }
 

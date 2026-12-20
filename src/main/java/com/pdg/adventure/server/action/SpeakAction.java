@@ -68,12 +68,14 @@ public class SpeakAction extends AbstractNounItemAction {
         GameContext context = gameContext();
         TypedWords typed = TypedWords.of(context);
         Item actor = context.getActor();
+        Item itemInTurn = context.getItemInTurn();
         List<String> replies = new ArrayList<>();
         boolean allDone = true;
         try {
             for (GenericCommandDescription order : someOrders) {
                 TypedWords.of(order).putInto(context);
                 context.setActor(aCharacter);
+                context.setItemInTurn(null); // the order names things of its own
                 // an order picks its entries by its words, even when Workflow I or II is what makes the character speak
                 ExecutionResult result;
                 try {
@@ -97,6 +99,7 @@ public class SpeakAction extends AbstractNounItemAction {
             // Workflow II runs after this command and must see what the player typed, and the player as the actor
             typed.putInto(context);
             context.setActor(actor);
+            context.setItemInTurn(itemInTurn);
         }
         return new CommandExecutionResult(allDone ? ExecutionResult.State.SUCCESS : ExecutionResult.State.FAILURE,
                                           String.join(System.lineSeparator(), replies));

@@ -37,6 +37,7 @@ public class GameContext {
     private Workflow workflow;
     private Location currentLocation;
     private Item actor;
+    private Item itemInTurn;
     private Container pocket;
     private WorkflowData workflowData = new WorkflowData();
     // The console has no fonts: strip the markers a message with its own font carries (see FontMarkup).
@@ -115,6 +116,19 @@ public class GameContext {
 
     public Item getActor() {
         return actor;
+    }
+
+    /**
+     * While a command is repeated for several items, the one it is run for now: the typed words mean this very item,
+     * not another of the same name. Null otherwise.
+     */
+    public Item getItemInTurn() {
+        return itemInTurn;
+    }
+
+    /** @param anItem the item the typed words mean from now on; null for whichever items they name */
+    public void setItemInTurn(Item anItem) {
+        itemInTurn = anItem;
     }
 
     /** What the actor carries things in: the pocket, or the character itself. Null if the actor holds nothing. */

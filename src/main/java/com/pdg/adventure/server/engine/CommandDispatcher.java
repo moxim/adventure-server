@@ -38,7 +38,8 @@ public class CommandDispatcher {
     private ExecutionResult forThePlayer(GenericCommandDescription aCommand) {
         // Check commands that are possible because of the players inventory or the current location.
         CommandExecutor commandExecutor = new CommandExecutor(gameContext.getPocket(),
-                                                              gameContext.getCurrentLocation());
+                                                              gameContext.getCurrentLocation(),
+                                                              gameContext.getItemInTurn());
         ExecutionResult result = commandExecutor.execute(aCommand);
 
         // Nothing local handled this verb - fall back to the workflow Responses (inventory, quit,
