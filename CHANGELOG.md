@@ -43,6 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Each start of an adventure (Test or Run) reads the adventure once and gets its own, fresh game state, which is dropped as a whole when the game ends. Nothing changes in play.
 
 ### Fixed
+- The editors of the second noun, second adjective, preposition and adverb conditions show the chosen word even if it has become a synonym since. Before, the field was empty and you had to pick a word again before you could save.
 - Making a word a synonym no longer cuts off the commands, conditions, items and exits that already use it. When `take` became a synonym of `get`, a Response for `take apple` answered neither `take apple` nor `get apple`; now it answers both. The player still reads the word you used for an item or an exit. Synonyms of synonyms work, too.
 - An item that is worn is no longer worn after a **Move Item** action has moved it somewhere else. Before, it stayed marked as worn, in a bag for example.
 - Taking an item out of something the player carries no longer counts its weight twice.

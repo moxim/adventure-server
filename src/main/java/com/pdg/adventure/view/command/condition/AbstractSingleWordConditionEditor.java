@@ -1,5 +1,7 @@
 package com.pdg.adventure.view.command.condition;
 
+import java.util.List;
+
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
@@ -42,17 +44,16 @@ public abstract class AbstractSingleWordConditionEditor<T extends PreConditionDa
     protected final void buildUI() {
         VocabularyData vocabulary = adventureData.getVocabularyData() != null
                 ? adventureData.getVocabularyData() : new VocabularyData();
-        wordSelector = new VocabularyPickerField(label, tooltip, wordType, vocabulary);
+        wordSelector = new VocabularyPickerField(label, tooltip);
         wordSelector.setWidthFull();
         wordSelector.setRequired(true);
 
+        // Only root words are offered, and the stored one: it may have become a synonym since, and still works
         String currentText = currentWordText();
-        if (currentText != null) {
-            vocabulary.getWords(wordType).stream()
-                      .filter(w -> w.getSynonym() == null)
-                      .filter(w -> w.getText().equals(currentText))
-                      .findFirst().ifPresent(wordSelector::setValue);
-        }
+        List<Word> words = vocabulary.getWords(wordType).stream()
+                                     .filter(w -> w.getSynonym() == null || w.getText().equals(currentText)).toList();
+        wordSelector.populate(words);
+        words.stream().filter(w -> w.getText().equals(currentText)).findFirst().ifPresent(wordSelector::setValue);
         wordSelector.addValueChangeListener(e ->
                 applyWordText(e.getValue() != null ? e.getValue().getText() : null));
 

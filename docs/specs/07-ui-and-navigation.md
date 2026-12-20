@@ -291,7 +291,7 @@ nested too deep), moves the item with what it holds, and saves at once. If savin
 | `EntityList<T>` | Search, menu, double-click, usages and delete of a list (above). |
 | `ResetBackSaveView` | Standard Cancel / Reset / Back / Save button bar. |
 | `VocabularyPicker` | `ComboBox<Word>` extension. Configurable populate from a vocabulary; renders `Word.text`. |
-| `VocabularyPickerField` | Convenience subclass with `(label)`, `(label, tooltip)`, and `(label, tooltip, type, vocabulary)` constructors that populate non-synonym words for a given `Word.Type`. |
+| `VocabularyPickerField` | Convenience subclass with `(label)` and `(label, tooltip)` constructors; the view populates it, in command and condition editors with root words only. The editors of the Noun2, Adjective2, Preposition and Adverb conditions offer the stored word as well, even if it has become a synonym. |
 | `AdventureGrid` / `GridFactory` | Shared grid set-up so every menu view has consistent column widths and selection behaviour. |
 | `NavigationHelper` | Static utilities for assembling typed `RouteParameters` and routing back from an editor. |
 
