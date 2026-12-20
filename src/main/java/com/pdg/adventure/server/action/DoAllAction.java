@@ -85,7 +85,8 @@ public class DoAllAction extends AbstractAction {
                     throw quit.after(String.join(System.lineSeparator(), texts), System.lineSeparator());
                 }
                 String text = result.getResultMessage();
-                boolean refused = result.getExecutionState() == ExecutionResult.State.FAILURE;
+                boolean refused = result.getExecutionState() == ExecutionResult.State.FAILURE
+                                  || gameContext.isRefusedInSubWorkflow();
                 // TODO: Review needed — that the same refusal is told only once is our choice, not PAW's.
                 boolean isNews = !refused || refusals.add(text);
                 if (text != null && !text.isBlank() && isNews) {
@@ -119,14 +120,20 @@ public class DoAllAction extends AbstractAction {
         return items.stream().filter(item -> !exceptions.contains(item)).toList();
     }
 
-    /** The bag in "put all in bag": the adjective counts only if one of the items has it. */
+    /**
+     * The bag in "put all in bag". With an adjective it is the items that have it, or else those that have none; an item
+     * with another adjective is not meant.
+     */
     private static List<Item> namedSecond(List<Item> someItems, TypedWords someWords) {
         if (isMissing(someWords.noun2())) {
             return List.of();
         }
         List<Item> named = someItems.stream().filter(item -> item.getNoun().equals(someWords.noun2())).toList();
-        List<Item> exact = named.stream().filter(item -> item.getAdjective().equals(someWords.adjective2())).toList();
-        return isMissing(someWords.adjective2()) || exact.isEmpty() ? named : exact;
+        if (isMissing(someWords.adjective2())) {
+            return named;
+        }
+        List<Item> exact = named.stream().filter(item -> someWords.adjective2().equals(item.getAdjective())).toList();
+        return exact.isEmpty() ? named.stream().filter(item -> isMissing(item.getAdjective())).toList() : exact;
     }
 
     private boolean isDue(Item anItem) {

@@ -785,7 +785,8 @@ Orders) apply as if the player had typed `take lamp`.
 
 - **The list** is made once, in the order the items lie there. Items that do not fit are passed over without a word.
   Left out are also the acting character, items without a noun, and the items the second noun names
-  (`take all except lamp`, `put all in bag`); a second adjective narrows those if one of the items has it.
+  (`take all except lamp`, `put all in bag`); with a second adjective only those that have it, or else those
+  without an adjective (`take all except red coin` takes a blue coin).
 - **Each turn** replaces noun and adjective only; verb, preposition, adverb and the second words stay. The player did
   not type that adjective, so a Response, order or sub-workflow entry without one answers as well: after the exact
   entry, before those with `~` (`CommandLookup.findForItemInTurn`, `matchesItemInTurn`). An item that an
@@ -793,7 +794,8 @@ Orders) apply as if the player had typed `take lamp`.
 - **The item in turn** (`GameContext.getItemInTurn()`) is what the typed words mean: `NamedItems` finds only that one,
   and `CommandExecutor` leaves out the commands of other items. Two equal coins are both taken, without `SM61`.
   `SpeakAction` clears it while orders are carried out.
-- **Texts** are joined line by line. A refusal (`FAILURE`) with a text already told is not told again. The text of
+- **Texts** are joined line by line. A refusal with a text already told is not told again: a `FAILURE`, or an action
+  that failed in a called sub-workflow (`GameContext.isRefusedInSubWorkflow()`, as the call itself succeeds). The text of
   `SM27` ends the loop; no other refusal does. No item at all answers `SM84`.
 - **Break** and **Exit** end only the command of the one item. **Quit** ends the game and keeps the texts so far.
 - The result is always `SUCCESS`. It is one turn: `TURNS` rises by one, and Workflow II runs once, with the words the

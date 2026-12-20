@@ -162,7 +162,8 @@ public class Workflow {
      * Runs a sub-workflow and returns what its entries said. The entries run in the order they were added, until one
      * exits or has a failing action; the call succeeds all the same, so the caller carries on. The result never
      * carries an EXIT. A call nested more than {@link #MAX_CALL_DEPTH} deep does not run and fails with
-     * {@link SystemMessageKey#SM83}; a table that does not exist does nothing.
+     * {@link SystemMessageKey#SM83}; a table that does not exist does nothing. If a failing action ended the table, the
+     * result says so in {@link ExecutionResult#isActionFailed}, though it is a success.
      *
      * @param aTypedWords what an entry has to match, unless Workflow I or II is the caller
      */
@@ -193,6 +194,7 @@ public class Workflow {
                                        boolean isForItemInTurn) {
         List<String> messages = new ArrayList<>();
         Set<CommandDescription> brokenWords = new HashSet<>();
+        boolean actionFailed = false;
         for (TableEntry entry : someEntries) {
             boolean answers = isForItemInTurn ? CommandLookup.matchesItemInTurn(entry.words(), aTypedWords)
                                               : CommandLookup.matches(entry.words(), aTypedWords);
@@ -211,6 +213,7 @@ public class Workflow {
                     messages.add(fromEntry.getResultMessage());
                 }
                 if (fromEntry.isExit() || fromEntry.isActionFailed()) {
+                    actionFailed = fromEntry.isActionFailed();
                     break;
                 }
                 if (succeeded && entry.command().getActions().stream().anyMatch(Action::isBreak)) {
@@ -218,8 +221,12 @@ public class Workflow {
                 }
             }
         }
-        return new CommandExecutionResult(ExecutionResult.State.SUCCESS,
-                                          String.join(System.lineSeparator(), messages));
+        ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS,
+                                                            String.join(System.lineSeparator(), messages));
+        if (actionFailed) {
+            result.setActionFailed();
+        }
+        return result;
     }
 
     /**
