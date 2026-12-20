@@ -1,6 +1,7 @@
 package com.pdg.adventure.view.adventure;
 
 import com.vaadin.browserless.BrowserlessTest;
+import com.vaadin.browserless.ExecutedJavaScript;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
@@ -282,13 +283,12 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
         when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
         view.beforeEnter(eventWithAdventureId("adv-1"));
-        UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations();
+        ExecutedJavaScript sentByEscape = ExecutedJavaScript.capture();
 
         fireShortcut(Key.ESCAPE);
 
-        UI.getCurrent().getInternals().getStateTree().runExecutionsBeforeClientResponse();
-        assertThat(UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations())
-                .filteredOn(invocation -> invocation.getInvocation().getExpression().contains("stepBackTo"))
+        assertThat(sentByEscape.getExecutions())
+                .filteredOn(execution -> execution.getExpression().contains("stepBackTo"))
                 .hasSize(1);
     }
 

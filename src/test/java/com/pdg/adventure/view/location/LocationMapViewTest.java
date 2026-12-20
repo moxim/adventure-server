@@ -392,11 +392,11 @@ class LocationMapViewTest extends BrowserlessTest {
 
         test(find(Button.class, view).withText("Back").single()).click();
 
-        var requests = UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations().stream()
-                         .filter(invocation -> invocation.getInvocation().getExpression().contains("stepBackTo"))
+        var requests = getExecutedJavaScript().getExecutions().stream()
+                         .filter(execution -> execution.getExpression().contains("stepBackTo"))
                          .toList();
         assertThat(requests).singleElement()
-                .extracting(request -> request.getInvocation().getParameters().getFirst())
+                .extracting(request -> request.getParameters().getFirst())
                 .isEqualTo("author/adventures/adv-1/locations");
     }
 

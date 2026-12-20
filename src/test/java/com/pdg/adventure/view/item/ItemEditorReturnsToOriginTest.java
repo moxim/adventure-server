@@ -6,7 +6,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.Location;
@@ -117,11 +116,10 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
         return find(Button.class, (com.vaadin.flow.component.Component) aView).withText(aText).single();
     }
 
-    private static List<Object> requestedStepBackPaths() {
-        return UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations().stream()
-                 .map(PendingJavaScriptInvocation::getInvocation)
-                 .filter(invocation -> invocation.getExpression().contains("stepBackTo"))
-                 .map(invocation -> (Object) invocation.getParameters().getFirst())
+    private List<Object> requestedStepBackPaths() {
+        return getExecutedJavaScript().getExecutions().stream()
+                 .filter(execution -> execution.getExpression().contains("stepBackTo"))
+                 .map(execution -> execution.getParameters().getFirst())
                  .toList();
     }
 
@@ -172,7 +170,7 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
         ItemEditorView inLocation = openEditor(null, ItemEditorView.newItemIn(
                 adventureData.getLocationData().get("location-1").getItemContainerData(), false));
         test(button(inLocation, "Back")).click();
-        assertThat(requestedStepBackPaths()).containsExactly(LOCATION_ITEMS_PATH);
+        assertThat(requestedStepBackPaths()).containsExactly(ALL_ITEMS_PATH, LOCATION_ITEMS_PATH);
     }
 
     @Test
