@@ -133,7 +133,9 @@ public enum SystemMessageKey {
     SM81(81, "Which %s do you mean?", "is printed by the Speak action when several different characters fit the noun. (Which %s do you mean?)"),
     SM82(82, "Nothing happens.", "is printed by the Speak action when the thing named has no orders. (Nothing happens.)"),
     SM83(83, "Sub-workflows call each other too deeply.",
-         "is printed when sub-workflows call each other more than 10 deep. (Sub-workflows call each other too deeply.)")
+         "is printed when sub-workflows call each other more than 10 deep. (Sub-workflows call each other too deeply.)"),
+    SM84(84, "There is nothing here for that.",
+         "is printed by the Do All action when no item fits. (There is nothing here for that.)")
     ;
 
     /**

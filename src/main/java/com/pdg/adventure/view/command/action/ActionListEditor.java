@@ -19,13 +19,18 @@ public class ActionListEditor extends VerticalLayout {
     private transient Runnable onChange;   // fired on any user-driven edit (add/remove/reorder/leaf-field)
 
     public ActionListEditor(AdventureData anAdventureData) {
+        this(anAdventureData, true);
+    }
+
+    /** @param isForTypedCommand whether Do All can be added: everywhere but in Workflow I and II */
+    public ActionListEditor(AdventureData anAdventureData, boolean isForTypedCommand) {
         adventureData = anAdventureData;
 
         rowsLayout = new VerticalLayout();
         rowsLayout.setPadding(false);
         rowsLayout.setSpacing(true);
 
-        ActionSelector selector = new ActionSelector();
+        ActionSelector selector = new ActionSelector(isForTypedCommand);
         selector.setEditorSelectedListener(data -> { addRow(data, true); notifyChange(); });
 
         setPadding(false);

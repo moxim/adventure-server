@@ -22,6 +22,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.pdg.adventure.view.command.action.ActionSelectorProbe;
+import com.pdg.adventure.view.command.action.ActionSelector;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.VocabularyData;
@@ -148,5 +150,16 @@ class WorkflowOneEntryEditorViewTest extends BrowserlessTest {
 
         ConditionSelector selector = find(ConditionSelector.class, view).single();
         assertThat(ConditionSelectorProbe.labels(selector)).doesNotContain(ConditionSelectorProbe.CLICKED_LABEL);
+    }
+
+    @Test
+    void doAll_isNotOffered_becauseNothingWasTyped() {
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+
+        view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
+
+        assertThat(ActionSelectorProbe.labels(find(ActionSelector.class, view).single()))
+                .doesNotContain(ActionSelectorProbe.DO_ALL_LABEL);
     }
 }

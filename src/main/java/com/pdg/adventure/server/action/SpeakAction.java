@@ -6,12 +6,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import com.pdg.adventure.api.CommandChain;
 import com.pdg.adventure.api.ExecutionResult;
+import com.pdg.adventure.server.engine.CommandDispatcher;
 import com.pdg.adventure.server.engine.GameContext;
+import com.pdg.adventure.server.engine.TypedWords;
 import com.pdg.adventure.server.exception.QuitException;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
-import com.pdg.adventure.server.parser.CommandLookup;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.tangible.Item;
@@ -24,8 +24,11 @@ import com.pdg.adventure.server.tangible.Item;
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class SpeakAction extends AbstractNounItemAction {
 
+    private final transient CommandDispatcher dispatcher;
+
     public SpeakAction(GameContext aGameContext, Map<String, Item> anAllItems) {
         super(aGameContext, anAllItems);
+        dispatcher = new CommandDispatcher(aGameContext);
     }
 
     @Override
@@ -63,18 +66,20 @@ public class SpeakAction extends AbstractNounItemAction {
 
     private ExecutionResult give(List<GenericCommandDescription> someOrders, Item aCharacter) {
         GameContext context = gameContext();
-        Words typed = Words.of(context);
+        TypedWords typed = TypedWords.of(context);
         Item actor = context.getActor();
+        Item itemInTurn = context.getItemInTurn();
         List<String> replies = new ArrayList<>();
         boolean allDone = true;
         try {
             for (GenericCommandDescription order : someOrders) {
-                Words.of(order).putInto(context);
+                TypedWords.of(order).putInto(context);
                 context.setActor(aCharacter);
+                context.setItemInTurn(null); // the order names things of its own
                 // an order picks its entries by its words, even when Workflow I or II is what makes the character speak
                 ExecutionResult result;
                 try {
-                    result = context.whileMatchingWords(() -> carryOut(order, aCharacter));
+                    result = context.whileMatchingWords(() -> carryOut(order));
                 } catch (QuitException quit) {
                     if (!quit.getTextSoFar().isBlank()) {
                         replies.add(framed(aCharacter, quit.getTextSoFar()));
@@ -94,24 +99,19 @@ public class SpeakAction extends AbstractNounItemAction {
             // Workflow II runs after this command and must see what the player typed, and the player as the actor
             typed.putInto(context);
             context.setActor(actor);
+            context.setItemInTurn(itemInTurn);
         }
         return new CommandExecutionResult(allDone ? ExecutionResult.State.SUCCESS : ExecutionResult.State.FAILURE,
                                           String.join(System.lineSeparator(), replies));
     }
 
-    private static ExecutionResult carryOut(GenericCommandDescription anOrder, Item aCharacter) {
+    private ExecutionResult carryOut(GenericCommandDescription anOrder) {
         // TODO: Review needed — words nobody knows leave an empty sentence, answered with SM6 ("not able to
         //  understand"); a known verb without an order is answered with SM8. The design names only SM8.
         if (anOrder.getVerb().isEmpty()) {
             return failure(SystemMessageKey.SM6.defaultText());
         }
-        CommandChain chain = CommandLookup.find(aCharacter.getOrders().getAvailableCommands(), anOrder);
-        ExecutionResult result = chain == null ? failure("") : chain.execute();
-        if (result.getExecutionState() != ExecutionResult.State.SUCCESS
-            && (result.getResultMessage() == null || result.getResultMessage().isBlank())) {
-            return failure(SystemMessageKey.SM8.defaultText());
-        }
-        return result;
+        return dispatcher.dispatch(anOrder);
     }
 
     // The article is part of the message, so an author can reword all of it; whatever comes first is capitalised.
@@ -119,34 +119,5 @@ public class SpeakAction extends AbstractNounItemAction {
         String line = SystemMessageKey.SM78.defaultText()
                                             .formatted(aCharacter.getStrippedBasicDescription(), aReply);
         return line.isEmpty() ? line : Character.toUpperCase(line.charAt(0)) + line.substring(1);
-    }
-
-    /** The words of one sentence, as the conditions and actions read them from the game context. */
-    private record Words(String verb, String adjective, String noun, String preposition, String adverb,
-                         String adjective2, String noun2, List<GenericCommandDescription> quoted) {
-
-        static Words of(GameContext aContext) {
-            return new Words(aContext.getCurrentVerb(), aContext.getCurrentAdjective(), aContext.getCurrentNoun(),
-                             aContext.getCurrentPreposition(), aContext.getCurrentAdverb(),
-                             aContext.getCurrentAdjective2(), aContext.getCurrentNoun2(),
-                             aContext.getQuotedSentences());
-        }
-
-        static Words of(GenericCommandDescription aSentence) {
-            return new Words(aSentence.getVerb(), aSentence.getAdjective(), aSentence.getNoun(),
-                             aSentence.getPreposition(), aSentence.getAdverb(), aSentence.getAdjective2(),
-                             aSentence.getNoun2(), aSentence.getQuoted());
-        }
-
-        void putInto(GameContext aContext) {
-            aContext.setCurrentVerb(verb);
-            aContext.setCurrentAdjective(adjective);
-            aContext.setCurrentNoun(noun);
-            aContext.setCurrentPreposition(preposition);
-            aContext.setCurrentAdverb(adverb);
-            aContext.setCurrentAdjective2(adjective2);
-            aContext.setCurrentNoun2(noun2);
-            aContext.setQuotedSentences(quoted);
-        }
     }
 }

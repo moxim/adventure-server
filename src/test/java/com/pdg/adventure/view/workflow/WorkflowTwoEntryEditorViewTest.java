@@ -26,6 +26,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.pdg.adventure.view.command.action.ActionSelectorProbe;
+import com.pdg.adventure.view.command.action.ActionSelector;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.VocabularyData;
@@ -263,5 +265,16 @@ class WorkflowTwoEntryEditorViewTest extends BrowserlessTest {
         assertThat(UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations())
                 .filteredOn(invocation -> invocation.getInvocation().getExpression().contains("stepBackTo"))
                 .hasSize(1);
+    }
+
+    @Test
+    void doAll_isNotOffered_becauseNothingWasTyped() {
+        AdventureData adventure = adventureWithOneWorkflowCommand();
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+
+        view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
+
+        assertThat(ActionSelectorProbe.labels(find(ActionSelector.class, view).single()))
+                .doesNotContain(ActionSelectorProbe.DO_ALL_LABEL);
     }
 }

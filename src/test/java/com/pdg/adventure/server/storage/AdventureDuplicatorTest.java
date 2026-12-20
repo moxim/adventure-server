@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
+import com.pdg.adventure.model.action.DoAllScope;
+import com.pdg.adventure.model.action.DoAllActionData;
 import com.pdg.adventure.server.storage.mongo.MongoTypeAliasConfig;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.AdventureFont;
@@ -309,6 +311,34 @@ class AdventureDuplicatorTest {
                 .isInstanceOfSatisfying(CreateActionData.class, action -> {
                     assertThat(action.getThingId()).isEqualTo(copiedGhost.getId());
                     assertThat(action.getContainerId()).isEqualTo(copiedCellar.getItemContainerData().getId());
+                });
+    }
+
+    @Test
+    void duplicate_renewsThePlaceOfADoAllAction() {
+        ItemContainerData chest = new ItemContainerData("chest");
+        cellar.getItemContainerData().getItems().add(chest);
+        DoAllActionData doAll = new DoAllActionData();
+        doAll.setScope(DoAllScope.INSIDE);
+        doAll.setContainerId(chest.getId());
+        CommandData emptyAll = new CommandData();
+        emptyAll.getActions().add(doAll);
+        cellar.setCommandProviderData(TestSupporter.createCommandProvider("empty", emptyAll));
+        TestSupporter.save(mongoTemplate, original);
+
+        AdventureData copy = mongoTemplate.findById(duplicator().duplicate(original.getId(), "Copy of Original"),
+                                                    AdventureData.class);
+
+        LocationData copiedCellar = copy.getLocationData().get(copy.getCurrentLocationId());
+        String copiedChestId = copiedCellar.getItemContainerData().getItems().stream()
+                                           .filter(ItemContainerData.class::isInstance)
+                                           .reduce((_, last) -> last).orElseThrow().getId();
+        assertThat(copiedChestId).isNotEqualTo(chest.getId());
+        assertThat(copiedCellar.getCommandProviderData().getAvailableCommands().get("empty").getCommands().getFirst()
+                               .getActions().getFirst())
+                .isInstanceOfSatisfying(DoAllActionData.class, action -> {
+                    assertThat(action.getScope()).isEqualTo(DoAllScope.INSIDE);
+                    assertThat(action.getContainerId()).isEqualTo(copiedChestId);
                 });
     }
 }

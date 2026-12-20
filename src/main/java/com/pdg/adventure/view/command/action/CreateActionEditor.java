@@ -4,13 +4,10 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemData;
-import com.pdg.adventure.model.ItemContainerData;
-import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.ThingData;
 import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.view.support.AdventureContents;
@@ -58,18 +55,11 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
             }
         });
 
-        // the player's pocket, a location (by its own id), or an item that holds things
-        List<ThingData> places = new ArrayList<>();
-        if (adventureData.getPlayerPocket() != null) {
-            places.add(adventureData.getPlayerPocket());
-        }
-        places.addAll(adventureData.getLocationData().values());
-        allItems.stream().filter(ItemContainerData.class::isInstance)
-                     .forEach(places::add);
+        List<ThingData> places = PlaceChoices.of(adventureData);
 
         containerSelector = new ComboBox<>("Container / Location");
         containerSelector.setItems(places);
-        containerSelector.setItemLabelGenerator(this::placeLabel);
+        containerSelector.setItemLabelGenerator(place -> PlaceChoices.label(adventureData, place));
         containerSelector.setPlaceholder("Select container / location");
         containerSelector.setWidthFull();
         containerSelector.setRequired(true);
@@ -119,12 +109,7 @@ public class CreateActionEditor extends ActionEditorComponent<CreateActionData> 
         String item = (itemSelector != null && itemSelector.getValue() != null)
                 ? DescriptionTexts.formatDescription(itemSelector.getValue()) : "?";
         String container = (containerSelector != null && containerSelector.getValue() != null)
-                ? placeLabel(containerSelector.getValue()) : "?";
+                ? PlaceChoices.label(adventureData, containerSelector.getValue()) : "?";
         return item + " @ " + container;
-    }
-
-    private String placeLabel(ThingData aPlace) {
-        return aPlace instanceof ItemContainerData holder ? AdventureContents.containerLabel(adventureData, holder)
-                                                          : DescriptionTexts.formatDescription((LocationData) aPlace);
     }
 }

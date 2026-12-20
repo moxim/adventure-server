@@ -26,6 +26,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.pdg.adventure.view.command.action.ActionSelectorProbe;
+import com.pdg.adventure.view.command.action.ActionSelector;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.SubWorkflowData;
@@ -174,5 +176,13 @@ class SubWorkflowEntryEditorViewTest extends BrowserlessTest {
 
         verify(event).forwardTo(SubWorkflowsMenuView.class, new RouteParameters(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
+    }
+
+    @Test
+    void doAll_isOffered() {
+        enter(wizard.getId(), null);
+
+        assertThat(ActionSelectorProbe.labels(find(ActionSelector.class, view).single()))
+                .contains(ActionSelectorProbe.DO_ALL_LABEL);
     }
 }

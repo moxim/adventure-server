@@ -109,6 +109,38 @@ class PreconditionActionFormatterActionsTest {
     }
 
     @Test
+    void doAll() {
+        ItemContainerData pocket = new ItemContainerData("player-pocket");
+        pocket.setId("pocket-1");
+        adventureData.setPlayerPocket(pocket);
+        PreconditionActionFormatter withPocket = new PreconditionActionFormatter(adventureData);
+
+        assertThat(List.of(DoAllScope.values())).extracting(scope -> withPocket.formatAction(doAll(scope, "pocket-1")))
+                .containsExactly("DO ALL here", "DO ALL carried", "DO ALL wearable", "DO ALL worn", "DO ALL in pocket");
+        assertThat(formatter.formatAction(doAll(DoAllScope.INSIDE, null))).isEqualTo("DO ALL in ?");
+    }
+
+    @Test
+    void doAll_namesTheItemThatHoldsTheThings() {
+        ItemContainerData bag = new ItemContainerData("bag");
+        bag.setId("bag-1");
+        bag.getDescriptionData().setShortDescription("a leather bag");
+        ItemContainerData pocket = new ItemContainerData("player-pocket");
+        pocket.getItems().add(bag);
+        adventureData.setPlayerPocket(pocket);
+
+        assertThat(new PreconditionActionFormatter(adventureData).formatAction(doAll(DoAllScope.INSIDE, "bag-1")))
+                .startsWith("DO ALL in ").contains("bag").doesNotContain("Contents of");
+    }
+
+    private static DoAllActionData doAll(DoAllScope aScope, String aContainerId) {
+        DoAllActionData data = new DoAllActionData();
+        data.setScope(aScope);
+        data.setContainerId(aContainerId);
+        return data;
+    }
+
+    @Test
     void listAt_withoutAContainer_showsAQuestionMark() {
         assertThat(formatter.formatAction(new ListAtActionData())).isEqualTo("LISTAT ?");
     }

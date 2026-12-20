@@ -37,6 +37,8 @@ public class GameContext {
     private Workflow workflow;
     private Location currentLocation;
     private Item actor;
+    private Item itemInTurn;
+    private boolean runningDoAll;
     private Container pocket;
     private WorkflowData workflowData = new WorkflowData();
     // The console has no fonts: strip the markers a message with its own font carries (see FontMarkup).
@@ -115,6 +117,33 @@ public class GameContext {
 
     public Item getActor() {
         return actor;
+    }
+
+    /**
+     * While a command is repeated for several items, the one it is run for now: the typed words mean this very item,
+     * not another of the same name. Null otherwise.
+     */
+    public Item getItemInTurn() {
+        return itemInTurn;
+    }
+
+    /** @param anItem the item the typed words mean from now on; null for whichever items they name */
+    public void setItemInTurn(Item anItem) {
+        itemInTurn = anItem;
+    }
+
+    /** Whether a Do All action is repeating a command; a second one inside it does nothing. */
+    public boolean isRunningDoAll() {
+        return runningDoAll;
+    }
+
+    public void setRunningDoAll(boolean isRunning) {
+        runningDoAll = isRunning;
+    }
+
+    /** See {@link Workflow#isMatchingWords}; without a workflow nothing runs every entry. */
+    public boolean isMatchingWords() {
+        return workflow == null || workflow.isMatchingWords();
     }
 
     /** What the actor carries things in: the pocket, or the character itself. Null if the actor holds nothing. */
@@ -449,12 +478,13 @@ public class GameContext {
     }
 
     public ExecutionResult respondTo(CommandDescription aCommand) {
-        return workflow.respondTo(aCommand);
+        return workflow.respondTo(aCommand, itemInTurn != null);
     }
 
     /** Calls a sub-workflow with the words of the sub-command being dispatched (see {@link Workflow#call}). */
     public ExecutionResult callSubWorkflow(String anId) {
-        return workflow.call(anId, new GenericCommandDescription(currentVerb, currentAdjective, currentNoun));
+        return workflow.call(anId, new GenericCommandDescription(currentVerb, currentAdjective, currentNoun),
+                             itemInTurn != null);
     }
 
     /** See {@link Workflow#whileMatchingWords}; without a workflow there is nothing to tell, so it just runs. */

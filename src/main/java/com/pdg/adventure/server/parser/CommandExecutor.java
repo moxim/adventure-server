@@ -1,23 +1,35 @@
 package com.pdg.adventure.server.parser;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import com.pdg.adventure.api.*;
 import com.pdg.adventure.model.VocabularyData;
+import com.pdg.adventure.server.location.Location;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
+import com.pdg.adventure.server.tangible.Item;
 
 public class CommandExecutor {
 
     private final Actionable pocket;
     private final Actionable location;
+    private final Item itemInTurn;
 
     public CommandExecutor(Actionable aPocket, Actionable aLocation) {
+        this(aPocket, aLocation, null);
+    }
+
+    /** @param anItemInTurn the only item whose own commands count; null for all of them */
+    public CommandExecutor(Actionable aPocket, Actionable aLocation, Item anItemInTurn) {
         pocket = aPocket;
         location = aLocation;
+        itemInTurn = anItemInTurn;
     }
 
     public static ExecutionResult clarifyExecutionOutcome(ExecutionResult result) {
@@ -34,9 +46,9 @@ public class CommandExecutor {
 
     public ExecutionResult execute(CommandDescription aCommand) {
         // first look for commands in the pocket
-        List<CommandChain> pocketChains = pocket.getMatchingCommandChain(aCommand);
+        List<CommandChain> pocketChains = chainsOf(pocket, aCommand);
         // then add commands in the location itself, the directions and the items in the location
-        List<CommandChain> locationChains = location.getMatchingCommandChain(aCommand);
+        List<CommandChain> locationChains = chainsOf(location, aCommand);
         List<CommandChain> availableCommandChains = new ArrayList<>(pocketChains);
         availableCommandChains.addAll(locationChains);
 
@@ -55,6 +67,29 @@ public class CommandExecutor {
         }
 
         return clarifyExecutionOutcome(result);
+    }
+
+    /** The matching chains of the pocket or the location, without those of other items while one has its turn. */
+    private List<CommandChain> chainsOf(Actionable aPlace, CommandDescription aCommand) {
+        List<CommandChain> chains = aPlace.getMatchingCommandChain(aCommand);
+        if (itemInTurn == null) {
+            return chains;
+        }
+        Set<CommandChain> ofOthers = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Containable content : contentsOf(aPlace)) {
+            if (content != itemInTurn) {
+                ofOthers.addAll(content.getMatchingCommandChain(aCommand));
+            }
+        }
+        return chains.stream().filter(chain -> !ofOthers.contains(chain)).toList();
+    }
+
+    private static List<Containable> contentsOf(Actionable aPlace) {
+        return switch (aPlace) {
+            case Location place -> place.getItemContainer().getContents();
+            case Container holder -> holder.getContents();
+            default -> List.of();
+        };
     }
 
     private void reduceCommandChains(List<CommandChain> availableCommandChains, CommandDescription aCommand) {

@@ -12,6 +12,7 @@ import com.pdg.adventure.model.action.AutoWearActionData;
 import com.pdg.adventure.model.action.CreateActionData;
 import com.pdg.adventure.model.action.DescribeActionData;
 import com.pdg.adventure.model.action.DestroyActionData;
+import com.pdg.adventure.model.action.DoAllActionData;
 import com.pdg.adventure.model.action.DropActionData;
 import com.pdg.adventure.model.action.ExamineActionData;
 import com.pdg.adventure.model.action.InventoryActionData;
@@ -21,6 +22,7 @@ import com.pdg.adventure.model.action.MoveItemActionData;
 import com.pdg.adventure.model.action.RemoveActionData;
 import com.pdg.adventure.model.action.TakeActionData;
 import com.pdg.adventure.model.action.WearActionData;
+import com.pdg.adventure.view.command.NameResolver;
 
 /** Actions on items: taking, dropping, wearing, creating, moving and describing them. Editor entries for {@link ActionEditorRegistry}. */
 final class ItemActionEditors {
@@ -30,19 +32,19 @@ final class ItemActionEditors {
 
     static List<ActionEditorEntry<?>> entries() {
         return List.of(
-                new ActionEditorEntry<>(TakeActionData.class, 41, "Take",
+                new ActionEditorEntry<>(TakeActionData.class, 42, "Take",
                         "Player picks up an item",
                         "Take Action", TakeActionData::new, TakeActionEditor::new,
                         (d, n) -> "TAKE " + n.name(d.getThingId())),
-                new ActionEditorEntry<>(DropActionData.class, 14, "Drop",
+                new ActionEditorEntry<>(DropActionData.class, 15, "Drop",
                         "Player drops an item",
                         "Drop Action", DropActionData::new, DropActionEditor::new,
                         (d, n) -> "DROP " + n.name(d.getThingId())),
-                new ActionEditorEntry<>(WearActionData.class, 44, "Wear",
+                new ActionEditorEntry<>(WearActionData.class, 45, "Wear",
                         "Player wears a wearable item",
                         "Wear Action", WearActionData::new, WearActionEditor::new,
                         (d, n) -> "WEAR " + n.name(d.getThingId())),
-                new ActionEditorEntry<>(RemoveActionData.class, 35, "Remove (Un-wear)",
+                new ActionEditorEntry<>(RemoveActionData.class, 36, "Remove (Un-wear)",
                         "Remove a wearable item from the player",
                         "Remove Action", RemoveActionData::new, RemoveActionEditor::new,
                         (d, n) -> "REMOVE " + n.name(d.getThingId())),
@@ -50,23 +52,26 @@ final class ItemActionEditors {
                         "Remove an item from the game permanently",
                         "Destroy Action", DestroyActionData::new, DestroyActionEditor::new,
                         (d, n) -> "DESTROY " + n.itemName(d.isTypedItem(), d.getThingId())),
+                new ActionEditorEntry<>(DoAllActionData.class, 14, "Do All",
+                        "Run the typed command again for every item that fits",
+                        "Do All Action", DoAllActionData::new, DoAllActionEditor::new, ItemActionEditors::doAll, true),
                 new ActionEditorEntry<>(CreateActionData.class, 8, "Create Item",
                         "Place an item into a container or location",
                         "Create Action", CreateActionData::new, CreateActionEditor::new,
                         (d, n) -> "CREATE " + n.name(d.getThingId())),
-                new ActionEditorEntry<>(MoveItemActionData.class, 24, "Move Item",
+                new ActionEditorEntry<>(MoveItemActionData.class, 25, "Move Item",
                         "Move an item to a different container",
                         "Move Item Action", MoveItemActionData::new, MoveItemActionEditor::new,
                         (d, n) -> "MOVE " + n.itemName(d.isTypedItem(), d.getThingId()) + " TO " + n.container(d.getDestinationId())),
-                new ActionEditorEntry<>(LightActionData.class, 19, "Light",
+                new ActionEditorEntry<>(LightActionData.class, 20, "Light",
                         "Set an item's light level (lumen)",
                         "Light Action", LightActionData::new, LightActionEditor::new,
                         (d, n) -> "LIGHT " + n.itemName(d.isTypedItem(), d.getThingId()) + " " + num(d.getLumen())),
-                new ActionEditorEntry<>(ListAtActionData.class, 20, "ListAt",
+                new ActionEditorEntry<>(ListAtActionData.class, 21, "ListAt",
                         "Print the items in a location or in your pocket",
                         "List At Action", ListAtActionData::new, ListAtActionEditor::new,
                         (d, n) -> "LISTAT " + n.container(d.getContainerId())),
-                new ActionEditorEntry<>(InventoryActionData.class, 18, "Inventory",
+                new ActionEditorEntry<>(InventoryActionData.class, 19, "Inventory",
                         "Show the player's inventory",
                         "Inventory Action", InventoryActionData::new, (d, adventure) -> new InventoryActionEditor(d),
                         (_, _) -> "INVENTORY"),
@@ -90,7 +95,7 @@ final class ItemActionEditors {
                         "Player removes the worn item named by the typed noun",
                         "AutoRemove Action", AutoRemoveActionData::new, (d, adventure) -> new AutoRemoveActionEditor(d),
                         (_, _) -> "AUTOREMOVE"),
-                new ActionEditorEntry<>(ExamineActionData.class, 15, "Examine",
+                new ActionEditorEntry<>(ExamineActionData.class, 16, "Examine",
                         "Describe the item named by the typed noun",
                         "Examine Action", ExamineActionData::new, (d, adventure) -> new ExamineActionEditor(d),
                         (_, _) -> "EXAMINE"),
@@ -98,5 +103,15 @@ final class ItemActionEditors {
                         "Show the description of an item or location",
                         "Describe Action", DescribeActionData::new, DescribeActionEditor::new,
                         (d, n) -> "DESCRIBE " + n.name(d.getTargetId())));
+    }
+
+    private static String doAll(DoAllActionData anAction, NameResolver someNames) {
+        return "DO ALL " + switch (anAction.getScope()) {
+            case HERE -> "here";
+            case DROPPABLE -> "carried";
+            case WEARABLE -> "wearable";
+            case WORN -> "worn";
+            case INSIDE -> "in " + someNames.place(anAction.getContainerId());
+        };
     }
 }

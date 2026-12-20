@@ -93,6 +93,16 @@ class SpeakGameLoopTest {
     }
 
     @Test
+    void ordersNameThingsOfTheirOwn_whileTheCharacterIsTheItemInTurn() {
+        gameContext.setItemInTurn(cat);
+
+        type("say to cat \"get coin\"");
+
+        assertThat(cat.getContents()).containsExactly(coin);
+        assertThat(gameContext.getItemInTurn()).isSameAs(cat);
+    }
+
+    @Test
     void severalOrders_areCarriedOutOneAfterTheOther() {
         type("say to cat \"get coin and inventory and drop coin\"");
 

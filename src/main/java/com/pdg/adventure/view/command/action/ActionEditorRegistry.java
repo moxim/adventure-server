@@ -50,6 +50,15 @@ public final class ActionEditorRegistry {
         return ALL;
     }
 
+    /**
+     * The entries an action list offers, in picker order.
+     *
+     * @param isForTypedCommand whether the list answers something the player typed; false for Workflow I and II
+     */
+    public static List<ActionEditorEntry<?>> available(boolean isForTypedCommand) {
+        return isForTypedCommand ? ALL : ALL.stream().filter(entry -> !entry.typedCommandOnly()).toList();
+    }
+
     /** The action as one line for the command grids, e.g. {@code MOVE apple TO pocket}. */
     public static String format(ActionData anAction, NameResolver someNames) {
         if (anAction == null) {

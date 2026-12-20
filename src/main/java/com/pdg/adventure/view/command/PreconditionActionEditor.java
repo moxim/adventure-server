@@ -14,13 +14,16 @@ public class PreconditionActionEditor extends VerticalLayout {
     private final ActionListEditor actionListEditor;
 
     public PreconditionActionEditor(AdventureData adventureData) {
-        this(adventureData, false);
+        this(adventureData, false, true);
     }
 
-    /** @param forWorkflowTwo whether CLICKED and TIMEOUT can be added: for Workflow II and sub-workflows */
-    public PreconditionActionEditor(AdventureData adventureData, boolean forWorkflowTwo) {
+    /**
+     * @param forWorkflowTwo    whether CLICKED and TIMEOUT can be added: for Workflow II and sub-workflows
+     * @param isForTypedCommand whether Do All can be added: everywhere but in Workflow I and II
+     */
+    public PreconditionActionEditor(AdventureData adventureData, boolean forWorkflowTwo, boolean isForTypedCommand) {
         conditionListEditor = new ConditionListEditor(adventureData, forWorkflowTwo);
-        actionListEditor = new ActionListEditor(adventureData);
+        actionListEditor = new ActionListEditor(adventureData, isForTypedCommand);
 
         VerticalLayout preconditionsSection = new VerticalLayout(new NativeLabel("Preconditions"), conditionListEditor);
         VerticalLayout actionsSection = new VerticalLayout(new NativeLabel("Actions"), actionListEditor);

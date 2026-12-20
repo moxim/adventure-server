@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- A **Do All** action, PAW's DOALL, for commands such as `take all`, `drop all`, `wear all` and `remove all`: it runs the typed command again for every item that fits and passes over the others. You choose which things it means: here, carried, wearable, worn or in a certain place. The thing named second is left out (`take all except lamp`, `put all in bag`), full hands end it, and it counts as one turn. The new system message SM84 answers when there is nothing to do.
 - Items can be created without a place, or directly in the player's pocket: **Create in** in the list of all items offers "Not placed", your pocket, every location and every item that holds things. An item that is not placed is nowhere until a **Create** action brings it into the game. The list now also shows the items in the pocket and those not placed, and its new **Starts in** column (was *Location*) says where each one is; **Total Items** in the adventure editor counts them, too.
 - A **Create** action can put an item into the player's pocket.
 - **Move to…** in the context menu of every item list changes where an item starts: not placed, your pocket, a location or an item that holds things. What the item holds moves with it, and the move is saved at once.

@@ -20,10 +20,15 @@ public class ActionSelector extends HorizontalLayout {
     private transient ActionEditorSelectedListener editorSelectedListener;
 
     public ActionSelector() {
+        this(true);
+    }
+
+    /** @param isForTypedCommand whether Do All is offered: everywhere but in Workflow I and II */
+    public ActionSelector(boolean isForTypedCommand) {
 
         // Create the dropdown with all available action types
         typeSelector = new ComboBox<>("Select Action Type");
-        typeSelector.setItems(ActionEditorRegistry.all());
+        typeSelector.setItems(ActionEditorRegistry.available(isForTypedCommand));
         typeSelector.setItemLabelGenerator(ActionEditorEntry::label);
         typeSelector.setPlaceholder("Choose an action...");
         typeSelector.setWidthFull();

@@ -26,6 +26,7 @@ order, when that command fires.
 | **Exit** | Leaves the table being run, PAW's `DONE`: no later action of this command and no further entry runs. In a [sub-workflow](09-workflow.md#call-and-exit) the caller carries on; in Workflow I and II the remaining entries are skipped; in Responses, location and item commands and orders it does what **Break** does | Nothing |
 | **Examine** | Prints the long description of the item the player named, carried or here; says "There isn't one of those here." otherwise | Nothing — use it in a Response with your look verb and the noun `~` |
 | **Destroy** | Deletes an item from the game permanently. The player is only told if the item was loose in the room they are in (and the room is not too dark to see) or in their pocket; what happens inside a chest or bag goes unnoticed | The item or **The item the player typed (~)** |
+| **Do All** | Runs the typed command again for every item that fits, so `take all` becomes `take lamp`, `take coin` and so on. Needs the Responses that handle a single item. The thing named second (`take all except lamp`) is left out. See [Chapter 9](09-workflow.md#commands-for-everything-at-once). Not offered in Workflow I and II | Which things; for "Things in a certain place that can be picked up" also the place |
 | **Drop** | Player drops an item at the current location | The item |
 | **Increment Variable** | Adds an amount to a named variable | Variable name; amount |
 | **Inventory** | Lists everything the player carries | Nothing — fully automatic |
