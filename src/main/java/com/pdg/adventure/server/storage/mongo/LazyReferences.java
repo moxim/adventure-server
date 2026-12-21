@@ -1,5 +1,6 @@
 package com.pdg.adventure.server.storage.mongo;
 
+import com.mongodb.DBRef;
 import org.springframework.data.mongodb.core.convert.LazyLoadingProxy;
 
 import java.util.function.Function;
@@ -21,8 +22,8 @@ public final class LazyReferences {
         if (aReferencedDocument == null) {
             return null;
         }
-        if (aReferencedDocument instanceof LazyLoadingProxy proxy && proxy.toDBRef() != null) {
-            return proxy.toDBRef().getId().toString();
+        if (aReferencedDocument instanceof LazyLoadingProxy proxy && proxy.toDBRef() instanceof DBRef reference) {
+            return reference.getId().toString();
         }
         return anIdGetter.apply(aReferencedDocument);
     }
