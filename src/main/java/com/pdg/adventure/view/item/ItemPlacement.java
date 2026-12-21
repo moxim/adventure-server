@@ -225,6 +225,9 @@ final class ItemPlacement {
     }
 
     private static boolean isOrIsInside(ItemContainerData aContainer, ItemData anItem) {
+        if (aContainer == null) {
+            return false;
+        }
         return isSame(aContainer, anItem)
                || anItem instanceof ItemContainerData holder && ItemTree.find(holder, aContainer.getId()).isPresent();
     }
