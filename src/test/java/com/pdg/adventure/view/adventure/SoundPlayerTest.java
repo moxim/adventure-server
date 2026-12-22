@@ -76,8 +76,8 @@ class SoundPlayerTest {
     }
 
     @Test
-    void armingTheGate_installsTheInteractionListenersOnlyOnce() {
-        player.armFirstInteractionGate();
+    void installingTheScript_addsTheInteractionListenersOnlyOnce() {
+        player.installScript();
 
         assertThat(calls).singleElement().satisfies(call -> {
             assertThat(call.script()).contains("keydown", "pointerdown", "touchstart");

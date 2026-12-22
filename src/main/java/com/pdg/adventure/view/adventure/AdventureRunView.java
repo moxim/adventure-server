@@ -238,7 +238,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
         attachedUi = attachEvent.getUI();
-        soundPlayer.armFirstInteractionGate();
+        soundPlayer.installScript();
         runTakeover.viewAttached();
     }
 
