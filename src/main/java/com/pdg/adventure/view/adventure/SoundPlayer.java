@@ -14,8 +14,10 @@ import com.pdg.adventure.model.SoundInstruction;
  * page, which plays each sound as many times as asked from audio copies it keeps track of per sound, so a PLAY with 0
  * can stop all copies of that sound.
  * <p>
- * Browsers refuse sound before the player has interacted with the page. The script therefore drops a play that
- * arrives before the first key press, click or touch (a stop is always honoured): the opening room's PLAY is skipped.
+ * Browsers refuse sound until the player has interacted with the page; the click that opened the play screen already
+ * counts, because the page is not reloaded on the way. The script asks the browser to play every sound at once, and a
+ * copy the browser refuses waits for the player's next key press, click or touch, which starts it from inside that
+ * event (Safari insists on that). A stop of the sound, or of all sounds, drops waiting copies too.
  */
 final class SoundPlayer {
 
@@ -28,10 +30,18 @@ final class SoundPlayer {
     // Installed once per page. $0 of play/stop is the hidden audio element that serves the sound.
     private static final String BOOTSTRAP_SCRIPT = """
             if (!window.abSound) {
-              const state = { unlocked: false, copies: new Map() };
-              const unlock = () => { state.unlocked = true; };
+              const state = { copies: new Map(), waiting: [] };
+              const startWaiting = () => {
+                const waiting = state.waiting;
+                state.waiting = [];
+                waiting.forEach(start => start());
+              };
               ['keydown', 'pointerdown', 'touchstart'].forEach(
-                  type => document.addEventListener(type, unlock, { capture: true, once: true }));
+                  type => document.addEventListener(type, startWaiting, { capture: true }));
+              const isKept = (element, audio) => {
+                const set = state.copies.get(element);
+                return !!set && set.has(audio);
+              };
               const release = (element, audio) => {
                 const set = state.copies.get(element);
                 if (set) {
@@ -43,7 +53,7 @@ final class SoundPlayer {
               };
               window.abSound = {
                 play(element, times) {
-                  if (!state.unlocked || !element || !element.src) {
+                  if (!element || !element.src) {
                     return;
                   }
                   let remaining = times;
@@ -54,10 +64,22 @@ final class SoundPlayer {
                     state.copies.set(element, set);
                   }
                   set.add(audio);
+                  const start = () => {
+                    if (!isKept(element, audio)) {
+                      return;
+                    }
+                    audio.play().catch(error => {
+                      if (error && error.name === 'NotAllowedError' && isKept(element, audio)) {
+                        state.waiting.push(start);
+                      } else {
+                        release(element, audio);
+                      }
+                    });
+                  };
                   const next = () => {
                     if (remaining-- > 0) {
                       audio.currentTime = 0;
-                      audio.play().catch(() => release(element, audio));
+                      start();
                     } else {
                       release(element, audio);
                     }
@@ -76,6 +98,7 @@ final class SoundPlayer {
                 stopAll() {
                   state.copies.forEach(set => set.forEach(audio => audio.pause()));
                   state.copies.clear();
+                  state.waiting = [];
                 }
               };
             }
@@ -98,8 +121,8 @@ final class SoundPlayer {
         soundElements = aSoundElements;
     }
 
-    /** Installs the script and the first-interaction gate in the page; safe to call again. */
-    void armFirstInteractionGate() {
+    /** Installs the script and its listener for key presses, clicks and touches in the page; safe to call again. */
+    void installScript() {
         browser.execute(BOOTSTRAP_SCRIPT);
     }
 

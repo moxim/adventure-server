@@ -61,6 +61,7 @@ action (see [Chapter 8](08-commands-actions-and-conditions.md)).
   many sounds may be larger than the import limit of 50 MB; ask whoever runs the server to raise
   `adventure.import.max-bytes`.
 
-> **Note:** Browsers don't allow a page to make sound before the player has done something on it. A Play that happens
-> before the player's **first key press, click or touch** is skipped — so a Play in the opening room is normally
-> silent. Put sounds you must have behind the player's first move.
+> **Note:** Browsers don't allow a page to make sound before the player has done something on it. Clicking **Run
+> Adventure** counts, so a Play in the opening room is normally heard at once. If the browser still refuses a sound,
+> for example after the player reloaded the page, the sound waits and starts with the player's **first key press,
+> click or touch**. A `PLAY … 0` before that cancels it.

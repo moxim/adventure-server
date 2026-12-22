@@ -511,9 +511,10 @@ below.
     everything. The action is silent and always succeeds; a sound that no longer
     exists is skipped. Sounds are not saved with a saved game.
   - Playing happens in the browser: the engine queues the instruction (`GameContext.playSound`) and
-    `AdventureRunView` hands the queue to the page after every turn. A PLAY that arrives before the player's first
-    key press, click or touch is dropped by the page (browser autoplay rules). The audio is served with byte-range
-    support (206/416), which Safari needs. Audio bytes are fetched only when a
+    `AdventureRunView` hands the queue to the page after every turn. The page plays each sound at once; a copy
+    the browser refuses (autoplay rules: no interaction with the page yet, e.g. after a reload) waits and starts at
+    the player's next key press, click or touch. A PLAY with 0 and stopping all sounds drop waiting copies too.
+    The audio is served with byte-range support (206/416), which Safari needs. Audio bytes are fetched only when a
     sound is played or previewed; an adventure run does not load them with the adventure.
 
 ### B15. Let the game move on when the player does nothing

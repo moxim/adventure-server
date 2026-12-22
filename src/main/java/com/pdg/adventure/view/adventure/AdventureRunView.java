@@ -86,6 +86,9 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private final transient Map<String, Element> soundElements = new HashMap<>();
     private transient UI attachedUi;
     private transient SoundPlayer soundPlayer = new SoundPlayer(this::runInBrowser, this::soundElement);
+    // The router calls beforeEnter, which renders the opening room, before it attaches a new view: its sound scripts
+    // wait here until onAttach has installed the page script.
+    private final List<BrowserScript> scriptsUntilAttached = new ArrayList<>();
     private transient InputTimer inputTimer = new InputTimer(
             (script, params) -> messageInput.getElement().executeJs(script, (Object[]) params));
     // Goes up whenever the timer is armed, disarmed or left behind, so that only the latest countdown counts.
@@ -238,7 +241,10 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
         attachedUi = attachEvent.getUI();
-        soundPlayer.armFirstInteractionGate();
+        soundPlayer.installScript();
+        scriptsUntilAttached.forEach(
+                waiting -> runInBrowser(waiting.script(), waiting.parameters().toArray(Serializable[]::new)));
+        scriptsUntilAttached.clear();
         runTakeover.viewAttached();
     }
 
@@ -249,6 +255,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         // The script stops on its own once the input is gone; a timeout already on its way is dropped.
         timeoutToken++;
         attachedUi = null;
+        scriptsUntilAttached.clear();
         runOwner.markGone();
         // On logout or session expiry Vaadin closes the session before it detaches its UIs. The session-scoped
         // ActiveRun cannot be resolved then, and it is destroyed with the session anyway.
@@ -408,7 +415,12 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private void runInBrowser(String aScript, Serializable... someParameters) {
         if (attachedUi != null) {
             attachedUi.getPage().executeJs(aScript, (Object[]) someParameters);
+        } else {
+            scriptsUntilAttached.add(new BrowserScript(aScript, List.of(someParameters)));
         }
+    }
+
+    private record BrowserScript(String script, List<Serializable> parameters) implements Serializable {
     }
 
     /** The hidden audio element that serves the sound, or null when the adventure has no such sound (any more). */
