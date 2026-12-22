@@ -25,7 +25,6 @@ import com.pdg.adventure.server.Adventure;
 import com.pdg.adventure.server.condition.CarriedCondition;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.location.Location;
-import com.pdg.adventure.server.support.VariableProvider;
 import com.pdg.adventure.server.engine.RunContext;
 import com.pdg.adventure.server.engine.World;
 import com.pdg.adventure.server.mapping.ActionMappingRegistry;
@@ -132,29 +131,31 @@ class AdventureMapperReferenceResolutionTest {
     }
 
     @Test
-    @DisplayName("mapping an adventure defines exactly its variables in the shared VariableProvider")
-    void mapToBO_definesTheAdventuresVariables_andForgetsThoseOfTheOneBefore() {
+    @DisplayName("mapping an adventure puts exactly its variables, at their start values, into the run's variables")
+    void mapToBO_putsTheAdventuresVariablesIntoItsRun_andNoOthers() {
         AdventureData first = new AdventureData();
         first.setId("adv-1");
         first.setCurrentLocationId("hall");
         first.getLocationData().put("hall", createLocation("hall"));
         first.getVariableData().addVariable("lives", 3);
         first.getVariableData().addVariable("Intoxication");
-        Adventure firstAdventure = adventureMapper.mapToBO(first, run());
+        RunContext firstRun = run();
+        Adventure firstAdventure = adventureMapper.mapToBO(first, firstRun);
 
-        VariableProvider provider = firstAdventure.getVariableProvider();
-        assertThat(provider.get("lives").get().value()).isEqualTo(3);
-        assertThat(provider.isDefined("Intoxication")).isTrue();
+        assertThat(firstAdventure.getVariableProvider()).isSameAs(firstRun.variables());
+        assertThat(firstRun.variables().get("lives").get().value()).isEqualTo(3);
+        assertThat(firstRun.variables().get("Intoxication").get().value()).isZero();
 
         AdventureData second = new AdventureData();
         second.setId("adv-2");
         second.setCurrentLocationId("hall");
         second.getLocationData().put("hall", createLocation("hall"));
         second.getVariableData().addVariable("score");
-        Adventure secondAdventure = adventureMapper.mapToBO(second, run());
+        RunContext secondRun = TestRuns.with(new World(), new GameContext());
+        adventureMapper.mapToBO(second, secondRun);
 
-        assertThat(provider.getAll()).extracting(com.pdg.adventure.server.support.Variable::name)
-                                     .containsExactly("lives", "Intoxication");
+        assertThat(secondRun.variables().getAllAsMap()).containsOnlyKeys("score");
+        assertThat(firstRun.variables().getAllAsMap()).containsOnlyKeys("lives", "Intoxication");
     }
 
     private ItemData createItem(String anId, String anAdjective, String aNoun) {

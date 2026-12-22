@@ -624,8 +624,9 @@ The main kinds, all author-placeable:
 | `QuitAction()` | Throw `QuitException`, whose message is the farewell `SM14`. Texts said before it in the same turn are told first. |
 | `SetVariableAction(name, value, vars, msgs)` | Write `Variable(name, value)` into the `VariableProvider`. 
 The variable itself is *defined* at authoring time (`AdventureData.variables`); at load, `AdventureMapper.mapToBO` 
-clears the shared `VariableProvider` and defines each authored `VariableData` at its initial value (via `VariableMapper`),
- so every game starts from the authored state. |
+has `VariableMapper` put each authored variable at its start value into the run's own `VariableProvider` (one stored
+without a value starts at 0), so every game starts from the authored state. `RunLoader` then sets `TURNS`, `PROMPT`,
+`TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY` to 0, also when the author defined a variable of one of these names. |
 | `MesAction(text/messageId, ...)` | **MES.** Same as `MessageAction` (literal or catalog lookup, with font), but `continuesLine()` is true. Authors see it as "Msg". |
 | `PrintAction(name, vars)` | **PRINT.** Return the variable's current value as a plain number; `continuesLine()` true, informational-only. An unknown variable throws `ConfigurationException`. |
 | `AddVariableAction(first, second, vars)` / `SubtractVariableAction(first, second, vars)` | **ADD / MINUS** (via `AbstractTwoVariablesAction`). Read both variables, write `second + first` / `second - first` into the second; the first is unchanged; always `SUCCESS`, no text. Either variable unknown → `ConfigurationException` ("Variable X does not exist!"). The result is not clamped (PAW keeps a flag within 0..255). |
