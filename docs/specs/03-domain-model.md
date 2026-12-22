@@ -487,7 +487,7 @@ or rename one.
 `model/VariableData.java`, extends `BasicData`, embedded in `AdventureData.variables` (no collection
 of its own). Fields: `name` (the identity — `equals`/`hashCode` use it only) and `initialValue`
 (`int`, default 0; the value a game starts with — not yet editable in the UI). `VariableMapper`
-(`server/mapper/`) maps it to the runtime `Variable` and back.
+(`server/mapper/`) puts each one, at its start value, into the run's own `VariableProvider` when a game starts.
 
 ### VariableProvider / Variable
 

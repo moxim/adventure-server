@@ -5,7 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Changed
+### Fixed
+- Every game now starts with the variables at the starting values the **Variables** list shows. Until now no variable of yours existed until a **Set Variable** had run, so a command that used one earlier misbehaved or reported that the variable does not exist. `TURNS`, `PROMPT` and the two timeout settings still start at 0.
 - A **Play** in the opening room is now heard at once: clicking **Run Adventure** counts as the player's first action. If the browser still refuses a sound, for example after a reload of the page, the sound waits and starts with the player's first key press, click or touch, instead of being skipped. A `Play … 0` before that cancels it.
 
 ## [2.0.1] - 2026-12-20

@@ -24,13 +24,6 @@ of their section.
   2026-10-07). Deleting an adventure removes its saved games since 2026-12-16; these two are older. Nothing reads
   them. Remove them by hand once.
 
-## Found during the run-context work (2026-12-15)
-
-- **Authored variable start values never reach the run.** `AdventureMapper` puts them into the `Adventure`'s own
-  `VariableProvider` (via `VariableMapper`), which nothing reads; the run's variables start empty apart from what
-  the engine sets. Kept as it was (TODO in `AdventureMapper`). Check against PAW and the author handbook whether start
-  values should apply, then put them into the run's variables.
-
 ## From the review of `refactor/adventure-persistence` (2026-12-17)
 
 - **Spec 05 says an unconverted adventure with a missing document "still opens".** `docs/specs/05-persistence-and-mappers.md`
