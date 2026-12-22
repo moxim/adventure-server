@@ -138,7 +138,8 @@ compare — a score, a counter, a flag. You create one by typing a new name in a
 **Variables** button opens a list of every variable your commands name, with
 its starting value (variables that only a location's or item's command names
 have none here: the first **Set Variable** that runs creates them) and how
-many actions and conditions use it. Right-click a variable and choose **Find
+many actions and conditions use it. Every game starts with each listed
+variable at its starting value. Right-click a variable and choose **Find
 Usage** to see where, or **Delete** to remove it. A variable that a command
 still names cannot be deleted. **Remove unused** deletes every variable
 that no command names, after you confirm the list. The engine's own variables

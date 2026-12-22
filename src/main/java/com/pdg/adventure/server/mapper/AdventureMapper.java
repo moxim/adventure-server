@@ -36,8 +36,6 @@ public class AdventureMapper implements Mapper<AdventureData, Adventure> {
     public Adventure mapToBO(AdventureData anAdventureData, RunContext aRun) {
         final Vocabulary vocabulary = vocabularyMapper.mapToBO(anAdventureData.getVocabularyData(), aRun);
         Adventure adventure = new Adventure(vocabulary, HashMap.newHashMap(4), new HashMap<>());
-        // TODO: Review needed — the authored start values land in a provider of their own, which nothing reads: the run
-        //  keeps its own variables (RunContext.variables()). Kept as it was; see docs/superpowers/open-minors.md.
         adventure.setVariableProvider(variableMapper.mapToBO(anAdventureData.getVariableData(), aRun));
         adventure.setId((anAdventureData.getId()));
         adventure.setTitle(anAdventureData.getTitle());

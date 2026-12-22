@@ -17,8 +17,8 @@ import com.pdg.adventure.server.exception.ConfigurationException;
  * {@link com.pdg.adventure.server.engine.RunLoader}, held by the run's
  * {@link com.pdg.adventure.server.engine.RunContext}.
  * <p>
- * Holds all variables of the loaded adventure: those the author defined (loaded by
- * {@code VariableMapper} when an adventure is mapped, via {@link #define}) as well as any the engine
+ * Holds all variables of the loaded adventure: those the author defined (put in at their start values by
+ * {@code VariableMapper} when an adventure is loaded to run) as well as any the engine
  * creates on the fly (e.g. {@code VISITED}, or {@code TURNS}, which every run starts at 0 and the game loop counts up).
  * Reading an unknown name still yields 0.
  */

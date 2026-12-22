@@ -94,9 +94,20 @@ class RunLoaderTest {
     }
 
     @Test
+    void authoredVariablesStartAtTheirStartValues() {
+        AdventureData data = adventure("hall");
+        data.getVariableData().addVariable("lives", 3);
+        data.getVariableData().addVariable("Intoxication");
+
+        VariableProvider variables = runLoader.load(data, WHO, Map.of()).variables();
+
+        assertThat(variables.get("lives").get().value()).isEqualTo(3);
+        assertThat(variables.get("Intoxication").get().value()).isZero();
+    }
+
+    @Test
     void countersStartAtZero() {
-        // Authored start values never reach the run's variables (see open-minors), so an authored TURNS of 7 would
-        // read 0 with or without the reset; asserting the four are *defined* at 0 is what pins the reset itself.
+        // The reset runs after the authored start values are in, so an authored TURNS of 7 still starts at 0.
         AdventureData data = adventure("hall");
         data.getVariableData().addVariable(VariableProvider.TURNS_VARIABLE_NAME, 7);
 
