@@ -1085,6 +1085,38 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     @Test
+    void aPlayInTheOpeningRoom_reachesThePage_onceTheViewIsAttached_afterTheScriptIsInstalled() {
+        // The router calls beforeEnter before it attaches a new view, and beforeEnter renders the opening room.
+        UI.getCurrent().remove(view);
+        view = new AdventureRunView(sessionFactory, accessService);
+        withASound("snd-1");
+        stubOpeningRoom("A cave.");
+        when(gameContext.drainSoundInstructions())
+                .thenReturn(List.of(new com.pdg.adventure.model.SoundInstruction("snd-1", 1)));
+        ExecutedJavaScript sent = ExecutedJavaScript.capture();
+
+        enterViaAuthorRoute();
+        UI.getCurrent().add(view);
+
+        List<String> scripts = sent.getExecutions().stream().map(execution -> execution.getExpression()).toList();
+        int install = indexOf(scripts, "if (!window.abSound)");
+        int play = indexOf(scripts, "abSound.play");
+        assertThat(install).as("script installed").isNotNegative();
+        assertThat(play).as("opening room's play sent").isGreaterThan(install);
+        assertThat(sent.getExecutions().get(play).getParameters())
+                .first().isInstanceOf(com.vaadin.flow.dom.Element.class);
+    }
+
+    private static int indexOf(List<String> someScripts, String aPart) {
+        for (int i = 0; i < someScripts.size(); i++) {
+            if (someScripts.get(i).contains(aPart)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    @Test
     void aPlayForADeletedSound_isIgnored_andNothingIsAddedToTheTranscript() {
         stubOpeningRoom("A cave.");
         when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
