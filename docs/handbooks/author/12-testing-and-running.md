@@ -61,6 +61,9 @@ You can click the picture: the game then runs Workflow II with the cell you hit,
 **Time** action, the game also moves on when you do nothing for a while, see
 [When the player does nothing](09-workflow.md#when-the-player-does-nothing).
 
+**Back**, above the transcript, exits the session — see the table above for
+where it sends you.
+
 ### Colours
 
 Two actions change the colours of the play screen, as in PAW:
@@ -81,9 +84,6 @@ room's description is told first, so it still has the default ink. The colours a
 
 If a later action of the same command fails, its message still appears in the old ink; the new one starts with the
 next question.
-
-**Back**, above the transcript, exits the session — see the table above for
-where it sends you.
 
 ## What you can type
 

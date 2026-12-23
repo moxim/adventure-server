@@ -12,6 +12,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.ExecutionResult;
+import com.pdg.adventure.model.AdventureFont;
+import com.pdg.adventure.server.action.MessageAction;
 import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.server.action.InkAction;
 import com.pdg.adventure.server.exception.QuitException;
@@ -385,5 +387,31 @@ class SpeakGameLoopTest {
         type("say to cat \"dance\"");
 
         assertThat(FontMarkup.strip(told.toString())).doesNotContain("says");
+    }
+
+    private List<FontMarkup.Segment> dancing(Action... someActions) {
+        GenericCommand command = new GenericCommand(new GenericCommandDescription("dance"));
+        List.of(someActions).forEach(command::addAction);
+        cat.getOrders().addCommand(command);
+        type("say to cat \"dance\"");
+        return FontMarkup.split(told.toString().stripTrailing());
+    }
+
+    @Test
+    void aReplyInAnInkOfItsOwn_isColouredWithItsFrame() {
+        GameColour red = new GameColour("#FF0000");
+
+        assertThat(dancing(new InkAction(red, gameContext), new MessageAction("I obey.")))
+                .containsExactly(new FontMarkup.Segment("The black cat says: \"I obey.\"", AdventureFont.DEFAULT, red));
+    }
+
+    @Test
+    void anInkTakenBackAfterTheReply_doesNotTearTheFrame() {
+        GameColour red = new GameColour("#FF0000");
+
+        assertThat(dancing(new InkAction(red, gameContext), new MessageAction("I obey."),
+                           new InkAction(null, gameContext)))
+                .containsExactly(new FontMarkup.Segment("The black cat says: \"I obey.\"", AdventureFont.DEFAULT, red));
+        assertThat(FontMarkup.inkAfter(told.toString(), red)).isNull();
     }
 }

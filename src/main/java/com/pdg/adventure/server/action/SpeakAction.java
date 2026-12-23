@@ -115,14 +115,18 @@ public class SpeakAction extends AbstractNounItemAction {
         return dispatcher.dispatch(anOrder);
     }
 
-    // The article is part of the message, so an author can reword all of it; whatever comes first is capitalised.
     // A reply without visible text (an order that only sets the ink) is passed on as it is: the character said nothing.
+    // The frame is written in the ink the reply begins with.
     private static String framed(Item aCharacter, String aReply) {
-        if (FontMarkup.strip(aReply).isBlank()) {
-            return aReply;
-        }
+        return FontMarkup.strip(aReply).isBlank()
+               ? aReply
+               : FontMarkup.frameInside(aReply, words -> saying(aCharacter, words));
+    }
+
+    // The article is part of the message, so an author can reword all of it; whatever comes first is capitalised.
+    private static String saying(Item aCharacter, String someWords) {
         String line = SystemMessageKey.SM78.defaultText()
-                                            .formatted(aCharacter.getStrippedBasicDescription(), aReply);
+                                            .formatted(aCharacter.getStrippedBasicDescription(), someWords);
         return line.isEmpty() ? line : Character.toUpperCase(line.charAt(0)) + line.substring(1);
     }
 }

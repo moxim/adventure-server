@@ -197,4 +197,14 @@ class FontMarkupTest {
         assertThat(FontMarkup.split(FontMarkup.wrap("a" + ink(RED) + "b", AdventureFont.CINZEL)))
                 .extracting(Segment::ink).containsOnlyNulls();
     }
+
+    @Test
+    void theInkInForce_leavesNoEmptyLineOrLeadingSpaceBehind() {
+        assertThat(FontMarkup.split("a\n" + ink(RED) + "\nb", RED)).containsExactly(plain("a\nb", RED));
+        assertThat(FontMarkup.split("a\n" + ink(RED) + " b", RED)).containsExactly(plain("a\nb", RED));
+        assertThat(FontMarkup.split(ink(RED) + " b", RED)).containsExactly(plain("b", RED));
+        assertThat(FontMarkup.split("a" + ink(RED) + " b", RED)).containsExactly(plain("a b", RED));
+        assertThat(FontMarkup.split("a" + NL + ink(RED) + NL + NL + "b", RED))
+                .containsExactly(plain("a" + NL + NL + "b", RED));
+    }
 }

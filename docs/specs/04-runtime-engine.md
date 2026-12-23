@@ -465,7 +465,8 @@ restores as `DEFAULT`). It does not touch `LookAction` or `PictureAction`, and t
 of a saved game (`GameSnapshotData.ink`, `.paper` as `#RRGGBB`; missing or malformed restores as default). The run view
 starts a turn's text in the ink in force before the turn, follows the markers in it, and writes the question in the ink
 in force after it. The paper is read after each turn, like the picture. `LoadGameAction` puts a marker in front of its
-text when the restored ink differs. `SpeakAction` does not frame a reply that has no visible text. Known limit: when a
+text when the restored ink differs. `SpeakAction` does not frame a reply that has no visible text, and keeps ink
+markers at the edges of a reply outside the frame, so the whole sentence is in the reply's ink. Known limit: when a
 later action of the same command fails, only the failure text is told, so a marker before it is lost; the failure text
 keeps the old colour and the new ink starts with the question.
 

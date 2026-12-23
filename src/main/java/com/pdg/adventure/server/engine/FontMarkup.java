@@ -5,6 +5,7 @@ import org.jspecify.annotations.NonNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -36,6 +37,9 @@ public final class FontMarkup {
 
     private static final Pattern INK_MARKER = Pattern.compile(INK + "([^" + START + SEP + END + INK + "]*)" + SEP);
 
+    private static final Pattern INK_AT_THE_EDGES = Pattern.compile(
+            "(?<before>(?:" + INK_MARKER + "\\s*)*)(?<text>.*?)(?<after>(?:\\s*" + INK_MARKER + ")*)", Pattern.DOTALL);
+
     private FontMarkup() {
     }
 
@@ -52,6 +56,15 @@ public final class FontMarkup {
     /** What an Ink action puts into the text: from here on in this ink; null goes back to the default ink. */
     public static String inkMarker(GameColour anInk) {
         return INK + (anInk == null ? GameColour.DEFAULT : anInk.hex()) + SEP;
+    }
+
+    /**
+     * Applies the frame to the text without the ink markers at its edges, which stay outside: the frame is in the ink
+     * the text begins with, and an ink set at the end counts only for what follows the frame.
+     */
+    public static String frameInside(String aText, UnaryOperator<String> aFrame) {
+        Matcher parts = INK_AT_THE_EDGES.matcher(aText);
+        return parts.matches() ? parts.group("before") + aFrame.apply(parts.group("text")) + parts.group("after") : aFrame.apply(aText);
     }
 
     /** The ink in force at the end of the text: that of its last marker, or the one it started with. */
@@ -87,7 +100,7 @@ public final class FontMarkup {
      * Splits a turn's text into its runs of one font and one ink, starting in {@code aStartInk}. Text without any
      * marker is one untouched {@code DEFAULT} segment. When markers are present, the line breaks around each run and
      * the white space around a change of ink are dropped (they only separated messages) and blank runs vanish. A
-     * marker for the ink already in force ends nothing. Malformed markup never throws and never leaves a marker in
+     * marker for the ink already in force ends nothing and vanishes with one separator. Malformed markup never throws and never leaves a marker in
      * the text.
      */
     public static List<Segment> split(String aText, GameColour aStartInk) {
@@ -125,8 +138,10 @@ public final class FontMarkup {
                     addSegment(segments, plainText(plain, afterNewInk).stripTrailing(), AdventureFont.DEFAULT, ink);
                     ink = newInk;
                     afterNewInk = true;
+                    i = inkMarker.end();
+                } else {
+                    i = endOfUselessMarker(aText, inkMarker.end(), plain);
                 }
-                i = inkMarker.end();
             } else {
                 appendUnlessMarker(c, plain);
                 i++;
@@ -134,6 +149,23 @@ public final class FontMarkup {
         }
         addSegment(segments, plainText(plain, afterNewInk), AdventureFont.DEFAULT, ink);
         return segments;
+    }
+
+    /**
+     * Where the text goes on behind a marker that changes nothing. The engine separated the marker from both its
+     * neighbours; one of the two separators goes with it, or an empty line or a leading space would stay behind.
+     */
+    private static int endOfUselessMarker(String aText, int aMarkerEnd, StringBuilder aPlainSoFar) {
+        boolean isSeparatedBefore = aPlainSoFar.isEmpty()
+                                    || Character.isWhitespace(aPlainSoFar.charAt(aPlainSoFar.length() - 1));
+        if (!isSeparatedBefore) {
+            return aMarkerEnd;
+        }
+        if (aText.startsWith("\r\n", aMarkerEnd)) {
+            return aMarkerEnd + 2;
+        }
+        boolean isSeparatedBehind = aText.startsWith("\n", aMarkerEnd) || aText.startsWith(" ", aMarkerEnd);
+        return isSeparatedBehind ? aMarkerEnd + 1 : aMarkerEnd;
     }
 
     /** Takes the text collected so far out of the builder, without its leading white space behind a new ink. */

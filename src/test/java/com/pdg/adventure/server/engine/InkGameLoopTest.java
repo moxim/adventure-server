@@ -141,4 +141,32 @@ class InkGameLoopTest {
         assertThat(type("wave")).containsExactly(text("Your arm hurts.", null));
         assertThat(gameContext.getInk()).isEqualTo(RED);
     }
+
+    /** The text of a turn that begins in red, with the question behind it as the run view adds it. */
+    private List<Segment> typeAgain(String aLine) {
+        told.setLength(0);
+        gameLoop.processCommand(aLine);
+        return FontMarkup.split(told + "What now?", RED);
+    }
+
+    @Test
+    void theSameInkInWorkflowOneAgain_leavesNoEmptyLine_theTextIsAsWithoutAnInk() {
+        respond("look", new LookAction(gameContext));
+        String withoutInk = typeAgain("look").getFirst().text();
+        workflow.addWorkflowOneEntry(new GenericCommandDescription("a"), command("a", red()));
+        type("look");
+
+        // a line break at the very start goes whenever there is a marker, as for fonts
+        assertThat(typeAgain("look")).containsExactly(text(withoutInk.stripLeading(), RED));
+    }
+
+    @Test
+    void theSameInkInWorkflowTwoAgain_leavesNoLeadingSpace() {
+        respond("wave", new MessageAction("You wave."));
+        workflow.addWorkflowTwoEntry(new GenericCommandDescription("a"), command("a", red()));
+        workflow.addWorkflowTwoEntry(new GenericCommandDescription("b"), command("b", new MessageAction("It rains.")));
+        type("wave");
+
+        assertThat(typeAgain("wave")).containsExactly(text("You wave.\nIt rains.\nWhat now?", RED));
+    }
 }
