@@ -623,4 +623,29 @@ class AdventureImporterTest {
     private static List<String> nouns(ItemContainerData aContainer) {
         return aContainer.getItems().stream().map(item -> item.getDescriptionData().getSafeNoun()).toList();
     }
+
+    private byte[] fileWithAnActionOfColour(String anAlias, Object aColour) {
+        return editedExport(envelope -> adventureIn(envelope).put("workflowData", new Document("commands", List.of(
+                new Document("_id", "01colourcommand").append("actions", List.of(
+                        new Document("_id", "01colouraction").append("colour", aColour)
+                                                              .append("_class", anAlias)))))));
+    }
+
+    @Test
+    void aBrokenColour_isRejectedAndNothingIsInserted() {
+        Map<String, Long> countsBefore = counts();
+
+        for (Object colour : List.of("red; background:url(x)", "", 5)) {
+            assertRejected(fileWithAnActionOfColour("action.Ink", colour), "colour");
+            assertRejected(fileWithAnActionOfColour("action.Paper", colour), "colour");
+        }
+        assertThat(counts()).isEqualTo(countsBefore);
+    }
+
+    @Test
+    void aValidOrDefaultColour_isImported() {
+        assertThat(importer.importAdventure(fileWithAnActionOfColour("action.Ink", "#FF0000")).adventureId()).isNotBlank();
+        assertThat(importer.importAdventure(fileWithAnActionOfColour("action.Paper", "DEFAULT")).adventureId())
+                .isNotBlank();
+    }
 }
