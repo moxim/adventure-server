@@ -90,6 +90,7 @@ class ActionSelectorTest {
                 "AutoWear",
                 "Break",
                 "Call",
+                "ClickMode",
                 "Create Item",
                 "Decrement Variable",
                 "Describe",

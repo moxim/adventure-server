@@ -22,6 +22,8 @@ public class GameSnapshotData {
         private String currentPictureId;
         /** Null in saves from before the picture mode existed: restored as {@link PictureMode#DEFAULT}. */
         private PictureMode pictureMode;
+        /** Null in saves from before the click mode existed: restored as {@link ClickMode#OFF}. */
+        private ClickMode clickMode;
         /** {@code #RRGGBB}; null is the default colour, also in saves from before colours existed. */
         private String ink;
         private String paper;

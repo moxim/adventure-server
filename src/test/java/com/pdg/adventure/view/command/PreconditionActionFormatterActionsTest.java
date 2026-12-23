@@ -13,6 +13,7 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.MessageData;
 import com.pdg.adventure.model.PictureData;
+import com.pdg.adventure.model.ClickMode;
 import com.pdg.adventure.model.PictureMode;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.model.SubWorkflowData;
@@ -165,6 +166,16 @@ class PreconditionActionFormatterActionsTest {
     @Test
     void overlay_withoutData_showsQuestionMarksAndTheDefaultSize() {
         assertThat(formatter.formatAction(new OverlayActionData())).isEqualTo("OVERLAY ? ? 1 1 ?");
+    }
+
+    @Test
+    void clickMode() {
+        ClickModeActionData a = new ClickModeActionData();
+        assertThat(formatter.formatAction(a)).isEqualTo("CLICKMODE ?");
+
+        a.setMode(ClickMode.ON);
+
+        assertThat(formatter.formatAction(a)).isEqualTo("CLICKMODE ON");
     }
 
     @Test

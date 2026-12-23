@@ -49,7 +49,7 @@ public class TypeAliasTest {
 
     @Test
     void everyActionHasItsAlias() {
-        assertThat(actions()).hasSize(49).allSatisfy(type ->
+        assertThat(actions()).hasSize(50).allSatisfy(type ->
                 assertThat(aliasOf(type)).as(type.getSimpleName()).matches("action\\.[A-Z]\\w*"));
     }
 

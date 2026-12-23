@@ -119,6 +119,11 @@ class PictureDisplay extends Div {
         setVisible(true);
     }
 
+    /** Shows by the mouse pointer, a hand, whether a click on the picture counts. */
+    void setClickable(boolean isClickable) {
+        picture.getStyle().set("cursor", isClickable ? "pointer" : null);
+    }
+
     /** Hides the display and forgets what it showed, so the next {@link #show} draws afresh. */
     void clear() {
         displayedPictureId = null;

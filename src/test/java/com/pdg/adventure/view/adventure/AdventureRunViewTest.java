@@ -83,6 +83,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         sessionFactory = mock(AdventureRunSessionFactory.class);
         accessService = mock(AdventureAccessService.class);
         session = mock(AdventureRunSession.class);
+        when(session.acceptsClicks()).thenReturn(true);
         gameContext = mock(GameContext.class);
 
         adventureData = new AdventureData();
@@ -745,6 +746,40 @@ class AdventureRunViewTest extends BrowserlessTest {
         view.handlePictureClick(500, 250, 1000, 500, 2000, 1000);
 
         verify(session, times(1)).submitClick(MIDDLE, MIDDLE);
+    }
+
+    @Test
+    void pictureClick_whileTheGameAcceptsNoClicks_isIgnored_andTheCountdownCarriesOn() {
+        enterWithATimeout();
+        int token = lastToken();
+        when(session.acceptsClicks()).thenReturn(false);
+        int messagesBefore = test(find(MessageList.class, view).single()).getMessages().size();
+
+        view.handlePictureClick(500, 250, 1000, 500, 2000, 1000);
+
+        verify(session, never()).submitClick(anyInt(), anyInt());
+        assertThat(lastToken()).isEqualTo(token);
+        assertThat(test(find(MessageList.class, view).single()).getMessages()).hasSize(messagesBefore);
+    }
+
+    @Test
+    void thePointerOverThePicture_isAHandOnlyWhileClicksAreAccepted() {
+        stubOpeningRoom("A grand throne room.", "pic-1");
+        when(session.acceptsClicks()).thenReturn(false);
+        enterViaAuthorRoute();
+        Image picture = find(Image.class, view).single();
+        assertThat(picture.getStyle().get("cursor")).isNull();
+
+        // the picture stays the same, only the click mode changes
+        when(session.acceptsClicks()).thenReturn(true);
+        when(session.submit("wait")).thenReturn(new RunResult(List.of("You wait."), false));
+        test(find(MessageInput.class, view).single()).send("wait");
+        assertThat(picture.getStyle().get("cursor")).isEqualTo("pointer");
+
+        when(session.submit("quit")).thenReturn(new RunResult(List.of("Bye."), true));
+        when(session.isGameOver()).thenReturn(true);
+        test(find(MessageInput.class, view).single()).send("quit");
+        assertThat(picture.getStyle().get("cursor")).isNull();
     }
 
     @Test

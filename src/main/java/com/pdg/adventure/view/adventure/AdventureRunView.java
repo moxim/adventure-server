@@ -342,6 +342,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
      * A click on the picture: the offsets are measured from the top-left corner of the box that shows the picture, the
      * natural size is the picture's own. Clicks outside the drawn picture (the margin of a letterboxed one) are ignored,
      * and so are all clicks while the input is disabled: the game is over, or another game of this browser session runs.
+     * While the game's ClickMode is OFF a click is ignored too, and a running countdown carries on.
      * TODO: Review needed — a click is not echoed into the message list the way typed input is.
      */
     void handlePictureClick(double anOffsetX, double anOffsetY, double aBoxWidth, double aBoxHeight,
@@ -350,7 +351,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     }
 
     private void onCellClicked(int aColumn, int aRow) {
-        if (session == null || !messageInput.isEnabled()) {
+        if (session == null || !messageInput.isEnabled() || !session.acceptsClicks()) {
             return;
         }
         try {
@@ -506,6 +507,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private void refreshPictureDisplay() {
         GameContext context = session.getGameContext();
         pictureDisplay.show(context.getCurrentPictureId(), context.getOverlays(), adventureData.getPictureData());
+        pictureDisplay.setClickable(session.acceptsClicks() && !session.isGameOver());
     }
 
     private void navigateBack() {

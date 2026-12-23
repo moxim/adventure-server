@@ -552,6 +552,7 @@ Print, Random `name`; Add/SubtractVariable `firstName` / `secondName`; Same
 | `ListAtActionData` | `ListAtAction` (PAW's LISTAT); one field, `containerId` — the id of a location's `ItemContainerData` or of the player pocket; shown to authors as "ListAt" |
 | `DoAllActionData` | `DoAllAction` (PAW's DOALL); `scope` — a `DoAllScope` (`HERE`, `DROPPABLE`, `WEARABLE`, `WORN`, `INSIDE`) — and, only for `INSIDE`, `containerId` — the id of a location, of the player pocket or of an item that holds things; shown to authors as "Do All" |
 | `PictureModeActionData` | `PictureModeAction`; one field, `mode` — a `PictureMode` (`ON`, `OFF`, `DEFAULT`); shown to authors as "PictureMode" |
+| `ClickModeActionData` | `ClickModeAction`; one field, `mode` — a `ClickMode` (`ON`, `OFF`); shown to authors as "ClickMode" |
 | `InkActionData`, `PaperActionData` | `InkAction`, `PaperAction` (PAW's INK and PAPER); one field, `colour` — `#RRGGBB` in upper case or `DEFAULT`; a missing colour counts as `DEFAULT`, anything else is refused on import and when the adventure is mapped; shown to authors as "Ink" and "Paper" |
 | `NewLineActionData` | `NewLineAction` (PAW's NEWLINE); no fields; shown to authors as "NewLine" |
 | `SysMesActionData` | `SysMesAction` (PAW's SYSMESS); one field, `messageKeyId` — the id of a `SystemMessageKey`, e.g. `"15"`; shown to authors as "SystemMsg" |

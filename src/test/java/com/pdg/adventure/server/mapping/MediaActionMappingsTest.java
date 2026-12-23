@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.pdg.adventure.api.Action;
 import com.pdg.adventure.model.AdventureFont;
+import com.pdg.adventure.model.ClickMode;
 import com.pdg.adventure.model.PictureMode;
 import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.model.action.InkActionData;
@@ -18,6 +19,7 @@ import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.action.NewLineActionData;
 import com.pdg.adventure.model.action.OverlayActionData;
 import com.pdg.adventure.model.action.PictureActionData;
+import com.pdg.adventure.model.action.ClickModeActionData;
 import com.pdg.adventure.model.action.PictureModeActionData;
 import com.pdg.adventure.model.action.PlayActionData;
 import com.pdg.adventure.model.action.SysMesActionData;
@@ -27,6 +29,7 @@ import com.pdg.adventure.server.action.MessageAction;
 import com.pdg.adventure.server.action.OverlayAction;
 import com.pdg.adventure.server.action.PaperAction;
 import com.pdg.adventure.server.action.PictureAction;
+import com.pdg.adventure.server.action.ClickModeAction;
 import com.pdg.adventure.server.action.PictureModeAction;
 import com.pdg.adventure.server.action.PlayAction;
 import com.pdg.adventure.server.action.SysMesAction;
@@ -169,6 +172,23 @@ class MediaActionMappingsTest {
         assertThat(run.game().getPictureMode()).isEqualTo(PictureMode.ON);
         assertThat(result.getMode()).isEqualTo(PictureMode.ON);
         assertThat(result.getId()).isEqualTo("id");
+    }
+
+    @Test
+    void clickMode_keepsTheModeAndTheId() {
+        ClickModeActionData data = new ClickModeActionData();
+        data.setMode(ClickMode.ON);
+
+        ClickModeAction result = (ClickModeAction) map(data);
+        result.execute();
+
+        assertThat(run.game().getClickMode()).isEqualTo(ClickMode.ON);
+        assertThat(result.getId()).isEqualTo("id");
+    }
+
+    @Test
+    void clickMode_withoutAMode_isOff() {
+        assertThat(((ClickModeAction) map(new ClickModeActionData())).getMode()).isEqualTo(ClickMode.OFF);
     }
 
     @Test

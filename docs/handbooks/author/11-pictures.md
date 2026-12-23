@@ -122,6 +122,23 @@ action shows its own, and a location too dark to see never shows its picture.
 The mode is part of a saved game; a game saved before the action existed loads
 in DEFAULT.
 
+## The ClickMode action
+
+A **ClickMode** action ("Decide whether the player can click the picture") takes one argument, picked from
+the required **Mode** drop-down. It holds everywhere until another ClickMode action runs; in the command's
+action list it appears as `CLICKMODE <mode>`. A game starts with **OFF**.
+
+| Mode | When the player clicks the picture |
+|------|------------------------------------|
+| **ON** | The click is a turn and runs [Workflow II](09-workflow.md#clicking-the-picture), where a **Clicked** condition can answer it. The mouse pointer over the picture is a hand. |
+| **OFF** | Nothing happens: no answer, no turn, and a running **Time** countdown carries on. |
+
+To allow clicks from the start of the game, put a ClickMode **ON** into a
+[Workflow I](09-workflow.md#workflow-i-runs-when-a-location-is-described) entry: it already runs when the opening
+location is described. With a **Player At** precondition you can switch clicks on in one location, but they
+stay on when the player leaves, until a ClickMode **OFF** runs. The mode is part of a saved game; a game saved before
+the action existed loads with clicks off.
+
 ## Laying a picture over another (the Overlay action)
 
 An **Overlay** action lays one of your pictures over a part of the picture

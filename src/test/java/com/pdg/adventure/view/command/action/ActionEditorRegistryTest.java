@@ -25,7 +25,7 @@ class ActionEditorRegistryTest {
     void entriesCreateAnEditorForTheirType() {
         AdventureData adventure = TestSupporter.createSampleAdventure("Registry");
 
-        assertThat(ActionEditorRegistry.all()).hasSize(49).allSatisfy(entry -> {
+        assertThat(ActionEditorRegistry.all()).hasSize(50).allSatisfy(entry -> {
             ActionEditorComponent<?> editor = create(entry, adventure);
             assertThat(editor).as(entry.label()).isNotNull();
             assertThat(editor.getActionData()).isInstanceOf(entry.dataType());
