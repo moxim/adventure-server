@@ -15,6 +15,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.api.Container;
+import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.model.GameSnapshotData;
 import com.pdg.adventure.model.SavedGameData;
 import com.pdg.adventure.model.VocabularyData;
@@ -294,5 +295,42 @@ class SaveLoadGameLoopTest {
 
         assertThat(told.toString()).contains(SystemMessageKey.SM71.defaultText());
         assertThat(store).isEmpty();
+    }
+
+    @Test
+    void load_tellsItsTextInTheRestoredInk() {
+        GameColour red = new GameColour("#FF0000");
+        GameColour blue = new GameColour("#0000FF");
+        gameContext.setInk(red);
+        gameLoop.processCommand("save 1");
+        gameContext.setInk(blue);
+        told.setLength(0);
+
+        gameLoop.processCommand("load 1");
+
+        assertThat(FontMarkup.split(told.toString(), blue)).isNotEmpty()
+                                                           .allMatch(segment -> red.equals(segment.ink()));
+    }
+
+    @Test
+    void load_backToTheDefaultInk_saysSoToo() {
+        GameColour blue = new GameColour("#0000FF");
+        gameLoop.processCommand("save 1");
+        gameContext.setInk(blue);
+        told.setLength(0);
+
+        gameLoop.processCommand("load 1");
+
+        assertThat(FontMarkup.split(told.toString(), blue)).isNotEmpty().allMatch(segment -> segment.ink() == null);
+    }
+
+    @Test
+    void load_withoutAColourChange_tellsTheSameTextAsBefore() {
+        gameLoop.processCommand("save 1");
+        told.setLength(0);
+
+        gameLoop.processCommand("load 1");
+
+        assertThat(told.toString()).isEqualTo(FontMarkup.strip(told.toString()));
     }
 }

@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.*;
 
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.server.exception.AdventureImportException;
 
 /**
@@ -26,6 +27,8 @@ import com.pdg.adventure.server.exception.AdventureImportException;
 @Service
 public class AdventureImporter {
     private static final Logger LOG = LoggerFactory.getLogger(AdventureImporter.class);
+
+    private static final Set<String> COLOUR_ACTIONS = Set.of("action.Ink", "action.Paper");
 
     /** Every {@code @Document} collection an adventure reaches. Deliberately without saved games. */
     public static final Set<String> ALLOWED_COLLECTIONS = Set.of(
@@ -75,6 +78,7 @@ public class AdventureImporter {
         Map<String, List<Document>> documents = readDocuments(envelope, allowed);
         // before the upgrade, which puts documents in the place of the references to them
         documents.values().forEach(docs -> docs.forEach(doc -> checkShape(doc, allowed)));
+        documents.values().forEach(docs -> docs.forEach(AdventureImporter::checkColours));
         checkComplete(documents);
         try {
             ExportFormatUpgrades.upgrade(formatVersion, documents);
@@ -184,6 +188,28 @@ public class AdventureImporter {
                     value -> checkShape(value, someCollections));
             case null, default -> { /* a leaf value */ }
         }
+    }
+
+    /** An Ink or Paper with a broken colour would read back well, but its adventure could not be run. */
+    private static void checkColours(Object aNode) {
+        switch (aNode) {
+            case Document document -> {
+                Object colour = document.get("colour");
+                if (COLOUR_ACTIONS.contains(String.valueOf(document.get("_class"))) && colour != null
+                    && !isColour(colour)) {
+                    throw new AdventureImportException("The file contains an Ink or Paper action with a colour that is "
+                                                       + "not valid: " + colour);
+                }
+                document.values().forEach(AdventureImporter::checkColours);
+            }
+            case Iterable<?> iterable -> iterable.forEach(AdventureImporter::checkColours);
+            case null, default -> { /* a leaf value */ }
+        }
+    }
+
+    private static boolean isColour(Object aValue) {
+        return aValue instanceof String text
+               && (GameColour.DEFAULT.equals(text) || GameColour.parse(text).isPresent());
     }
 
     private static boolean hasReferenceKey(Document aDocument) {

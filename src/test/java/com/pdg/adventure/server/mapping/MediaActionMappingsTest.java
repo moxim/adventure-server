@@ -11,6 +11,8 @@ import com.pdg.adventure.api.Action;
 import com.pdg.adventure.model.AdventureFont;
 import com.pdg.adventure.model.PictureMode;
 import com.pdg.adventure.model.action.ActionData;
+import com.pdg.adventure.model.action.InkActionData;
+import com.pdg.adventure.model.action.PaperActionData;
 import com.pdg.adventure.model.action.MesActionData;
 import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.action.NewLineActionData;
@@ -19,9 +21,11 @@ import com.pdg.adventure.model.action.PictureActionData;
 import com.pdg.adventure.model.action.PictureModeActionData;
 import com.pdg.adventure.model.action.PlayActionData;
 import com.pdg.adventure.model.action.SysMesActionData;
+import com.pdg.adventure.server.action.InkAction;
 import com.pdg.adventure.server.action.MesAction;
 import com.pdg.adventure.server.action.MessageAction;
 import com.pdg.adventure.server.action.OverlayAction;
+import com.pdg.adventure.server.action.PaperAction;
 import com.pdg.adventure.server.action.PictureAction;
 import com.pdg.adventure.server.action.PictureModeAction;
 import com.pdg.adventure.server.action.PlayAction;
@@ -215,5 +219,57 @@ class MediaActionMappingsTest {
 
         assertThat(action.getSoundId()).isNull();
         assertThat(action.getTimes()).isNull();
+    }
+
+    @Test
+    void ink_isMapped() {
+        InkActionData data = new InkActionData();
+        data.setColour("#FF0000");
+
+        map(data).execute();
+
+        assertThat(run.game().getInk().hex()).isEqualTo("#FF0000");
+    }
+
+    @Test
+    void ink_withoutAColour_isDefault() {
+        InkActionData data = new InkActionData();
+        assertThat(((InkAction) map(data)).getInk()).isNull();
+        data.setColour("DEFAULT");
+        assertThat(((InkAction) map(data)).getInk()).isNull();
+    }
+
+    @Test
+    void ink_withABrokenColour_isRefused() {
+        InkActionData data = new InkActionData();
+        data.setColour("red; background:url(x)");
+
+        assertThatThrownBy(() -> map(data)).isInstanceOf(ConfigurationException.class);
+    }
+
+    @Test
+    void paper_isMapped() {
+        PaperActionData data = new PaperActionData();
+        data.setColour("#0000FF");
+
+        map(data).execute();
+
+        assertThat(run.game().getPaper().hex()).isEqualTo("#0000FF");
+    }
+
+    @Test
+    void paper_withoutAColour_isDefault() {
+        PaperActionData data = new PaperActionData();
+        assertThat(((PaperAction) map(data)).getPaper()).isNull();
+        data.setColour("DEFAULT");
+        assertThat(((PaperAction) map(data)).getPaper()).isNull();
+    }
+
+    @Test
+    void paper_withABrokenColour_isRefused() {
+        PaperActionData data = new PaperActionData();
+        data.setColour("nonsense");
+
+        assertThatThrownBy(() -> map(data)).isInstanceOf(ConfigurationException.class);
     }
 }

@@ -64,6 +64,27 @@ You can click the picture: the game then runs Workflow II with the cell you hit,
 **Back**, above the transcript, exits the session — see the table above for
 where it sends you.
 
+### Colours
+
+Two actions change the colours of the play screen, as in PAW:
+
+- **Ink** colours everything the game writes from then on. Text already in the transcript keeps its colour. If the
+  colour changes in the middle of a turn, the rest of the turn appears as a separate entry.
+- **Paper** colours the background behind the transcript and the picture, all of it at once. A picture that fills the
+  whole width hides it, except where the picture is transparent.
+
+What you type is shown in the current ink, too. The input box and the **Back** button keep their normal look.
+
+**Default** takes a colour back. On a coloured paper the default ink is black or white, whichever is easier to read, so
+a Paper alone is always readable. An Ink alone is not: players can switch between light and dark mode, so set a Paper
+with it.
+
+To begin a game in colour, put Paper and Ink into a [Workflow I](09-workflow.md) entry of the opening room. The
+room's description is told first, so it still has the default ink. The colours are part of a saved game.
+
+If a later action of the same command fails, its message still appears in the old ink; the new one starts with the
+next question.
+
 ## What you can type
 
 The engine adds no words of its own to the game (apart from the save/load

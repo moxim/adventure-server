@@ -4,8 +4,13 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.pdg.adventure.model.AdventureFont;
+import com.pdg.adventure.model.GameColour;
 
 /**
  * Carries a message's font from the engine to the run view inside the result text.
@@ -18,19 +23,60 @@ import com.pdg.adventure.model.AdventureFont;
  * The markers are Unicode private-use characters on purpose: {@code Workflow} calls {@code String.trim()} on
  * joined result text, which would silently remove control characters (everything &lt;= U+0020) at the edges.
  * <p>
+ * An Ink action travels the same way, but it has no end: {@code INK <#RRGGBB or DEFAULT> SEP} colours everything
+ * after it until the next one. It is not visible text, so code that asks whether something was said must look at the
+ * {@link #strip stripped} text.
  */
 public final class FontMarkup {
     private static final char START = '';
     private static final char SEP = '';
     private static final char END = '';
-    private static final String MARKER_CHARS = "[" + START + SEP + END + "]";
+    private static final char INK = '\uE003';
+    private static final String MARKER_CHARS = "[" + START + SEP + END + INK + "]";
     private static final String FONT_HEADER = START + "[^" + SEP + END + "]*" + SEP;
+
+    private static final Pattern INK_MARKER = Pattern.compile(INK + "([^" + START + SEP + END + INK + "]*)" + SEP);
+
+    private static final Pattern INK_AT_THE_EDGES = Pattern.compile(
+            "(?<before>(?:" + INK_MARKER + "\\s*)*)(?<text>.*?)(?<after>(?:\\s*" + INK_MARKER + ")*)", Pattern.DOTALL);
 
     private FontMarkup() {
     }
 
-    /** One run of text and the font it is shown in; {@link AdventureFont#DEFAULT} means "no override". */
-    public record Segment(String text, AdventureFont font) {
+    /**
+     * One run of text, the font it is shown in ({@link AdventureFont#DEFAULT} means "no override") and its ink (null
+     * is the default ink).
+     */
+    public record Segment(String text, AdventureFont font, GameColour ink) {
+        public Segment(String text, AdventureFont font) {
+            this(text, font, null);
+        }
+    }
+
+    /** What an Ink action puts into the text: from here on in this ink; null goes back to the default ink. */
+    public static String inkMarker(GameColour anInk) {
+        return INK + (anInk == null ? GameColour.DEFAULT : anInk.hex()) + SEP;
+    }
+
+    /**
+     * Applies the frame to the text without the ink markers at its edges, which stay outside: the frame is in the ink
+     * the text begins with, and an ink set at the end counts only for what follows the frame.
+     */
+    public static String frameInside(String aText, UnaryOperator<String> aFrame) {
+        Matcher parts = INK_AT_THE_EDGES.matcher(aText);
+        return parts.matches() ? parts.group("before") + aFrame.apply(parts.group("text")) + parts.group("after") : aFrame.apply(aText);
+    }
+
+    /** The ink in force at the end of the text: that of its last marker, or the one it started with. */
+    public static GameColour inkAfter(String aText, GameColour aStartInk) {
+        GameColour ink = aStartInk;
+        if (aText != null) {
+            Matcher marker = INK_MARKER.matcher(aText);
+            while (marker.find()) {
+                ink = inkNamed(marker.group(1));
+            }
+        }
+        return ink;
     }
 
     /**
@@ -45,22 +91,32 @@ public final class FontMarkup {
         return START + aFont.name() + SEP + aText.replaceAll(MARKER_CHARS, "") + END;
     }
 
-    /**
-     * Splits a turn's text into its font runs. Text without any marker is one untouched {@code DEFAULT}
-     * segment. When markers are present, the line breaks around each run are dropped (they only separated
-     * messages) and blank runs vanish. Malformed markup never throws and never leaves a marker in the text.
-     */
+    /** {@link #split(String, GameColour)} for a text that starts in the default ink. */
     public static List<Segment> split(String aText) {
+        return split(aText, null);
+    }
+
+    /**
+     * Splits a turn's text into its runs of one font and one ink, starting in {@code aStartInk}. Text without any
+     * marker is one untouched {@code DEFAULT} segment. When markers are present, the line breaks around each run and
+     * the white space around a change of ink are dropped (they only separated messages) and blank runs vanish. A
+     * marker for the ink already in force ends nothing and vanishes with one separator. Malformed markup never throws and never leaves a marker in
+     * the text.
+     */
+    public static List<Segment> split(String aText, GameColour aStartInk) {
         List<Segment> segments = new ArrayList<>();
         if (aText == null || aText.isBlank()) {
             return segments;
         }
         if (!containsMarker(aText)) {
-            segments.add(new Segment(aText, AdventureFont.DEFAULT));
+            segments.add(new Segment(aText, AdventureFont.DEFAULT, aStartInk));
             return segments;
         }
 
+        GameColour ink = aStartInk;
+        boolean afterNewInk = false;
         StringBuilder plain = new StringBuilder();
+        Matcher inkMarker = INK_MARKER.matcher(aText);
         int i = 0;
         while (i < aText.length()) {
             char c = aText.charAt(i);
@@ -72,17 +128,51 @@ public final class FontMarkup {
                 }
                 int end = aText.indexOf(END, sep + 1);
                 String body = findNextBodyOfText(aText, end, sep);
-                addSegment(segments, plain.toString(), AdventureFont.DEFAULT);
-                plain.setLength(0);
-                addSegment(segments, body, fontNamed(aText.substring(i + 1, sep)));
+                addSegment(segments, plainText(plain, afterNewInk), AdventureFont.DEFAULT, ink);
+                afterNewInk = false;
+                addSegment(segments, body, fontNamed(aText.substring(i + 1, sep)), ink);
                 i = getNextValueForI(aText, end);
+            } else if (c == INK && inkMarker.region(i, aText.length()).lookingAt()) {
+                GameColour newInk = inkNamed(inkMarker.group(1));
+                if (!Objects.equals(newInk, ink)) {
+                    addSegment(segments, plainText(plain, afterNewInk).stripTrailing(), AdventureFont.DEFAULT, ink);
+                    ink = newInk;
+                    afterNewInk = true;
+                    i = inkMarker.end();
+                } else {
+                    i = endOfUselessMarker(aText, inkMarker.end(), plain);
+                }
             } else {
-                appendCifNotSEPorEND(c, plain);
+                appendUnlessMarker(c, plain);
                 i++;
             }
         }
-        addSegment(segments, plain.toString(), AdventureFont.DEFAULT);
+        addSegment(segments, plainText(plain, afterNewInk), AdventureFont.DEFAULT, ink);
         return segments;
+    }
+
+    /**
+     * Where the text goes on behind a marker that changes nothing. The engine separated the marker from both its
+     * neighbours; one of the two separators goes with it, or an empty line or a leading space would stay behind.
+     */
+    private static int endOfUselessMarker(String aText, int aMarkerEnd, StringBuilder aPlainSoFar) {
+        boolean isSeparatedBefore = aPlainSoFar.isEmpty()
+                                    || Character.isWhitespace(aPlainSoFar.charAt(aPlainSoFar.length() - 1));
+        if (!isSeparatedBefore) {
+            return aMarkerEnd;
+        }
+        if (aText.startsWith("\r\n", aMarkerEnd)) {
+            return aMarkerEnd + 2;
+        }
+        boolean isSeparatedBehind = aText.startsWith("\n", aMarkerEnd) || aText.startsWith(" ", aMarkerEnd);
+        return isSeparatedBehind ? aMarkerEnd + 1 : aMarkerEnd;
+    }
+
+    /** Takes the text collected so far out of the builder, without its leading white space behind a new ink. */
+    private static String plainText(StringBuilder aBuilder, boolean isAfterNewInk) {
+        String text = aBuilder.toString();
+        aBuilder.setLength(0);
+        return isAfterNewInk ? text.stripLeading() : text;
     }
 
     private static @NonNull String findNextBodyOfText(final String aText, final int end, final int sep) {
@@ -93,28 +183,30 @@ public final class FontMarkup {
         return end < 0 ? aText.length() : end + 1;
     }
 
-    private static void appendCifNotSEPorEND(final char c, final StringBuilder plain) {
-        if (c != SEP && c != END) {
+    private static void appendUnlessMarker(final char c, final StringBuilder plain) {
+        if (c != SEP && c != END && c != INK) {
             plain.append(c);
         }
     }
 
-    /** The text without any markup, for output that has no fonts (the console). */
+    /** The text without any markup, for output that has no fonts and colours (the console). */
     public static String strip(String aText) {
         if (aText == null || !containsMarker(aText)) {
             return aText;
         }
-        return aText.replaceAll(FONT_HEADER, "").replaceAll(MARKER_CHARS, "");
+        return INK_MARKER.matcher(aText).replaceAll("").replaceAll(FONT_HEADER, "").replaceAll(MARKER_CHARS, "");
     }
 
     private static boolean containsMarker(String aText) {
-        return aText.indexOf(START) >= 0 || aText.indexOf(SEP) >= 0 || aText.indexOf(END) >= 0;
+        return aText.indexOf(START) >= 0 || aText.indexOf(SEP) >= 0 || aText.indexOf(END) >= 0
+               || aText.indexOf(INK) >= 0;
     }
 
-    private static void addSegment(List<Segment> someSegments, String aText, AdventureFont aFont) {
+    private static void addSegment(List<Segment> someSegments, String aText, AdventureFont aFont,
+                                   GameColour anInk) {
         String text = trimLineBreaks(aText.replaceAll(MARKER_CHARS, ""));
         if (!text.isBlank()) {
-            someSegments.add(new Segment(text, aFont));
+            someSegments.add(new Segment(text, aFont, anInk));
         }
     }
 
@@ -128,6 +220,11 @@ public final class FontMarkup {
             to--;
         }
         return aText.substring(from, to);
+    }
+
+    /** The ink a marker names; null, the default ink, for DEFAULT and anything that is no colour. */
+    private static GameColour inkNamed(String aName) {
+        return GameColour.parse(aName).orElse(null);
     }
 
     private static AdventureFont fontNamed(String aName) {
