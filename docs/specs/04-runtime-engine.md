@@ -467,6 +467,15 @@ set means `DEFAULT`) decides what an arrival shows. It starts as `DEFAULT` for e
 state in `AdventureRunSessionFactory`) and is part of a saved game (`GameSnapshotData.pictureMode`; a save without one
 restores as `DEFAULT`). It does not touch `LookAction` or `PictureAction`, and the darkness gate below applies in every mode.
 
+**Ink and paper.** `GameContext.ink` and `.paper` (`GameColour`, `null` = default, the start value of every run) are part
+of a saved game (`GameSnapshotData.ink`, `.paper` as `#RRGGBB`; missing or malformed restores as default). The run view
+starts a turn's text in the ink in force before the turn, follows the markers in it, and writes the question in the ink
+in force after it. The paper is read after each turn, like the picture. `LoadGameAction` puts a marker in front of its
+text when the restored ink differs. `SpeakAction` does not frame a reply that has no visible text, and keeps ink
+markers at the edges of a reply outside the frame, so the whole sentence is in the reply's ink. Known limit: when a
+later action of the same command fails, only the failure text is told, so a marker before it is lost; the failure text
+keeps the old colour and the new ink starts with the question.
+
 Both description methods return a `Location.LocationDescription(text,
 pictureId)` record. In both, the picture is withheld (`null`) when the player
 cannot see: `Location.getPerceivedLight()` — the location's own `lumen` plus
@@ -612,6 +621,8 @@ The main kinds, all author-placeable:
 | `LightAction(item, lumen)` | Set the item's light level absolutely; emits `SM66`. |
 | `PictureModeAction(mode, gameContext)` | Set `gameContext.pictureMode`; always SUCCESS with no text (informational-only). |
 | `ClickModeAction(mode, gameContext)` | Set `gameContext.clickMode`; always SUCCESS with no text (informational-only). |
+| `InkAction(ink, gameContext)` | **INK.** Set `gameContext.ink` and return an ink marker (`FontMarkup.inkMarker`), so the text after it is in the new colour; `continuesLine()`, informational-only. `null` is the default ink. |
+| `PaperAction(paper, gameContext)` | **PAPER.** Set `gameContext.paper`; always SUCCESS with no text (informational-only). `null` is the default. |
 | `PictureAction(pictureId, gameContext)` | Set `gameContext.currentPictureId` so the play screen shows that picture; always SUCCESS with no text (informational-only). |
 | `OverlayAction(x, y, width, height, pictureId, gameContext)` | Call `gameContext.showOverlay` to lay the picture over that area of the picture on show; always SUCCESS with no text (informational-only) — see [§ Pictures](#pictures). |
 | `DoAllAction(scope, place, gameContext)` | **Do All** (PAW's DOALL). Repeat the typed command for every item that fits — see [§ Do All](#do-all). |

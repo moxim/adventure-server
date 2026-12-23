@@ -24,7 +24,7 @@ final class VariableActionEditors {
 
     static List<ActionEditorEntry<?>> entries() {
         return List.of(
-                new ActionEditorEntry<>(SetVariableActionData.class, 40, "Set Variable",
+                new ActionEditorEntry<>(SetVariableActionData.class, 42, "Set Variable",
                         "Set a named variable to a specific value",
                         "Set Variable Action", () -> new SetVariableActionData(null, null), SetVariableActionEditor::new,
                         (d, n) -> "SETVAR " + txt(d.getVariableName()) + " = " + num(d.getValue())),
@@ -40,15 +40,15 @@ final class VariableActionEditors {
                         "Add the value of one variable to another",
                         "Add Variable Action", AddVariableActionData::new, AddVariableActionEditor::new,
                         (d, n) -> "ADD " + txt(d.getFirstVariableName()) + " TO " + txt(d.getSecondVariableName())),
-                new ActionEditorEntry<>(SubtractVariableActionData.class, 42, "Subtract Variable",
+                new ActionEditorEntry<>(SubtractVariableActionData.class, 44, "Subtract Variable",
                         "Subtract the value of one variable from another",
                         "Subtract Variable Action", SubtractVariableActionData::new, SubtractVariableActionEditor::new,
                         (d, n) -> "DEDUCT " + txt(d.getFirstVariableName()) + " FROM " + txt(d.getSecondVariableName())),
-                new ActionEditorEntry<>(RandomActionData.class, 37, "Random",
+                new ActionEditorEntry<>(RandomActionData.class, 39, "Random",
                         "Set a variable to a random number from 0 to 99; a new name creates the variable",
                         "Random Action", RandomActionData::new, RandomActionEditor::new,
                         (d, n) -> "RANDOM -> " + txt(d.getVariableName())),
-                new ActionEditorEntry<>(PrintActionData.class, 35, "Print",
+                new ActionEditorEntry<>(PrintActionData.class, 37, "Print",
                         "Print the value of a variable, e.g. 14, without ending the line; the next text continues on it",
                         "Print Action", PrintActionData::new, PrintActionEditor::new,
                         (d, n) -> "PRINT " + txt(d.getVariableName())),
@@ -60,7 +60,7 @@ final class VariableActionEditors {
                         "Print all variables and their values, one per line",
                         "Diagnose Variables Action", DiagnoseVariablesActionData::new, (d, adventure) -> new DiagnoseVariablesActionEditor(d),
                         (_, _) -> "DIAGNOSE_VARS"),
-                new ActionEditorEntry<>(TurnsActionData.class, 46, "Turns",
+                new ActionEditorEntry<>(TurnsActionData.class, 48, "Turns",
                         "Tell the player how many turns they have taken (the TURNS variable)",
                         "Turns Action", TurnsActionData::new, (d, adventure) -> new TurnsActionEditor(d),
                         (_, _) -> "TURNS"));

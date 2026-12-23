@@ -8,6 +8,7 @@ import java.util.Map;
 
 import com.pdg.adventure.api.Containable;
 import com.pdg.adventure.api.Container;
+import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.model.GameSnapshotData;
 import com.pdg.adventure.server.location.Location;
 import com.pdg.adventure.server.support.VariableProvider;
@@ -29,6 +30,8 @@ public class GameStateSnapshotter {
         snapshot.setCurrentPictureId(gameContext.getCurrentPictureId());
         snapshot.setPictureMode(gameContext.getPictureMode());
         snapshot.setClickMode(gameContext.getClickMode());
+        snapshot.setInk(hexOf(gameContext.getInk()));
+        snapshot.setPaper(hexOf(gameContext.getPaper()));
 
         for (Item item : aRun.world().items().values()) {
             snapshot.getKnownItemIds().add(item.getId());
@@ -86,8 +89,14 @@ public class GameStateSnapshotter {
         gameContext.setCurrentPictureId(aSnapshot.getCurrentPictureId());
         gameContext.setPictureMode(aSnapshot.getPictureMode());
         gameContext.setClickMode(aSnapshot.getClickMode());
+        gameContext.setInk(GameColour.parse(aSnapshot.getInk()).orElse(null));
+        gameContext.setPaper(GameColour.parse(aSnapshot.getPaper()).orElse(null));
         gameContext.clearOverlays(); // not saved; also drops those of the same picture shown before the load
         return true;
+    }
+
+    private static String hexOf(GameColour aColour) {
+        return aColour == null ? null : aColour.hex();
     }
 
     /** What the player can carry; a save from before it existed mentions none and leaves the adventure's own limits. */

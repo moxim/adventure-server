@@ -485,4 +485,21 @@ class PreconditionActionFormatterActionsTest {
         data.setContainerId(aContainerId);
         return data;
     }
+
+    @Test
+    void ink_showsTheName_theHexValue_orDefault() {
+        InkActionData ink = new InkActionData();
+        assertThat(formatter.formatAction(ink)).isEqualTo("INK ?");
+        ink.setColour("DEFAULT");
+        assertThat(formatter.formatAction(ink)).isEqualTo("INK DEFAULT");
+        ink.setColour("#FF0000");
+        assertThat(formatter.formatAction(ink)).isEqualTo("INK RED");
+    }
+
+    @Test
+    void paper_showsTheHexValueOfAColourWithoutAName() {
+        PaperActionData paper = new PaperActionData();
+        paper.setColour("#1A2B3C");
+        assertThat(formatter.formatAction(paper)).isEqualTo("PAPER #1A2B3C");
+    }
 }

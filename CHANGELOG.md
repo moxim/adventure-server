@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - A **ClickMode** action: ON lets the player click the picture, OFF ignores clicks (no answer, no turn). It holds until another ClickMode changes it and is saved with a saved game. While clicks are accepted the mouse pointer over the picture is a hand.
+- An **Ink** action, PAW's INK: everything the game writes from then on is in the colour you choose, also the question for the next input; text already on the screen keeps its colour.
+- A **Paper** action, PAW's PAPER: the background behind the text and the picture has the colour you choose. Text without an Ink of its own is then black or white, whichever is easier to read.
+- Both take a colour by name (PAW's eight), as a hex value such as `#1A2B3C`, or from the browser's colour chooser; **Default** goes back to the normal colours. The colours are saved with the game.
 
 ### Changed
 - A game now starts with clicks on the picture switched **off**. An adventure that uses a **Clicked** condition needs a **ClickMode** action with ON, for example in a Workflow I entry, before it reacts to clicks again. Games saved earlier load with clicks off.

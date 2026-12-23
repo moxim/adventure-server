@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemContainerData;
+import com.pdg.adventure.model.action.PaperActionData;
 import com.pdg.adventure.model.action.SetVariableActionData;
 import com.pdg.adventure.view.command.VariableNameSelector;
 
@@ -221,5 +223,22 @@ class ActionListEditorTest {
                 .filter(c -> c instanceof IntegerField)
                 .map(c -> (IntegerField) c)
                 .toList();
+    }
+
+    @Test
+    void editingAFieldInsideARow_isAChangeToo() {
+        PaperActionData paper = new PaperActionData();
+        paper.setColour("#0000FF");
+        ActionListEditor editor = new ActionListEditor(adventureData);
+        editor.setActions(List.of(paper));
+        AtomicInteger changes = new AtomicInteger();
+        editor.setOnChange(changes::incrementAndGet);
+        ActionRow row = rowsOf(editor).getFirst();
+
+        ColourActionEditorContract.field(row).setValue("Red");
+
+        assertThat(changes).hasPositiveValue();
+        assertThat(row.getSummaryText()).isEqualTo("Paper: Red");
+        assertThat(((PaperActionData) editor.getActions().getFirst()).getColour()).isEqualTo("#FF0000");
     }
 }

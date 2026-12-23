@@ -14,6 +14,7 @@ import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.Describable;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.ClickMode;
+import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.model.PictureMode;
 import com.pdg.adventure.model.PictureOverlayData;
 import com.pdg.adventure.model.SoundInstruction;
@@ -58,6 +59,8 @@ public class GameContext {
     private String currentPictureId;
     private PictureMode pictureMode = PictureMode.DEFAULT;
     private ClickMode clickMode = ClickMode.OFF;
+    private GameColour ink;
+    private GameColour paper;
     // Pictures laid over areas of the picture on show, keyed by their area, oldest first.
     private final Map<OverlayArea, PictureOverlayData> overlays = new LinkedHashMap<>();
     // What PLAY actions asked of the browser since it was last told, oldest first (see drainSoundInstructions).
@@ -383,6 +386,24 @@ public class GameContext {
 
     public void setClickMode(ClickMode aClickMode) {
         clickMode = aClickMode == null ? ClickMode.OFF : aClickMode;
+    }
+
+    /** The colour the game writes in; null (as at the start of a run) is the default ink. */
+    public GameColour getInk() {
+        return ink;
+    }
+
+    public void setInk(GameColour anInk) {
+        ink = anInk;
+    }
+
+    /** The background of the play area; null (as at the start of a run) is the application's own. */
+    public GameColour getPaper() {
+        return paper;
+    }
+
+    public void setPaper(GameColour aPaper) {
+        paper = aPaper;
     }
 
     /**

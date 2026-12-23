@@ -23,11 +23,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.AdventureFont;
+import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.model.SoundData;
 import com.pdg.adventure.server.action.MovePlayerAction;
 import com.pdg.adventure.server.engine.*;
@@ -76,6 +79,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     private final MessageList messageList = new MessageList();
     private final MessageInput messageInput = new MessageInput();
     private final PictureDisplay pictureDisplay = new PictureDisplay(this::onCellClicked);
+    private final RunColours runColours;
     private final RunTakeover runTakeover = new RunTakeover(this::takeOverRun, this::navigateBack);
 
     private final RunOwner runOwner = new RunOwner(ViewHints.getCurrentUser().getId());
@@ -135,6 +139,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         // whatever is left - the full section when there's no picture, a shrunk remainder when
         // there is.
         VerticalLayout playSection = new VerticalLayout(pictureDisplay, messageListContainer);
+        playSection.setId("play-section");
         playSection.setWidthFull();
         playSection.setPadding(false);
         playSection.expand(messageListContainer);
@@ -155,6 +160,8 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         getStyle().set("overflow", "hidden");
         add(backButton, playSection, messageInput);
         expand(playSection);
+        runColours = new RunColours(playSection, messageList);
+        getElement().appendChild(runColours.styleElement());
     }
 
     /** AdventureEditorView's "Test" button should navigate here. */
@@ -202,6 +209,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             session = null;
             messageList.setItems(List.of());
             pictureDisplay.clear();
+            runColours.showPaper(null);
             stopAndForgetSounds();
             disarmInputTimer();
         }
@@ -226,9 +234,11 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         try {
             MovePlayerAction movePlayerAction = new MovePlayerAction(session.getGameContext().getCurrentLocation(),
                                                                      session.getGameContext(), session.run().variables());
+            GameColour inkBefore = inkInForce();
             ExecutionResult result = session.runBound(movePlayerAction::execute);
-            renderNarratorLines(withPrompt(List.of(result.getResultMessage()), session.prompt()));
+            renderNarratorLines(List.of(result.getResultMessage()), session.prompt(), inkBefore);
             refreshPictureDisplay();
+            refreshPaper();
             playPendingSounds();
         } catch (RuntimeException e) {
             reportGameplayError(e);
@@ -312,7 +322,9 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             return;
         }
         String input = event.getValue();
-        messageList.addItem(new MessageListItem(input));
+        MessageListItem playersLine = new MessageListItem(input);
+        runColours.colour(playersLine, inkInForce());
+        messageList.addItem(playersLine);
         try {
             handleInput(input);
         } catch (RuntimeException e) {
@@ -323,7 +335,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     }
 
     private void handleInput(final String input) {
-        render(session.submit(input));
+        play(() -> session.submit(input));
     }
 
     /**
@@ -343,7 +355,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             return;
         }
         try {
-            render(session.submitClick(aColumn, aRow));
+            play(() -> session.submitClick(aColumn, aRow));
         } catch (RuntimeException e) {
             reportGameplayError(e);
             armInputTimer();
@@ -359,7 +371,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             return;
         }
         try {
-            render(session.submitTimeout());
+            play(session::submitTimeout);
         } catch (RuntimeException e) {
             // TODO: Review needed — after a timeout that failed the countdown stays off until the next input, so that a
             //  broken Workflow II entry does not report its error every few seconds.
@@ -389,9 +401,20 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         inputTimer = new InputTimer(aBrowser);
     }
 
-    private void render(RunResult result) {
-        renderNarratorLines(withPrompt(result.lines(), result.prompt()));
+    /** Runs a turn and shows it; its text starts in the ink that was in force before it. */
+    private void play(Supplier<RunResult> aTurn) {
+        GameColour inkBefore = inkInForce();
+        render(aTurn.get(), inkBefore);
+    }
+
+    private GameColour inkInForce() {
+        return session.getGameContext().getInk();
+    }
+
+    private void render(RunResult result, GameColour anInkBefore) {
+        renderNarratorLines(result.lines(), result.prompt(), anInkBefore);
         refreshPictureDisplay();
+        refreshPaper();
         if (result.gameOver()) {
             // TODO: Review needed — the spec says everything stops when the game ends, but is silent on a PLAY in the
             //  command that ends it. What was playing is stopped first, so a closing sound (a fanfare) is heard; it
@@ -451,29 +474,34 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         soundPlayer = new SoundPlayer(aBrowser, this::soundElement);
     }
 
-    /** The lines with the question that asks for the next input as their last line, if there is one. */
-    private static List<String> withPrompt(List<String> lines, String prompt) {
-        if (prompt == null || prompt.isBlank()) {
-            return lines;
+    /**
+     * Shows what the game told, and the question that asks for the next input as its last line, if there is one.
+     *
+     * @param aStartInk the ink the lines start in; Ink actions among them have left markers
+     */
+    private void renderNarratorLines(List<String> lines, String prompt, GameColour aStartInk) {
+        List<String> all = new ArrayList<>(lines);
+        if (prompt != null && !prompt.isBlank()) {
+            // The marker of an Ink is lost when a later action of its command fails; the question is in the new ink anyway.
+            GameColour ink = inkInForce();
+            boolean isInkLost = !Objects.equals(ink, FontMarkup.inkAfter(String.join("\n", lines), aStartInk));
+            all.add(isInkLost ? FontMarkup.inkMarker(ink) + prompt : prompt);
         }
-        List<String> withPrompt = new ArrayList<>(lines);
-        withPrompt.add(prompt);
-        return withPrompt;
-    }
-
-    private void renderNarratorLines(List<String> lines) {
-        if (lines.isEmpty()) {
-            return;
-        }
-        // A message with its own font wraps its text in markers (FontMarkup); each font run becomes a message
-        // of its own, tagged with the font's CSS class. Text without markers is one message, as always.
-        // TODO: Review needed — one message bubble per font run: a marked message between plain lines splits the
+        // A message with its own font wraps its text in markers and an Ink leaves one (FontMarkup); each run of one
+        // font and ink becomes a message of its own, tagged with their CSS classes. Text without markers is one
+        // message, as always.
+        // TODO: Review needed — one message bubble per run: a marked message between plain lines splits the
         //  turn into several bubbles instead of staying inside one.
-        for (FontMarkup.Segment segment : FontMarkup.split(String.join("\n", lines))) {
+        for (FontMarkup.Segment segment : FontMarkup.split(String.join("\n", all), aStartInk)) {
             MessageListItem item = new MessageListItem(segment.text());
             segment.font().cssClassName().ifPresent(item::addClassNames);
+            runColours.colour(item, segment.ink());
             messageList.addItem(item);
         }
+    }
+
+    private void refreshPaper() {
+        runColours.showPaper(session.getGameContext().getPaper());
     }
 
     private void refreshPictureDisplay() {

@@ -9,7 +9,9 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 import com.pdg.adventure.api.ExecutionResult;
+import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.model.SavedGameData;
+import com.pdg.adventure.server.engine.FontMarkup;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.GameStateSnapshotter;
 import com.pdg.adventure.server.engine.RunContext;
@@ -75,6 +77,7 @@ public class LoadGameAction extends AbstractAction {
             return failure(SystemMessageKey.SM75.defaultText().formatted(aSlot));
         }
         SavedGameData saved = found.get();
+        GameColour inkBefore = gameContext.getInk();
         if (!snapshotter.restore(run, saved.getSnapshot())) {
             return failure(SystemMessageKey.SM76.defaultText());
         }
@@ -86,7 +89,11 @@ public class LoadGameAction extends AbstractAction {
                                            .formatted(saved.getBuilderVersion(), aWho.builderVersion()));
         }
         lines.add(gameContext.getCurrentLocation().getLookDescription().text());
-        return new CommandExecutionResult(ExecutionResult.State.SUCCESS, String.join("\n", lines));
+        String text = String.join("\n", lines);
+        GameColour ink = gameContext.getInk();
+        // like an Ink action: what the restored game tells is in its own colour
+        return new CommandExecutionResult(ExecutionResult.State.SUCCESS,
+                                          Objects.equals(ink, inkBefore) ? text : FontMarkup.inkMarker(ink) + text);
     }
 
     private static ExecutionResult failure(String aMessage) {

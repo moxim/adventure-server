@@ -24,6 +24,9 @@ public class GameSnapshotData {
         private PictureMode pictureMode;
         /** Null in saves from before the click mode existed: restored as {@link ClickMode#OFF}. */
         private ClickMode clickMode;
+        /** {@code #RRGGBB}; null is the default colour, also in saves from before colours existed. */
+        private String ink;
+        private String paper;
         /** Every item id registered when the game was saved; an item in none of {@link #containers} was "nowhere". */
         private Set<String> knownItemIds;
         /** Container id -> the ids of its contents, in order. */

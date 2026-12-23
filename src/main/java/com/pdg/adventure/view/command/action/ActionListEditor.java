@@ -7,6 +7,7 @@ import lombok.Setter;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.action.ActionData;
@@ -77,7 +78,8 @@ public class ActionListEditor extends VerticalLayout {
         // selected action and for one loaded via setActions), so every event it sees reflects a real
         // edit - including a ComboBox custom-value commit, which sets its value server-side and so
         // arrives with isFromClient() false despite being entirely user-driven.
-        editor.getChildren().forEach(child -> {
+        // Fields may sit in a layout inside the editor (the colour field and its swatch do).
+        descendantsOf(editor).forEach(child -> {
             if (child instanceof HasValue<?, ?> hasValue) {
                 hasValue.addValueChangeListener(e -> {
                     row.refreshSummary();
@@ -90,6 +92,10 @@ public class ActionListEditor extends VerticalLayout {
             // A freshly chosen action: the author's next step is to fill in its first argument.
             editor.focusFirstSelectBox();
         }
+    }
+
+    private static Stream<Component> descendantsOf(Component aParent) {
+        return aParent.getChildren().flatMap(child -> Stream.concat(Stream.of(child), descendantsOf(child)));
     }
 
     private void moveRow(ActionRow row, int delta) {

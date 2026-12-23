@@ -539,6 +539,7 @@ without `ConditionData`/`ActionData`, upper-cased.
 | Do All | `DO ALL here`, `DO ALL carried`, `DO ALL wearable`, `DO ALL worn`, `DO ALL in place` |
 | PictureMode | `PICTUREMODE ON` / `PICTUREMODE OFF` / `PICTUREMODE DEFAULT` (`?` without a mode) |
 | ClickMode | `CLICKMODE ON` / `CLICKMODE OFF` (`?` without a mode) |
+| Ink / Paper | `INK RED`, `PAPER #1A2B3C`, `INK DEFAULT` (`?` without a colour) |
 | Create / Destroy / Drop / Take / Wear / Remove | `CREATE x`, `DESTROY x`, `DROP x`, `TAKE x`, `WEAR x`, `REMOVE x` |
 | Light | `LIGHT x 50` |
 | Move Item | `MOVE x TO container`, `MOVE ~ TO container` (the typed item) |
@@ -667,6 +668,10 @@ tests can drive them without a context-menu click.
   **Picture** combo box, as has `OverlayActionEditor`. `PreconditionActionFormatter`
   renders a Picture action as `PICTURE <name>` and an Overlay action as
   `OVERLAY <x> <y> <width> <height> <name>` (`?` for a missing value or an unknown id).
+- **Ink and paper** — `RunColours` gives each ink used a class (`run-ink-ff0000`) and a rule in a `<style>` element of the
+  view, because a `MessageListItem` takes classes but no style. The paper is the background of `#play-section`, behind
+  picture and transcript, and sets the text colour of messages without an ink to black or white. The input box and the
+  Back button keep the app's colours.
 - **Where they are shown** — `AdventureRunView` has a picture panel above the
   transcript, `view/adventure/PictureDisplay` (a `Div` holding an `Image`, at most 1280×720 and at most half the window height so the transcript keeps its room, hidden when empty, and the overlay layer). After each submit the view calls
   `PictureDisplay.show(pictureId, overlays, pictures)` with what `GameContext` holds; it does nothing when neither changed, and `clear()` forgets it when the view is entered again. `PictureDisplay` never sees `GameContext`. The picture is **clickable**: a DOM `click`
@@ -727,7 +732,7 @@ grid/dialog read-model record.
 |-------|------|
 | `ActionEditorComponent` | Abstract base for all per-action sub-editors. Validation (`validate()`, which marks the empty required fields invalid) is not run while the author edits: the command editor's Save button is enabled by the changes and the command's own fields alone, and pressing Save validates all conditions and all actions at once (`PreconditionActionEditor.validate()`), marking every invalid field and not saving. `focusFirstSelectBox()` puts the cursor into the editor's first select box (`ComboBox` or `Select`, found in display order) and scrolls it into view; an editor without a select box ignores it. `ActionListEditor` calls it for a freshly added action (not for actions loaded into folded rows), so the author can start choosing right away. |
 | `AbstractSingleItemActionEditor<T extends ActionData>` | Generic abstract mid-layer for the 8 editors that need one `ItemData` selector (title, description, label, placeholder, error text customised per subclass). |
-| `ActionSelector` | A combo-box of the 48 authorable `Action` kinds, the entries of `ActionEditorRegistry` in their `pickerOrder` (alphabetical by display name). Picking one and clicking **Add** doesn't build an editor itself — it calls `ActionEditorSelectedListener.onEditorSelected(ActionData)` with a freshly-constructed, empty `ActionData`; the listener (`ActionListEditor`) turns that into the matching editor via `ActionEditorFactory`. This mirrors `ConditionSelector` / `ConditionListEditor` exactly. |
+| `ActionSelector` | A combo-box of the 50 authorable `Action` kinds, the entries of `ActionEditorRegistry` in their `pickerOrder` (alphabetical by display name). Picking one and clicking **Add** doesn't build an editor itself — it calls `ActionEditorSelectedListener.onEditorSelected(ActionData)` with a freshly-constructed, empty `ActionData`; the listener (`ActionListEditor`) turns that into the matching editor via `ActionEditorFactory`. This mirrors `ConditionSelector` / `ConditionListEditor` exactly. |
 | `ActionEditorFactory` | `createEditor(ActionData, AdventureData)` — the stable entry point every call site uses. Looks the type up in `ActionEditorRegistry` and builds the editor with the entry's `editor` function; an unknown type throws `UnsupportedOperationException`. |
 | `ActionEditorRegistry` | Static registry of `ActionEditorEntry` records, collected from `ItemActionEditors`, `VariableActionEditors`, `MediaActionEditors` and `FlowActionEditors`. An entry holds the data type, picker order, label and description, the usage label of the "used where?" panels, a factory for new data, the editor constructor and the one-line text of the command grids (`format(action, NameResolver)`, used by `PreconditionActionFormatter`). A duplicate type fails on class initialisation; `ActionEditorRegistryTest` fails for an action type without an entry. |
 | `PictureActionEditor` | Required **Picture** combo box over the adventure's pictures (sorted by name, labelled by name); stores the picture's id. |
@@ -739,6 +744,7 @@ grid/dialog read-model record.
 | `AutoTake2ActionEditor` | Required **Location or container** combo box with the places `CreateActionEditor` offers (`PlaceChoices`). Shown in the selector as "AutoTake2"; the command lists write `AUTOTAKE2 pocket` or `AUTOTAKE2 x`. |
 | `PictureModeActionEditor` | Required **Mode** combo box with ON, OFF and DEFAULT (each with a short explanation); stores the `PictureMode`. Summary: the mode's name. Shown in the selector as "PictureMode". |
 | `ClickModeActionEditor` | Required **Mode** combo box with ON and OFF (each with a short explanation); stores the `ClickMode`. Summary: the mode's name. Shown in the selector as "ClickMode". |
+| `InkActionEditor`, `PaperActionEditor` | Share `AbstractColourActionEditor`: a required **Colour** combo box with Default and the eight names, which also takes a typed hex value, and a swatch (`<input type="color">`) that opens the browser's colour chooser; stores `#RRGGBB` or `DEFAULT`. A wrong entry clears the field and the stored colour. Preview: Ink on a light and a dark background, with a hint to set Paper too; Paper with black or white text. Summary: the name or hex value. |
 | `NewLineActionEditor` | No parameters; explains the action in a short note. Shown in the selector as "NewLine". |
 | `SysMesActionEditor` | Combo box of the system messages, labelled "id: text" (e.g. "15: OK."), with the message's description below it. Messages whose text contains a `%s` placeholder are not offered. `getActionTypeName()` returns `SystemMsgActionData`. Shown in the selector as "SystemMsg". |
 | `RandomActionEditor` | Variable name combo box that accepts a new name (like Set Variable); a new name is defined in the adventure at 0 straight away, an existing variable keeps its initial value. Shown in the selector as "Random". |

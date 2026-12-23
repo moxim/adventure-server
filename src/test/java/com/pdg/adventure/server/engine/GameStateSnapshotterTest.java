@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.api.Container;
+import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.model.GameSnapshotData;
 import com.pdg.adventure.model.ClickMode;
 import com.pdg.adventure.model.PictureMode;
@@ -368,5 +369,50 @@ class GameStateSnapshotterTest {
 
         assertThat(restored).isTrue();
         assertThat(hallItems.getContents()).containsExactly(apple, lamp);
+    }
+
+    private static final GameColour RED = new GameColour("#FF0000");
+    private static final GameColour BLUE = new GameColour("#0000FF");
+
+    @Test
+    void restore_putsInkAndPaperBack() {
+        gameContext.setInk(RED);
+        gameContext.setPaper(BLUE);
+        GameSnapshotData snapshot = snapshotter.capture(run);
+        gameContext.setInk(BLUE);
+        gameContext.setPaper(null);
+
+        snapshotter.restore(run, snapshot);
+
+        assertThat(gameContext.getInk()).isEqualTo(RED);
+        assertThat(gameContext.getPaper()).isEqualTo(BLUE);
+    }
+
+    @Test
+    void restore_ofAnOlderSave_usesTheDefaultColours() {
+        GameSnapshotData snapshot = snapshotter.capture(run);
+        assertThat(snapshot.getInk()).isNull();
+        assertThat(snapshot.getPaper()).isNull();
+        gameContext.setInk(RED);
+        gameContext.setPaper(BLUE);
+
+        snapshotter.restore(run, snapshot);
+
+        assertThat(gameContext.getInk()).isNull();
+        assertThat(gameContext.getPaper()).isNull();
+    }
+
+    @Test
+    void restore_withABrokenColour_usesDefault() {
+        GameSnapshotData snapshot = snapshotter.capture(run);
+        snapshot.setInk("red; background:url(x)");
+        snapshot.setPaper("nonsense");
+        gameContext.setInk(RED);
+        gameContext.setPaper(BLUE);
+
+        assertThat(snapshotter.restore(run, snapshot)).isTrue();
+
+        assertThat(gameContext.getInk()).isNull();
+        assertThat(gameContext.getPaper()).isNull();
     }
 }
