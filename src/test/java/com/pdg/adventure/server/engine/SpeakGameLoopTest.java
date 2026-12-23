@@ -12,6 +12,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.ExecutionResult;
+import com.pdg.adventure.model.GameColour;
+import com.pdg.adventure.server.action.InkAction;
+import com.pdg.adventure.server.exception.QuitException;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.action.*;
@@ -353,5 +356,34 @@ class SpeakGameLoopTest {
         type("say to cat \"dance\"");
 
         assertThat(actors).containsExactly(null, cat);
+    }
+
+    @Test
+    void anOrderThatOnlySetsTheInk_isNotFramed() {
+        GameColour red = new GameColour("#FF0000");
+        order(cat, new GenericCommandDescription("dance"), new InkAction(red, gameContext));
+
+        type("say to cat \"dance\"");
+
+        assertThat(FontMarkup.strip(told.toString())).isBlank();
+        assertThat(FontMarkup.inkAfter(told.toString(), null)).isEqualTo(red);
+        assertThat(gameContext.getInk()).isEqualTo(red);
+    }
+
+    @Test
+    void anInkBeforeAQuitInAnOrder_isNotFramedEither() {
+        GenericCommandDescription dance = new GenericCommandDescription("dance");
+        GenericCommand command = new GenericCommand(dance, new InkAction(new GameColour("#FF0000"), gameContext));
+        command.addAction(new AbstractAction() {
+            @Override
+            public ExecutionResult execute() {
+                throw new QuitException();
+            }
+        });
+        cat.getOrders().addCommand(command);
+
+        type("say to cat \"dance\"");
+
+        assertThat(FontMarkup.strip(told.toString())).doesNotContain("says");
     }
 }

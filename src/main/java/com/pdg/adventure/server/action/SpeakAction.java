@@ -8,6 +8,7 @@ import java.util.Map;
 
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.engine.CommandDispatcher;
+import com.pdg.adventure.server.engine.FontMarkup;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.TypedWords;
 import com.pdg.adventure.server.exception.QuitException;
@@ -115,7 +116,11 @@ public class SpeakAction extends AbstractNounItemAction {
     }
 
     // The article is part of the message, so an author can reword all of it; whatever comes first is capitalised.
+    // A reply without visible text (an order that only sets the ink) is passed on as it is: the character said nothing.
     private static String framed(Item aCharacter, String aReply) {
+        if (FontMarkup.strip(aReply).isBlank()) {
+            return aReply;
+        }
         String line = SystemMessageKey.SM78.defaultText()
                                             .formatted(aCharacter.getStrippedBasicDescription(), aReply);
         return line.isEmpty() ? line : Character.toUpperCase(line.charAt(0)) + line.substring(1);
