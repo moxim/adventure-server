@@ -456,6 +456,15 @@ which `styles/adventure-fonts.css` maps to the font on `vaadin-message`. The con
 `FontMarkup.strip`; a browser session's sink keeps the markers. Unknown font names (a retired font) fall back to
 `DEFAULT`. Only `MessageAction` text gets a font — location/item descriptions and system messages do not.
 
+**Ink markers.** `InkAction` leaves `INK <#RRGGBB or DEFAULT> SEP` (`FontMarkup.inkMarker`, `INK` is `U+E003`) in the
+text. It has no end: it colours everything after it, whatever its kind, until the next marker. `split(text, startInk)`
+gives every segment its ink; a marker for the ink already in force starts no new segment, and the white space around a
+change is dropped. `inkAfter` tells the ink at the end of a text. A marker is not blank, so code that asks whether
+something was said must look at `FontMarkup.strip(text)`.
+
+`GameColour` (`model`) is a valid colour, `#RRGGBB` in upper case. It knows the eight names, parses what an author types
+and picks black or white as the readable ink on a paper. Only its hex value is stored; at run time `null` is the default.
+
 ### System messages
 
 Two collaborating types back the "Manage System Messages" screen:
@@ -543,6 +552,7 @@ Print, Random `name`; Add/SubtractVariable `firstName` / `secondName`; Same
 | `ListAtActionData` | `ListAtAction` (PAW's LISTAT); one field, `containerId` — the id of a location's `ItemContainerData` or of the player pocket; shown to authors as "ListAt" |
 | `DoAllActionData` | `DoAllAction` (PAW's DOALL); `scope` — a `DoAllScope` (`HERE`, `DROPPABLE`, `WEARABLE`, `WORN`, `INSIDE`) — and, only for `INSIDE`, `containerId` — the id of a location, of the player pocket or of an item that holds things; shown to authors as "Do All" |
 | `PictureModeActionData` | `PictureModeAction`; one field, `mode` — a `PictureMode` (`ON`, `OFF`, `DEFAULT`); shown to authors as "PictureMode" |
+| `InkActionData`, `PaperActionData` | `InkAction`, `PaperAction` (PAW's INK and PAPER); one field, `colour` — `#RRGGBB` in upper case or `DEFAULT`; a missing colour counts as `DEFAULT`, anything else is refused when the adventure is mapped; shown to authors as "Ink" and "Paper" |
 | `NewLineActionData` | `NewLineAction` (PAW's NEWLINE); no fields; shown to authors as "NewLine" |
 | `SysMesActionData` | `SysMesAction` (PAW's SYSMESS); one field, `messageKeyId` — the id of a `SystemMessageKey`, e.g. `"15"`; shown to authors as "SystemMsg" |
 | `RandomActionData` | `RandomAction` (PAW's RANDOM); one field, `variableName` — the variable set to a random integer 0..99 |
