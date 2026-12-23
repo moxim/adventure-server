@@ -35,15 +35,18 @@ import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.model.AdventureData;
+import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.engine.AdventureRunSession;
 import com.pdg.adventure.server.engine.AdventureRunSession.RunResult;
 import com.pdg.adventure.server.engine.AdventureRunSessionFactory;
+import com.pdg.adventure.server.engine.FontMarkup;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.InputTimeout;
 import com.pdg.adventure.server.engine.RunAlreadyActiveException;
@@ -1209,5 +1212,161 @@ class AdventureRunViewTest extends BrowserlessTest {
         UI.getCurrent().add(view);
 
         assertThat(soundScripts).singleElement().satisfies(script -> assertThat(script).contains("keydown"));
+    }
+
+    // --- Ink and Paper ---
+
+    private static final GameColour RED = new GameColour("#FF0000");
+    private static final GameColour BLUE = new GameColour("#0000FF");
+
+    /** Types "go"; the turn leaves the given ink in force and answers with the line and "What now?". */
+    private List<MessageListItem> goAndLeaveInk(GameColour anInk, String aLine) {
+        when(session.submit("go")).thenAnswer(_ -> {
+            when(gameContext.getInk()).thenReturn(anInk);
+            return new RunResult(List.of(aLine), false, "What now?");
+        });
+        test(find(MessageInput.class, view).single()).send("go");
+        return messages();
+    }
+
+    private List<MessageListItem> messages() {
+        return test(find(MessageList.class, view).single()).getMessages();
+    }
+
+    private static boolean isRed(MessageListItem anItem) {
+        return anItem.hasClassName("run-ink-ff0000");
+    }
+
+    private com.vaadin.flow.component.Component playSection() {
+        return view.getChildren().filter(child -> child.getId().filter("play-section"::equals).isPresent())
+                   .findFirst().orElseThrow();
+    }
+
+    private String paperOnShow() {
+        return playSection().getElement().getStyle().get("background-color");
+    }
+
+    @Test
+    void anInkInsideATurn_startsANewMessage_withItsClass_andThePromptUsesIt() {
+        stubOpeningRoom("A grand throne room.");
+        enterViaAuthorRoute();
+
+        List<MessageListItem> items = goAndLeaveInk(RED, "You go.\n" + FontMarkup.inkMarker(RED) + "It burns!");
+
+        assertThat(items).extracting(MessageListItem::getText)
+                         .containsExactly("A grand throne room.", "go", "You go.", "It burns!\nWhat now?");
+        assertThat(items).extracting(AdventureRunViewTest::isRed).containsExactly(false, false, false, true);
+        assertThat(view.getElement().getChildren().filter(child -> "style".equals(child.getTag()))
+                       .map(com.vaadin.flow.dom.Element::getText))
+                .singleElement().asString().contains("run-ink-ff0000");
+    }
+
+    @Test
+    void theTurnAfterAnInk_startsInIt_andSoDoesThePlayersLine() {
+        stubOpeningRoom("A grand throne room.");
+        enterViaAuthorRoute();
+        when(gameContext.getInk()).thenReturn(RED);
+
+        List<MessageListItem> items = goAndLeaveInk(null, "Hot." + FontMarkup.inkMarker(null) + "Cool.");
+
+        assertThat(items).extracting(MessageListItem::getText)
+                         .containsExactly("A grand throne room.", "go", "Hot.", "Cool.\nWhat now?");
+        assertThat(items).extracting(AdventureRunViewTest::isRed).containsExactly(false, true, true, false);
+    }
+
+    @Test
+    void aLostMarker_stillColoursThePrompt() {
+        stubOpeningRoom("A grand throne room.");
+        enterViaAuthorRoute();
+
+        List<MessageListItem> items = goAndLeaveInk(RED, "Your arm hurts.");
+
+        assertThat(items).extracting(MessageListItem::getText)
+                         .containsExactly("A grand throne room.", "go", "Your arm hurts.", "What now?");
+        assertThat(items).extracting(AdventureRunViewTest::isRed).containsExactly(false, false, false, true);
+    }
+
+    @Test
+    void anInkInTheOpeningRoom_coloursWhatFollowsIt() {
+        stubOpeningRoom("A grand throne room.");
+        when(session.prompt()).thenReturn("What now?");
+        when(gameContext.runWorkflowOne()).thenAnswer(_ -> {
+            when(gameContext.getInk()).thenReturn(RED);
+            return new CommandExecutionResult(ExecutionResult.State.SUCCESS, FontMarkup.inkMarker(RED));
+        });
+
+        enterViaAuthorRoute();
+
+        assertThat(messages()).extracting(MessageListItem::getText).containsExactly("A grand throne room.", "What now?");
+        assertThat(messages()).extracting(AdventureRunViewTest::isRed).containsExactly(false, true);
+    }
+
+    @Test
+    void aClick_andATimeout_startInTheInkInForce() {
+        enterWithATimeout();
+        when(gameContext.getInk()).thenReturn(RED);
+        when(session.submitClick(anyInt(), anyInt())).thenReturn(new RunResult(List.of("Clicked."), false));
+        timeoutAnswers("Time passes...");
+
+        view.handleTimeout(lastToken());
+        view.handlePictureClick(50, 75, 200, 100, 200, 100);
+
+        assertThat(messages()).filteredOn(item -> !item.getText().startsWith("A grand"))
+                              .extracting(MessageListItem::getText)
+                              .containsExactly("Time passes...\nWhat now?", "Clicked.");
+        assertThat(messages()).filteredOn(item -> !item.getText().startsWith("A grand"))
+                              .allMatch(AdventureRunViewTest::isRed);
+    }
+
+    @Test
+    void thePaper_isBehindPictureAndText() {
+        stubOpeningRoom("A grand throne room.", "pic-1");
+        when(gameContext.getPaper()).thenReturn(BLUE);
+
+        enterViaAuthorRoute();
+
+        assertThat(paperOnShow()).isEqualTo("#0000FF");
+        assertThat(playSection().getChildren().anyMatch(PictureDisplay.class::isInstance)).isTrue();
+        assertThat(find(MessageList.class, view).single().getStyle().get("--lumo-body-text-color"))
+                .isEqualTo("#FFFFFF");
+    }
+
+    @Test
+    void aPaperSetDuringATurn_isShownWithoutAPictureToo() {
+        stubOpeningRoom("A grand throne room.");
+        enterViaAuthorRoute();
+        assertThat(paperOnShow()).isNull();
+        when(gameContext.getPaper()).thenReturn(BLUE);
+
+        goAndLeaveInk(null, "The sky falls.");
+
+        assertThat(paperOnShow()).isEqualTo("#0000FF");
+    }
+
+    @Test
+    void aNewGameInTheSameView_startsWithoutPaper() {
+        stubOpeningRoom("A grand throne room.");
+        when(gameContext.getPaper()).thenReturn(BLUE);
+        enterViaAuthorRoute();
+        assertThat(paperOnShow()).isEqualTo("#0000FF");
+        when(sessionFactory.start(eq("adv-1"), any())).thenThrow(new RunAlreadyActiveException());
+
+        view.beforeEnter(eventFor("author/adventures/adv-1/test"));
+
+        assertThat(paperOnShow()).isNull();
+    }
+
+    @Test
+    void withoutColours_nothingChanges() {
+        stubOpeningRoom("A grand throne room.");
+        enterViaAuthorRoute();
+
+        List<MessageListItem> items = goAndLeaveInk(null, "You go.");
+
+        assertThat(items).extracting(MessageListItem::getText)
+                         .containsExactly("A grand throne room.", "go", "You go.\nWhat now?");
+        assertThat(paperOnShow()).isNull();
+        assertThat(view.getElement().getChildren().filter(child -> "style".equals(child.getTag()))
+                       .map(com.vaadin.flow.dom.Element::getText)).allMatch(String::isEmpty);
     }
 }
