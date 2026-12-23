@@ -7,6 +7,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pdg.adventure.model.AdventureFont;
+import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.server.engine.FontMarkup.Segment;
 
 class FontMarkupTest {
@@ -114,5 +115,86 @@ class FontMarkupTest {
     @Test
     void markersWithoutAnyTextYieldNoSegments() {
         assertThat(FontMarkup.split("\ue001\ue001")).isEmpty();
+    }
+
+    // --- ink: a marker that says "from here on in this colour" ---
+
+    private static final GameColour RED = new GameColour("#FF0000");
+    private static final GameColour BLUE = new GameColour("#0000FF");
+
+    private static String ink(GameColour anInk) {
+        return FontMarkup.inkMarker(anInk);
+    }
+
+    private static Segment plain(String aText, GameColour anInk) {
+        return new Segment(aText, AdventureFont.DEFAULT, anInk);
+    }
+
+    @Test
+    void aNewInk_startsASegment() {
+        assertThat(FontMarkup.split("a\n" + ink(RED) + "b")).containsExactly(plain("a", null), plain("b", RED));
+    }
+
+    @Test
+    void theStartInk_countsUntilAMarker() {
+        assertThat(FontMarkup.split("a", RED)).containsExactly(plain("a", RED));
+        assertThat(FontMarkup.split("a" + ink(BLUE) + "b", RED)).containsExactly(plain("a", RED), plain("b", BLUE));
+    }
+
+    @Test
+    void theSameInkAgain_startsNoSegment() {
+        assertThat(FontMarkup.split("a\n" + ink(RED) + "b", RED)).containsExactly(plain("a\nb", RED));
+    }
+
+    @Test
+    void backToDefault() {
+        assertThat(FontMarkup.split(ink(null) + "a", RED)).containsExactly(plain("a", null));
+    }
+
+    @Test
+    void fontAndInk_together() {
+        assertThat(FontMarkup.split(ink(RED) + FontMarkup.wrap("a", AdventureFont.CINZEL) + "\nb"))
+                .containsExactly(new Segment("a", AdventureFont.CINZEL, RED), plain("b", RED));
+    }
+
+    @Test
+    void aNewInk_dropsTheSeparatorAroundIt() {
+        assertThat(FontMarkup.split("a " + ink(RED) + " b")).containsExactly(plain("a", null), plain("b", RED));
+    }
+
+    @Test
+    void aMarkerAlone_hasNoSegments_butChangesTheInk() {
+        assertThat(FontMarkup.split(ink(RED))).isEmpty();
+        assertThat(FontMarkup.inkAfter(ink(RED), null)).isEqualTo(RED);
+    }
+
+    @Test
+    void inkAfter_isTheLastMarkersInk_orTheStartInk() {
+        assertThat(FontMarkup.inkAfter(ink(RED) + "a" + ink(BLUE), null)).isEqualTo(BLUE);
+        assertThat(FontMarkup.inkAfter(ink(RED) + "a" + ink(null), BLUE)).isNull();
+        assertThat(FontMarkup.inkAfter("a", RED)).isEqualTo(RED);
+        assertThat(FontMarkup.inkAfter(null, RED)).isEqualTo(RED);
+    }
+
+    @Test
+    void strip_removesInkMarkers() {
+        assertThat(FontMarkup.strip("a" + ink(RED) + "b" + ink(null))).isEqualTo("ab");
+        assertThat(FontMarkup.strip(ink(RED))).isEmpty();
+    }
+
+    @Test
+    void aBrokenInkMarker_leavesNoTrace() {
+        for (String text : List.of("a\uE003nonsense\uE001b", "a\uE003b", "a\uE003", "\uE003\uE001a")) {
+            assertThat(FontMarkup.split(text, RED)).isNotEmpty()
+                                                   .noneMatch(segment -> segment.text().matches("(?s).*[\uE000-\uE003].*"));
+            assertThat(FontMarkup.strip(text)).doesNotContainPattern("[\uE000-\uE003]");
+        }
+        assertThat(FontMarkup.split("a\uE003nonsense\uE001b", RED)).containsExactly(plain("a", RED), plain("b", null));
+    }
+
+    @Test
+    void aFontedText_cannotForgeAnInk() {
+        assertThat(FontMarkup.split(FontMarkup.wrap("a" + ink(RED) + "b", AdventureFont.CINZEL)))
+                .extracting(Segment::ink).containsOnlyNulls();
     }
 }
