@@ -6,19 +6,24 @@ import java.util.List;
 
 import static com.pdg.adventure.server.mapping.ActionMapping.map;
 
+import com.pdg.adventure.model.GameColour;
 import com.pdg.adventure.model.PictureMode;
+import com.pdg.adventure.model.action.InkActionData;
 import com.pdg.adventure.model.action.MesActionData;
 import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.action.NewLineActionData;
 import com.pdg.adventure.model.action.OverlayActionData;
+import com.pdg.adventure.model.action.PaperActionData;
 import com.pdg.adventure.model.action.PictureActionData;
 import com.pdg.adventure.model.action.PictureModeActionData;
 import com.pdg.adventure.model.action.PlayActionData;
 import com.pdg.adventure.model.action.SysMesActionData;
+import com.pdg.adventure.server.action.InkAction;
 import com.pdg.adventure.server.action.MesAction;
 import com.pdg.adventure.server.action.MessageAction;
 import com.pdg.adventure.server.action.NewLineAction;
 import com.pdg.adventure.server.action.OverlayAction;
+import com.pdg.adventure.server.action.PaperAction;
 import com.pdg.adventure.server.action.PictureAction;
 import com.pdg.adventure.server.action.PictureModeAction;
 import com.pdg.adventure.server.action.PlayAction;
@@ -47,10 +52,21 @@ public class MediaActionMappings implements ActionMappingCatalogue {
                 map(PictureActionData.class, (d, run) -> new PictureAction(d.getPictureId(), run.game())),
                 map(PictureModeActionData.class, (d, run) -> new PictureModeAction(
                         d.getMode() == null ? PictureMode.DEFAULT : d.getMode(), run.game())),
+                map(InkActionData.class, (d, run) -> new InkAction(colour(d.getColour()), run.game())),
+                map(PaperActionData.class, (d, run) -> new PaperAction(colour(d.getColour()), run.game())),
                 map(OverlayActionData.class, (d, run) -> new OverlayAction(d.getX(), d.getY(), d.getWidth(),
                                                                            d.getHeight(), d.getPictureId(),
                                                                            run.game())),
                 map(PlayActionData.class, (d, run) -> new PlayAction(d.getSoundId(), d.getTimes(), run.game())));
+    }
+
+    /** Null, the default colour, when none is stored; only a valid colour may get as far as the page's CSS. */
+    private static GameColour colour(String aStoredColour) {
+        if (aStoredColour == null || GameColour.DEFAULT.equals(aStoredColour)) {
+            return null;
+        }
+        return GameColour.parse(aStoredColour)
+                         .orElseThrow(() -> new ConfigurationException("Not a colour: " + aStoredColour));
     }
 
     /** The message's text, or its id when the adventure has no such message. */

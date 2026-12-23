@@ -19,6 +19,8 @@ import com.pdg.adventure.model.action.AutoTake2ActionData;
 import com.pdg.adventure.model.action.PrintActionData;
 import com.pdg.adventure.model.action.ListAtActionData;
 import com.pdg.adventure.model.action.OverlayActionData;
+import com.pdg.adventure.model.action.InkActionData;
+import com.pdg.adventure.model.action.PaperActionData;
 import com.pdg.adventure.model.action.PictureModeActionData;
 import com.pdg.adventure.model.action.NewLineActionData;
 import com.pdg.adventure.model.action.RandomActionData;
@@ -366,5 +368,13 @@ class ActionEditorFactoryTest {
     void createEditor_withAutoTake2ActionData_shouldReturnAutoTake2ActionEditor() {
         assertThat(ActionEditorFactory.createEditor(new AutoTake2ActionData(), adventureData))
                 .isInstanceOf(AutoTake2ActionEditor.class);
+    }
+
+    @Test
+    void createEditor_withInkOrPaperActionData_shouldReturnTheirEditors() {
+        assertThat(ActionEditorFactory.createEditor(new InkActionData(), adventureData))
+                .isInstanceOf(InkActionEditor.class);
+        assertThat(ActionEditorFactory.createEditor(new PaperActionData(), adventureData))
+                .isInstanceOf(PaperActionEditor.class);
     }
 }
