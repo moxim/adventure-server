@@ -97,7 +97,9 @@ The most common surprise:
 
 ### Clicking the picture
 
-A player can also **click the picture** in the running game. Then the game runs
+A player can also **click the picture** in the running game, once you allow it: a game starts with
+clicks switched **off**, and a [ClickMode action](11-pictures.md#the-clickmode-action) with **ON** switches
+them on. Without it no `Clicked` condition ever applies. On a click the game runs
 Workflow II, and nothing else: it reads no words, so Responses and the commands of locations and
 items do not take part. A Workflow II entry reacts to the click with the **Clicked** condition, which
 takes the cell: the picture is divided into a 20 × 20 grid like the world map, **X** is the

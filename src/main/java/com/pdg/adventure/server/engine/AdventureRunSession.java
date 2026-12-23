@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import com.pdg.adventure.model.ClickMode;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.support.Variable;
 import com.pdg.adventure.server.support.VariableProvider;
@@ -68,13 +69,24 @@ public class AdventureRunSession {
         return runBound(() -> playTurn(rawInput));
     }
 
-    /** A click on the picture, in the cell given as column and row of the picture grid; see {@link GameLoop#processClick}. */
+    /** Whether a click on the picture counts now: the game's ClickMode is ON. */
+    public boolean acceptsClicks() {
+        return gameContext.getClickMode() == ClickMode.ON;
+    }
+
+    /**
+     * A click on the picture, in the cell given as column and row of the picture grid; see
+     * {@link GameLoop#processClick}. While the game accepts no clicks nothing happens: no turn, no text, no prompt.
+     */
     public RunResult submitClick(int aColumn, int aRow) {
         if (supersededElsewhere) {
             return new RunResult(List.of(ENDED_ELSEWHERE_TEXT), true);
         }
         if (gameOver) {
             return new RunResult(List.of(), true);
+        }
+        if (!acceptsClicks()) {
+            return new RunResult(List.of(), false);
         }
         return runBound(() -> play(() -> gameLoop.processClick(aColumn, aRow)));
     }

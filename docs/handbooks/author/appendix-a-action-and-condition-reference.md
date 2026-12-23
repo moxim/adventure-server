@@ -21,6 +21,7 @@ order, when that command fires.
 | **AutoWear** | Player puts on the carried item named by the noun they typed | Nothing — use it in a Response with the noun `~` |
 | **Break** | Stops the rest of this action list — and the rest of the command chain — immediately | Nothing — pair it with a **Message** action if you want it to say something as it stops |
 | **Call** | Runs a [sub-workflow](09-workflow.md#sub-workflows), PAW's `PROCESS`, and then carries on with the next action, also when nothing in the table applied. Calls nest 10 deep; an 11th fails with system message 83, *"Sub-workflows call each other too deeply."* | The sub-workflow, picked by its name |
+| **ClickMode** | Decides whether the player can [click the picture](11-pictures.md#the-clickmode-action): **ON** accepts clicks, **OFF** (the start value) ignores them. Shows nothing itself | The mode: ON or OFF |
 | **Create Item** | Places an item into a location, an item that holds things, or the player's pocket (bringing it into play). The item can be one that is **Not placed** when the game starts. It works whether or not **Can be picked up** is ticked; a full destination refuses the item. An item ticked **Is worn** starts worn only in the pocket. The player is only told ("... appears in the ...") if it appears in the room they are in (and the room is not too dark to see) or in their pocket; what happens inside a chest or bag goes unnoticed | The item; the destination: your pocket, a location or an item that holds things |
 | **Decrement Variable** | Subtracts an amount from a named variable | Variable name; amount |
 | **Describe** | Prints the description of one fixed item or location | The target |
@@ -188,7 +189,8 @@ player can just try again.
 0 at the top to 19 at the bottom. A Workflow II entry with `Clicked 3, 4` and, say, a Move Player action
 takes the player through the door that the picture shows in that cell. It is offered only when
 you edit a Workflow II entry or a sub-workflow entry (see [Chapter 9](09-workflow.md)), because only
-Workflow II, and the tables it calls, run on a click.
+Workflow II, and the tables it calls, run on a click. A game starts with clicks switched off, so it needs a
+**ClickMode** action with ON first.
 
 **Preposition / Adverb / Noun 2 / Adjective 2** check parts of the typed
 command beyond the command editor's own Verb/Adjective/Noun pickers — they

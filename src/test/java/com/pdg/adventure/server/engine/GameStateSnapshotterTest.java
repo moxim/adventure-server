@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.model.GameSnapshotData;
+import com.pdg.adventure.model.ClickMode;
 import com.pdg.adventure.model.PictureMode;
 import com.pdg.adventure.support.TestRuns;
 import com.pdg.adventure.server.location.Location;
@@ -260,6 +261,29 @@ class GameStateSnapshotterTest {
 
         assertThat(gameContext.getCurrentPictureId()).isEqualTo("room");
         assertThat(gameContext.getOverlays()).isEmpty();
+    }
+
+    @Test
+    void restore_putsTheClickModeBack() {
+        gameContext.setClickMode(ClickMode.ON);
+        GameSnapshotData snapshot = snapshotter.capture(run);
+        gameContext.setClickMode(ClickMode.OFF);
+
+        snapshotter.restore(run, snapshot);
+
+        assertThat(snapshot.getClickMode()).isEqualTo(ClickMode.ON);
+        assertThat(gameContext.getClickMode()).isEqualTo(ClickMode.ON);
+    }
+
+    @Test
+    void restore_ofASaveWithoutAClickMode_switchesClicksOff() {
+        GameSnapshotData snapshot = snapshotter.capture(run);
+        snapshot.setClickMode(null);
+        gameContext.setClickMode(ClickMode.ON);
+
+        snapshotter.restore(run, snapshot);
+
+        assertThat(gameContext.getClickMode()).isEqualTo(ClickMode.OFF);
     }
 
     @Test

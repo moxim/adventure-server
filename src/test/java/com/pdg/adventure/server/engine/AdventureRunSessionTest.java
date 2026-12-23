@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pdg.adventure.api.Action;
+import com.pdg.adventure.model.ClickMode;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.action.MessageAction;
 import com.pdg.adventure.server.action.QuitAction;
@@ -20,6 +21,7 @@ import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.engine.AdventureRunSession.RunResult;
 import com.pdg.adventure.server.location.Location;
 import com.pdg.adventure.server.parser.Parser;
+import com.pdg.adventure.server.support.Variable;
 import com.pdg.adventure.server.support.VariableProvider;
 import com.pdg.adventure.server.support.DescriptionProvider;
 import com.pdg.adventure.server.tangible.GenericContainer;
@@ -250,6 +252,7 @@ class AdventureRunSessionTest {
         GenericCommandDescription description = new GenericCommandDescription(VocabularyData.EMPTY_STRING);
         GenericCommand command = new GenericCommand(description, anAction);
         command.addPreCondition(new ClickedCondition(3, 4, gameContext));
+        gameContext.setClickMode(ClickMode.ON);
         gameContext.getWorkflow().addWorkflowTwoEntry(description, command);
     }
 
@@ -307,7 +310,36 @@ class AdventureRunSessionTest {
     }
 
     @Test
+    void submitClick_whileClicksAreOff_isIgnoredAltogether() {
+        VariableProvider variables = new VariableProvider();
+        AdventureRunSession counted = new AdventureRunSession(
+                new GameLoop(new Parser(new Vocabulary()), gameContext, variables),
+                TestRuns.with(new World(), gameContext, variables));
+        clickWorkflowTwoEntry(new MessageAction("The door opens."));
+        everyTurnWorkflowTwoEntry(new MessageAction("The candle flickers."));
+        gameContext.setClickMode(ClickMode.OFF);
+
+        RunResult result = counted.submitClick(3, 4);
+
+        assertThat(counted.acceptsClicks()).isFalse();
+        assertThat(result.lines()).isEmpty();
+        assertThat(result.prompt()).isEmpty();
+        assertThat(result.gameOver()).isFalse();
+        assertThat(variables.get(VariableProvider.TURNS_VARIABLE_NAME).map(Variable::value).orElse(0)).isZero();
+    }
+
+    @Test
+    void acceptsClicks_followsTheClickMode() {
+        assertThat(session.acceptsClicks()).isFalse();
+
+        gameContext.setClickMode(ClickMode.ON);
+
+        assertThat(session.acceptsClicks()).isTrue();
+    }
+
+    @Test
     void submitClick_clearsTheOutputSink() {
+        gameContext.setClickMode(ClickMode.ON);
         session.submitClick(0, 0);
 
         StringBuilder afterSessionOutput = new StringBuilder();

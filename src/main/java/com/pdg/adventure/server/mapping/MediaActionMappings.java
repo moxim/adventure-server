@@ -6,7 +6,9 @@ import java.util.List;
 
 import static com.pdg.adventure.server.mapping.ActionMapping.map;
 
+import com.pdg.adventure.model.ClickMode;
 import com.pdg.adventure.model.PictureMode;
+import com.pdg.adventure.model.action.ClickModeActionData;
 import com.pdg.adventure.model.action.MesActionData;
 import com.pdg.adventure.model.action.MessageActionData;
 import com.pdg.adventure.model.action.NewLineActionData;
@@ -15,6 +17,7 @@ import com.pdg.adventure.model.action.PictureActionData;
 import com.pdg.adventure.model.action.PictureModeActionData;
 import com.pdg.adventure.model.action.PlayActionData;
 import com.pdg.adventure.model.action.SysMesActionData;
+import com.pdg.adventure.server.action.ClickModeAction;
 import com.pdg.adventure.server.action.MesAction;
 import com.pdg.adventure.server.action.MessageAction;
 import com.pdg.adventure.server.action.NewLineAction;
@@ -47,6 +50,8 @@ public class MediaActionMappings implements ActionMappingCatalogue {
                 map(PictureActionData.class, (d, run) -> new PictureAction(d.getPictureId(), run.game())),
                 map(PictureModeActionData.class, (d, run) -> new PictureModeAction(
                         d.getMode() == null ? PictureMode.DEFAULT : d.getMode(), run.game())),
+                map(ClickModeActionData.class, (d, run) -> new ClickModeAction(
+                        d.getMode() == null ? ClickMode.OFF : d.getMode(), run.game())),
                 map(OverlayActionData.class, (d, run) -> new OverlayAction(d.getX(), d.getY(), d.getWidth(),
                                                                            d.getHeight(), d.getPictureId(),
                                                                            run.game())),

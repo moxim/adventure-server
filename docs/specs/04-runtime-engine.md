@@ -110,6 +110,12 @@ parsing, no `CommandExecutor`, no Responses, no Workflow I of its own. (A MovePl
 or Look action inside a clicked Workflow II entry describes the location and so runs
 Workflow I as always, while the click is still recorded.)
 
+**Click mode.** `GameContext.clickMode` (`ClickMode`: `ON`, `OFF`; never `null`, a `null` set means `OFF`) decides
+whether a click counts at all. It starts as `OFF` for every run, is set by `ClickModeAction` and is part of a saved
+game (`GameSnapshotData.clickMode`; a save without one restores as `OFF`). While it is `OFF`,
+`AdventureRunSession.submitClick` returns an empty result without prompt and never reaches `GameLoop.processClick`:
+no turn, no SM6. The run view asks `acceptsClicks()` first, so an ignored click leaves the countdown alone.
+
 1. `GameContext.beginClick(column, row)` records the cell (the 20 × 20 grid of the
    picture, counted from 0, column from the left, row from the top), empties the typed
    fields (verb, adjective, noun, preposition, adverb, noun 2, adjective 2) so that
@@ -605,6 +611,7 @@ The main kinds, all author-placeable:
 | `LoadGameAction(gameContext, snapshotter, savedGameService)` | **LoadGame.** List the player's saves, or restore the typed slot in place. |
 | `LightAction(item, lumen)` | Set the item's light level absolutely; emits `SM66`. |
 | `PictureModeAction(mode, gameContext)` | Set `gameContext.pictureMode`; always SUCCESS with no text (informational-only). |
+| `ClickModeAction(mode, gameContext)` | Set `gameContext.clickMode`; always SUCCESS with no text (informational-only). |
 | `PictureAction(pictureId, gameContext)` | Set `gameContext.currentPictureId` so the play screen shows that picture; always SUCCESS with no text (informational-only). |
 | `OverlayAction(x, y, width, height, pictureId, gameContext)` | Call `gameContext.showOverlay` to lay the picture over that area of the picture on show; always SUCCESS with no text (informational-only) — see [§ Pictures](#pictures). |
 | `DoAllAction(scope, place, gameContext)` | **Do All** (PAW's DOALL). Repeat the typed command for every item that fits — see [§ Do All](#do-all). |

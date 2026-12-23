@@ -13,6 +13,7 @@ import com.pdg.adventure.api.CommandDescription;
 import com.pdg.adventure.api.Container;
 import com.pdg.adventure.api.Describable;
 import com.pdg.adventure.api.ExecutionResult;
+import com.pdg.adventure.model.ClickMode;
 import com.pdg.adventure.model.PictureMode;
 import com.pdg.adventure.model.PictureOverlayData;
 import com.pdg.adventure.model.SoundInstruction;
@@ -56,6 +57,7 @@ public class GameContext {
     private List<GenericCommandDescription> quotedSentences = List.of();
     private String currentPictureId;
     private PictureMode pictureMode = PictureMode.DEFAULT;
+    private ClickMode clickMode = ClickMode.OFF;
     // Pictures laid over areas of the picture on show, keyed by their area, oldest first.
     private final Map<OverlayArea, PictureOverlayData> overlays = new LinkedHashMap<>();
     // What PLAY actions asked of the browser since it was last told, oldest first (see drainSoundInstructions).
@@ -372,6 +374,15 @@ public class GameContext {
 
     public void setPictureMode(PictureMode aPictureMode) {
         pictureMode = aPictureMode == null ? PictureMode.DEFAULT : aPictureMode;
+    }
+
+    /** Whether clicks on the picture are accepted; OFF until a ClickMode action says otherwise. */
+    public ClickMode getClickMode() {
+        return clickMode;
+    }
+
+    public void setClickMode(ClickMode aClickMode) {
+        clickMode = aClickMode == null ? ClickMode.OFF : aClickMode;
     }
 
     /**

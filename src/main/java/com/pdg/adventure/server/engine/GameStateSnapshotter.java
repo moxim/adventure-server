@@ -28,6 +28,7 @@ public class GameStateSnapshotter {
         snapshot.setCurrentLocationId(current == null ? null : current.getId());
         snapshot.setCurrentPictureId(gameContext.getCurrentPictureId());
         snapshot.setPictureMode(gameContext.getPictureMode());
+        snapshot.setClickMode(gameContext.getClickMode());
 
         for (Item item : aRun.world().items().values()) {
             snapshot.getKnownItemIds().add(item.getId());
@@ -84,6 +85,7 @@ public class GameStateSnapshotter {
         gameContext.setCurrentLocation(savedLocation);
         gameContext.setCurrentPictureId(aSnapshot.getCurrentPictureId());
         gameContext.setPictureMode(aSnapshot.getPictureMode());
+        gameContext.setClickMode(aSnapshot.getClickMode());
         gameContext.clearOverlays(); // not saved; also drops those of the same picture shown before the load
         return true;
     }

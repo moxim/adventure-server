@@ -19,6 +19,7 @@ import com.pdg.adventure.model.action.AutoTake2ActionData;
 import com.pdg.adventure.model.action.PrintActionData;
 import com.pdg.adventure.model.action.ListAtActionData;
 import com.pdg.adventure.model.action.OverlayActionData;
+import com.pdg.adventure.model.action.ClickModeActionData;
 import com.pdg.adventure.model.action.PictureModeActionData;
 import com.pdg.adventure.model.action.NewLineActionData;
 import com.pdg.adventure.model.action.RandomActionData;
@@ -160,6 +161,12 @@ class ActionEditorFactoryTest {
     void createEditor_withListAtActionData_shouldReturnListAtActionEditor() {
         ActionEditorComponent editor = ActionEditorFactory.createEditor(new ListAtActionData(), adventureData);
         assertThat(editor).isNotNull().isInstanceOf(ListAtActionEditor.class);
+    }
+
+    @Test
+    void createEditor_withClickModeActionData_shouldReturnClickModeActionEditor() {
+        ActionEditorComponent editor = ActionEditorFactory.createEditor(new ClickModeActionData(), adventureData);
+        assertThat(editor).isNotNull().isInstanceOf(ClickModeActionEditor.class);
     }
 
     @Test
