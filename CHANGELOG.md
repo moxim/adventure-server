@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - A game now starts with clicks on the picture switched **off**. An adventure that uses a **Clicked** condition needs a **ClickMode** action with ON, for example in a Workflow I entry, before it reacts to clicks again. Games saved earlier load with clicks off.
+- The application no longer contains the code-migration tool OpenRewrite, which it never used. It is about 127 MB smaller and no longer brings the version of Guava with a known security notice.
 
 ### Fixed
 - Every game now starts with the variables at the starting values the **Variables** list shows. Until now no variable of yours existed until a **Set Variable** had run, so a command that used one earlier misbehaved or reported that the variable does not exist. `TURNS`, `PROMPT` and the two timeout settings still start at 0.
