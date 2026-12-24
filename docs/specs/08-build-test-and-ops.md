@@ -376,6 +376,16 @@ mvn -B clean verify \
   ```
 - Required secrets: `GITHUB_TOKEN`, `SONAR_TOKEN`, `SONAR_HOST_URL`.
 
+`server/.github/workflows/dependency-submission.yml`:
+
+- Trigger: push to `main` that changes `pom.xml` or this workflow, or by hand.
+- Sends the resolved Maven libraries, including the indirect ones, to GitHub's
+  dependency graph, which the Dependabot alerts are based on.
+- Keep its `correlator` and `detector-name`: GitHub uses only the latest list
+  for each such pair, and these values replace the list a former workflow sent
+  in May 2023.
+- Permission: `contents: write` for its `GITHUB_TOKEN`; no further secrets.
+
 ## Frontend management
 
 Vaadin Flow drives the frontend; the Java code is the only authoritative
@@ -410,6 +420,7 @@ Bundled under `src/main/resources/META-INF/resources/`:
 - `src/main/resources/META-INF/resources/`
 - `adventureDb/Dockerfile.mongodb.yaml`, `adventureDb/Dockerfile.mysql.yaml`
 - `.github/workflows/build.yml`
+- `.github/workflows/dependency-submission.yml`
 - `src/test/resources/application.properties`,
   `src/test/resources/junit-platform.properties`
 - `src/test/java/com/pdg/adventure/server/testhelper/TestSupporter.java`
