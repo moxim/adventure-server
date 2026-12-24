@@ -8,9 +8,10 @@ A tool to configure adventure games. Currently, this is text only.
 
 1. Clone the repository
 2. Start a MongoDb instance as defined in `Dockerfile.mongodb.yaml`
-3. Run `mvn spring-boot:run`
-4. Open your browser to `http://localhost:8080`
-5. Start [configuring your adventure](docs/handbooks/README.md)!
+3. Start a MySQL instance as defined in `Dockerfile.mysql.yaml`
+4. Run `mvn spring-boot:run`
+5. Open your browser to `http://localhost:8080`
+6. Start [configuring your adventure](docs/handbooks/README.md)!
 
 ## Features
 
