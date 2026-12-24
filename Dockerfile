@@ -4,6 +4,11 @@
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /build
 
+# Node.js, which the Vaadin build downloads, needs libatomic; the Maven image does not contain it.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Copy the whole project and build the production artifact.
 # -Pproduction runs the Vaadin build-frontend goal (bundles the optimized frontend).
 # Tests are skipped here: they spin up embedded Mongo / browserless and are run in CI, not in the image build.
