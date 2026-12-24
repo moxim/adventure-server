@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-24
+
 ### Added
 - A **ClickMode** action: ON lets the player click the picture, OFF ignores clicks (no answer, no turn). It holds until another ClickMode changes it and is saved with a saved game. While clicks are accepted the mouse pointer over the picture is a hand.
 - An **Ink** action, PAW's INK: everything the game writes from then on is in the colour you choose, also the question for the next input; text already on the screen keeps its colour.
