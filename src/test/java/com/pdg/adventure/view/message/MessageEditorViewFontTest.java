@@ -55,7 +55,7 @@ class MessageEditorViewFontTest extends BrowserlessTest {
 
         adventure = new AdventureData();
         adventure.setId("adv-1");
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
     }
 
     @AfterEach

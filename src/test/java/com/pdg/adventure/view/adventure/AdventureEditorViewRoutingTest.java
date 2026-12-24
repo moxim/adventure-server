@@ -78,7 +78,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
         adventure.setId("adv-1");
         adventure.setTitle("The Demo");
         adventure.setLocationData(new HashMap<>());
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -93,7 +93,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
                 TestSupporter.createLocation("hall", TestSupporter.createItem("sword", "sword", vocabulary)));
         adventure.getPlayerPocket().getItems().add(TestSupporter.createItem("lamp", "lamp", vocabulary));
         TestSupporter.addUnplaced(adventure, TestSupporter.createItem("ghost", "ghost", vocabulary));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -102,7 +102,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
 
     @Test
     void beforeEnter_unknownAdventureId_forwardsToAdventuresMenuInsteadOfCrashing() {
-        when(accessService.findAdventureById(eq("missing"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("missing"), any(UserData.class)))
                 .thenReturn(Optional.empty());
         BeforeEnterEvent event = eventWithAdventureId("missing");
 
@@ -136,7 +136,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
 
     @Test
     void beforeEnter_savedAdventureWithLocations_enablesTestButton() {
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -150,7 +150,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
         adventure.setId("adv-empty");
         adventure.setTitle("Empty");
         adventure.setLocationData(new HashMap<>());
-        when(accessService.findAdventureById(eq("adv-empty"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-empty"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-empty"));
@@ -162,7 +162,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
     void beforeEnter_adventureWithLocationsButNoStartLocation_disablesTestButtonAndSaysWhy() {
         AdventureData adventure = adventureWithOneLocation("adv-1", "The Demo");
         adventure.setCurrentLocationId("");
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -174,7 +174,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
     @Test
     void editingTheTitle_disablesTestButton_untilSaved() {
         AdventureData adventure = adventureWithOneLocation("adv-1", "The Demo");
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
         Button testButton = find(Button.class, view).withText("Test").single();
         assertThat(testButton.isEnabled()).isTrue();
@@ -208,7 +208,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
 
     @Test
     void openingAnAdventure_leavesSaveDisabled() {
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -218,7 +218,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
 
     @Test
     void leavingWithAnUnsavedTitle_asks() {
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -232,7 +232,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
     @Test
     void aMenuButton_withUnsavedChanges_asksBeforeLeaving() {
         AdventureData adventure = adventureWithOneLocation("adv-1", "The Demo");
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
         test(find(TextField.class, view).withLabel("Title").single()).setValue("A New Title");
@@ -246,7 +246,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
 
     @Test
     void anEmptyTitle_keepsSaveDisabledAndSaysWhy() {
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -262,7 +262,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
     @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the adventure")
     void aFailedSave_tellsTheAuthorAndKeepsTestDisabled() {
         AdventureData adventure = adventureWithOneLocation("adv-1", "The Demo");
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
         doThrow(new IllegalStateException("no connection"))
                 .when(accessService).saveAdventureData(any(AdventureData.class), any(UserData.class));
@@ -280,7 +280,7 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
 
     @Test
     void escape_leavesOnce() {
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
         view.beforeEnter(eventWithAdventureId("adv-1"));
         ExecutedJavaScript sentByEscape = ExecutedJavaScript.capture();

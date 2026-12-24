@@ -76,7 +76,7 @@ class ItemEditorReturnsToOriginTest extends BrowserlessTest {
         UserData testUser = TestSupporter.createUser("test-author");
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
-        when(accessService.findAdventureById(eq("adventure-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adventure-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
     }
 

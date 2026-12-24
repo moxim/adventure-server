@@ -89,7 +89,7 @@ class WorkflowTwoEditorViewRoutingTest extends BrowserlessTest {
     @Test
     void beforeEnter_validAdventureId_populatesGridFromWorkflowData() {
         AdventureData adventure = adventureWithOneWorkflowCommand();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -100,7 +100,7 @@ class WorkflowTwoEditorViewRoutingTest extends BrowserlessTest {
 
     @Test
     void beforeEnter_unknownAdventureId_forwardsToAdventuresMenuView() {
-        when(accessService.findAdventureById(eq("missing"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("missing"), any(UserData.class)))
                 .thenReturn(Optional.empty());
         BeforeEnterEvent event = eventWithAdventureId("missing");
 
@@ -117,7 +117,7 @@ class WorkflowTwoEditorViewRoutingTest extends BrowserlessTest {
         AdventureData adventure = adventureWithOneWorkflowCommand();
         adventure.getWorkflowData().getCommands().addFirst(new CommandData(new CommandDescriptionData("zebra||")));
         adventure.getWorkflowData().getCommands().addFirst(new CommandData(new CommandDescriptionData("apple||")));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -132,7 +132,7 @@ class WorkflowTwoEditorViewRoutingTest extends BrowserlessTest {
     void beforeEnter_gridShowsAnEntryWithoutAVerb() {
         AdventureData adventure = adventureWithOneWorkflowCommand();
         adventure.getWorkflowData().getCommands().add(new CommandData(new CommandDescriptionData("||")));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -143,7 +143,7 @@ class WorkflowTwoEditorViewRoutingTest extends BrowserlessTest {
     @Test
     void newAndBackButtons_arePresent() {
         AdventureData adventure = adventureWithOneWorkflowCommand();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -159,7 +159,7 @@ class WorkflowTwoEditorViewRoutingTest extends BrowserlessTest {
     void deleteConfirmDialog_showsTheCommandsDescriptionAndDoesNotDeleteUntilConfirmed() {
         AdventureData adventure = adventureWithOneWorkflowCommand();
         CommandData existing = adventure.getWorkflowData().getCommands().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -176,7 +176,7 @@ class WorkflowTwoEditorViewRoutingTest extends BrowserlessTest {
     void confirmingDeleteDialog_removesTheCommandAndPersistsAdventure() {
         AdventureData adventure = adventureWithOneWorkflowCommand();
         CommandData existing = adventure.getWorkflowData().getCommands().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -194,7 +194,7 @@ class WorkflowTwoEditorViewRoutingTest extends BrowserlessTest {
     void cancelingDeleteDialog_deletesNothing() {
         AdventureData adventure = adventureWithOneWorkflowCommand();
         CommandData existing = adventure.getWorkflowData().getCommands().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 

@@ -73,7 +73,7 @@ class SystemMessagesViewTest extends BrowserlessTest {
     }
 
     private void enterWithAdventure() {
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(new RouteParameters(
@@ -113,7 +113,7 @@ class SystemMessagesViewTest extends BrowserlessTest {
     @Test
     @DisplayName("Unknown adventure id forwards to the adventures menu instead of crashing")
     void beforeEnter_unknownAdventureId_forwardsToAdventuresMenuView() {
-        when(accessService.findAdventureById(eq("missing"), any(UserData.class))).thenReturn(Optional.empty());
+        when(accessService.findEditableAdventureById(eq("missing"), any(UserData.class))).thenReturn(Optional.empty());
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(new RouteParameters(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "missing")));

@@ -92,7 +92,7 @@ class DirectionEditorViewEdgeCasesTest {
         when(routeParameters.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of(adventureData.getId()));
         when(routeParameters.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of(locationData.getId()));
         when(routeParameters.get(RouteIds.DIRECTION_ID.getValue())).thenReturn(Optional.of(aDirectionId));
-        when(accessService.findAdventureById(eq(adventureData.getId()), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq(adventureData.getId()), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         view.beforeEnter(beforeEnterEvent);
     }
@@ -175,7 +175,7 @@ class DirectionEditorViewEdgeCasesTest {
         when(beforeEnterEvent.getRouteParameters()).thenReturn(routeParameters);
         when(routeParameters.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of("adventure-1"));
         when(routeParameters.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of("location-1"));
-        when(accessService.findAdventureById(eq("adventure-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adventure-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         when(routeParameters.get("directionId")).thenReturn(Optional.of(longId));
 
@@ -195,7 +195,7 @@ class DirectionEditorViewEdgeCasesTest {
         when(beforeEnterEvent.getRouteParameters()).thenReturn(routeParameters);
         when(routeParameters.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of("adventure-1"));
         when(routeParameters.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of("location-1"));
-        when(accessService.findAdventureById(eq("adventure-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adventure-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         when(routeParameters.get("directionId")).thenReturn(Optional.of(""));
 
@@ -214,7 +214,7 @@ class DirectionEditorViewEdgeCasesTest {
         when(beforeEnterEvent.getRouteParameters()).thenReturn(routeParameters);
         when(routeParameters.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of("adventure-1"));
         when(routeParameters.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of("location-1"));
-        when(accessService.findAdventureById(eq("adventure-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adventure-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         when(routeParameters.get("directionId")).thenReturn(Optional.of("nonexistent-id"));
 

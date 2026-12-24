@@ -79,7 +79,7 @@ public class AdventuresMenuView extends VerticalLayout {
         exportLink.setRouterIgnore(true);
         leftSide.add(exportLink);
 
-        List<AdventureSummary> adventures = accessService.getAdventuresForUser(ViewHints.getCurrentUser());
+        List<AdventureSummary> adventures = accessService.getEditableAdventuresForUser(ViewHints.getCurrentUser());
         Div gridContainer = getGridContainer(adventures);
         VerticalLayout rightSide = new VerticalLayout(ViewHints.doubleClickEditHint(), gridContainer);
         rightSide.setSizeFull();
@@ -323,11 +323,17 @@ public class AdventuresMenuView extends VerticalLayout {
         dialog.setConfirmButtonTheme("error primary");
 
         dialog.addConfirmListener(_ -> {
+            try {
+                accessService.deleteAdventure(adventure.id(), ViewHints.getCurrentUser());
+            } catch (RuntimeException e) {
+                LOG.error("Could not delete adventure {}", adventure.id(), e);
+                showError("Could not delete adventure '" + adventure.title() + "'.");
+                return;
+            }
             ListDataProvider<AdventureSummary> dataProvider =
                     (ListDataProvider<AdventureSummary>) grid.getDataProvider();
             dataProvider.getItems().remove(adventure);
             dataProvider.refreshAll();
-            accessService.deleteAdventure(adventure.id(), ViewHints.getCurrentUser());
 
             Notification notification = Notification.show(TEXT_ADVENTURE + adventure.title()
                     + "' deleted successfully.", 2000, Notification.Position.BOTTOM_START);

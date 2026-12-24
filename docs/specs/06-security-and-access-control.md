@@ -147,7 +147,8 @@ Its rules are normative.
 
 | Method | Behaviour |
 |--------|-----------|
-| `findAdventureById(id, user)` | Returns `Optional.empty()` if `canRead` is false; otherwise delegates to `AdventureService.findAdventureById`. |
+| `findAdventureById(id, user)` | Returns `Optional.empty()` if `canRead` is false; otherwise delegates to `AdventureService.findAdventureById`. For playing (`AdventureRunView` from the library). |
+| `findEditableAdventureById(id, user)` | The same with `canWrite`. Every editor view loads with it, through `AdventureRouteResolver.resolveAdventureOrForward`, and so does the author's test run: an assigned player must neither see how an adventure works nor change it. Most editor views save with the unchecked `AdventureService`, so this check on entry is what protects the adventure. |
 | `saveAdventureData(data, user)` | Throws `AccessDeniedException` if `canWrite` is false; otherwise delegates. |
 | `createAdventure(data, author)` | `@Transactional`. Saves the `AdventureData` first (so the ULID id is fixed), then inserts an `AdventureAuthor(adventureId, author)` row. The MongoDB write is *outside* the JPA transaction; on JPA rollback, the document is orphaned. |
 | `duplicateAdventure(id, user)` | `@Transactional`. Verifies write access (a PLAYER cannot copy). Reads the source's title from its summary, has `AdventureDuplicator` copy it with `(copy)` appended to the title, inserts an `AdventureAuthor(copyId, user)` row (the *calling* user owns the copy, also for an ADMIN; assigned players are not copied), and returns the copy's `AdventureSummary`. If the author row cannot be written the MongoDB copy is deleted again. |
@@ -179,7 +180,11 @@ Its rules are normative.
     `AdventureService.getAdventureSummaries(ids)`.
 
 A user holding multiple roles gets the **union** of accessible adventures.
-This is by design: an author who plays as well sees both lists at once.
+This is by design: an author who plays as well sees both lists at once in the
+player library.
+
+- `getEditableAdventuresForUser(user) → List<AdventureSummary>` — the adventures the user can write: all for
+  an ADMIN, otherwise the authored ones. `AdventuresMenuView` lists these.
 
 ## Annotation-driven view authorisation
 

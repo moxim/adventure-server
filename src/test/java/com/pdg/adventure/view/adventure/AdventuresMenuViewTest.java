@@ -7,11 +7,13 @@ import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.server.streams.UploadHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -23,6 +25,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -52,7 +55,7 @@ class AdventuresMenuViewTest extends BrowserlessTest {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities()));
 
-        when(accessService.getAdventuresForUser(any(UserData.class)))
+        when(accessService.getEditableAdventuresForUser(any(UserData.class)))
                 .thenReturn(new ArrayList<>(List.of(adventure)));
     }
 
@@ -79,7 +82,7 @@ class AdventuresMenuViewTest extends BrowserlessTest {
     @SuppressWarnings("unchecked")
     @Test
     void runAdventureButton_staysDisabledWithATooltip_whenTheAdventureHasNoStartLocation() {
-        when(accessService.getAdventuresForUser(any(UserData.class)))
+        when(accessService.getEditableAdventuresForUser(any(UserData.class)))
                 .thenReturn(List.of(new AdventureSummary("adv-1", "The Demo", "", false)));
         AdventuresMenuView view = new AdventuresMenuView(accessService);
         UI.getCurrent().add(view);
@@ -125,6 +128,38 @@ class AdventuresMenuViewTest extends BrowserlessTest {
         test(dialog).confirm();
 
         verify(accessService).deleteAdventure(eq("adv-1"), any(UserData.class));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    @ExpectedLogErrors(from = AdventuresMenuView.class, value = "Could not delete adventure adv-1")
+    void confirmingDeleteDialog_whenTheDeleteIsRefused_keepsTheRowAndSaysSo() {
+        doThrow(new AccessDeniedException("no")).when(accessService).deleteAdventure(any(), any());
+        AdventuresMenuView view = new AdventuresMenuView(accessService);
+        UI.getCurrent().add(view);
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
+        ConfirmDialog dialog = view.buildDeleteConfirmDialog(adventure, grid);
+        UI.getCurrent().add(dialog);
+        dialog.open();
+
+        test(dialog).confirm();
+
+        assertThat(grid.getListDataView().getItems()).extracting(AdventureSummary::id).containsExactly("adv-1");
+        assertThat(test(find(Notification.class).single()).getText()).isEqualTo("Could not delete adventure 'The Demo'.");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void theGridListsOnlyWhatTheUserMayEdit() {
+        when(accessService.getAdventuresForUser(any(UserData.class))).thenReturn(
+                List.of(adventure, new AdventureSummary("adv-2", "Only played", "", true)));
+        when(accessService.getEditableAdventuresForUser(any(UserData.class))).thenReturn(List.of(adventure));
+
+        AdventuresMenuView view = new AdventuresMenuView(accessService);
+        UI.getCurrent().add(view);
+
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
+        assertThat(grid.getListDataView().getItems()).extracting(AdventureSummary::id).containsExactly("adv-1");
     }
 
     @SuppressWarnings("unchecked")

@@ -39,7 +39,8 @@ AppShell: AdventureBuilderServer (@PWA Adventure Builder)
 ```
 
 The drawer always carries: **About** (all users), **Dashboard** (ADMIN /
-AUTHOR — links to `AdminDashboardView` or `AuthorDashboardView`), **Logout**
+AUTHOR — links to `AdminDashboardView` or `AuthorDashboardView`), **Library**
+(AUTHOR without ADMIN, and PLAYER — links to `PlayerLibraryView`), **Logout**
 (all). Sub-layouts add a section icon and image to brand the area.
 
 The layout JS shim in `AdventureAppLayout.createDrawer` highlights the active

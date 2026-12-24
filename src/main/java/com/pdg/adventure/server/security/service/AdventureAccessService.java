@@ -92,6 +92,17 @@ public class AdventureAccessService {
     }
 
     /**
+     * Returns the adventure if the user can write it, empty otherwise. The editor views load with this: a user who is
+     * only assigned as a PLAYER must neither see how an adventure works nor change it.
+     */
+    public Optional<AdventureData> findEditableAdventureById(String adventureId, UserData user) {
+        if (!canWrite(adventureId, user)) {
+            return Optional.empty();
+        }
+        return adventureService.findAdventureById(adventureId);
+    }
+
+    /**
      * Saves changes to an existing adventure. Requires write access.
      */
     public void saveAdventureData(AdventureData adventure, UserData user) {
@@ -294,9 +305,7 @@ public class AdventureAccessService {
             return adventureService.getAdventureSummaries();
         }
 
-        List<String> ids = authorRepository.findByUser(user).stream()
-                                           .map(AdventureAuthor::getAdventureId)
-                                           .collect(java.util.stream.Collectors.toList());
+        List<String> ids = authoredIds(user);
 
         playerRepository.findByUser(user).stream()
                         .map(AdventurePlayer::getAdventureId)
@@ -304,5 +313,19 @@ public class AdventureAccessService {
                         .forEach(ids::add);
 
         return adventureService.getAdventureSummaries(ids);
+    }
+
+    /** Returns the adventures the given user can write: all for an ADMIN, otherwise those the user authored. */
+    public List<AdventureSummary> getEditableAdventuresForUser(UserData user) {
+        if (user.getRoles().contains(Role.ADMIN)) {
+            return adventureService.getAdventureSummaries();
+        }
+        return adventureService.getAdventureSummaries(authoredIds(user));
+    }
+
+    private List<String> authoredIds(UserData user) {
+        return authorRepository.findByUser(user).stream()
+                               .map(AdventureAuthor::getAdventureId)
+                               .collect(java.util.stream.Collectors.toList());
     }
 }

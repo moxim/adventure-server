@@ -90,7 +90,7 @@ class DirectionEditorViewRoutingTest extends BrowserlessTest {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
         adventure.setLocationData(Map.of("loc-1", location, "loc-2", otherLocation));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(
@@ -103,7 +103,7 @@ class DirectionEditorViewRoutingTest extends BrowserlessTest {
 
     @Test
     void beforeEnter_unknownAdventureId_forwardsToAdventuresMenuView() {
-        when(accessService.findAdventureById(eq("missing"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("missing"), any(UserData.class)))
                 .thenReturn(Optional.empty());
         BeforeEnterEvent event = eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "missing"),
@@ -122,7 +122,7 @@ class DirectionEditorViewRoutingTest extends BrowserlessTest {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
         adventure.setLocationData(Map.of());
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         BeforeEnterEvent event = eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
@@ -158,7 +158,7 @@ class DirectionEditorViewRoutingTest extends BrowserlessTest {
         adventure.setId("adv-1");
         adventure.setLocationData(new HashMap<>(Map.of("loc-1", location, "loc-2", otherLocation)));
         adventure.setVocabularyData(vocabulary);
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
                                          new RouteParam(RouteIds.LOCATION_ID.getValue(), "loc-1"),
                                          new RouteParam(RouteIds.DIRECTION_ID.getValue(), "dir-1")));

@@ -131,7 +131,7 @@ class CommandEditorViewTest {
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getLocation()).thenReturn(new Location(""));
         when(event.getRouteParameters()).thenReturn(new RouteParameters(params));
-        when(accessService.findAdventureById(eq(adventureData.getId()), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq(adventureData.getId()), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         view.beforeEnter(event);
     }

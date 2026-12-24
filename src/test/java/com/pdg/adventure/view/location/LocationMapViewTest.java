@@ -84,7 +84,7 @@ class LocationMapViewTest extends BrowserlessTest {
         adventure.getPictureData().put(map.getId(), map);
         adventure.setWorldMapPictureId(worldMapPictureId == null ? null
                                        : worldMapPictureId.equals("MAP") ? map.getId() : worldMapPictureId);
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(
                 new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));

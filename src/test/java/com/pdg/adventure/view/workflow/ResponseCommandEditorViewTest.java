@@ -83,7 +83,7 @@ class ResponseCommandEditorViewTest extends BrowserlessTest {
     void beforeEnter_existingCommandId_loadsItForEditing() {
         AdventureData adventure = adventureWithOneResponse();
         CommandData existing = adventure.getWorkflowData().getInterceptorCommands().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
@@ -105,7 +105,7 @@ class ResponseCommandEditorViewTest extends BrowserlessTest {
         CommandData existing = new CommandData(new CommandDescriptionData(take, null, null));
         adventure.getWorkflowData().getInterceptorCommands().add(existing);
         take.setSynonym(vocabulary.createWord("get", Word.Type.VERB));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
                 new RouteParam(RouteIds.COMMAND_ID.getValue(), existing.getId())));
@@ -119,7 +119,7 @@ class ResponseCommandEditorViewTest extends BrowserlessTest {
     void persistCommand_newResponseWithNoVerb_isRejected() {
         // Unlike Workflow I and II entries, a Response is matched by its trigger - a verb is mandatory.
         AdventureData adventure = adventureWithOneResponse();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 
         boolean saved = view.persistCommand();
@@ -135,7 +135,7 @@ class ResponseCommandEditorViewTest extends BrowserlessTest {
         VocabularyData vocabulary = new VocabularyData();
         vocabulary.createWord("wait", Word.Type.VERB);
         adventure.setVocabularyData(vocabulary);
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
         Word wait = view.getVerbSelector().getListDataView().getItems()
                 .filter(w -> "wait".equals(w.getText())).findFirst().orElseThrow();
@@ -151,7 +151,7 @@ class ResponseCommandEditorViewTest extends BrowserlessTest {
     @Test
     void conditionSelector_doesNotOfferClicked_forResponses() {
         AdventureData adventure = adventureWithOneResponse();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 
@@ -162,7 +162,7 @@ class ResponseCommandEditorViewTest extends BrowserlessTest {
     @Test
     void doAll_isOffered() {
         AdventureData adventure = adventureWithOneResponse();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 

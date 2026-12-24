@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The application no longer contains the code-migration tool OpenRewrite, which it never used. It is about 127 MB smaller and no longer brings the version of Guava with a known security notice.
 
 ### Fixed
+- An author who is assigned to another author's adventure as a player can no longer open it in the editor. Until now they could see how it works and change most of it. **Your World Of Adventures** lists only what you may edit; what you only play is in your library, which authors now reach with **Library** in the drawer.
+- **Delete** in the list of adventures removes the row only when the adventure has really been deleted, and says so when it was refused.
 - Every game now starts with the variables at the starting values the **Variables** list shows. Until now no variable of yours existed until a **Set Variable** had run, so a command that used one earlier misbehaved or reported that the variable does not exist. `TURNS`, `PROMPT` and the two timeout settings still start at 0.
 - A **Play** in the opening room is now heard at once: clicking **Run Adventure** counts as the player's first action. If the browser still refuses a sound, for example after a reload of the page, the sound waits and starts with the player's first key press, click or touch, instead of being skipped. A `Play … 0` before that cancels it.
 

@@ -77,7 +77,7 @@ class VocabularyMenuViewBrowserlessTest extends BrowserlessTest {
     }
 
     private void enterWithAdventure() {
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         var event = mock(com.vaadin.flow.router.BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(new com.vaadin.flow.router.RouteParameters(
