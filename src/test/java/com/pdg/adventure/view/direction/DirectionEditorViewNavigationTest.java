@@ -117,7 +117,7 @@ class DirectionEditorViewNavigationTest {
         when(beforeEnterEvent.getRouteParameters()).thenReturn(routeParameters);
         when(routeParameters.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of("adventure-1"));
         when(routeParameters.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of("location-1"));
-        when(accessService.findAdventureById(eq("adventure-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adventure-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         when(routeParameters.get("directionId")).thenReturn(Optional.of("direction-123"));
 
@@ -134,7 +134,7 @@ class DirectionEditorViewNavigationTest {
         when(beforeEnterEvent.getRouteParameters()).thenReturn(routeParameters);
         when(routeParameters.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of("adventure-1"));
         when(routeParameters.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of("location-1"));
-        when(accessService.findAdventureById(eq("adventure-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adventure-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         when(routeParameters.get("directionId")).thenReturn(Optional.empty());
 
@@ -151,7 +151,7 @@ class DirectionEditorViewNavigationTest {
         when(beforeEnterEvent.getRouteParameters()).thenReturn(routeParameters);
         when(routeParameters.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of("adventure-1"));
         when(routeParameters.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of("location-1"));
-        when(accessService.findAdventureById(eq("adventure-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adventure-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         when(routeParameters.get("directionId")).thenReturn(Optional.empty());
 
@@ -178,7 +178,7 @@ class DirectionEditorViewNavigationTest {
         when(beforeEnterEvent.getRouteParameters()).thenReturn(routeParameters);
         when(routeParameters.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of("adventure-1"));
         when(routeParameters.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of("location-1"));
-        when(accessService.findAdventureById(eq("adventure-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adventure-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         when(routeParameters.get("directionId")).thenReturn(Optional.of("direction-123"));
 
@@ -197,7 +197,7 @@ class DirectionEditorViewNavigationTest {
         when(beforeEnterEvent.getRouteParameters()).thenReturn(routeParameters);
         when(routeParameters.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of("adventure-1"));
         when(routeParameters.get(RouteIds.LOCATION_ID.getValue())).thenReturn(Optional.of("location-1"));
-        when(accessService.findAdventureById(eq("adventure-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adventure-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         when(routeParameters.get("directionId")).thenReturn(Optional.of("direction-123"));
 

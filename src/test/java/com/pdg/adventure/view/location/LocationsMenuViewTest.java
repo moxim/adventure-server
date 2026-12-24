@@ -80,7 +80,7 @@ class LocationsMenuViewTest extends BrowserlessTest {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
         adventure.setLocationData(Map.of("loc-1", location));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -99,7 +99,7 @@ class LocationsMenuViewTest extends BrowserlessTest {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
         adventure.setLocationData(Map.of("loc-1", location));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -115,7 +115,7 @@ class LocationsMenuViewTest extends BrowserlessTest {
 
     @Test
     void beforeEnter_unknownAdventureId_forwardsToAdventuresMenuView() {
-        when(accessService.findAdventureById(eq("missing"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("missing"), any(UserData.class)))
                 .thenReturn(Optional.empty());
         BeforeEnterEvent event = eventWithAdventureId("missing");
 
@@ -130,7 +130,7 @@ class LocationsMenuViewTest extends BrowserlessTest {
     private void enterAdventure(String anId) {
         AdventureData adventure = new AdventureData();
         adventure.setId(anId);
-        when(accessService.findAdventureById(eq(anId), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq(anId), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId(anId));
     }
 
@@ -173,7 +173,7 @@ class LocationsMenuViewTest extends BrowserlessTest {
         adventure.setId("adv-1");
         adventure.setLocationData(new java.util.HashMap<>(Map.of("loc-1", cave)));
         adventure.getWorkflowData().getWorkflowOne().add(command);
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
         view.list().requestDelete(new LocationDescriptionAdapter(cave, 1));

@@ -79,7 +79,7 @@ class MessageEditorViewRoutingTest extends BrowserlessTest {
     }
 
     private void enter(AdventureData adventure, RouteParam... extraParams) {
-        when(accessService.findAdventureById(eq(adventure.getId()), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq(adventure.getId()), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         RouteParam[] params = new RouteParam[extraParams.length + 1];
         params[0] = new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventure.getId());
@@ -181,7 +181,7 @@ class MessageEditorViewRoutingTest extends BrowserlessTest {
 
     @Test
     void beforeEnter_unknownAdventureId_forwardsToAdventuresMenuView() {
-        when(accessService.findAdventureById(eq("missing"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("missing"), any(UserData.class)))
                 .thenReturn(Optional.empty());
         BeforeEnterEvent event = eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "missing"),

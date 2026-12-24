@@ -74,7 +74,7 @@ class VocabularyMenuViewRoutingTest extends BrowserlessTest {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
         adventure.setVocabularyData(vocabulary);
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -92,7 +92,7 @@ class VocabularyMenuViewRoutingTest extends BrowserlessTest {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
         adventure.setVocabularyData(new VocabularyData());
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -104,7 +104,7 @@ class VocabularyMenuViewRoutingTest extends BrowserlessTest {
 
     @Test
     void beforeEnter_unknownAdventureId_forwardsToAdventuresMenuView() {
-        when(accessService.findAdventureById(eq("missing"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("missing"), any(UserData.class)))
                 .thenReturn(Optional.empty());
         BeforeEnterEvent event = eventWithAdventureId("missing");
 

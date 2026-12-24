@@ -7,10 +7,12 @@ import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.function.BiFunction;
 
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
+import com.pdg.adventure.security.model.UserData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.view.adventure.AdventuresMenuView;
 import com.pdg.adventure.view.item.AllItemsMenuView;
@@ -28,14 +30,25 @@ public final class AdventureRouteResolver {
     private AdventureRouteResolver() {
     }
 
+    /** Resolves an adventure the user may play. */
     public static Optional<AdventureData> resolveAdventure(BeforeEnterEvent event,
                                                              AdventureAccessService accessService) {
+        return resolveAdventure(event, accessService::findAdventureById);
+    }
+
+    /** Resolves an adventure the user may edit; being assigned to it as a player is not enough. */
+    public static Optional<AdventureData> resolveEditableAdventure(BeforeEnterEvent event,
+                                                                   AdventureAccessService accessService) {
+        return resolveAdventure(event, accessService::findEditableAdventureById);
+    }
+
+    private static Optional<AdventureData> resolveAdventure(
+            BeforeEnterEvent event, BiFunction<String, UserData, Optional<AdventureData>> aLookup) {
         Optional<String> adventureId = event.getRouteParameters().get(RouteIds.ADVENTURE_ID.getValue());
         if (adventureId.isEmpty()) {
             return Optional.empty();
         }
-        Optional<AdventureData> adventure = accessService.findAdventureById(adventureId.get(),
-                ViewHints.getCurrentUser());
+        Optional<AdventureData> adventure = aLookup.apply(adventureId.get(), ViewHints.getCurrentUser());
         if (adventure.isEmpty()) {
             showNotFound("Adventure", adventureId.get());
         }
@@ -68,13 +81,13 @@ public final class AdventureRouteResolver {
     }
 
     /**
-     * Resolves the adventure from the route parameters, forwarding to the adventures list
-     * when it cannot be resolved (missing parameter, unknown id, or access denied).
+     * Resolves the adventure for an editor view from the route parameters, forwarding to the adventures
+     * list when it cannot be resolved (missing parameter, unknown id, or no write access).
      * Callers should {@code return} immediately on an empty result.
      */
     public static Optional<AdventureData> resolveAdventureOrForward(BeforeEnterEvent event,
                                                                     AdventureAccessService accessService) {
-        Optional<AdventureData> adventure = resolveAdventure(event, accessService);
+        Optional<AdventureData> adventure = resolveEditableAdventure(event, accessService);
         if (adventure.isEmpty()) {
             event.forwardTo(AdventuresMenuView.class);
         }

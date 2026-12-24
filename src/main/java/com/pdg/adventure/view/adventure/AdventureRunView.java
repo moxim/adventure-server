@@ -186,7 +186,10 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         // Not using AdventureRouteResolver.resolveAdventureOrForward here: it always forwards to
         // the author-only AdventuresMenuView, which a pure PLAYER can't access. Resolve without
         // forwarding, then send the user back to wherever they actually came from.
-        Optional<AdventureData> resolvedAdventure = AdventureRouteResolver.resolveAdventure(event, accessService);
+        // The author's test run is part of the editor and needs write access; playing from the library does not.
+        Optional<AdventureData> resolvedAdventure = origin == Origin.LIBRARY
+                ? AdventureRouteResolver.resolveAdventure(event, accessService)
+                : AdventureRouteResolver.resolveEditableAdventure(event, accessService);
         if (resolvedAdventure.isEmpty()) {
             // No adventureId to route back to an editor-with-id URL, so EDITOR and MENU both
             // land on the author's adventure list here.

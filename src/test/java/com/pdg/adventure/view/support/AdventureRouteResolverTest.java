@@ -176,7 +176,7 @@ class AdventureRouteResolverTest extends BrowserlessTest {
     void resolveAdventureOrForward_validId_returnsAdventureWithoutForwarding() {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"));
 
@@ -186,9 +186,27 @@ class AdventureRouteResolverTest extends BrowserlessTest {
         verify(event, never()).forwardTo(AdventuresMenuView.class);
     }
 
+    // every editor view enters through resolveAdventureOrForward
+    @Test
+    void resolveAdventureOrForward_adventureTheUserMayOnlyPlay_returnsEmptyAndForwardsToAdventuresMenu() {
+        AdventureData adventure = new AdventureData();
+        adventure.setId("adv-1");
+        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.empty());
+        BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"));
+
+        Optional<AdventureData> result = AdventureRouteResolver.resolveAdventureOrForward(event, accessService);
+
+        assertThat(result).isEmpty();
+        verify(event).forwardTo(AdventuresMenuView.class);
+        FlashNotifier.showPending();
+        assertThat(test(find(Notification.class).single()).getText())
+                .isEqualTo("Adventure not found or access denied: adv-1");
+    }
+
     @Test
     void resolveAdventureOrForward_unknownId_returnsEmptyAndForwardsToAdventuresMenu() {
-        when(accessService.findAdventureById(eq("missing"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("missing"), any(UserData.class)))
                 .thenReturn(Optional.empty());
         BeforeEnterEvent event = eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "missing"));
 

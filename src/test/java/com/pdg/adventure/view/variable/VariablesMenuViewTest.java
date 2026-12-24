@@ -58,7 +58,7 @@ class VariablesMenuViewTest extends BrowserlessTest {
         adventure = TestSupporter.createAdventure("adv-1", vocabulary, TestSupporter.createLocation("hall"));
         adventure.setTitle("The Demo");
         adventure.getVariableData().getVariables().clear();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view = new VariablesMenuView(adventureService, accessService);
         UI.getCurrent().add(view);

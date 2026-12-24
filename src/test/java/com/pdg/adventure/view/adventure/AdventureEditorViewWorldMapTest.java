@@ -69,7 +69,7 @@ class AdventureEditorViewWorldMapTest extends BrowserlessTest {
         if (withWorldMap) {
             adventure.setWorldMapPictureId(worldPicture.getId());
         }
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(
                 new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));

@@ -55,13 +55,14 @@ class AdventureAppLayoutDrawerTest extends BrowserlessTest {
     }
 
     @Test
-    void authorUser_seesDashboardLink_notLibrary() {
+    void authorUser_seesDashboardAndLibraryLinks() {
         AdventuresMainLayout layout = createLayoutAsUser(Set.of(Role.AUTHOR));
 
         List<SideNavItem> items = find(SideNavItem.class, layout).all();
 
-        assertThat(items).extracting(SideNavItem::getLabel).contains("Dashboard");
-        assertThat(items).extracting(SideNavItem::getLabel).doesNotContain("Library");
+        // the adventures list shows only what the author may edit; what they only play is in the library
+        assertThat(items).extracting(SideNavItem::getLabel)
+                .containsExactly("About", "Dashboard", "Library", "Logout");
     }
 
     @Test

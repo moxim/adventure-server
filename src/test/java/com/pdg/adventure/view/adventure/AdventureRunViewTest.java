@@ -162,6 +162,8 @@ class AdventureRunViewTest extends BrowserlessTest {
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId())));
         when(accessService.findAdventureById(eq(adventureData.getId()), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
+        when(accessService.findEditableAdventureById(eq(adventureData.getId()), any(UserData.class)))
+                .thenReturn(Optional.of(adventureData));
         return event;
     }
 
@@ -451,6 +453,30 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     @Test
+    void beforeEnter_viaTestRoute_adventureTheUserMayOnlyPlay_isRefused() {
+        BeforeEnterEvent event = eventFor("author/adventures/adv-1/test");
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.empty());
+
+        view.beforeEnter(event);
+
+        verify(event).forwardTo(AdventuresMenuView.class);
+        verify(sessionFactory, never()).start(any(), any());
+    }
+
+    @Test
+    void beforeEnter_viaPlayerRoute_adventureTheUserMayOnlyPlay_starts() {
+        stubOpeningRoom("A grand throne room.");
+        when(sessionFactory.start(eq("adv-1"), any(RunOwner.class))).thenReturn(session);
+        BeforeEnterEvent event = eventFor("player/library/adv-1/run");
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.empty());
+
+        view.beforeEnter(event);
+
+        assertThat(test(find(MessageList.class, view).single()).getMessages()).extracting(MessageListItem::getText)
+                .containsExactly("A grand throne room.");
+    }
+
+    @Test
     void beforeEnter_viaPlayerRoute_rendersTheOpeningRoomDescription() {
         stubOpeningRoom("A grand throne room.");
         when(sessionFactory.start(eq(adventureData.getId()), any(RunOwner.class))).thenReturn(session);
@@ -484,7 +510,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         when(event.getLocation()).thenReturn(new Location(AdventureRunView.menuRunPath("missing")));
         when(event.getRouteParameters()).thenReturn(new RouteParameters(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "missing")));
-        when(accessService.findAdventureById(eq("missing"), any(UserData.class))).thenReturn(Optional.empty());
+        when(accessService.findEditableAdventureById(eq("missing"), any(UserData.class))).thenReturn(Optional.empty());
 
         view.beforeEnter(event);
 

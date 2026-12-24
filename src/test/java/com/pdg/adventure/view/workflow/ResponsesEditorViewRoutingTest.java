@@ -85,7 +85,7 @@ class ResponsesEditorViewRoutingTest extends BrowserlessTest {
     @Test
     void beforeEnter_validAdventureId_populatesGridFromInterceptorCommands() {
         AdventureData adventure = adventureWithOneResponse();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -98,7 +98,7 @@ class ResponsesEditorViewRoutingTest extends BrowserlessTest {
     void beforeEnter_doesNotTouchPreCommands() {
         AdventureData adventure = adventureWithOneResponse();
         adventure.getWorkflowData().getCommands().add(new CommandData(new CommandDescriptionData("wait||")));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -110,7 +110,7 @@ class ResponsesEditorViewRoutingTest extends BrowserlessTest {
     @Test
     void newAndBackButtons_arePresent() {
         AdventureData adventure = adventureWithOneResponse();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -122,7 +122,7 @@ class ResponsesEditorViewRoutingTest extends BrowserlessTest {
     void deleteConfirmDialog_showsTheResponsesDescriptionAndDoesNotDeleteUntilConfirmed() {
         AdventureData adventure = adventureWithOneResponse();
         CommandData existing = adventure.getWorkflowData().getInterceptorCommands().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -139,7 +139,7 @@ class ResponsesEditorViewRoutingTest extends BrowserlessTest {
     void confirmingDeleteDialog_removesTheResponseAndPersistsAdventure() {
         AdventureData adventure = adventureWithOneResponse();
         CommandData existing = adventure.getWorkflowData().getInterceptorCommands().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -157,7 +157,7 @@ class ResponsesEditorViewRoutingTest extends BrowserlessTest {
     void cancelingDeleteDialog_deletesNothing() {
         AdventureData adventure = adventureWithOneResponse();
         CommandData existing = adventure.getWorkflowData().getInterceptorCommands().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 

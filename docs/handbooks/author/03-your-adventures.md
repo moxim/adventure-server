@@ -2,8 +2,11 @@
 
 This is the page titled **"Your World Of Adventures"** — reached from the
 Author Dashboard's **Adventures** button, or the **Dashboard** entry in any
-drawer. It lists every adventure you have access to. As a plain Author
+drawer. It lists every adventure you can edit. As a plain Author
 that's the adventures you own; an Admin sees every adventure in the system.
+Adventures of other authors that you are assigned to as a player aren't
+here: you find and play them in your library, the **Library** entry in the
+drawer.
 
 ## The layout
 
@@ -134,6 +137,8 @@ persists, ask an Admin to look at the server log.
 Right-click a row → **Delete**.  
 A **Delete Adventure** dialog asks _"Are you sure you want to delete 'The Lost Key'? This cannot be undone."_ (with your adventure's title)  
 Click **Cancel** to keep the adventure, or **Delete** to confirm — the row then disappears from the grid and the adventure (and everything inside it: every location, item, word, and message) is removed.
+
+If the adventure can't be deleted, the row stays and a message says so.
 
 **Note:** Deleting is permanent. Once you confirm there's no undo.
 

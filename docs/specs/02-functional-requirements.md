@@ -154,9 +154,10 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
 - **So that** I do not accidentally edit someone else's content
 - **Acceptance:**
   - `/author/adventures` shows a grid of adventures returned by
-    `AdventureAccessService.getAdventuresForUser(currentUser)`. ADMINs see
-    everything; AUTHORs see what they own; PLAYERs see what they have been
-    assigned to.
+    `AdventureAccessService.getEditableAdventuresForUser(currentUser)`. ADMINs
+    see everything; AUTHORs see what they own. What an AUTHOR is assigned to
+    as a player is only in `/player/library` (see C1), which the drawer's
+    **Library** entry opens.
   - Double-clicking a row navigates to the `AdventureEditorView`; a
     right-click context menu offers **Edit** (same target), **Duplicate**,
     **Export** and **Delete** (see B3). An **Import Adventure** button next to
@@ -219,8 +220,11 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     saved games, the `AdventureAuthor` row and any `AdventurePlayer` rows. A **Delete Adventure** `ConfirmDialog`
     (`AdventuresMenuView.buildDeleteConfirmDialog`) asks first, like every
     other delete path in the app (exits included: `DirectionsMenuView.buildDeleteConfirmDialog`).
-  - Authors MUST NOT see or edit adventures they do not own
-    (`AdventureAccessService.canRead/canWrite`).
+    The row disappears only after the delete succeeded; otherwise a message says that it failed.
+  - Authors MUST NOT see or edit adventures they do not own, also when they are
+    assigned to them as a player: every editor view and the test run load the
+    adventure with `AdventureAccessService.findEditableAdventureById`, which needs
+    write access, and forward to the adventures list otherwise.
 
 ### B4. Manage locations
 

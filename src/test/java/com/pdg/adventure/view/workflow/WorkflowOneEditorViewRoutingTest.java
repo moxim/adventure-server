@@ -85,7 +85,7 @@ class WorkflowOneEditorViewRoutingTest extends BrowserlessTest {
     @Test
     void beforeEnter_validAdventureId_populatesGridFromWorkflowOne() {
         AdventureData adventure = adventureWithOneWorkflowOneEntry();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithAdventureId("adv-1"));
@@ -97,7 +97,7 @@ class WorkflowOneEditorViewRoutingTest extends BrowserlessTest {
     @Test
     void newAndBackButtons_arePresent() {
         AdventureData adventure = adventureWithOneWorkflowOneEntry();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -109,7 +109,7 @@ class WorkflowOneEditorViewRoutingTest extends BrowserlessTest {
     void deleteConfirmDialog_showsTheEntrysDescriptionAndDoesNotDeleteUntilConfirmed() {
         AdventureData adventure = adventureWithOneWorkflowOneEntry();
         CommandData existing = adventure.getWorkflowData().getWorkflowOne().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -126,7 +126,7 @@ class WorkflowOneEditorViewRoutingTest extends BrowserlessTest {
     void confirmingDeleteDialog_removesTheEntryAndPersistsAdventure() {
         AdventureData adventure = adventureWithOneWorkflowOneEntry();
         CommandData existing = adventure.getWorkflowData().getWorkflowOne().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 
@@ -144,7 +144,7 @@ class WorkflowOneEditorViewRoutingTest extends BrowserlessTest {
     void cancelingDeleteDialog_deletesNothing() {
         AdventureData adventure = adventureWithOneWorkflowOneEntry();
         CommandData existing = adventure.getWorkflowData().getWorkflowOne().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithAdventureId("adv-1"));
 

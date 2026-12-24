@@ -153,6 +153,8 @@ public class AdventureAppLayout extends AppLayout implements AfterNavigationObse
             nav.addItem(new SideNavItem("Dashboard", AdminDashboardView.class, VaadinIcon.DASHBOARD.create()));
         } else if (user.isAuthor()) {
             nav.addItem( new SideNavItem("Dashboard", AuthorDashboardView.class, VaadinIcon.DASHBOARD.create()));
+            // the adventures list holds only what the author may edit, not what they are assigned to as a player
+            nav.addItem(new SideNavItem("Library", PlayerLibraryView.class, VaadinIcon.BOOK.create()));
         } else if (user.isPlayer()) {
             nav.addItem(new SideNavItem("Library", PlayerLibraryView.class, VaadinIcon.BOOK.create()));
         }

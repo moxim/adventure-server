@@ -70,7 +70,7 @@ class SubWorkflowEditorViewTest extends BrowserlessTest {
         wizard.setName("wizard");
         wizard.getCommands().addAll(List.of(b, a));
         adventure.getWorkflowData().getSubWorkflows().add(wizard);
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view = new SubWorkflowEditorView(adventureService, accessService);
         UI.getCurrent().add(view);

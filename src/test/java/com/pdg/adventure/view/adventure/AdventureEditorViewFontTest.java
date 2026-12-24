@@ -61,7 +61,7 @@ class AdventureEditorViewFontTest extends BrowserlessTest {
         startLocation.getDescriptionData().setNoun(new Word("hall", Word.Type.NOUN));
         adventure.getLocationData().put("loc-1", startLocation);
         adventure.setCurrentLocationId("loc-1");
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(
                 new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));

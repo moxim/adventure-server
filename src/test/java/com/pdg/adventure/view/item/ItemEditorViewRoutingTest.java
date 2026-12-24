@@ -89,7 +89,7 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
         AdventureData adventure = new AdventureData();
         adventure.setId("adv-1");
         adventure.setLocationData(Map.of("loc-1", location));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(
@@ -103,7 +103,7 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
 
     @Test
     void beforeEnter_unknownAdventureId_forwardsToAdventuresMenuView() {
-        when(accessService.findAdventureById(eq("missing"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("missing"), any(UserData.class)))
                 .thenReturn(Optional.empty());
         BeforeEnterEvent event = eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "missing"));
@@ -123,7 +123,7 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
         // a DBRef that cannot be resolved shows up as null in the container
         AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary,
                 TestSupporter.createLocation("loc-1", null, key));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(
@@ -140,7 +140,7 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
         TestSupporter.createItem("cat", "cat", vocabulary).copyAttributesTo(cat);
         AdventureData adventure = TestSupporter.createAdventure("adv-1", vocabulary,
                 TestSupporter.createLocation("hall", null, TestSupporter.createItem("key", "key", vocabulary), cat));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
         return adventure;
     }

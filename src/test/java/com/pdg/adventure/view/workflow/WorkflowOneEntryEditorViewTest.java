@@ -81,7 +81,7 @@ class WorkflowOneEntryEditorViewTest extends BrowserlessTest {
     @Test
     void beforeEnter_noCommandId_startsANewWorkflowOneEntry() {
         AdventureData adventure = adventureWithOneWorkflowOneEntry();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 
@@ -92,7 +92,7 @@ class WorkflowOneEntryEditorViewTest extends BrowserlessTest {
     void beforeEnter_existingCommandId_loadsItForEditing() {
         AdventureData adventure = adventureWithOneWorkflowOneEntry();
         CommandData existing = adventure.getWorkflowData().getWorkflowOne().getFirst();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
@@ -116,7 +116,7 @@ class WorkflowOneEntryEditorViewTest extends BrowserlessTest {
         VocabularyData vocabulary = new VocabularyData();
         vocabulary.createWord("arrive", Word.Type.VERB);
         adventure.setVocabularyData(vocabulary);
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
         Word arrive = view.getVerbSelector().getListDataView().getItems()
                 .filter(w -> "arrive".equals(w.getText())).findFirst().orElseThrow();
@@ -133,7 +133,7 @@ class WorkflowOneEntryEditorViewTest extends BrowserlessTest {
     void persistCommand_doesNotTouchOtherWorkflowLists() {
         AdventureData adventure = adventureWithOneWorkflowOneEntry();
         adventure.getWorkflowData().getCommands().add(new CommandData(new CommandDescriptionData("wait||")));
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 
         view.persistCommand();
@@ -144,7 +144,7 @@ class WorkflowOneEntryEditorViewTest extends BrowserlessTest {
     @Test
     void conditionSelector_doesNotOfferClicked_forWorkflowOne() {
         AdventureData adventure = adventureWithOneWorkflowOneEntry();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 
@@ -155,7 +155,7 @@ class WorkflowOneEntryEditorViewTest extends BrowserlessTest {
     @Test
     void doAll_isNotOffered_becauseNothingWasTyped() {
         AdventureData adventure = adventureWithOneWorkflowOneEntry();
-        when(accessService.findAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
 
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 

@@ -107,7 +107,7 @@ class ItemEditorViewTest {
         BeforeEnterEvent event = mock(BeforeEnterEvent.class);
         when(event.getRouteParameters()).thenReturn(new RouteParameters(params));
         when(event.getLocation()).thenReturn(new Location(""));
-        when(accessService.findAdventureById(eq(adventureData.getId()), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq(adventureData.getId()), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         return event;
     }

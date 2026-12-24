@@ -128,7 +128,7 @@ class ItemEditorViewBrowserlessTest extends BrowserlessTest {
         when(event.getRouteParameters()).thenReturn(params);
         when(event.getLocation()).thenReturn(new Location(""));
         when(params.get(RouteIds.ADVENTURE_ID.getValue())).thenReturn(Optional.of(adventureData.getId()));
-        when(accessService.findAdventureById(eq(adventureData.getId()), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq(adventureData.getId()), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         when(params.get(RouteIds.ITEM_ID.getValue())).thenReturn(Optional.ofNullable(itemId));
         view.beforeEnter(event);

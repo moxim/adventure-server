@@ -71,7 +71,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         UserData user = TestSupporter.createUser("test-author");
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
-        when(accessService.findAdventureById(eq("adventure-1"), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq("adventure-1"), any(UserData.class)))
                 .thenReturn(Optional.of(adventure));
     }
 

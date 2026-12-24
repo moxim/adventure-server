@@ -111,7 +111,7 @@ class DirectionEditorViewTest {
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()),
                 new RouteParam(RouteIds.LOCATION_ID.getValue(), locationData.getId()),
                 new RouteParam(RouteIds.DIRECTION_ID.getValue(), aDirectionId)));
-        when(accessService.findAdventureById(eq(adventureData.getId()), any(UserData.class)))
+        when(accessService.findEditableAdventureById(eq(adventureData.getId()), any(UserData.class)))
                 .thenReturn(Optional.of(adventureData));
         view.beforeEnter(event);
     }
