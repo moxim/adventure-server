@@ -5,7 +5,6 @@ import lombok.Getter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -17,7 +16,7 @@ import com.pdg.adventure.model.action.DoAllScope;
 import com.pdg.adventure.server.engine.CommandDispatcher;
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.engine.TypedWords;
-import com.pdg.adventure.server.exception.QuitException;
+import com.pdg.adventure.server.parser.CollectedTexts;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
 import com.pdg.adventure.server.tangible.Item;
@@ -60,8 +59,7 @@ public class DoAllAction extends AbstractAction {
         }
         gameContext.setRunningDoAll(true);
         try {
-            return new CommandExecutionResult(ExecutionResult.State.SUCCESS,
-                                              String.join(System.lineSeparator(), repeat(typed, items)));
+            return new CommandExecutionResult(ExecutionResult.State.SUCCESS, repeat(typed, items));
         } finally {
             // Workflow II runs after this command and must see what the player typed
             typed.putInto(gameContext);
@@ -70,26 +68,21 @@ public class DoAllAction extends AbstractAction {
         }
     }
 
-    private List<String> repeat(TypedWords someWords, List<Item> someItems) {
-        List<String> texts = new ArrayList<>();
+    private String repeat(TypedWords someWords, List<Item> someItems) {
+        CollectedTexts texts = new CollectedTexts();
         Set<String> refusals = new HashSet<>();
         for (Item item : someItems) {
             if (isDue(item)) { // an earlier item's command may have moved or changed it
                 TypedWords words = someWords.withItem(item);
                 words.putInto(gameContext);
                 gameContext.setItemInTurn(item);
-                ExecutionResult result;
-                try {
-                    result = dispatcher.dispatch(words.toDescription());
-                } catch (QuitException quit) {
-                    throw quit.after(String.join(System.lineSeparator(), texts), System.lineSeparator());
-                }
+                ExecutionResult result = texts.run(() -> dispatcher.dispatch(words.toDescription()));
                 String text = result.getResultMessage();
-                boolean refused = result.getExecutionState() == ExecutionResult.State.FAILURE
+                boolean refused = !result.isSuccess()
                                   || gameContext.isRefusedInSubWorkflow();
                 // TODO: Review needed — that the same refusal is told only once is our choice, not PAW's.
                 boolean isNews = !refused || refusals.add(text);
-                if (text != null && !text.isBlank() && isNews) {
+                if (isNews) {
                     texts.add(text);
                 }
                 if (isHandsFull(text)) {
@@ -97,7 +90,7 @@ public class DoAllAction extends AbstractAction {
                 }
             }
         }
-        return texts;
+        return texts.joined();
     }
 
     // TODO: Review needed — a success text of the author's that ends with SM27 stops the loop, too.

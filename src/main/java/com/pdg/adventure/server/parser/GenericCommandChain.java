@@ -7,11 +7,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.Command;
 import com.pdg.adventure.api.CommandChain;
 import com.pdg.adventure.api.ExecutionResult;
-import com.pdg.adventure.server.exception.QuitException;
 
 public class GenericCommandChain implements CommandChain {
     private final List<Command> commands;
@@ -41,45 +39,29 @@ public class GenericCommandChain implements CommandChain {
 
     @Override
     public ExecutionResult execute() {
-        List<String> messages = new ArrayList<>();
+        CollectedTexts texts = new CollectedTexts();
         boolean anyApplied = false;
         ExecutionResult last = new CommandExecutionResult();   // FAILURE / empty default
         ExecutionResult actionFailure = null;                  // the last command whose action, not condition, failed
         for (Command command : commands) {
-            last = execute(command, messages);
+            last = texts.run(command::execute);
             if (last.isActionFailed()) {
                 actionFailure = last;
             }
-            if (last.getExecutionState() == ExecutionResult.State.SUCCESS) {
+            if (last.isSuccess()) {
                 anyApplied = true;
-                addText(messages, last.getResultMessage());
+                texts.add(last.getResultMessage());
                 if (endsChain(command, last)) {
                     break;          // stop this chain here; other chains are unaffected
                 }
             }
         }
         // an EXIT ends the loop, so only the last result can carry it
-        return anyApplied ? success(messages, last.isExit()) : failure(last, actionFailure);
+        return anyApplied ? success(texts, last.isExit()) : failure(last, actionFailure);
     }
 
-    /** Runs the command; if it ends the game, the texts of the commands before it go along. */
-    private static ExecutionResult execute(Command aCommand, List<String> someTextsBefore) {
-        try {
-            return aCommand.execute();
-        } catch (QuitException quit) {
-            throw quit.after(String.join(System.lineSeparator(), someTextsBefore), System.lineSeparator());
-        }
-    }
-
-    private static void addText(List<String> someTexts, String aText) {
-        if (aText != null && !aText.isBlank()) {
-            someTexts.add(aText);
-        }
-    }
-
-    private static ExecutionResult success(List<String> someTexts, boolean isExit) {
-        ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS,
-                                                            String.join(System.lineSeparator(), someTexts));
+    private static ExecutionResult success(CollectedTexts someTexts, boolean isExit) {
+        ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS, someTexts.joined());
         if (isExit) {
             result.setExit();       // the table running this chain has to stop as well
         }
@@ -103,10 +85,6 @@ public class GenericCommandChain implements CommandChain {
 
     /** An EXIT counts only if it ran, so the result is asked and not the command's action list. */
     private static boolean endsChain(Command aCommand, ExecutionResult aResult) {
-        return aResult.isExit() || containsBreak(aCommand);
-    }
-
-    private static boolean containsBreak(Command aCommand) {
-        return aCommand.getActions().stream().anyMatch(Action::isBreak);
+        return aResult.isExit() || aCommand.containsBreak();
     }
 }

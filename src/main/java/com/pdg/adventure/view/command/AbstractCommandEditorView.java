@@ -363,18 +363,14 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     }
 
     private void populateSelectors() {
+        VocabularyData vocabularyData = adventureData.getVocabularyData();
         if (!fixesTriggerToItem()) {
             // an order is usually meant for any thing ("get ~"), so the wildcard noun has to be there to pick
-            adventureData.getVocabularyData().ensureWildcardNoun();
+            vocabularyData.ensureWildcardNoun();
         }
-        nounSelector.populate(rootWords(NOUN));
-        adjectiveSelector.populate(rootWords(ADJECTIVE));
-        verbSelector.populate(rootWords(VERB));
-    }
-
-    private List<Word> rootWords(Word.Type aType) {
-        return adventureData.getVocabularyData().getWords(aType).stream()
-                            .filter(word -> word.getSynonym() == null).toList();
+        nounSelector.populate(vocabularyData.getRootWords(NOUN));
+        adjectiveSelector.populate(vocabularyData.getRootWords(ADJECTIVE));
+        verbSelector.populate(vocabularyData.getRootWords(VERB));
     }
 
     /** A command of the item itself always has the item's own noun and adjective. */
