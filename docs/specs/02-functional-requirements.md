@@ -322,7 +322,7 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     including `ChanceCondition` (a random-roll gate) and the four
     ambient-state conditions `PrepositionCondition`, `AdverbCondition`,
     `Noun2Condition`, `Adjective2Condition`, and, in Workflow II and sub-workflow entries only,
-    `ClickedCondition` (a click on a cell of the picture grid, a second input
+    `ClickedCondition` (a click in an area of the picture grid, a second input
     stream) and `TimeoutCondition` (the player did nothing in time, see
     B15); see
     [`04-runtime-engine.md`](04-runtime-engine.md) for what these check.

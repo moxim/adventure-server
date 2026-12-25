@@ -563,7 +563,7 @@ Print, Random `name`; Add/SubtractVariable `firstName` / `secondName`; Same
 |------------------|---------|
 | `CarriedConditionData`, `WornConditionData`, `HereConditionData`, `ItemAtConditionData`, `PlayerAtConditionData` | item / location predicates |
 | `ChanceConditionData` | random-roll gate (`ChanceCondition`) |
-| `ClickedConditionData` | a click on the picture (`ClickedCondition`); fields `x` (column) and `y` (row), each 0 to 19 on the picture's 20 × 20 grid; true only while a click at that cell is handled, offered in Workflow II and sub-workflow entries only |
+| `ClickedConditionData` | a click on the picture (`ClickedCondition`); fields `x0`, `y0` (first column and row; stored as `x` and `y`) and `x1`, `y1` (last column and row), each 0 to 19 on the picture's 20 × 20 grid and all included; `x1` or `y1` missing (stored before areas existed) means the same as `x0` or `y0`; true only while a click in that area is handled, offered in Workflow II and sub-workflow entries only |
 | `EqualsConditionData`, `GreaterThanConditionData`, `LessThanConditionData`, `SameConditionData` | variable comparisons |
 | `NotConditionData` | composite — wraps another `PreConditionData` and inverts its result. Applied in the UI via a per-condition **Negate** checkbox (`ConditionRow.toConditionData()`) rather than being one of the directly-selectable condition kinds. |
 

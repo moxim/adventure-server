@@ -44,7 +44,8 @@ final class ConditionEditors {
                         (d, n) -> "CHANCE <? " + num(d.getValue())),
                 new ConditionEditorEntry<>(ClickedConditionData.class, 4, "Clicked (matches a click on the picture)", "Clicked Condition", true,
                         ClickedConditionData::new, (d, adventure) -> new ClickedConditionEditor(d),
-                        (d, n) -> "CLICKED " + num(d.getX()) + ", " + num(d.getY())),
+                        (d, n) -> "CLICKED " + num(d.getX0()) + ", " + num(d.getY0()) + ", " + num(d.getX1()) + ", "
+                                  + num(d.getY1())),
                 new ConditionEditorEntry<>(EqualsConditionData.class, 5, "Equals (variable = value)", "Equals Condition", false,
                         EqualsConditionData::new, EqualsConditionEditor::new,
                         (d, n) -> "VAR " + txt(d.getVariableName()) + " =? " + num(d.getValue())),

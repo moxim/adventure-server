@@ -522,7 +522,7 @@ without `ConditionData`/`ActionData`, upper-cased.
 | Equals / Greater Than / Less Than | `VAR name =? 5`, `VAR name >? 5`, `VAR name <? 5` |
 | Same | `VAR a =? b` |
 | Chance | `CHANCE <? 75` |
-| Clicked | `CLICKED 3, 4` (column, row) |
+| Clicked | `CLICKED 3, 4, 5, 8` (first column, first row, last column, last row) |
 | Timeout | `TIMEOUT` |
 | Preposition / Adverb / Noun 2 / Adjective 2 | `PREPOSITION =? on`, `ADVERB =? slowly`, `NOUN2 =? x`, `ADJECTIVE2 =? x` |
 | Not | `NOT_` + the wrapped condition, e.g. `NOT_HERE dragon` |
@@ -646,7 +646,7 @@ tests can drive them without a context-menu click.
   `min(720px, 60vh)` high) with `PictureGrid.createOverlay()` laid over it: the
   same 20 × 20 hover-highlighted, clickable grid as the world map
   (`styles/world-map.css`; a click says "Location x : y"), so an author sees the
-  cells a `Clicked` condition names. The frame hugs the drawn picture, so the cells
+  cells of the area a `Clicked` condition names. The frame hugs the drawn picture, so the cells
   cover it exactly as `AdventureRunView` maps a click (`PictureGrid.cellAt`).
   The upload is handled by an `UploadHandler` (`handleUpload`),
   which runs without the UI lock and so reaches the UI only through

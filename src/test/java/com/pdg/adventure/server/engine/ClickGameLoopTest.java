@@ -79,7 +79,21 @@ class ClickGameLoopTest {
     }
 
     private ClickedCondition clicked(int x, int y) {
-        return new ClickedCondition(x, y, gameContext);
+        return new ClickedCondition(x, y, x, y, gameContext);
+    }
+
+    @Test
+    void click_anywhereInTheArea_runsTheActions_andOutsideItIsNotUnderstood() {
+        workflowTwoEntry("The door opens.", new ClickedCondition(3, 4, 5, 8, gameContext));
+
+        gameLoop.processClick(3, 4);
+        gameLoop.processClick(4, 6);
+        gameLoop.processClick(5, 8);
+        assertThat(told).containsExactly("The door opens.", "The door opens.", "The door opens.");
+
+        told.clear();
+        gameLoop.processClick(6, 8);
+        assertThat(told).isNotEmpty().doesNotContain("The door opens.");
     }
 
     @Test
@@ -192,11 +206,11 @@ class ClickGameLoopTest {
         workflowTwoEntry("The door opens.", clicked(3, 4));
 
         gameLoop.processClick(3, 4);
-        assertThat(gameContext.isClickAt(3, 4)).isFalse();
+        assertThat(gameContext.isClickWithin(3, 4, 3, 4)).isFalse();
         assertThat(gameContext.isClickHandled()).isFalse();
 
         gameLoop.processClick(5, 5);
-        assertThat(gameContext.isClickAt(5, 5)).isFalse();
+        assertThat(gameContext.isClickWithin(5, 5, 5, 5)).isFalse();
     }
 
     @Test
@@ -217,7 +231,7 @@ class ClickGameLoopTest {
         GameLoop.CommandOutcome outcome = gameLoop.processClick(3, 4);
 
         assertThat(outcome).isEqualTo(GameLoop.CommandOutcome.QUIT);
-        assertThat(gameContext.isClickAt(3, 4)).isFalse();
+        assertThat(gameContext.isClickWithin(3, 4, 3, 4)).isFalse();
     }
 
     @Test
@@ -228,7 +242,7 @@ class ClickGameLoopTest {
 
         assertThatThrownBy(() -> gameLoop.processClick(3, 4)).isInstanceOf(UnresolvedReferenceException.class);
 
-        assertThat(gameContext.isClickAt(3, 4)).isFalse();
+        assertThat(gameContext.isClickWithin(3, 4, 3, 4)).isFalse();
     }
 
     @Test

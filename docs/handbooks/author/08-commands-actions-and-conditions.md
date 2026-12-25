@@ -90,7 +90,7 @@ every kind alphabetically. Each row:
   express "NOT" — there's no separate "Not" entry in the dropdown; every
   condition can be negated in place instead.
 
-The **Clicked** condition (a click on a cell of the picture) appears in the dropdown only when
+The **Clicked** condition (a click in an area of the picture) appears in the dropdown only when
 you edit a Workflow II entry or a sub-workflow entry, see [Chapter 9](09-workflow.md#clicking-the-picture).
 
 All the preconditions on one command variant are combined with **AND** —
