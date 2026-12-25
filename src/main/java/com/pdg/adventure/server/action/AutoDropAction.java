@@ -48,7 +48,7 @@ public class AutoDropAction extends AbstractNounItemAction {
 
     private ExecutionResult drop(Item anItem) {
         ExecutionResult result = new MoveItemAction(anItem, here()).execute();
-        if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
+        if (result.isSuccess()) {
             result.setResultMessage(SystemMessageKey.SM39.defaultText().formatted(anItem.getStrippedBasicDescription()));
         }
         return result;

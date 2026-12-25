@@ -136,7 +136,7 @@ abstract class AbstractNounItemAction extends AbstractAction {
             return failure(refusal.get());
         }
         ExecutionResult result = new MoveItemAction(anItem, pocket()).execute();
-        if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
+        if (result.isSuccess()) {
             result.setResultMessage(SystemMessageKey.SM36.defaultText().formatted(anItem.getStrippedBasicDescription()));
         }
         return result;

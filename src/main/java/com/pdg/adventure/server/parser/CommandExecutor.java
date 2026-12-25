@@ -33,11 +33,11 @@ public class CommandExecutor {
     }
 
     public static ExecutionResult clarifyExecutionOutcome(ExecutionResult result) {
-        if (ExecutionResult.State.FAILURE == result.getExecutionState()) {
+        if (!result.isSuccess()) {
             if (VocabularyData.EMPTY_STRING.equals(result.getResultMessage())) {
                 result.setResultMessage(SystemMessageKey.SM8.defaultText());
             }
-        } else if (ExecutionResult.State.SUCCESS == result.getExecutionState()) {
+        } else {
             result.setResultMessage(SystemMessageKey.SM15.defaultText());
         }
 
@@ -222,7 +222,7 @@ public class CommandExecutor {
             return false;
         }
         return preconditions.stream()
-                .allMatch(condition -> condition.check().getExecutionState() == ExecutionResult.State.SUCCESS);
+                .allMatch(condition -> condition.check().isSuccess());
     }
 
     private boolean commandCanBeExecuted(List<CommandChain> availableCommandChains, ExecutionResult result,

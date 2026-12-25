@@ -20,7 +20,7 @@ public class NotCondition extends AbstractCondition {
     public ExecutionResult check() {
         ExecutionResult result = wrappedCondition.check();
         result.setResultMessage("");
-        if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
+        if (result.isSuccess()) {
             result.setExecutionState(ExecutionResult.State.FAILURE);
         } else {
             result.setExecutionState(ExecutionResult.State.SUCCESS);

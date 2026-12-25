@@ -24,7 +24,7 @@ public class CommandDispatcher {
     public ExecutionResult dispatch(GenericCommandDescription aCommand) {
         Item actor = gameContext.getActor();
         ExecutionResult result = actor == null ? forThePlayer(aCommand) : forTheActor(actor, aCommand);
-        if (result.getExecutionState() == ExecutionResult.State.FAILURE
+        if (!result.isSuccess()
             && (result.getResultMessage() == null || result.getResultMessage().isBlank())) {
             result.setResultMessage(SystemMessageKey.SM8.defaultText());
         }
@@ -44,7 +44,7 @@ public class CommandDispatcher {
 
         // Nothing local handled this verb - fall back to the workflow Responses (inventory, quit,
         // help, and any the author added).
-        if (result.getExecutionState() == ExecutionResult.State.FAILURE &&
+        if (!result.isSuccess() &&
             result.getResultMessage().equals(SystemMessageKey.SM8.defaultText())) {
             result = gameContext.respondTo(aCommand);
         }

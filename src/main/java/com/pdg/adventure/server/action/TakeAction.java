@@ -36,7 +36,7 @@ public class TakeAction extends AbstractAction {
             return new CommandExecutionResult(ExecutionResult.State.FAILURE, refusal.get());
         }
         ExecutionResult result = new MoveItemAction(item, pocket).execute();
-        if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
+        if (result.isSuccess()) {
             // I now have the ...
             result.setResultMessage(SystemMessageKey.SM36.defaultText().formatted(item.getStrippedBasicDescription()));
         } else {

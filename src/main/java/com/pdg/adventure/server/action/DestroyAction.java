@@ -56,7 +56,7 @@ public class DestroyAction extends AbstractNounItemAction {
             // asked before the removal: a removed thing has no container to be noticed in any more
             boolean noticed = gameContext().playerNoticesChangeIn(parentContainer);
             result = parentContainer.remove(thing);
-            if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
+            if (result.isSuccess()) {
                 thing.setParentContainer(null);
                 if (noticed) {
                     result.setResultMessage(SystemMessageKey.SM57.defaultText().formatted(thing.getStrippedBasicDescription()));

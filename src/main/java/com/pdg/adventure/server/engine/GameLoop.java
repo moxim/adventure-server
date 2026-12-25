@@ -158,6 +158,6 @@ public class GameLoop {
 
         ExecutionResult result = dispatcher.dispatch(command);
         gameContext.tell(result.getResultMessage());
-        return result.getExecutionState() != ExecutionResult.State.FAILURE;
+        return result.isSuccess();
     }
 }

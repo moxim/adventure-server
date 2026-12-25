@@ -9,6 +9,10 @@ public interface ExecutionResult extends Serializable {
 
     State getExecutionState();
 
+    default boolean isSuccess() {
+        return getExecutionState() == State.SUCCESS;
+    }
+
     String getResultMessage();
 
     void setExecutionState(State anExecutionState);

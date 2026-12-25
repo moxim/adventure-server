@@ -56,14 +56,14 @@ public class GenericCommand implements Command {
     @Override
     public ExecutionResult execute() {
         ExecutionResult result = checkPreconditions();
-        if (result.getExecutionState() != ExecutionResult.State.SUCCESS) {
+        if (!result.isSuccess()) {
             return result;                 // preconditions unmet → command does not apply
         }
         preConditions.forEach(PreCondition::commandApplied);
         ActionTexts texts = new ActionTexts();
         for (Action action : actions) {
             ExecutionResult fromAction = execute(action, texts);
-            if (fromAction.getExecutionState() == ExecutionResult.State.FAILURE) {
+            if (!fromAction.isSuccess()) {
                 setExecutionResult(result, fromAction);
                 result.setActionFailed();
                 return result;             // a failing action fails the whole command
@@ -124,7 +124,7 @@ public class GenericCommand implements Command {
         ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS);
         for (PreCondition condition : preConditions) {
             ExecutionResult tmp = condition.check();
-            if (tmp.getExecutionState() == ExecutionResult.State.FAILURE) {
+            if (!tmp.isSuccess()) {
                 setExecutionResult(result, tmp);
                 break; // stop at first failing precondition
             }
