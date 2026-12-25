@@ -54,7 +54,7 @@ variant with no precondition at all that actually opens it. Without the
 **Break**, a player without the key would be told the door is locked *and*
 see it open.
 
-![A flow diagram showing how a typed command resolves: match verb/adjective/noun, walk the command chain in order, test each variant's preconditions, run every variant that passes, and stop at a Break](../images/diagrams/command-resolution-flow.svg)
+![A flow diagram showing how a typed command resolves: look up the words, find the command on a carried item, the location, its directions or the items there, otherwise in the Responses, walk the command chain in order, run every variant whose preconditions pass until a Break or Exit, show the texts or say why nothing worked, then run Workflow II and go on with the next command on the line](../images/diagrams/command-resolution-flow.svg)
 
 **To add a new variant to an existing chain**, click **Create** from the
 commands list and give the new command the *same* Verb/Adjective/Noun as
