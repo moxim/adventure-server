@@ -91,7 +91,7 @@ public class SpeakAction extends AbstractNounItemAction {
                 if (reply != null && !reply.isBlank()) {
                     replies.add(framed(aCharacter, reply));
                 }
-                if (result.getExecutionState() != ExecutionResult.State.SUCCESS) {
+                if (!result.isSuccess()) {
                     allDone = false;
                     break;
                 }

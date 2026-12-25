@@ -104,51 +104,85 @@ public final class FontMarkup {
      * the text.
      */
     public static List<Segment> split(String aText, GameColour aStartInk) {
-        List<Segment> segments = new ArrayList<>();
         if (aText == null || aText.isBlank()) {
-            return segments;
+            return new ArrayList<>();
         }
-        if (!containsMarker(aText)) {
-            segments.add(new Segment(aText, AdventureFont.DEFAULT, aStartInk));
+        return new Splitter(aText, aStartInk).split();
+    }
+
+    /** One pass over a turn's text for {@link #split(String, GameColour)}. */
+    private static final class Splitter {
+        private final String text;
+        private final Matcher inkMarker;
+        private final List<Segment> segments = new ArrayList<>();
+        /** The text outside any font since the last segment. */
+        private final StringBuilder plain = new StringBuilder();
+        private GameColour ink;
+        private boolean afterNewInk;
+        private int position;
+
+        private Splitter(String aText, GameColour aStartInk) {
+            text = aText;
+            inkMarker = INK_MARKER.matcher(aText);
+            ink = aStartInk;
+        }
+
+        private List<Segment> split() {
+            if (!containsMarker(text)) {
+                segments.add(new Segment(text, AdventureFont.DEFAULT, ink));
+                return segments;
+            }
+            while (position < text.length()) {
+                readNext();
+            }
+            addSegment(segments, takePlainText(), AdventureFont.DEFAULT, ink);
             return segments;
         }
 
-        GameColour ink = aStartInk;
-        boolean afterNewInk = false;
-        StringBuilder plain = new StringBuilder();
-        Matcher inkMarker = INK_MARKER.matcher(aText);
-        int i = 0;
-        while (i < aText.length()) {
-            char c = aText.charAt(i);
+        private void readNext() {
+            char c = text.charAt(position);
             if (c == START) {
-                int sep = aText.indexOf(SEP, i + 1);
-                if (sep < 0) {
-                    plain.append(aText.substring(i + 1));   // no font header: show what follows as plain text
-                    break;
-                }
-                int end = aText.indexOf(END, sep + 1);
-                String body = findNextBodyOfText(aText, end, sep);
-                addSegment(segments, plainText(plain, afterNewInk), AdventureFont.DEFAULT, ink);
-                afterNewInk = false;
-                addSegment(segments, body, fontNamed(aText.substring(i + 1, sep)), ink);
-                i = getNextValueForI(aText, end);
-            } else if (c == INK && inkMarker.region(i, aText.length()).lookingAt()) {
-                GameColour newInk = inkNamed(inkMarker.group(1));
-                if (!Objects.equals(newInk, ink)) {
-                    addSegment(segments, plainText(plain, afterNewInk).stripTrailing(), AdventureFont.DEFAULT, ink);
-                    ink = newInk;
-                    afterNewInk = true;
-                    i = inkMarker.end();
-                } else {
-                    i = endOfUselessMarker(aText, inkMarker.end(), plain);
-                }
+                readFontRun();
+            } else if (c == INK && inkMarker.region(position, text.length()).lookingAt()) {
+                readInkMarker();
             } else {
                 appendUnlessMarker(c, plain);
-                i++;
+                position++;
             }
         }
-        addSegment(segments, plainText(plain, afterNewInk), AdventureFont.DEFAULT, ink);
-        return segments;
+
+        private void readFontRun() {
+            int sep = text.indexOf(SEP, position + 1);
+            if (sep < 0) {
+                plain.append(text.substring(position + 1));   // no font header: show what follows as plain text
+                position = text.length();
+                return;
+            }
+            int end = text.indexOf(END, sep + 1);
+            addSegment(segments, takePlainText(), AdventureFont.DEFAULT, ink);
+            afterNewInk = false;
+            addSegment(segments, findNextBodyOfText(text, end, sep), fontNamed(text.substring(position + 1, sep)), ink);
+            position = getNextPosition(text, end);
+        }
+
+        private void readInkMarker() {
+            GameColour newInk = inkNamed(inkMarker.group(1));
+            if (Objects.equals(newInk, ink)) {
+                position = endOfUselessMarker(text, inkMarker.end(), plain);
+                return;
+            }
+            addSegment(segments, takePlainText().stripTrailing(), AdventureFont.DEFAULT, ink);
+            ink = newInk;
+            afterNewInk = true;
+            position = inkMarker.end();
+        }
+
+        /** Takes the text collected so far out of the builder, without its leading white space behind a new ink. */
+        private String takePlainText() {
+            String collected = plain.toString();
+            plain.setLength(0);
+            return afterNewInk ? collected.stripLeading() : collected;
+        }
     }
 
     /**
@@ -168,18 +202,11 @@ public final class FontMarkup {
         return isSeparatedBehind ? aMarkerEnd + 1 : aMarkerEnd;
     }
 
-    /** Takes the text collected so far out of the builder, without its leading white space behind a new ink. */
-    private static String plainText(StringBuilder aBuilder, boolean isAfterNewInk) {
-        String text = aBuilder.toString();
-        aBuilder.setLength(0);
-        return isAfterNewInk ? text.stripLeading() : text;
-    }
-
     private static @NonNull String findNextBodyOfText(final String aText, final int end, final int sep) {
         return end < 0 ? aText.substring(sep + 1) : aText.substring(sep + 1, end);
     }
 
-    private static int getNextValueForI(final String aText, final int end) {
+    private static int getNextPosition(final String aText, final int end) {
         return end < 0 ? aText.length() : end + 1;
     }
 

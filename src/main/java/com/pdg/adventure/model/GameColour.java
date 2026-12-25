@@ -20,7 +20,7 @@ public record GameColour(String hex) implements Serializable {
     /** Stored by an action that goes back to the application's own colour. */
     public static final String DEFAULT = "DEFAULT";
 
-    private static final Pattern HEX = Pattern.compile("#[0-9A-F]{6}");
+    private static final Pattern HEX_NUMBER_PATTERN = Pattern.compile("#[0-9A-F]{6}");
     /** PAW's eight colours, in the Spectrum's order. */
     private static final Map<String, GameColour> BY_NAME = new LinkedHashMap<>();
 
@@ -38,7 +38,7 @@ public record GameColour(String hex) implements Serializable {
     public static final GameColour WHITE = name("White", "#FFFFFF");
 
     public GameColour {
-        if (hex == null || !HEX.matcher(hex).matches()) {
+        if (hex == null || !HEX_NUMBER_PATTERN.matcher(hex).matches()) {
             throw new IllegalArgumentException("Not a colour like #1A2B3C: " + hex);
         }
     }
@@ -65,7 +65,7 @@ public record GameColour(String hex) implements Serializable {
             }
         }
         String hex = (text.startsWith("#") ? text : "#" + text).toUpperCase(Locale.ROOT);
-        return HEX.matcher(hex).matches() ? Optional.of(new GameColour(hex)) : Optional.empty();
+        return HEX_NUMBER_PATTERN.matcher(hex).matches() ? Optional.of(new GameColour(hex)) : Optional.empty();
     }
 
     /** A stored colour as command lists show it: RED, #1A2B3C, DEFAULT, or ? when none was chosen. */

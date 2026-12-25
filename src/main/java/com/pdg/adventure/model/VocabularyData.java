@@ -129,6 +129,14 @@ public class VocabularyData extends DatedData {
         return words.values().stream().filter(word -> word.getType() == aType).toList();
     }
 
+    /**
+     * The words of a type without the synonyms. The parser turns a typed synonym into its root, so whatever is to match
+     * the player's words has to hold the root.
+     */
+    public List<Word> getRootWords(Word.Type aType) {
+        return getWords(aType).stream().filter(word -> word.getSynonym() == null).toList();
+    }
+
     public Word createWord(String aText, Supplier<Word> aWordSupplier) {
         String lowerText = aText.toLowerCase();
         Word word = words.get(lowerText);

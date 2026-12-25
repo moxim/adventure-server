@@ -86,4 +86,14 @@ class VocabularyDataTest {
                 .extracting(Word::getText)
                 .containsExactlyInAnyOrder("look", "examine");
     }
+
+    @Test
+    void getRootWords_leavesOutSynonymsAndOtherTypes() {
+        VocabularyData vocabulary = new VocabularyData();
+        Word lamp = vocabulary.createWord("lamp", Word.Type.NOUN);
+        vocabulary.createSynonym("lantern", lamp);
+        vocabulary.createWord("take", Word.Type.VERB);
+
+        assertThat(vocabulary.getRootWords(Word.Type.NOUN)).containsExactly(lamp);
+    }
 }

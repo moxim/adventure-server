@@ -245,9 +245,9 @@ public class SingleCommandEditorView extends VerticalLayout
             // Persisted with the adventure on save, like any word an author creates.
             vocabularyData.ensureWildcardNoun();
         }
-        verbSelector.populate(vocabularyData.getWords(VERB).stream().filter(word -> word.getSynonym() == null).toList());
-        adjectiveSelector.populate(vocabularyData.getWords(ADJECTIVE).stream().filter(word -> word.getSynonym() == null).toList());
-        nounSelector.populate(vocabularyData.getWords(NOUN).stream().filter(word -> word.getSynonym() == null).toList());
+        verbSelector.populate(vocabularyData.getRootWords(VERB));
+        adjectiveSelector.populate(vocabularyData.getRootWords(ADJECTIVE));
+        nounSelector.populate(vocabularyData.getRootWords(NOUN));
 
         preconditionActionEditor.setCommand(commandData);
         lifecycle.load(new CommandViewModel(commandDescriptionData));

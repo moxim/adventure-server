@@ -56,51 +56,75 @@ public class GenericCommand implements Command {
     @Override
     public ExecutionResult execute() {
         ExecutionResult result = checkPreconditions();
-        if (result.getExecutionState() != ExecutionResult.State.SUCCESS) {
+        if (!result.isSuccess()) {
             return result;                 // preconditions unmet → command does not apply
         }
         preConditions.forEach(PreCondition::commandApplied);
-        StringBuilder messages = new StringBuilder();
-        boolean previousContinuesLine = false;
+        ActionTexts texts = new ActionTexts();
         for (Action action : actions) {
-            ExecutionResult fromAction;
-            try {
-                fromAction = action.execute();
-            } catch (QuitException quit) {
-                throw quit.after(messages.toString(), previousContinuesLine ? "" : System.lineSeparator());
-            }
-            if (fromAction.getExecutionState() == ExecutionResult.State.FAILURE) {
-                result.setExecutionState(ExecutionResult.State.FAILURE);
-                result.setResultMessage(fromAction.getResultMessage());
+            ExecutionResult fromAction = execute(action, texts);
+            if (!fromAction.isSuccess()) {
+                setExecutionResult(result, fromAction);
                 result.setActionFailed();
                 return result;             // a failing action fails the whole command
             }
-            String msg = fromAction.getResultMessage();
-            // A text that continues the line may be just a space, which is what separates it from the next one.
-            if (msg != null && (!msg.isBlank() || (action.continuesLine() && !msg.isEmpty()))) {
-                if (!messages.isEmpty() && !previousContinuesLine) {
-                    messages.append(System.lineSeparator());
-                }
-                messages.append(msg);
-                previousContinuesLine = action.continuesLine();
-            }
+            texts.add(action, fromAction.getResultMessage());
             if (action.isExit()) {
-                result.setExit();
-                break;              // leave the table: no later action of this command either
+                result.setExit();          // leave the table, not only this command's action list
             }
-            if (action.isBreak()) {
-                break;              // stop this command's own action list here
+            if (action.isExit() || action.isBreak()) {
+                break;                     // no later action of this command
             }
         }
-        result.setResultMessage(messages.toString());
+        result.setResultMessage(texts.joined());
         return result;                     // SUCCESS, all action messages joined
+    }
+
+    /** Runs the action; if it ends the game, the texts of the actions before it go along. */
+    private static ExecutionResult execute(Action anAction, ActionTexts someTextsBefore) {
+        try {
+            return anAction.execute();
+        } catch (QuitException quit) {
+            throw quit.after(someTextsBefore.joined(), someTextsBefore.separator());
+        }
+    }
+
+    /** The texts of a command's actions, each on a line of its own unless the one before it continues the line. */
+    private static final class ActionTexts {
+        private final StringBuilder texts = new StringBuilder();
+        private boolean lastContinuesLine;
+
+        private void add(Action anAction, String aText) {
+            if (!saysSomething(anAction, aText)) {
+                return;
+            }
+            if (!texts.isEmpty()) {
+                texts.append(separator());
+            }
+            texts.append(aText);
+            lastContinuesLine = anAction.continuesLine();
+        }
+
+        /** A text that continues the line may be just a space, which is what separates it from the next one. */
+        private static boolean saysSomething(Action anAction, String aText) {
+            return aText != null && (!aText.isBlank() || (anAction.continuesLine() && !aText.isEmpty()));
+        }
+
+        /** What goes between the last text and the next one. */
+        private String separator() {
+            return lastContinuesLine ? "" : System.lineSeparator();
+        }
+
+        private String joined() {
+            return texts.toString();
+        }
     }
 
     private ExecutionResult checkPreconditions() {
         ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS);
         for (PreCondition condition : preConditions) {
             ExecutionResult tmp = condition.check();
-            if (tmp.getExecutionState() == ExecutionResult.State.FAILURE) {
+            if (!tmp.isSuccess()) {
                 setExecutionResult(result, tmp);
                 break; // stop at first failing precondition
             }

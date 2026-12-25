@@ -58,21 +58,30 @@ public final class SubWorkflowUsageTracker {
         PreconditionActionFormatter formatter = new PreconditionActionFormatter(adventureData);
         Reference callOf = new Reference(Reference.Kind.SUB_WORKFLOW, aSubWorkflowId);
         for (ActionScanner.ScannedCommand scanned : ActionScanner.scanCommands(adventureData)) {
-            ActionScanner.Origin origin = scanned.origin();
-            List<ActionData> actions = scanned.command().getActions();
-            if (actions == null || aSubWorkflowId.equals(origin.subWorkflowId())) {
-                continue;
-            }
-            for (ActionData action : actions) {
-                if (action != null && action.references().contains(callOf)) {
-                    // TODO: Review needed — a location without a short description is named by its id, as elsewhere
-                    String location = origin.locationDescription() != null ? origin.locationDescription()
-                                                                            : origin.locationId();
-                    usages.add(new SubWorkflowUsage(origin.source(), location, triggerOf(scanned, formatter)));
+            if (!aSubWorkflowId.equals(scanned.origin().subWorkflowId())) {
+                // a command that calls the table twice counts twice
+                long calls = countCalls(scanned.command().getActions(), callOf);
+                for (long i = 0; i < calls; i++) {
+                    usages.add(usageOf(scanned, formatter));
                 }
             }
         }
         return usages;
+    }
+
+    private static long countCalls(List<ActionData> someActions, Reference aCallOf) {
+        if (someActions == null) {
+            return 0;
+        }
+        return someActions.stream().filter(action -> action != null && action.references().contains(aCallOf)).count();
+    }
+
+    private static SubWorkflowUsage usageOf(ActionScanner.ScannedCommand aScanned,
+                                            PreconditionActionFormatter aFormatter) {
+        ActionScanner.Origin origin = aScanned.origin();
+        // TODO: Review needed — a location without a short description is named by its id, as elsewhere
+        String location = origin.locationDescription() != null ? origin.locationDescription() : origin.locationId();
+        return new SubWorkflowUsage(origin.source(), location, triggerOf(aScanned, aFormatter));
     }
 
     /** The trigger of the command; a command without words is named by what it does. */

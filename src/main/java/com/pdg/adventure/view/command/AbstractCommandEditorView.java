@@ -24,6 +24,7 @@ import static com.pdg.adventure.model.Word.Type.*;
 
 import com.pdg.adventure.model.*;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
+import com.pdg.adventure.model.basic.DescriptionData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.component.EditorLifecycle;
@@ -68,7 +69,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     // rows of the chain's commands it showed before: switching, moving or deleting must not lose them before Save.
     // Reset and a new load drop them.
     private transient CommandData shownCommand;
-    private transient Map<CommandData, CommandData> keptRows = new IdentityHashMap<>();
+    private final transient Map<CommandData, CommandData> keptRows = new IdentityHashMap<>();
     // Not used here: handed back to the commands list, see CommandsMenuView
     private transient QueryParameters queryParameters = QueryParameters.empty();
 
@@ -102,7 +103,8 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             event.getItem().ifPresent(this::deleteCommandFromChain);
         });
         // Grey out Move Up / Move Down at the chain's respective ends
-        contextMenu.setDynamicContentHandler(item -> {
+        contextMenu.setDynamicContentProvider(context -> {
+            CommandData item = context.item();
             if (item == null || currentCommandChain == null) {
                 return false;
             }
@@ -316,66 +318,81 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
                 ? tableOf(itemData)
                 : locationData.getCommandProviderData();
 
-        // Build the precondition/action editor now that adventureData is available (its
-        // action/condition leaf editors dereference adventureData when a command is loaded).
-        if (preconditionActionEditor == null) {
-            preconditionActionEditor = new PreconditionActionEditor(adventureData);
-            preconditionActionEditor.setOnChange(lifecycle::markChanged);
-            preconditionAndActionHolder.add(preconditionActionEditor);
-        }
-
-        // Find existing command or create new one. commandId is a chain's own stable id, not
-        // anything derived from its trigger, so there's no fallback parse-as-spec path anymore.
-        CommandDescriptionData commandDescriptionData;
-        if (commandId != null && !commandId.isEmpty()) {
-            CommandChainData commandChain = commandProviderData.getAvailableCommands().get(commandId);
-            if (commandChain != null && !commandChain.getCommands().isEmpty()) {
-                commandDescriptionData = commandChain.getCommands().getFirst().getCommandDescription();
-                pageTitle = "Edit " + entryName() + ": " + DescriptionTexts.getDescriptionText(commandDescriptionData);
-            } else {
-                commandDescriptionData = new CommandDescriptionData();
-                pageTitle = "New " + entryName();
-            }
-        } else {
-            commandDescriptionData = new CommandDescriptionData();
-            pageTitle = "New " + entryName();
-        }
-
-        VocabularyData vocabularyData = adventureData.getVocabularyData();
-        if (!fixesTriggerToItem()) {
-            // an order is usually meant for any thing ("get ~"), so the wildcard noun has to be there to pick
-            vocabularyData.ensureWildcardNoun();
-        }
-        nounSelector.populate(
-                vocabularyData.getWords(NOUN).stream().filter(word -> word.getSynonym() == null).toList());
-        adjectiveSelector.populate(
-                vocabularyData.getWords(ADJECTIVE).stream().filter(word -> word.getSynonym() == null).toList());
-        verbSelector.populate(
-                vocabularyData.getWords(VERB).stream().filter(word -> word.getSynonym() == null).toList());
+        createPreconditionActionEditor();
+        CommandDescriptionData commandDescriptionData = findCommandDescription();
+        populateSelectors();
 
         cvm = new CommandViewModel(commandDescriptionData);
         lifecycle.load(cvm);
         forgetKeptRows();
 
         if (itemData != null && fixesTriggerToItem()) {
-            Word itemNoun = itemData.getDescriptionData().getNoun();
-            if (itemNoun != null) {
-                nounSelector.setValue(itemNoun);
-                nounSelector.setHelperText("This is always set to \""+ itemNoun.getText() + "\" because this command is for the item itself.");
-            }
-            Word itemAdjective = itemData.getDescriptionData().getAdjective();
-            if (itemAdjective != null) {
-                adjectiveSelector.setValue(itemAdjective);
-                adjectiveSelector.setHelperText("This is always set to \""+ itemAdjective.getText() + "\" because this command is for the item itself.");
-            } else {
-                adjectiveSelector.setHelperText("Why not give this a descriptive adjective?");
-            }
-            nounSelector.setReadOnly(true);
-            adjectiveSelector.setReadOnly(true);
+            fixTriggerToItem(itemData.getDescriptionData());
         }
 
         // Populate the command chain grid and load the selected command into the editor
         populateCommandChain();
+    }
+
+    /**
+     * Builds the precondition/action editor, once adventureData is available: its action/condition leaf editors
+     * dereference adventureData when a command is loaded.
+     */
+    private void createPreconditionActionEditor() {
+        if (preconditionActionEditor == null) {
+            preconditionActionEditor = new PreconditionActionEditor(adventureData);
+            preconditionActionEditor.setOnChange(lifecycle::markChanged);
+            preconditionAndActionHolder.add(preconditionActionEditor);
+        }
+    }
+
+    /**
+     * The trigger of the command to edit, or an empty one for a new command; sets the page title to match. commandId
+     * is a chain's own stable id, not anything derived from its trigger.
+     */
+    private CommandDescriptionData findCommandDescription() {
+        CommandChainData commandChain = commandId == null || commandId.isEmpty()
+                ? null : commandProviderData.getAvailableCommands().get(commandId);
+        if (commandChain == null || commandChain.getCommands().isEmpty()) {
+            pageTitle = "New " + entryName();
+            return new CommandDescriptionData();
+        }
+        CommandDescriptionData description = commandChain.getCommands().getFirst().getCommandDescription();
+        pageTitle = "Edit " + entryName() + ": " + DescriptionTexts.getDescriptionText(description);
+        return description;
+    }
+
+    private void populateSelectors() {
+        VocabularyData vocabularyData = adventureData.getVocabularyData();
+        if (!fixesTriggerToItem()) {
+            // an order is usually meant for any thing ("get ~"), so the wildcard noun has to be there to pick
+            vocabularyData.ensureWildcardNoun();
+        }
+        nounSelector.populate(vocabularyData.getRootWords(NOUN));
+        adjectiveSelector.populate(vocabularyData.getRootWords(ADJECTIVE));
+        verbSelector.populate(vocabularyData.getRootWords(VERB));
+    }
+
+    /** A command of the item itself always has the item's own noun and adjective. */
+    private void fixTriggerToItem(DescriptionData anItemDescription) {
+        Word itemNoun = anItemDescription.getNoun();
+        if (itemNoun != null) {
+            fixWord(nounSelector, itemNoun);
+        }
+        Word itemAdjective = anItemDescription.getAdjective();
+        if (itemAdjective != null) {
+            fixWord(adjectiveSelector, itemAdjective);
+        } else {
+            adjectiveSelector.setHelperText("Why not give this a descriptive adjective?");
+        }
+        nounSelector.setReadOnly(true);
+        adjectiveSelector.setReadOnly(true);
+    }
+
+    private static void fixWord(VocabularyPicker aSelector, Word aWord) {
+        aSelector.setValue(aWord);
+        aSelector.setHelperText("This is always set to \"" + aWord.getText()
+                                + "\" because this command is for the item itself.");
     }
 
     /**

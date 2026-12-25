@@ -147,7 +147,8 @@ public class AdventuresMenuView extends VerticalLayout {
             GridMenuItem<AdventureSummary> adventureDetailItem =
                     addItem("AdventureId", e -> e.getItem().ifPresent(adventure -> adventure.id()));
 
-            setDynamicContentHandler(adventure -> {
+            setDynamicContentProvider(context -> {
+                AdventureSummary adventure = context.item();
                 if (adventure == null) return false;
                 adventureDetailItem.scrollIntoView();
                 adventureDetailItem.setText(adventure.notes());

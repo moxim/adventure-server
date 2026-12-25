@@ -71,11 +71,11 @@ public class MoveItemAction extends AbstractNounItemAction {
         }
         // The destination takes the item first: one it refuses stays where it is.
         ExecutionResult result = destination.add(anItem);
-        if (result.getExecutionState() != ExecutionResult.State.SUCCESS) {
+        if (!result.isSuccess()) {
             return result;
         }
         if (parentContainer != null) {
-            if (parentContainer.remove(anItem).getExecutionState() != ExecutionResult.State.SUCCESS) {
+            if (!parentContainer.remove(anItem).isSuccess()) {
                 destination.remove(anItem);
                 anItem.setParentContainer(parentContainer);
                 return new CommandExecutionResult(ExecutionResult.State.FAILURE, SystemMessageKey.SM55.defaultText()

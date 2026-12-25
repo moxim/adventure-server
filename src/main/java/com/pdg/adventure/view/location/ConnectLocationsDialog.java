@@ -126,8 +126,7 @@ public class ConnectLocationsDialog extends Dialog {
 
     /** The parser resolves a typed synonym to its root, so a direction must hold the root to ever be followed. */
     private List<Word> roots(Word.Type aType) {
-        return adventure.getVocabularyData().getWords(aType).stream().filter(word -> word.getSynonym() == null)
-                        .toList();
+        return adventure.getVocabularyData().getRootWords(aType);
     }
 
     private void updateSave() {

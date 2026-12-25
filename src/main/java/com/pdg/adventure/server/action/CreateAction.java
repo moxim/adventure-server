@@ -41,7 +41,7 @@ public class CreateAction extends AbstractAction {
         // Otherwise the new container takes it before the old one lets go: one it refuses stays where it was.
         ExecutionResult result = container.contains(thing)
                 ? new CommandExecutionResult(ExecutionResult.State.SUCCESS) : container.place(thing);
-        if (result.getExecutionState() == ExecutionResult.State.SUCCESS) {
+        if (result.isSuccess()) {
             if (previous != null && previous != container) {
                 previous.remove(thing);
             }

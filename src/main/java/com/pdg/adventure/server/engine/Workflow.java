@@ -14,12 +14,12 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 
-import com.pdg.adventure.api.Action;
 import com.pdg.adventure.api.Command;
 import com.pdg.adventure.api.CommandChain;
 import com.pdg.adventure.api.CommandDescription;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.exception.QuitException;
+import com.pdg.adventure.server.parser.CollectedTexts;
 import com.pdg.adventure.server.parser.CommandLookup;
 import com.pdg.adventure.server.parser.CommandExecutionResult;
 import com.pdg.adventure.server.parser.GenericCommandChain;
@@ -192,38 +192,42 @@ public class Workflow {
 
     private ExecutionResult runEntries(List<TableEntry> someEntries, CommandDescription aTypedWords,
                                        boolean isForItemInTurn) {
-        List<String> messages = new ArrayList<>();
+        CollectedTexts texts = new CollectedTexts();
         Set<CommandDescription> brokenWords = new HashSet<>();
-        boolean actionFailed = false;
         for (TableEntry entry : someEntries) {
-            boolean answers = isForItemInTurn ? CommandLookup.matchesItemInTurn(entry.words(), aTypedWords)
-                                              : CommandLookup.matches(entry.words(), aTypedWords);
-            boolean due = (runsEveryEntry || answers)
-                          && !brokenWords.contains(entry.words());
-            if (due) {
-                ExecutionResult fromEntry;
-                try {
-                    fromEntry = entry.command().execute();
-                } catch (QuitException quit) {
-                    throw quit.after(String.join(System.lineSeparator(), messages), System.lineSeparator());
-                }
-                boolean succeeded = fromEntry.getExecutionState() == ExecutionResult.State.SUCCESS;
-                // An entry with unmet preconditions is skipped silently, as in Workflow I and II
-                if ((succeeded || fromEntry.isActionFailed()) && !fromEntry.getResultMessage().isBlank()) {
-                    messages.add(fromEntry.getResultMessage());
-                }
-                if (fromEntry.isExit() || fromEntry.isActionFailed()) {
-                    actionFailed = fromEntry.isActionFailed();
-                    break;
-                }
-                if (succeeded && entry.command().getActions().stream().anyMatch(Action::isBreak)) {
-                    brokenWords.add(entry.words());
-                }
+            if (brokenWords.contains(entry.words()) || !isDue(entry, aTypedWords, isForItemInTurn)) {
+                continue;
+            }
+            ExecutionResult fromEntry = texts.run(entry.command()::execute);
+            addText(texts, fromEntry);
+            if (fromEntry.isExit() || fromEntry.isActionFailed()) {
+                return tableResult(texts, fromEntry.isActionFailed());
+            }
+            if (fromEntry.isSuccess() && entry.command().containsBreak()) {
+                brokenWords.add(entry.words());
             }
         }
-        ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS,
-                                                            String.join(System.lineSeparator(), messages));
-        if (actionFailed) {
+        return tableResult(texts, false);
+    }
+
+    private boolean isDue(TableEntry anEntry, CommandDescription aTypedWords, boolean isForItemInTurn) {
+        if (runsEveryEntry) {
+            return true;
+        }
+        return isForItemInTurn ? CommandLookup.matchesItemInTurn(anEntry.words(), aTypedWords)
+                               : CommandLookup.matches(anEntry.words(), aTypedWords);
+    }
+
+    /** An entry with unmet preconditions is skipped silently, as in Workflow I and II. */
+    private static void addText(CollectedTexts someTexts, ExecutionResult aResult) {
+        if (aResult.isSuccess() || aResult.isActionFailed()) {
+            someTexts.add(aResult.getResultMessage());
+        }
+    }
+
+    private static ExecutionResult tableResult(CollectedTexts someTexts, boolean isActionFailed) {
+        ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS, someTexts.joined());
+        if (isActionFailed) {
             result.setActionFailed();
         }
         return result;
@@ -260,7 +264,7 @@ public class Workflow {
             }
             String innerMessage = innerResult.getResultMessage();
             // As in PAW, an entry whose condition fails drops silently to the next one; a failing action still tells why.
-            boolean told = innerResult.getExecutionState() == ExecutionResult.State.SUCCESS || innerResult.isActionFailed();
+            boolean told = innerResult.isSuccess() || innerResult.isActionFailed();
             if (told && !innerMessage.isEmpty()) {
                 result.setResultMessage((result.getResultMessage() +
                                          " " +

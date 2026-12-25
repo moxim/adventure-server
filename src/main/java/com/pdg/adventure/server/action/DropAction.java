@@ -29,7 +29,7 @@ public class DropAction extends AbstractAction {
             return new CommandExecutionResult(ExecutionResult.State.FAILURE, SystemMessageKey.SM8.defaultText());
         }
         ExecutionResult result = new MoveItemAction(item, place).execute();
-        if (result.getExecutionState() == ExecutionResult.State.SUCCESS) { // a refused item stays carried, and worn
+        if (result.isSuccess()) { // a refused item stays carried, and worn
             item.setIsWorn(false);
             result.setResultMessage(SystemMessageKey.SM39.defaultText().formatted(item.getStrippedBasicDescription()));
         }
