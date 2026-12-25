@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - The **Clicked** condition takes an area of the picture instead of one cell: `Clicked x0, y0, x1, y1`, from the first column and row to the last, all included. For a single cell enter the same column and the same row twice. Existing conditions keep their cell, also in files exported earlier.
 
+### Fixed
+- The help text in the **Response** editor said that the words are optional and not matched. They are matched against what the player types, and the verb is required.
+- A right-click on the header of a list no longer opens a context menu whose entries do nothing there.
+- **Up** and **Down** of a condition or an action are greyed out at the ends of the list.
+
 ## [2.1.0] - 2026-12-24
 
 ### Added

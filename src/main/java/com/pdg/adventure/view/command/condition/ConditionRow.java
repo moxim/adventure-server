@@ -10,9 +10,12 @@ import lombok.Setter;
 
 import com.pdg.adventure.model.condition.NotConditionData;
 import com.pdg.adventure.model.condition.PreConditionData;
+import com.pdg.adventure.view.command.MovableRow;
 
-public class ConditionRow extends Details {
+public class ConditionRow extends Details implements MovableRow {
     private final ConditionEditorComponent editor;
+    private final Button upButton;
+    private final Button downButton;
     private final Checkbox negateCheckbox;
     private final String virginTypeName;
     @Setter
@@ -37,11 +40,11 @@ public class ConditionRow extends Details {
             if (onChange != null) onChange.run();
         });
 
-        Button upButton = new Button("Up");
+        upButton = new Button("Up");
         upButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
         upButton.addClickListener(_ -> { if (onMoveUp != null) onMoveUp.run(); });
 
-        Button downButton = new Button("Down");
+        downButton = new Button("Down");
         downButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
         downButton.addClickListener(_ -> { if (onMoveDown != null) onMoveDown.run(); });
 
@@ -71,6 +74,12 @@ public class ConditionRow extends Details {
             return not;
         }
         return editor.getConditionData();
+    }
+
+    @Override
+    public void setMovable(boolean canMoveUp, boolean canMoveDown) {
+        upButton.setEnabled(canMoveUp);
+        downButton.setEnabled(canMoveDown);
     }
 
     public boolean validate() {

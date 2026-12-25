@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.stream.Stream;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -148,6 +150,41 @@ class ConditionListEditorTest {
         List<PreConditionData> result = editor.getConditions();
         assertThat(((CarriedConditionData) result.get(0)).getThingId()).isEqualTo("first");
         assertThat(((CarriedConditionData) result.get(1)).getThingId()).isEqualTo("second");
+    }
+
+    @Test
+    void upAndDown_areGreyedOutAtTheEnds_alsoAfterAMoveAndARemoval() {
+        ConditionListEditor editor = new ConditionListEditor(adventureData);
+        editor.setConditions(List.of(carried("item"), carried("item"), carried("item")));
+        assertThat(movesOf(editor)).containsExactly("Down", "Up Down", "Up");
+
+        ConditionRow first = rowsOf(editor).getFirst();
+        button(first, "Down").click();
+        assertThat(rowsOf(editor).get(1)).isSameAs(first);
+        assertThat(movesOf(editor)).containsExactly("Down", "Up Down", "Up");
+
+        button(rowsOf(editor).getLast(), "Remove").click();
+        assertThat(movesOf(editor)).containsExactly("Down", "Up");
+
+        button(rowsOf(editor).getLast(), "Remove").click();
+        assertThat(movesOf(editor)).containsExactly("");
+    }
+
+    /** The enabled ones of Up and Down, for each row. */
+    private List<String> movesOf(ConditionListEditor anEditor) {
+        return rowsOf(anEditor).stream()
+                               .map(row -> Stream.of("Up", "Down").filter(text -> button(row, text).isEnabled())
+                                                 .collect(Collectors.joining(" ")))
+                               .toList();
+    }
+
+    private static Button button(Component aParent, String aText) {
+        return buttonsIn(aParent).filter(button -> aText.equals(button.getText())).findFirst().orElseThrow();
+    }
+
+    private static Stream<Button> buttonsIn(Component aParent) {
+        return aParent.getChildren().flatMap(child -> child instanceof Button button ? Stream.of(button)
+                                                                                     : buttonsIn(child));
     }
 
     private CarriedConditionData carried(String itemId) {

@@ -2,6 +2,7 @@ package com.pdg.adventure.view.workflow;
 
 import com.vaadin.browserless.BrowserlessTest;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.RouteParam;
 import com.vaadin.flow.router.RouteParameters;
@@ -90,6 +91,14 @@ class ResponseCommandEditorViewTest extends BrowserlessTest {
                 new RouteParam(RouteIds.COMMAND_ID.getValue(), existing.getId())));
 
         assertThat(view.getPageTitle()).isEqualTo("Edit Response: shiver");
+    }
+
+    @Test
+    void theHelpText_saysThatTheWordsAreMatched() {
+        assertThat(find(Span.class, view).all()).extracting(Span::getText)
+                .contains("The words are matched against what the player types. The verb is required; adjective and "
+                          + "noun are optional.")
+                .noneMatch(text -> text.contains("not evaluated"));
     }
 
     @Test

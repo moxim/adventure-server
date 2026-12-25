@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
+import com.pdg.adventure.view.support.GridMenus;
 import com.pdg.adventure.view.support.TrackedUsage;
 import com.pdg.adventure.view.support.UserDialogs;
 
@@ -53,6 +54,7 @@ public final class EntityList<T> implements Serializable {
             return term.isEmpty() || aFilter.test(entry, term);
         });
         contextMenu = new GridContextMenu<>(grid);
+        GridMenus.openOnRowsOnly(contextMenu);
 
         searchField.setWidth("50%");
         searchField.setPlaceholder(aSearchPlaceholder);

@@ -12,6 +12,7 @@ import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.condition.NotConditionData;
 import com.pdg.adventure.model.condition.PreConditionData;
 import com.pdg.adventure.view.command.EditingCopy;
+import com.pdg.adventure.view.command.MovableRow;
 
 public class ConditionListEditor extends VerticalLayout {
     private final AdventureData adventureData;
@@ -70,11 +71,16 @@ public class ConditionListEditor extends VerticalLayout {
     private void addRow(PreConditionData data, boolean negate, boolean opened) {
         ConditionEditorComponent editor = ConditionEditorFactory.createEditor(data, adventureData);
         ConditionRow row = new ConditionRow(editor, negate, opened);
-        row.setOnRemove(() -> { rowsLayout.remove(row); notifyChange(); });
+        row.setOnRemove(() -> {
+            rowsLayout.remove(row);
+            MovableRow.updateMoves(rowsLayout);
+            notifyChange();
+        });
         row.setOnChange(this::notifyChange);
         row.setOnMoveUp(() -> moveRow(row, -1));
         row.setOnMoveDown(() -> moveRow(row, 1));
         rowsLayout.add(row);
+        MovableRow.updateMoves(rowsLayout);
         if (opened) {
             // A freshly chosen condition: the author's next step is to fill in its first argument.
             editor.focusFirstSelectBox();
@@ -97,6 +103,7 @@ public class ConditionListEditor extends VerticalLayout {
         if (newIndex < 0 || newIndex >= children.size()) return;
         rowsLayout.remove(row);
         rowsLayout.addComponentAtIndex(newIndex, row);
+        MovableRow.updateMoves(rowsLayout);
         notifyChange();
     }
 

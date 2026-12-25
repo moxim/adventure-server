@@ -8,9 +8,12 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import lombok.Setter;
 
 import com.pdg.adventure.model.action.ActionData;
+import com.pdg.adventure.view.command.MovableRow;
 
-public class ActionRow extends Details {
+public class ActionRow extends Details implements MovableRow {
     private final ActionEditorComponent editor;
+    private final Button upButton;
+    private final Button downButton;
     @Setter
     private transient Runnable onRemove;
     @Setter
@@ -23,11 +26,11 @@ public class ActionRow extends Details {
         refreshSummary();
         setOpened(opened);
 
-        Button upButton = new Button("Up");
+        upButton = new Button("Up");
         upButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
         upButton.addClickListener(_ -> { if (onMoveUp != null) onMoveUp.run(); });
 
-        Button downButton = new Button("Down");
+        downButton = new Button("Down");
         downButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
         downButton.addClickListener(_ -> { if (onMoveDown != null) onMoveDown.run(); });
 
@@ -51,6 +54,12 @@ public class ActionRow extends Details {
 
     public ActionData toActionData() {
         return editor.getActionData();
+    }
+
+    @Override
+    public void setMovable(boolean canMoveUp, boolean canMoveDown) {
+        upButton.setEnabled(canMoveUp);
+        downButton.setEnabled(canMoveDown);
     }
 
     public boolean validate() {
