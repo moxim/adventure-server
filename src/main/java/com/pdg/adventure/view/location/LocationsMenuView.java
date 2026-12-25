@@ -174,7 +174,8 @@ public class LocationsMenuView extends VerticalLayout implements BeforeEnterObse
         GridContextMenu<LocationDescriptionAdapter> contextMenu = list.contextMenu();
         contextMenu.addComponent(new Hr());
         GridMenuItem<LocationDescriptionAdapter> locationDetailItem = contextMenu.addItem("LocationId");
-        contextMenu.setDynamicContentHandler(location -> {
+        contextMenu.setDynamicContentProvider(context -> {
+            LocationDescriptionAdapter location = context.item();
             // Do not show context menu when header is clicked
             if (location == null) {
                 return false;

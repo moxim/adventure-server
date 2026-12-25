@@ -102,7 +102,8 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             event.getItem().ifPresent(this::deleteCommandFromChain);
         });
         // Grey out Move Up / Move Down at the chain's respective ends
-        contextMenu.setDynamicContentHandler(item -> {
+        contextMenu.setDynamicContentProvider(context -> {
+            CommandData item = context.item();
             if (item == null || currentCommandChain == null) {
                 return false;
             }
