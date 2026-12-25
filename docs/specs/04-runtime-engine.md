@@ -122,8 +122,8 @@ no turn, no SM6. The run view asks `acceptsClicks()` first, so an ignored click 
    leftovers of the last typed command cannot satisfy a condition, and resets the
    "handled" flag.
 2. `runWorkflowTwo()` runs as always (every Workflow II entry is tried, not only those with a
-   CLICKED condition). `ClickedCondition.check()` is true only while a click at its
-   cell is recorded, so it is never true on a typed turn.
+   CLICKED condition). `ClickedCondition.check()` is true only while a click in its
+   area is recorded, so it is never true on a typed turn.
 3. **Hit or miss.** `PreCondition.commandApplied()` is a default no-op that
    `GenericCommand.execute()` calls on each of its preconditions once all passed, just
    before its actions run (a failing action does not undo the hit; its text is told
@@ -871,7 +871,7 @@ conditions wrap others.
 | `HereCondition(item, gc)` | `gc.currentLocation.contains(item)`. Failure message SM26 (default text `"There isn't one of those here."`). |
 | `ItemAtCondition(item, location, gc)` | The item is at the named location. |
 | `PlayerAtCondition(location, gc)` | `gc.currentLocation.equals(location)`. |
-| `ClickedCondition(x, y, gc)` | `gc.isClickAt(x, y)`: the click `GameLoop.processClick` is running is in that cell of the picture grid. Never true outside a click run; a missing or out-of-range coordinate never matches. No failure message. Its `commandApplied()` marks the click as handled (see [§ Clicks on the picture](#clicks-on-the-picture-gameloopprocessclick)). |
+| `ClickedCondition(x0, y0, x1, y1, gc)` | `gc.isClickWithin(x0, y0, x1, y1)`: the click `GameLoop.processClick` is running is in that area of the picture grid, both corners included. Never true outside a click run; a missing coordinate or a last cell before the first never matches. No failure message. Its `commandApplied()` marks the click as handled (see [§ Clicks on the picture](#clicks-on-the-picture-gameloopprocessclick)). |
 | `TimeoutCondition(gc)` | `gc.isTimeout()`: `GameLoop.processTimeout` is running Workflow II. Never true on a typed turn or a click. No failure message (see [§ Timeouts](#timeouts-gameloopprocesstimeout)). |
 | `ChanceCondition(chance)` | A fresh random integer in `[1, 100]` (`new SecureRandom().nextInt(100) + 1`, injectable via a package-private constructor for testing) is `<= chance`. Re-rolled on every attempt — a 20% chance is "roughly one in five tries," not "one in five players." No failure message of its own. |
 
@@ -916,7 +916,7 @@ logic is expressed as separate Command Chain variants (see
 - `runWorkflowTwo()` / `respondTo(cmd)` — delegate to the workflow.
 - `callSubWorkflow(id)` / `whileMatchingWords(run)` — delegate to the workflow too, see [§ Sub-workflows](#sub-workflows).
 
-- `beginClick(col, row)` / `endClick()` / `isClickAt(col, row)` / `markClickHandled()` / `isClickHandled()` — the click being run by `GameLoop.processClick`; see [§ Clicks on the picture](#clicks-on-the-picture-gameloopprocessclick).
+- `beginClick(col, row)` / `endClick()` / `isClickWithin(firstCol, firstRow, lastCol, lastRow)` / `markClickHandled()` / `isClickHandled()` — the click being run by `GameLoop.processClick`; see [§ Clicks on the picture](#clicks-on-the-picture-gameloopprocessclick).
 - `beginTimeout()` / `endTimeout()` / `isTimeout()` — the timeout being run by `GameLoop.processTimeout`; see [§ Timeouts](#timeouts-gameloopprocesstimeout).
 - `currentNoun` / `currentAdjective` — the primary noun and adjective of the sub-command being dispatched (`setCurrentNoun` / `setCurrentAdjective`), set fresh by `GameLoop.processCommand` before each sub-command alongside preposition, adverb, `noun2` and `adjective2`. Actions receive no arguments, so the AUTO* actions read the typed noun from here.
 

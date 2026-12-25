@@ -17,18 +17,39 @@ class GameContextClickTest {
     }
 
     @Test
-    void isClickAt_isFalseWithoutAClick() {
-        assertThat(gameContext.isClickAt(0, 0)).isFalse();
+    void isClickWithin_isFalseWithoutAClick() {
+        assertThat(gameContext.isClickWithin(0, 0, 19, 19)).isFalse();
     }
 
     @Test
-    void beginClick_makesIsClickAtTrueOnlyForThatCell() {
+    void isClickWithin_isTrueForAnAreaThatHoldsTheCell_cornersIncluded() {
         gameContext.beginClick(3, 4);
 
-        assertThat(gameContext.isClickAt(3, 4)).isTrue();
-        assertThat(gameContext.isClickAt(4, 3)).isFalse();
-        assertThat(gameContext.isClickAt(null, 4)).isFalse();
-        assertThat(gameContext.isClickAt(3, null)).isFalse();
+        assertThat(gameContext.isClickWithin(3, 4, 3, 4)).isTrue();
+        assertThat(gameContext.isClickWithin(3, 4, 6, 8)).isTrue();
+        assertThat(gameContext.isClickWithin(1, 2, 3, 4)).isTrue();
+        assertThat(gameContext.isClickWithin(1, 2, 6, 8)).isTrue();
+    }
+
+    @Test
+    void isClickWithin_isFalseForAnAreaBesideTheCell_onEachSide() {
+        gameContext.beginClick(3, 4);
+
+        assertThat(gameContext.isClickWithin(4, 4, 6, 8)).isFalse();
+        assertThat(gameContext.isClickWithin(0, 4, 2, 8)).isFalse();
+        assertThat(gameContext.isClickWithin(3, 5, 6, 8)).isFalse();
+        assertThat(gameContext.isClickWithin(3, 0, 6, 3)).isFalse();
+    }
+
+    @Test
+    void isClickWithin_isFalseForAMissingCoordinateOrAReversedArea() {
+        gameContext.beginClick(3, 4);
+
+        assertThat(gameContext.isClickWithin(null, 4, 3, 4)).isFalse();
+        assertThat(gameContext.isClickWithin(3, null, 3, 4)).isFalse();
+        assertThat(gameContext.isClickWithin(3, 4, null, 4)).isFalse();
+        assertThat(gameContext.isClickWithin(3, 4, 3, null)).isFalse();
+        assertThat(gameContext.isClickWithin(6, 8, 1, 2)).isFalse();
     }
 
     @Test
@@ -59,7 +80,7 @@ class GameContextClickTest {
 
         gameContext.endClick();
 
-        assertThat(gameContext.isClickAt(3, 4)).isFalse();
+        assertThat(gameContext.isClickWithin(3, 4, 3, 4)).isFalse();
         assertThat(gameContext.isClickHandled()).isFalse();
     }
 

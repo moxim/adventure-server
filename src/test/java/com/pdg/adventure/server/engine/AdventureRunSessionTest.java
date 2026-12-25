@@ -251,7 +251,7 @@ class AdventureRunSessionTest {
     private void clickWorkflowTwoEntry(Action anAction) {
         GenericCommandDescription description = new GenericCommandDescription(VocabularyData.EMPTY_STRING);
         GenericCommand command = new GenericCommand(description, anAction);
-        command.addPreCondition(new ClickedCondition(3, 4, gameContext));
+        command.addPreCondition(new ClickedCondition(3, 4, 3, 4, gameContext));
         gameContext.setClickMode(ClickMode.ON);
         gameContext.getWorkflow().addWorkflowTwoEntry(description, command);
     }

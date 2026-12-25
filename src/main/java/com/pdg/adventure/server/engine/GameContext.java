@@ -315,9 +315,13 @@ public class GameContext {
         clickHandled = false;
     }
 
-    /** Whether a click is being run and it is in this cell; false for a missing coordinate. */
-    public boolean isClickAt(Integer aColumn, Integer aRow) {
-        return clickedColumn != null && clickedColumn.equals(aColumn) && clickedRow != null && clickedRow.equals(aRow);
+    /** Whether a click is being run and it is in this area, both corners included; false for a missing coordinate. */
+    public boolean isClickWithin(Integer aFirstColumn, Integer aFirstRow, Integer aLastColumn, Integer aLastRow) {
+        return isBetween(clickedColumn, aFirstColumn, aLastColumn) && isBetween(clickedRow, aFirstRow, aLastRow);
+    }
+
+    private static boolean isBetween(Integer aCell, Integer aFirst, Integer aLast) {
+        return aCell != null && aFirst != null && aLast != null && aCell >= aFirst && aCell <= aLast;
     }
 
     /** Called when a command with a CLICKED condition for the click ran its actions: the click was understood. */

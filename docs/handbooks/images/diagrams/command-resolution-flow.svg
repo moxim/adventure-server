@@ -1,86 +1,850 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 1040" font-family="Helvetica, Arial, sans-serif">
-  <title>How a typed command resolves to an executed action</title>
-  <defs>
-    <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#5b6b7c"/>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 940 1762"
+   font-family="Helvetica, Arial, sans-serif"
+   version="1.1"
+   id="svg62"
+   sodipodi:docname="command-resolution-flow.svg"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview62"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="1.1452894"
+     inkscape:cx="469.75025"
+     inkscape:cy="392.04063"
+     inkscape:window-width="2105"
+     inkscape:window-height="1633"
+     inkscape:window-x="2240"
+     inkscape:window-y="31"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg62">
+    <inkscape:grid
+       id="grid62"
+       units="px"
+       originx="0"
+       originy="0"
+       spacingx="1"
+       spacingy="1"
+       empcolor="#0099e5"
+       empopacity="0.30196078"
+       color="#0099e5"
+       opacity="0.14901961"
+       empspacing="5"
+       enabled="true"
+       visible="false" />
+  </sodipodi:namedview>
+  <title
+     id="title1">How a typed command resolves to executed actions</title>
+  <defs
+     id="defs2">
+    <marker
+       id="arrow2"
+       viewBox="0 0 10 10"
+       refX="9"
+       refY="5"
+       markerWidth="7"
+       markerHeight="7"
+       orient="auto-start-reverse">
+      <path
+         d="M0,0 L10,5 L0,10 z"
+         fill="#5b6b7c"
+         id="path1" />
     </marker>
-    <marker id="arrow2d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#8a97a6"/>
+    <marker
+       id="arrow2d"
+       viewBox="0 0 10 10"
+       refX="9"
+       refY="5"
+       markerWidth="7"
+       markerHeight="7"
+       orient="auto-start-reverse">
+      <path
+         d="M0,0 L10,5 L0,10 z"
+         fill="#8a97a6"
+         id="path2" />
+    </marker>
+    <marker
+       id="arrow2-2"
+       viewBox="0 0 10 10"
+       refX="9"
+       refY="5"
+       markerWidth="7"
+       markerHeight="7"
+       orient="auto-start-reverse">
+      <path
+         d="M 0,0 10,5 0,10 Z"
+         fill="#5b6b7c"
+         id="path1-2" />
     </marker>
   </defs>
-  <rect x="0" y="0" width="940" height="1040" fill="#f4f6f8"/>
-  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="600" fill="#2b3440">Command resolution</text>
-
-  <!-- 1 -->
-  <rect x="300" y="60" width="300" height="60" rx="10" fill="#2b3440"/>
-  <text x="450" y="96" text-anchor="middle" font-size="14" fill="#fff">Player types a command</text>
-  <line x1="450" y1="120" x2="450" y2="155" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
-
-  <!-- 2 -->
-  <rect x="250" y="160" width="400" height="60" rx="10" fill="#3d6b8c"/>
-  <text x="450" y="196" text-anchor="middle" font-size="14" fill="#fff">Match verb / adjective / noun against vocabulary</text>
-  <line x1="450" y1="220" x2="450" y2="255" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
-
-  <!-- 3 decision -->
-  <polygon points="450,260 630,320 450,380 270,320" fill="#6b7686"/>
-  <text x="450" y="315" text-anchor="middle" font-size="13" fill="#fff">Any command</text>
-  <text x="450" y="332" text-anchor="middle" font-size="13" fill="#fff">chain matches?</text>
-
-  <!-- no branch -->
-  <line x1="630" y1="320" x2="720" y2="320" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
-  <text x="672" y="308" font-size="13" fill="#445063">no</text>
-  <rect x="620" y="350" width="200" height="60" rx="10" fill="#8a3d3d"/>
-  <text x="720" y="376" text-anchor="middle" font-size="13" fill="#fff">Nothing happens /</text>
-  <text x="720" y="394" text-anchor="middle" font-size="13" fill="#fff">default response</text>
-  <line x1="720" y1="320" x2="720" y2="350" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
-
-  <!-- yes branch down -->
-  <line x1="450" y1="380" x2="450" y2="425" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
-  <text x="466" y="405" font-size="13" fill="#445063">yes</text>
-
-  <!-- 4 -->
-  <rect x="250" y="430" width="400" height="60" rx="10" fill="#3d6b8c"/>
-  <text x="450" y="460" text-anchor="middle" font-size="14" fill="#fff">Take the next variant in the</text>
-  <text x="450" y="478" text-anchor="middle" font-size="14" fill="#fff">Command Chain, in order</text>
-  <line x1="450" y1="490" x2="450" y2="525" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
-
-  <!-- 5 decision -->
-  <polygon points="450,530 630,600 450,670 270,600" fill="#6b7686"/>
-  <text x="450" y="595" text-anchor="middle" font-size="13" fill="#fff">Do all of this variant's</text>
-  <text x="450" y="612" text-anchor="middle" font-size="13" fill="#fff">preconditions pass?</text>
-
-  <!-- no -> loop back to step 4 -->
-  <line x1="630" y1="600" x2="730" y2="600" stroke="#5b6b7c" stroke-width="2"/>
-  <text x="672" y="588" font-size="13" fill="#445063">no</text>
-  <path d="M730,600 L730,445 L652,445" fill="none" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
-  <text x="742" y="500" font-size="12" fill="#445063">try the next</text>
-  <text x="742" y="516" font-size="12" fill="#445063">variant</text>
-
-  <!-- no variants left annotation -->
-  <line x1="730" y1="600" x2="730" y2="632" stroke="#8a97a6" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow2d)"/>
-  <rect x="635" y="636" width="190" height="72" rx="10" fill="#eef2f5" stroke="#8a97a6" stroke-width="1.5" stroke-dasharray="5 4"/>
-  <text x="730" y="664" text-anchor="middle" font-size="12" fill="#2b3440">If no variant's</text>
-  <text x="730" y="682" text-anchor="middle" font-size="12" fill="#2b3440">preconditions ever pass,</text>
-  <text x="730" y="700" text-anchor="middle" font-size="12" fill="#2b3440">the command doesn't fire</text>
-
-  <!-- yes down -->
-  <line x1="450" y1="670" x2="450" y2="810" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
-  <text x="466" y="740" font-size="13" fill="#445063">yes</text>
-
-  <!-- 6 -->
-  <rect x="250" y="815" width="400" height="60" rx="10" fill="#3d6b8c"/>
-  <text x="450" y="845" text-anchor="middle" font-size="14" fill="#fff">Run this variant's Actions,</text>
-  <text x="450" y="863" text-anchor="middle" font-size="14" fill="#fff">in order</text>
-  <line x1="450" y1="875" x2="450" y2="910" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
-  <text x="466" y="900" font-size="12" fill="#445063">after the last variant, or a Break action</text>
-  <!-- otherwise: on to the next variant -->
-  <path d="M250,845 L190,845 L190,460 L248,460" fill="none" stroke="#5b6b7c" stroke-width="2" marker-end="url(#arrow2)"/>
-  <text x="180" y="640" text-anchor="end" font-size="12" fill="#445063">otherwise on to</text>
-  <text x="180" y="656" text-anchor="end" font-size="12" fill="#445063">the next variant</text>
-
-  <!-- 7 -->
-  <rect x="300" y="915" width="300" height="60" rx="10" fill="#2b3440"/>
-  <text x="450" y="951" text-anchor="middle" font-size="14" fill="#fff">Turn complete</text>
-
-  <text x="450" y="1015" text-anchor="middle" font-size="12" fill="#6b7686">All preconditions on a variant are combined with AND. Negate a row to flip it.</text>
+  <rect
+     x="0"
+     y="0"
+     width="940"
+     height="1762"
+     fill="#f4f6f8"
+     id="rect2" />
+  <text
+     x="450"
+     y="34"
+     text-anchor="middle"
+     font-size="20"
+     font-weight="600"
+     fill="#2b3440"
+     id="text2">Command resolution</text>
+  <!-- input -->
+  <rect
+     x="300"
+     y="60"
+     width="300"
+     height="50"
+     rx="10"
+     fill="#2b3440"
+     id="rect3" />
+  <text
+     x="450"
+     y="90"
+     text-anchor="middle"
+     font-size="14"
+     fill="#fff"
+     id="text3">Player types a line</text>
+  <path
+     d="M450,110 L450,138"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path3" />
+  <rect
+     x="220"
+     y="140"
+     width="460"
+     height="76"
+     rx="10"
+     fill="#3d6b8c"
+     id="rect4" />
+  <text
+     x="450"
+     y="165"
+     text-anchor="middle"
+     font-size="14"
+     fill="#fff"
+     id="text4">Look up every word in the vocabulary</text>
+  <text
+     x="450"
+     y="183"
+     text-anchor="middle"
+     font-size="12"
+     fill="#fff"
+     id="text5">Unknown words are ignored, synonyms become their root word.</text>
+  <text
+     x="450"
+     y="201"
+     text-anchor="middle"
+     font-size="12"
+     fill="#fff"
+     id="text6">“and”, “then”, “.” and “,” start another command.</text>
+  <path
+     d="M450,216 L450,248"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path6" />
+  <!-- verb? -->
+  <polygon
+     points="450,250 620,300 450,350 280,300"
+     fill="#6b7686"
+     id="polygon6" />
+  <text
+     x="450"
+     y="296"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text7">Does the command</text>
+  <text
+     x="450"
+     y="314"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text8">have a verb?</text>
+  <path
+     d="M620,300 L688,300"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path8" />
+  <text
+     x="628"
+     y="290"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text9">no</text>
+  <rect
+     x="692"
+     y="270"
+     width="192"
+     height="60"
+     rx="10"
+     fill="#8a3d3d"
+     id="rect9" />
+  <text
+     x="788"
+     y="296"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text10">“I was not able to</text>
+  <text
+     x="788"
+     y="314"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text11">understand any of that.”</text>
+  <path
+     d="M884,300 L912,300"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     id="path11" />
+  <path
+     d="M450,350 L450,383"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path12" />
+  <text
+     x="466"
+     y="371"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text12">yes: it counts as a turn</text>
+  <!-- local commands -->
+  <polygon
+     points="450,385 665,450 450,515 235,450"
+     fill="#6b7686"
+     id="polygon12" />
+  <text
+     x="450"
+     y="438"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text13">Does a carried item, this</text>
+  <text
+     x="450"
+     y="455"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text14">location, one of its directions or an</text>
+  <text
+     x="450"
+     y="472"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text15">item here have this command?</text>
+  <path
+     d="M665,450 L688,450"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path15" />
+  <text
+     x="673"
+     y="440"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text16" />
+  <rect
+     x="692"
+     y="420"
+     width="192"
+     height="60"
+     rx="10"
+     fill="#8a3d3d"
+     id="rect16" />
+  <text
+     x="788"
+     y="446"
+     text-anchor="middle"
+     font-size="13px"
+     fill="#ffffff"
+     id="text17">“Which &lt;noun&gt;</text>
+  <text
+     x="788"
+     y="464"
+     text-anchor="middle"
+     font-size="13px"
+     fill="#ffffff"
+     id="text18">should I &lt;verb&gt;?”</text>
+  <path
+     d="M884,450 L912,450"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     id="path18" />
+  <text
+     x="690"
+     y="394"
+     text-anchor="middle"
+     font-size="12"
+     fill="#445063"
+     id="text19">several fit</text>
+  <text
+     x="690"
+     y="410"
+     text-anchor="middle"
+     font-size="12"
+     fill="#445063"
+     id="text20">equally well</text>
+  <path
+     d="M450,515 L450,553"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path20" />
+  <text
+     x="466"
+     y="539"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text21">no</text>
+  <path
+     d="M235,450 L150,450 L150,680 L448,680"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path21" />
+  <text
+     x="142"
+     y="560"
+     text-anchor="end"
+     font-size="13"
+     fill="#445063"
+     id="text22">yes: the</text>
+  <text
+     x="142"
+     y="576"
+     text-anchor="end"
+     font-size="13"
+     fill="#445063"
+     id="text23">best match</text>
+  <!-- Responses -->
+  <polygon
+     points="450,555 620,605 450,655 280,605"
+     fill="#6b7686"
+     id="polygon23" />
+  <text
+     x="450"
+     y="602"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text24">Does a Response</text>
+  <text
+     x="450"
+     y="618"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text25">match?</text>
+  <path
+     d="M620,605 L688,605"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path25" />
+  <text
+     x="628"
+     y="595"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text26">no</text>
+  <rect
+     x="692"
+     y="575"
+     width="192"
+     height="60"
+     rx="10"
+     fill="#8a3d3d"
+     id="rect26" />
+  <text
+     x="788"
+     y="610"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text27">“I can't do that.”</text>
+  <path
+     d="M884,605 L912,605"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     id="path27" />
+  <path
+     d="M450,655 L450,708"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path28" />
+  <text
+     x="466"
+     y="672"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text28">yes</text>
+  <!-- the chain -->
+  <rect
+     x="250"
+     y="710"
+     width="400"
+     height="60"
+     rx="10"
+     fill="#3d6b8c"
+     id="rect28" />
+  <text
+     x="450"
+     y="736"
+     text-anchor="middle"
+     font-size="14"
+     fill="#fff"
+     id="text29">Take the next variant in the</text>
+  <text
+     x="450"
+     y="754"
+     text-anchor="middle"
+     font-size="14"
+     fill="#fff"
+     id="text30">Command Chain, in order</text>
+  <path
+     d="M450,770 L450,798"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path30" />
+  <polygon
+     points="450,800 640,860 450,920 260,860"
+     fill="#6b7686"
+     id="polygon30" />
+  <text
+     x="450"
+     y="856"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text31">Do all of this variant's</text>
+  <text
+     x="450"
+     y="874"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text32">preconditions pass?</text>
+  <path
+     d="M640,860 L760,860"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     id="path32" />
+  <text
+     x="652"
+     y="850"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text33">no</text>
+  <path
+     d="M760,1075 L760,740 L652,740"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path33" />
+  <text
+     x="772"
+     y="800"
+     text-anchor="start"
+     font-size="12"
+     fill="#445063"
+     id="text34">try the next</text>
+  <text
+     x="772"
+     y="816"
+     text-anchor="start"
+     font-size="12"
+     fill="#445063"
+     id="text35">variant</text>
+  <path
+     d="M450,920 L450,953"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path35" />
+  <text
+     x="466"
+     y="941"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text36">yes</text>
+  <rect
+     x="250"
+     y="955"
+     width="400"
+     height="54"
+     rx="10"
+     fill="#3d6b8c"
+     id="rect36" />
+  <text
+     x="450"
+     y="978"
+     text-anchor="middle"
+     font-size="14"
+     fill="#fff"
+     id="text37">Run this variant's Actions, in order</text>
+  <text
+     x="450"
+     y="996"
+     text-anchor="middle"
+     font-size="12"
+     fill="#fff"
+     id="text38">A Break, an Exit or a failing action ends them.</text>
+  <path
+     d="M450,1009 L450,1031"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path38" />
+  <polygon
+     points="450,1033 620,1075 450,1117 280,1075"
+     fill="#6b7686"
+     id="polygon38" />
+  <text
+     x="450"
+     y="1072"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text39">Did a Break or</text>
+  <text
+     x="450"
+     y="1088"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text40">an Exit run?</text>
+  <path
+     d="M620,1075 L760,1075"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     id="path40" />
+  <text
+     x="632"
+     y="1065"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text41">no</text>
+  <text
+     x="632"
+     y="1093"
+     text-anchor="start"
+     font-size="12"
+     fill="#445063"
+     id="text42">(or an action failed)</text>
+  <path
+     d="M450,1117 L450,1178"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path42" />
+  <text
+     x="466"
+     y="1155"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text43">yes: skip the other variants</text>
+  <!-- no variant left -->
+  <path
+     d="M250,740 L120,740 L120,1235 L257,1235"
+     fill="none"
+     stroke="#8a97a6"
+     stroke-width="2"
+     stroke-dasharray="5 4"
+     marker-end="url(#arrow2d)"
+     id="path43" />
+  <text
+     x="112"
+     y="960"
+     text-anchor="end"
+     font-size="12"
+     fill="#445063"
+     id="text44">no variant</text>
+  <text
+     x="112"
+     y="976"
+     text-anchor="end"
+     font-size="12"
+     fill="#445063"
+     id="text45">left</text>
+  <!-- outcome -->
+  <polygon
+     points="450,1180 640,1235 450,1290 260,1235"
+     fill="#6b7686"
+     id="polygon45" />
+  <text
+     x="450"
+     y="1232"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text46">Did at least one variant</text>
+  <text
+     x="450"
+     y="1248"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text47">succeed?</text>
+  <path
+     d="M640,1235 L688,1235"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path47" />
+  <text
+     x="648"
+     y="1225"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text48">no</text>
+  <rect
+     x="692"
+     y="1205"
+     width="192"
+     height="60"
+     rx="10"
+     fill="#8a3d3d"
+     id="rect48" />
+  <text
+     x="788"
+     y="1231"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text49">Why it failed, or</text>
+  <text
+     x="788"
+     y="1249"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text50">“I can't do that.”</text>
+  <path
+     d="M884,1235 L912,1235"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     id="path50" />
+  <path
+     d="M450,1290 L450,1323"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path51" />
+  <text
+     x="466"
+     y="1311"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text51">yes</text>
+  <rect
+     x="250"
+     y="1325"
+     width="400"
+     height="50"
+     rx="10"
+     fill="#3d6b8c"
+     id="rect51" />
+  <text
+     x="450"
+     y="1355"
+     text-anchor="middle"
+     font-size="14"
+     fill="#fff"
+     id="text52">Show the texts of all variants that succeeded</text>
+  <path
+     d="M450,1375 L450,1403"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path52" />
+  <!-- every answer leads to Workflow II -->
+  <path
+     d="M912,300 L912,1435 L652,1435"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path53" />
+  <rect
+     x="250"
+     y="1405"
+     width="400"
+     height="60"
+     rx="10"
+     fill="#3d6b8c"
+     id="rect53" />
+  <text
+     x="450"
+     y="1431"
+     text-anchor="middle"
+     font-size="14"
+     fill="#fff"
+     id="text53">Run Workflow II</text>
+  <text
+     x="450"
+     y="1449"
+     text-anchor="middle"
+     font-size="12"
+     fill="#fff"
+     id="text54">after every command, whether it succeeded or not</text>
+  <path
+     d="M450,1465 L450,1493"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path54" />
+  <polygon
+     points="450,1495 650,1550 450,1605 250,1550"
+     fill="#6b7686"
+     id="polygon54" />
+  <text
+     x="450"
+     y="1538"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text55">Another command on the</text>
+  <text
+     x="450"
+     y="1555"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text56">line, and did this one</text>
+  <text
+     x="450"
+     y="1572"
+     text-anchor="middle"
+     font-size="13"
+     fill="#fff"
+     id="text57">succeed?</text>
+  <path
+     d="M250,1550 L40,1550 L40,300 L278,300"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path57" />
+  <path
+     d="M 298.30587,1666.688 H 18.252547 V 85.512687 l 282.759143,0.873142"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2.5773"
+     marker-end="url(#arrow2-2)"
+     id="path57-5"
+     style="marker-end:url(#arrow2-2)"
+     sodipodi:nodetypes="cccc" />
+  <text
+     x="236"
+     y="1540"
+     text-anchor="end"
+     font-size="13"
+     fill="#445063"
+     id="text58">yes: next command</text>
+  <path
+     d="M450,1605 L450,1638"
+     fill="none"
+     stroke="#5b6b7c"
+     stroke-width="2"
+     marker-end="url(#arrow2)"
+     id="path58" />
+  <text
+     x="466"
+     y="1626"
+     text-anchor="start"
+     font-size="13"
+     fill="#445063"
+     id="text59">no</text>
+  <rect
+     x="300"
+     y="1640"
+     width="300"
+     height="50"
+     rx="10"
+     fill="#2b3440"
+     id="rect59" />
+  <text
+     x="450"
+     y="1670"
+     text-anchor="middle"
+     font-size="14"
+     fill="#fff"
+     id="text60">Ask for the next input</text>
+  <text
+     x="450"
+     y="1722"
+     text-anchor="middle"
+     font-size="12"
+     fill="#6b7686"
+     id="text61">All preconditions on a variant are combined with AND. Negate a row to flip it.</text>
+  <text
+     x="450"
+     y="1740"
+     text-anchor="middle"
+     font-size="12"
+     fill="#6b7686"
+     id="text62">An action that ends the game, such as Quit, stops everything at once.</text>
 </svg>

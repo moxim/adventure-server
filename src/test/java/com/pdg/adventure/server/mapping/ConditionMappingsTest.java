@@ -188,14 +188,30 @@ class ConditionMappingsTest {
     @Test
     void clicked_carriesTheCell() {
         ClickedConditionData data = new ClickedConditionData();
-        data.setX(3);
-        data.setY(4);
+        data.setX0(3);
+        data.setY0(4);
+        data.setX1(6);
+        data.setY1(8);
 
         ClickedCondition result = (ClickedCondition) map(data, "clicked-001");
 
         assertThat(result.getId()).isEqualTo("clicked-001");
-        assertThat(result.getX()).isEqualTo(3);
-        assertThat(result.getY()).isEqualTo(4);
+        assertThat(result.getX0()).isEqualTo(3);
+        assertThat(result.getY0()).isEqualTo(4);
+        assertThat(result.getX1()).isEqualTo(6);
+        assertThat(result.getY1()).isEqualTo(8);
+    }
+
+    @Test
+    void clicked_withoutASecondCorner_isTheSingleCell() {
+        ClickedConditionData data = new ClickedConditionData();
+        data.setX0(3);
+        data.setY0(4);
+
+        ClickedCondition result = (ClickedCondition) map(data, "clicked-002");
+
+        assertThat(result.getX1()).isEqualTo(3);
+        assertThat(result.getY1()).isEqualTo(4);
     }
 
     @Test

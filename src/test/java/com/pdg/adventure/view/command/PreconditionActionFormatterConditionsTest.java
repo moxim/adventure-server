@@ -182,19 +182,23 @@ class PreconditionActionFormatterConditionsTest {
     @Test
     void clicked() {
         ClickedConditionData c = new ClickedConditionData();
-        c.setX(3);
-        c.setY(4);
-        assertThat(formatter.formatCondition(c)).isEqualTo("CLICKED 3, 4");
+        c.setX0(3);
+        c.setY0(4);
+        c.setX1(6);
+        c.setY1(8);
+        assertThat(formatter.formatCondition(c)).isEqualTo("CLICKED 3, 4, 6, 8");
     }
 
     @Test
     void clicked_negated() {
         ClickedConditionData c = new ClickedConditionData();
-        c.setX(3);
-        c.setY(4);
+        c.setX0(3);
+        c.setY0(4);
+        c.setX1(6);
+        c.setY1(8);
         NotConditionData not = new NotConditionData();
         not.setPreCondition(c);
-        assertThat(formatter.formatCondition(not)).isEqualTo("NOT_CLICKED 3, 4");
+        assertThat(formatter.formatCondition(not)).isEqualTo("NOT_CLICKED 3, 4, 6, 8");
     }
 
     @Test
@@ -210,7 +214,15 @@ class PreconditionActionFormatterConditionsTest {
     }
 
     @Test
+    void clicked_storedAsASingleCell_showsItAsBothCorners() {
+        ClickedConditionData c = new ClickedConditionData();
+        c.setX0(3);
+        c.setY0(4);
+        assertThat(formatter.formatCondition(c)).isEqualTo("CLICKED 3, 4, 3, 4");
+    }
+
+    @Test
     void clicked_withoutCoordinates_showsPlaceholders() {
-        assertThat(formatter.formatCondition(new ClickedConditionData())).isEqualTo("CLICKED ?, ?");
+        assertThat(formatter.formatCondition(new ClickedConditionData())).isEqualTo("CLICKED ?, ?, ?, ?");
     }
 }

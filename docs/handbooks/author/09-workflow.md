@@ -102,17 +102,19 @@ clicks switched **off**, and a [ClickMode action](11-pictures.md#the-clickmode-a
 them on. Without it no `Clicked` condition ever applies. On a click the game runs
 Workflow II, and nothing else: it reads no words, so Responses and the commands of locations and
 items do not take part. A Workflow II entry reacts to the click with the **Clicked** condition, which
-takes the cell: the picture is divided into a 20 × 20 grid like the world map, **X** is the
+takes an area: the picture is divided into a 20 × 20 grid like the world map, **X** is the
 column (0 at the left to 19 at the right) and **Y** the row (0 at the top to 19 at the bottom).
+The area goes from the cell **X0**, **Y0** (its top left) to the cell **X1**, **Y1** (its bottom right),
+and both belong to it. For a single cell, enter the same column as X0 and X1 and the same row as Y0 and Y1.
 
-For example, the picture shows a door in the cell at column 3, row 4: add a Workflow II entry with the
-precondition `Clicked 3, 4` and a Move Player action to the room behind the door. Clicking the
+For example, the picture shows a door in the columns 3 to 5 and the rows 4 to 8: add a Workflow II entry with the
+precondition `Clicked 3, 4, 5, 8` and a Move Player action to the room behind the door. Clicking the
 door moves the player, clicking elsewhere does not. To show the door open instead, lay a picture
 over the door with an [Overlay action](11-pictures.md#laying-a-picture-over-another-the-overlay-action).
 
 - Every click on the picture is a turn (the `TURNS` variable goes up by one, before Workflow II
   runs, like a typed command), whether or not an entry answers it.
-- A click is answered when an entry with a `Clicked` condition for that cell applied (its other
+- A click is answered when an entry with a `Clicked` condition for an area with that cell applied (its other
   preconditions held), whether or not it printed anything and even if one of its actions then
   fails (the game then tells the failure instead of "not understood").
 - Any other click is not understood. The game answers "I was not able to understand any of that.

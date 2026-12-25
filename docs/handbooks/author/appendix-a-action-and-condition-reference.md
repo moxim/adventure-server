@@ -168,7 +168,7 @@ flipped with the **Negate** checkbox on its row.
 | **Adverb** | The player typed a specific adverb | The adverb, picked from your vocabulary |
 | **Carried** | The item is in the player's inventory | The item or **The item the player typed (~)** |
 | **Chance** | A random roll succeeds | A chance percentage (1–100) |
-| **Clicked** | The player clicked a cell of the picture (only offered in Workflow II and sub-workflows) | X (column) and Y (row), each 0–19 |
+| **Clicked** | The player clicked in an area of the picture (only offered in Workflow II and sub-workflows) | X0 and Y0 (first column and row), X1 and Y1 (last column and row), each 0–19 and included; the last not before the first |
 | **Equals** | A variable equals a value | Variable name; value |
 | **Greater Than** | A variable is greater than a value | Variable name; value |
 | **Here** | The item is at the player's current location | The item or **The item the player typed (~)** |
@@ -188,8 +188,9 @@ player can just try again.
 
 **Clicked** is the mouse as a second input. The picture in the running game is divided into a
 20 × 20 grid, like the world map: columns **X** from 0 at the left to 19 at the right, rows **Y** from
-0 at the top to 19 at the bottom. A Workflow II entry with `Clicked 3, 4` and, say, a Move Player action
-takes the player through the door that the picture shows in that cell. It is offered only when
+0 at the top to 19 at the bottom. The area goes from the cell X0, Y0 to the cell X1, Y1, both included;
+for a single cell both are the same (`Clicked 3, 4, 3, 4`). A Workflow II entry with `Clicked 3, 4, 5, 8` and, say, a Move Player action
+takes the player through the door that the picture shows in that area. It is offered only when
 you edit a Workflow II entry or a sub-workflow entry (see [Chapter 9](09-workflow.md)), because only
 Workflow II, and the tables it calls, run on a click. A game starts with clicks switched off, so it needs a
 **ClickMode** action with ON first.

@@ -54,7 +54,7 @@ variant with no precondition at all that actually opens it. Without the
 **Break**, a player without the key would be told the door is locked *and*
 see it open.
 
-![A flow diagram showing how a typed command resolves: match verb/adjective/noun, walk the command chain in order, test each variant's preconditions, run every variant that passes, and stop at a Break](../images/diagrams/command-resolution-flow.svg)
+![A flow diagram showing how a typed command resolves: look up the words, find the command on a carried item, the location, its directions or the items there, otherwise in the Responses, walk the command chain in order, run every variant whose preconditions pass until a Break or Exit, show the texts or say why nothing worked, then run Workflow II and go on with the next command on the line](../images/diagrams/command-resolution-flow.svg)
 
 **To add a new variant to an existing chain**, click **Create** from the
 commands list and give the new command the *same* Verb/Adjective/Noun as
@@ -90,7 +90,7 @@ every kind alphabetically. Each row:
   express "NOT" — there's no separate "Not" entry in the dropdown; every
   condition can be negated in place instead.
 
-The **Clicked** condition (a click on a cell of the picture) appears in the dropdown only when
+The **Clicked** condition (a click in an area of the picture) appears in the dropdown only when
 you edit a Workflow II entry or a sub-workflow entry, see [Chapter 9](09-workflow.md#clicking-the-picture).
 
 All the preconditions on one command variant are combined with **AND** —
