@@ -31,6 +31,7 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.adventure.AdventureEditorView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
+import com.pdg.adventure.view.support.GridMenus;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.UserDialogs;
@@ -87,6 +88,7 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
         grid.addColumn(this::usedBy).setHeader("Used by").setTooltipGenerator(this::usedBy).setFlexGrow(3);
 
         GridContextMenu<SubWorkflowData> contextMenu = grid.addContextMenu();
+        GridMenus.openOnRowsOnly(contextMenu);
         contextMenu.addItem("Open", e -> e.getItem().ifPresent(this::open));
         contextMenu.addItem("Rename", e -> e.getItem().ifPresent(item -> buildRenameDialog(item).open()));
         contextMenu.addItem("Find Usage", e -> e.getItem().ifPresent(this::showUsage));

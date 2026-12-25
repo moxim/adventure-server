@@ -29,6 +29,7 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.location.LocationEditorView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
+import com.pdg.adventure.view.support.GridMenus;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
@@ -169,6 +170,7 @@ public class DirectionsMenuView extends VerticalLayout implements HasDynamicTitl
     private class DirectionContextMenu extends GridContextMenu<DirectionDescriptionAdapter> {
         public DirectionContextMenu(Grid<DirectionDescriptionAdapter> target) {
             super(target);
+            GridMenus.openOnRowsOnly(this);
 
             addItem("Edit", e -> e.getItem().ifPresent(adapter -> {
                 navigateToDirectionEditor(adapter.getId());

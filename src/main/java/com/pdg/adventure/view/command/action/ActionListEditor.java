@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.view.command.EditingCopy;
+import com.pdg.adventure.view.command.MovableRow;
 
 public class ActionListEditor extends VerticalLayout {
     private final AdventureData adventureData;
@@ -69,7 +70,11 @@ public class ActionListEditor extends VerticalLayout {
     private void addRow(ActionData data, boolean opened) {
         ActionEditorComponent editor = ActionEditorFactory.createEditor(data, adventureData);
         ActionRow row = new ActionRow(editor, opened);
-        row.setOnRemove(() -> { rowsLayout.remove(row); notifyChange(); });
+        row.setOnRemove(() -> {
+            rowsLayout.remove(row);
+            MovableRow.updateMoves(rowsLayout);
+            notifyChange();
+        });
         row.setOnMoveUp(() -> moveRow(row, -1));
         row.setOnMoveDown(() -> moveRow(row, 1));
         // On leaf-field edits: refresh the row header live, and mark dirty
@@ -88,6 +93,7 @@ public class ActionListEditor extends VerticalLayout {
             }
         });
         rowsLayout.add(row);
+        MovableRow.updateMoves(rowsLayout);
         if (opened) {
             // A freshly chosen action: the author's next step is to fill in its first argument.
             editor.focusFirstSelectBox();
@@ -104,6 +110,7 @@ public class ActionListEditor extends VerticalLayout {
         if (newIndex < 0 || newIndex >= children.size()) return;
         rowsLayout.remove(row);
         rowsLayout.addComponentAtIndex(newIndex, row);
+        MovableRow.updateMoves(rowsLayout);
         notifyChange();
     }
 

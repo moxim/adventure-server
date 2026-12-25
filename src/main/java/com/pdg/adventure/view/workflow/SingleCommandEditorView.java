@@ -127,6 +127,10 @@ public class SingleCommandEditorView extends VerticalLayout
             return "The words are matched when the table is called from a typed command, and ignored when it is " +
                    "called from Workflow I or II. All three are optional.";
         }
+        if (aCommandListType == CommandListType.RESPONSE) {
+            return "The words are matched against what the player types. The verb is required; adjective and noun " +
+                   "are optional.";
+        }
         return "Entering verb / adjective / noun combos here is optional " +
                "and serves only as a hint for you. They are not evaluated against the player's input.";
     }

@@ -20,6 +20,7 @@ import com.pdg.adventure.model.ItemContainerData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.server.storage.service.AdventureService;
+import com.pdg.adventure.view.support.GridMenus;
 import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.DescriptionTexts;
@@ -162,6 +163,7 @@ public class ItemViewSupporter {
 
     private void createContextMenu(Grid<ItemData> grid) {
         GridContextMenu<ItemData> contextMenu = grid.addContextMenu();
+        GridMenus.openOnRowsOnly(contextMenu);
 
         contextMenu.addItem("Edit", e -> e.getItem().ifPresent(item -> navigateToItemEditor(item.getId())));
 

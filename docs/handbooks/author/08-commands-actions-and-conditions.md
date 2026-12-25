@@ -84,7 +84,7 @@ for the full set. Add one via the **Add Condition** dropdown, which lists
 every kind alphabetically. Each row:
 
 - Expands (**Details**) to show/edit its fields.
-- Has **Up** / **Down** buttons to reorder it, and **Remove** to delete it.
+- Has **Up** / **Down** buttons to reorder it (greyed out at the ends), and **Remove** to delete it.
 - Has a **Negate** checkbox — check it to flip the condition, so the
   precondition passes when the check would normally *fail*. This is how you
   express "NOT" — there's no separate "Not" entry in the dropdown; every

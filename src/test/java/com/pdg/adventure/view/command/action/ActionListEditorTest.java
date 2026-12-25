@@ -3,6 +3,7 @@ package com.pdg.adventure.view.command.action;
 import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.stream.Stream;
+import java.util.stream.Collectors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -185,6 +188,41 @@ class ActionListEditorTest {
                 .filter(invocation -> invocation.getParameters().contains(component.getElement()))
                 .map(invocation -> invocation.getExpression())
                 .toList();
+    }
+
+    @Test
+    void upAndDown_areGreyedOutAtTheEnds_alsoAfterAMoveAndARemoval() {
+        ActionListEditor editor = new ActionListEditor(adventureData);
+        editor.setActions(List.of(new SetVariableActionData(null, null), new SetVariableActionData(null, null), new SetVariableActionData(null, null)));
+        assertThat(movesOf(editor)).containsExactly("Down", "Up Down", "Up");
+
+        ActionRow first = rowsOf(editor).getFirst();
+        button(first, "Down").click();
+        assertThat(rowsOf(editor).get(1)).isSameAs(first);
+        assertThat(movesOf(editor)).containsExactly("Down", "Up Down", "Up");
+
+        button(rowsOf(editor).getLast(), "Remove").click();
+        assertThat(movesOf(editor)).containsExactly("Down", "Up");
+
+        button(rowsOf(editor).getLast(), "Remove").click();
+        assertThat(movesOf(editor)).containsExactly("");
+    }
+
+    /** The enabled ones of Up and Down, for each row. */
+    private List<String> movesOf(ActionListEditor anEditor) {
+        return rowsOf(anEditor).stream()
+                               .map(row -> Stream.of("Up", "Down").filter(text -> button(row, text).isEnabled())
+                                                 .collect(Collectors.joining(" ")))
+                               .toList();
+    }
+
+    private static Button button(Component aParent, String aText) {
+        return buttonsIn(aParent).filter(button -> aText.equals(button.getText())).findFirst().orElseThrow();
+    }
+
+    private static Stream<Button> buttonsIn(Component aParent) {
+        return aParent.getChildren().flatMap(child -> child instanceof Button button ? Stream.of(button)
+                                                                                     : buttonsIn(child));
     }
 
     private List<ActionRow> rowsOf(ActionListEditor editor) {

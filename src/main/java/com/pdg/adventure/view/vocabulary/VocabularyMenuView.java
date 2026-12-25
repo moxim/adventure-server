@@ -33,6 +33,7 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.adventure.AdventureEditorView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
+import com.pdg.adventure.view.support.GridMenus;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
@@ -190,6 +191,7 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
     private void createContextMenu(Grid<DescribableWordAdapter> grid,
                                    GridListDataView<DescribableWordAdapter> dataView) {
         GridContextMenu<DescribableWordAdapter> contextMenu = grid.addContextMenu();
+        GridMenus.openOnRowsOnly(contextMenu);
 
         // Create a span to display the word text
         Span wordTextSpan = new Span();

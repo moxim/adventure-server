@@ -18,6 +18,7 @@ import java.util.List;
 
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.view.support.DescriptionTexts;
+import com.pdg.adventure.view.support.GridMenus;
 import com.pdg.adventure.view.support.ViewHints;
 
 /**
@@ -89,6 +90,7 @@ public class CommandGrid extends Grid<CommandData> {
         addItemDoubleClickListener(e -> anEditHandler.accept(e.getItem()));
 
         GridContextMenu<CommandData> menu = new GridContextMenu<>(this);
+        GridMenus.openOnRowsOnly(menu);
         menu.addItem("Edit", e -> e.getItem().ifPresent(anEditHandler));
         menu.addComponent(new Hr());
         menu.addItem("Delete", e -> e.getItem().ifPresent(aDeleteHandler));
