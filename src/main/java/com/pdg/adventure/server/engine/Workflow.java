@@ -194,36 +194,58 @@ public class Workflow {
                                        boolean isForItemInTurn) {
         List<String> messages = new ArrayList<>();
         Set<CommandDescription> brokenWords = new HashSet<>();
-        boolean actionFailed = false;
         for (TableEntry entry : someEntries) {
-            boolean answers = isForItemInTurn ? CommandLookup.matchesItemInTurn(entry.words(), aTypedWords)
-                                              : CommandLookup.matches(entry.words(), aTypedWords);
-            boolean due = (runsEveryEntry || answers)
-                          && !brokenWords.contains(entry.words());
-            if (due) {
-                ExecutionResult fromEntry;
-                try {
-                    fromEntry = entry.command().execute();
-                } catch (QuitException quit) {
-                    throw quit.after(String.join(System.lineSeparator(), messages), System.lineSeparator());
-                }
-                boolean succeeded = fromEntry.getExecutionState() == ExecutionResult.State.SUCCESS;
-                // An entry with unmet preconditions is skipped silently, as in Workflow I and II
-                if ((succeeded || fromEntry.isActionFailed()) && !fromEntry.getResultMessage().isBlank()) {
-                    messages.add(fromEntry.getResultMessage());
-                }
-                if (fromEntry.isExit() || fromEntry.isActionFailed()) {
-                    actionFailed = fromEntry.isActionFailed();
-                    break;
-                }
-                if (succeeded && entry.command().getActions().stream().anyMatch(Action::isBreak)) {
-                    brokenWords.add(entry.words());
-                }
+            if (brokenWords.contains(entry.words()) || !isDue(entry, aTypedWords, isForItemInTurn)) {
+                continue;
+            }
+            ExecutionResult fromEntry = execute(entry.command(), messages);
+            addText(messages, fromEntry);
+            if (fromEntry.isExit() || fromEntry.isActionFailed()) {
+                return tableResult(messages, fromEntry.isActionFailed());
+            }
+            if (isSuccess(fromEntry) && containsBreak(entry.command())) {
+                brokenWords.add(entry.words());
             }
         }
+        return tableResult(messages, false);
+    }
+
+    private boolean isDue(TableEntry anEntry, CommandDescription aTypedWords, boolean isForItemInTurn) {
+        if (runsEveryEntry) {
+            return true;
+        }
+        return isForItemInTurn ? CommandLookup.matchesItemInTurn(anEntry.words(), aTypedWords)
+                               : CommandLookup.matches(anEntry.words(), aTypedWords);
+    }
+
+    /** Runs the command; if it ends the game, the texts of the entries before it go along. */
+    private static ExecutionResult execute(Command aCommand, List<String> someTextsBefore) {
+        try {
+            return aCommand.execute();
+        } catch (QuitException quit) {
+            throw quit.after(String.join(System.lineSeparator(), someTextsBefore), System.lineSeparator());
+        }
+    }
+
+    /** An entry with unmet preconditions is skipped silently, as in Workflow I and II. */
+    private static void addText(List<String> someTexts, ExecutionResult aResult) {
+        if ((isSuccess(aResult) || aResult.isActionFailed()) && !aResult.getResultMessage().isBlank()) {
+            someTexts.add(aResult.getResultMessage());
+        }
+    }
+
+    private static boolean isSuccess(ExecutionResult aResult) {
+        return aResult.getExecutionState() == ExecutionResult.State.SUCCESS;
+    }
+
+    private static boolean containsBreak(Command aCommand) {
+        return aCommand.getActions().stream().anyMatch(Action::isBreak);
+    }
+
+    private static ExecutionResult tableResult(List<String> someTexts, boolean isActionFailed) {
         ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS,
-                                                            String.join(System.lineSeparator(), messages));
-        if (actionFailed) {
+                                                            String.join(System.lineSeparator(), someTexts));
+        if (isActionFailed) {
             result.setActionFailed();
         }
         return result;

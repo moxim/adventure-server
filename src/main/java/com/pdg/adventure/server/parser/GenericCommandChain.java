@@ -43,51 +43,67 @@ public class GenericCommandChain implements CommandChain {
     public ExecutionResult execute() {
         List<String> messages = new ArrayList<>();
         boolean anyApplied = false;
-        boolean exit = false;
         ExecutionResult last = new CommandExecutionResult();   // FAILURE / empty default
         ExecutionResult actionFailure = null;                  // the last command whose action, not condition, failed
         for (Command command : commands) {
-            ExecutionResult fromCommand;
-            try {
-                fromCommand = command.execute();
-            } catch (QuitException quit) {
-                throw quit.after(String.join(System.lineSeparator(), messages), System.lineSeparator());
+            last = execute(command, messages);
+            if (last.isActionFailed()) {
+                actionFailure = last;
             }
-            last = fromCommand;
-            if (fromCommand.isActionFailed()) {
-                actionFailure = fromCommand;
-            }
-            if (fromCommand.getExecutionState() == ExecutionResult.State.SUCCESS) {
+            if (last.getExecutionState() == ExecutionResult.State.SUCCESS) {
                 anyApplied = true;
-                String msg = fromCommand.getResultMessage();
-                if (msg != null && !msg.isBlank()) {
-                    messages.add(msg);
-                }
-                // an EXIT counts only if it ran, so ask the result rather than the command's action list
-                exit = fromCommand.isExit();
-                if (exit || containsBreak(command)) {
+                addText(messages, last.getResultMessage());
+                if (endsChain(command, last)) {
                     break;          // stop this chain here; other chains are unaffected
                 }
             }
         }
-        ExecutionResult result = new CommandExecutionResult();
-        if (anyApplied) {
-            result.setExecutionState(ExecutionResult.State.SUCCESS);
-            result.setResultMessage(String.join(System.lineSeparator(), messages));
-        } else {
-            result.setExecutionState(ExecutionResult.State.FAILURE);
-            // A failing action tells why, even when a later command of the chain only failed its condition;
-            // otherwise the last failure's text. Empty → SM8 ("I can't do that.")
-            result.setResultMessage((actionFailure != null ? actionFailure : last).getResultMessage());
+        // an EXIT ends the loop, so only the last result can carry it
+        return anyApplied ? success(messages, last.isExit()) : failure(last, actionFailure);
+    }
+
+    /** Runs the command; if it ends the game, the texts of the commands before it go along. */
+    private static ExecutionResult execute(Command aCommand, List<String> someTextsBefore) {
+        try {
+            return aCommand.execute();
+        } catch (QuitException quit) {
+            throw quit.after(String.join(System.lineSeparator(), someTextsBefore), System.lineSeparator());
         }
-        // Workflow I and II show a failed chain's text only when an action failed, not when a condition did
-        if (!anyApplied && actionFailure != null) {
-            result.setActionFailed();
+    }
+
+    private static void addText(List<String> someTexts, String aText) {
+        if (aText != null && !aText.isBlank()) {
+            someTexts.add(aText);
         }
-        if (exit) {
+    }
+
+    private static ExecutionResult success(List<String> someTexts, boolean isExit) {
+        ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS,
+                                                            String.join(System.lineSeparator(), someTexts));
+        if (isExit) {
             result.setExit();       // the table running this chain has to stop as well
         }
         return result;
+    }
+
+    /**
+     * No command applied. A failing action tells why, even when a later command of the chain only failed its
+     * condition; otherwise it is the last failure's text. Empty → SM8 ("I can't do that.")
+     */
+    private static ExecutionResult failure(ExecutionResult aLastResult, ExecutionResult anActionFailure) {
+        if (anActionFailure == null) {
+            return new CommandExecutionResult(ExecutionResult.State.FAILURE, aLastResult.getResultMessage());
+        }
+        ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.FAILURE,
+                                                            anActionFailure.getResultMessage());
+        // Workflow I and II show a failed chain's text only when an action failed, not when a condition did
+        result.setActionFailed();
+        return result;
+    }
+
+    /** An EXIT counts only if it ran, so the result is asked and not the command's action list. */
+    private static boolean endsChain(Command aCommand, ExecutionResult aResult) {
+        return aResult.isExit() || containsBreak(aCommand);
     }
 
     private static boolean containsBreak(Command aCommand) {

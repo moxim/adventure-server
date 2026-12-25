@@ -52,24 +52,11 @@ public class WordUsageTracker {
 
         if (adventureData.getLocationData() != null) {
             for (LocationData location : adventureData.getLocationData().values()) {
-                checkDescriptionUsage(location.getDescriptionData(), targetWord, "Location", location.getId(), usages);
-                if (location.getDirectionsData() != null) {
-                    for (DirectionData direction : location.getDirectionsData()) {
-                        checkDescriptionUsage(direction.getDescriptionData(), targetWord, DIRECTION_TEXT,
-                                              direction.getId(), usages);
-                    }
-                }
-                if (location.getItemContainerData() != null) {
-                    checkItemDescriptions(location.getItemContainerData().getItems(), targetWord, visitedItems, usages);
-                }
+                checkLocationDescriptions(location, targetWord, visitedItems, usages);
             }
         }
-        if (adventureData.getPlayerPocket() != null) {
-            checkItemDescriptions(adventureData.getPlayerPocket().getItems(), targetWord, visitedItems, usages);
-        }
-        if (adventureData.getUnplacedItems() != null) {
-            checkItemDescriptions(adventureData.getUnplacedItems().getItems(), targetWord, visitedItems, usages);
-        }
+        checkContents(adventureData.getPlayerPocket(), targetWord, visitedItems, usages);
+        checkContents(adventureData.getUnplacedItems(), targetWord, visitedItems, usages);
 
         for (ActionScanner.ScannedCommand scanned : ActionScanner.scanCommands(adventureData)) {
             checkCommandDataUsage(scanned.command(), targetWord, typeOf(scanned.origin()),
@@ -79,6 +66,26 @@ public class WordUsageTracker {
             checkConditionUsage(scanned, targetWord, usages);
         }
         return usages;
+    }
+
+    /** Descriptions of the location, its directions and the items in it. */
+    private void checkLocationDescriptions(final LocationData location, final Word targetWord,
+                                           final Set<ItemData> visitedItems, final List<WordUsage> usages) {
+        checkDescriptionUsage(location.getDescriptionData(), targetWord, "Location", location.getId(), usages);
+        if (location.getDirectionsData() != null) {
+            for (DirectionData direction : location.getDirectionsData()) {
+                checkDescriptionUsage(direction.getDescriptionData(), targetWord, DIRECTION_TEXT, direction.getId(),
+                                      usages);
+            }
+        }
+        checkContents(location.getItemContainerData(), targetWord, visitedItems, usages);
+    }
+
+    private void checkContents(final ItemContainerData container, final Word targetWord,
+                               final Set<ItemData> visitedItems, final List<WordUsage> usages) {
+        if (container != null) {
+            checkItemDescriptions(container.getItems(), targetWord, visitedItems, usages);
+        }
     }
 
     /** Descriptions of the items in a container, and of the items nested in them. */
