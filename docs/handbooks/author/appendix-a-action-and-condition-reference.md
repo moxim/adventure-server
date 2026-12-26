@@ -33,7 +33,7 @@ order, when that command fires.
 | **Increment Variable** | Adds an amount to a named variable | Variable name; amount |
 | **Ink** | Everything the game writes from now on is in this colour, also the question for the next input; text already on the screen keeps its own. Shows no text (see [Colours](12-testing-and-running.md#colours)) | A colour: a name, a hex value such as `#1A2B3C`, one from the colour chooser, or **Default** |
 | **Inventory** | Lists everything the player carries | Nothing — fully automatic |
-| **Light** | Sets an item's light level (lumen), e.g. turning a lamp on or off | The item or **The item the player typed (~)**; a lumen value from 0 (dark) to 100 (full brightness) |
+| **Light** | Sets an item's light level (lumen), e.g. turning a lamp on or off, and tells the player the new level. A lit item is marked "(lit)" wherever it is listed; its level is shown again only with its long description, e.g. by **Examine** | The item or **The item the player typed (~)**; a lumen value from 0 (dark) to 100 (full brightness) |
 | **Load Game** | Without a slot number lists the player's saved games; with one (`load 3`) restores that game and describes the place again | Nothing — use it in a Response with the verb `load` and the noun `~` |
 | **Look** | Describes the location the player is in, in full, shows its picture and runs your Workflow I entries | Nothing — use it in a Response with your look verb, not in Workflow I (Look already runs that) |
 | **Message** | Prints a message from your [message catalog](10-messages.md) | The message (picked by its summary) |

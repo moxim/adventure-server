@@ -57,29 +57,32 @@ public class Item extends Thing implements Containable, Wearable {
 
     @Override
     public String getShortDescription() {
-        return withWornAndLight(super.getShortDescription());
+        return withWornAndLit(super.getShortDescription());
     }
 
     @Override
     public String getLongDescription() {
-        return withWornAndLight(super.getLongDescription());
+        String result = withWornAndLit(super.getLongDescription());
+        int light = getLight();
+        if (light > 0) {
+            result = result + "\n" + SystemMessageKey.SM66.defaultText().formatted(getStrippedBasicDescription(), light);
+        }
+        return result;
     }
 
     @Override
     public String getEnrichedShortDescription() {
-        return withWornAndLight(super.getEnrichedShortDescription());
+        return withWornAndLit(super.getEnrichedShortDescription());
     }
 
-    /** Whatever the description, an item says when it is worn and how much light it gives. */
-    private String withWornAndLight(String aDescription) {
+    /** Whatever the description, an item says when it is worn or lit; how much light it gives only the long one says. */
+    private String withWornAndLit(String aDescription) {
         String result = aDescription;
         if (isWorn) {
             result = result + SystemMessageKey.SM10.defaultText();
         }
-        int light = getLight();
-        if (light > 0) {
+        if (getLight() > 0) {
             result = result + " " + SystemMessageKey.SM67.defaultText();
-            result = result + "\n" + SystemMessageKey.SM66.defaultText().formatted(getStrippedBasicDescription(), light);
         }
         return result;
     }
