@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The help text in the **Response** editor said that the words are optional and not matched. They are matched against what the player types, and the verb is required.
 - A right-click on the header of a list no longer opens a context menu whose entries do nothing there.
 - **Up** and **Down** of a condition or an action are greyed out at the ends of the list.
+- **Run Adventure** is greyed out again after the selected adventure has been deleted. Until now it stayed enabled for an adventure that no longer existed.
 
 ## [2.1.0] - 2026-12-24
 
