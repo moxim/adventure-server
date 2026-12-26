@@ -254,7 +254,7 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
     void back_fromTheContents_goesToTheHoldersEditor() {
         ItemContentsMenuView view = openContents("cat");
 
-        test(button(view, "Back to Item")).click();
+        test(button(view, "Back")).click();
 
         assertThat(requestedStepBackPaths()).containsExactly(ITEMS_PATH + "/cat/edit");
     }

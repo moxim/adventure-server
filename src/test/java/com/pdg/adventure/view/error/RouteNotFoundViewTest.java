@@ -78,11 +78,11 @@ class RouteNotFoundViewTest {
     }
 
     @Test
-    void view_containsBackToSafetyButton() {
+    void view_containsBackButton() {
         Button button = view.getChildren()
                 .filter(Button.class::isInstance).map(Button.class::cast)
                 .findFirst().orElseThrow();
-        assertThat(button.getText()).isEqualTo("Back to safety");
+        assertThat(button.getText()).isEqualTo("Back");
     }
 
     @Test

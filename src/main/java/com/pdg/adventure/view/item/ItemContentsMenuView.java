@@ -28,7 +28,6 @@ public class ItemContentsMenuView extends ItemsMenuView {
 
     public ItemContentsMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         super(anAdventureService, anAccessService);
-        backButton.setText("Back to Item");
     }
 
     @Override

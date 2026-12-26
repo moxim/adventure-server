@@ -38,7 +38,7 @@ public class RouteNotFoundView extends VerticalLayout implements HasErrorParamet
         add(new H2("Even the dragon is puzzled."));
         add(message);
 
-        Button backButton = new Button("Back to safety",
+        Button backButton = new Button("Back",
                 e -> UI.getCurrent().navigate(RootView.class));
         add(backButton);
 

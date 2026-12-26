@@ -160,7 +160,7 @@ class WorkflowTwoEntryEditorViewTest extends BrowserlessTest {
         when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
         view.beforeEnter(eventWithParams(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1")));
 
-        Button saveButton = find(Button.class, view).withText("Save Workflow II entry").single();
+        Button saveButton = find(Button.class, view).withText("Save").single();
         assertThat(saveButton.isEnabled()).isFalse();
     }
 
