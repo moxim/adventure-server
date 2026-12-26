@@ -53,7 +53,6 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
     private Button edit;
     private Button create;
     private Button back;
-    private Button save;
     private TextField searchField;
     private Div gridContainer;
     private DescribableWordAdapter currentWordAdapter;
@@ -114,13 +113,8 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
             );
         });
         back.addClickShortcut(Key.ESCAPE);
-        save = new Button("Save", _ -> {
-            persistData();
-            Notification notification = Notification.show("Vocabulary saved", 2000, Notification.Position.BOTTOM_START);
-            notification.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-        });
 
-        VerticalLayout vl = new VerticalLayout(create, edit, back, save);
+        VerticalLayout vl = new VerticalLayout(create, edit, back);
         vl.setMaxWidth("200px");
         return vl;
     }

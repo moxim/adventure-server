@@ -7,7 +7,7 @@ import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.dataview.GridListDataView;
-import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import com.vaadin.flow.component.textfield.TextField;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -116,14 +116,19 @@ class VocabularyMenuViewBrowserlessTest extends BrowserlessTest {
     }
 
     @Test
-    @DisplayName("Clicking Save delegates to AdventureService.saveAdventureData and shows a confirmation")
-    void clickingSave_callsAdventureServiceSaveAndShowsNotification() {
+    @DisplayName("A new word is saved with the word dialog; the view itself has no Save button")
+    void creatingAWord_savesTheAdventureWithoutASaveButtonInTheView() {
         enterWithAdventure();
+        assertThat(find(Button.class, view).withText("Save").all()).isEmpty();
 
-        test(find(Button.class, view).withText("Save").single()).click();
+        test(find(Button.class, view).withText("Create Word").single()).click();
+        Dialog dialog = find(Dialog.class).single();
+        find(TextField.class, dialog).single().setValue("sword");
+        find(RadioButtonGroup.class, dialog).single().setValue(Word.Type.NOUN);
+        test(find(Button.class, dialog).withText("Save").single()).click();
 
+        assertThat(vocabularyData.findWord("sword")).isPresent();
         verify(adventureService).saveAdventureData(adventureData);
-        assertThat(find(Notification.class).single()).isNotNull();
     }
 
     @Test
