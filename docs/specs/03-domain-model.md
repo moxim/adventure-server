@@ -234,7 +234,7 @@ DO fields beyond `ThingData`:
 | `isContainable` | `boolean` | Can be placed in a container. |
 | `parentContainerId` | `String` | The id of the container whose list the item is in: a location's, the pocket's, that of `unplacedItems`, or an item that holds things. A run takes the item's parent from it. |
 | `isWearable` | `boolean` | Can be worn. |
-| `isWorn` | `boolean` | Is currently worn. Implies carried. While worn, the item's short, long **and** enriched-short descriptions get the `SystemMessageKey.SM10` marker (default `" (worn)"`) appended by `Item`. |
+| `isWorn` | `boolean` | Is currently worn. Implies carried. While worn, the item's short, long **and** enriched-short descriptions get the `SystemMessageKey.SM10` marker (default `" (worn)"`) appended by `Item`. Likewise an item with a `lumen` above 0 gets `SM67` (default `" (lit)"`) in all three, but its light level (`SM66`) only in the **long** description. |
 
 Items have no collection of their own: moving one is taking it out of one
 container's list, putting it into another's and saving the adventure.
