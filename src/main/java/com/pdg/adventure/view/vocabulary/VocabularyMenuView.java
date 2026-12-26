@@ -156,7 +156,7 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
         });
 
         // Add context menu
-        createContextMenu(grid, dataView);
+        createContextMenu(grid);
 
         return grid;
     }
@@ -172,6 +172,9 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
 
     @Override
     public void updateGui() {
+        // a new grid has no selection
+        currentWordAdapter = null;
+        edit.setEnabled(false);
         gridContainer.removeAll();
         SerializablePredicate<DescribableWordAdapter> filter = WordFilter.filterByTypeTextOrSynonym(searchField);
         gridContainer.add(getVocabularyGrid(vocabularyData, searchField, filter));
@@ -182,8 +185,7 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
         adventureService.saveAdventureData(adventureData);
     }
 
-    private void createContextMenu(Grid<DescribableWordAdapter> grid,
-                                   GridListDataView<DescribableWordAdapter> dataView) {
+    private void createContextMenu(Grid<DescribableWordAdapter> grid) {
         GridContextMenu<DescribableWordAdapter> contextMenu = grid.addContextMenu();
         GridMenus.openOnRowsOnly(contextMenu);
 
@@ -224,7 +226,7 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
 
         // Delete option
         var deleteItem = contextMenu.addItem("Delete", event -> {
-            event.getItem().ifPresent(wordAdapter -> confirmDeleteWord(wordAdapter, dataView));
+            event.getItem().ifPresent(wordAdapter -> confirmDeleteWord(wordAdapter, grid));
         });
 
         // Dynamically enable/disable menu items based on word usage
@@ -262,8 +264,7 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
         dialog.open();
     }
 
-    private void confirmDeleteWord(DescribableWordAdapter wordAdapter,
-                                   GridListDataView<DescribableWordAdapter> dataView) {
+    private void confirmDeleteWord(DescribableWordAdapter wordAdapter, Grid<DescribableWordAdapter> grid) {
         Word word = wordAdapter.word();
 
         // Check if word is used anywhere
@@ -296,7 +297,7 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
         }
 
         // Create confirmation dialog
-        final var dialog = getConfirmDialog(wordAdapter, dataView, word);
+        final var dialog = getConfirmDialog(wordAdapter, grid, word);
 
         dialog.open();
     }
@@ -304,7 +305,7 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
     // Package-private so a browserless test can drive the dialog directly - a GridContextMenu
     // item click has no reliable way to be triggered from such a test.
     ConfirmDialog getConfirmDialog(final DescribableWordAdapter wordAdapter,
-                                   final GridListDataView<DescribableWordAdapter> dataView,
+                                   final Grid<DescribableWordAdapter> grid,
                                    final Word word) {
         ConfirmDialog dialog = new ConfirmDialog();
         dialog.setHeader("Delete Word");
@@ -322,7 +323,9 @@ public class VocabularyMenuView extends VerticalLayout implements SaveListener, 
             adventureService.deleteWord(word);
 
             // Refresh the grid
-            dataView.removeItem(wordAdapter);
+            // Removing the row leaves it selected, and with it "Edit Word" enabled
+            grid.deselect(wordAdapter);
+            grid.getListDataView().removeItem(wordAdapter);
 
             Notification notification = Notification.show("Word '" + word.getText() + "' deleted successfully.",
                                                          2000, Notification.Position.BOTTOM_START);

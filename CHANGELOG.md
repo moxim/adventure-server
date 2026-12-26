@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A right-click on the header of a list no longer opens a context menu whose entries do nothing there.
 - **Up** and **Down** of a condition or an action are greyed out at the ends of the list.
 - **Run Adventure** is greyed out again after the selected adventure has been deleted. Until now it stayed enabled for an adventure that no longer existed.
+- **Edit Word** on the Vocabulary page is greyed out whenever no word is selected, also after the selected word has been deleted.
 
 ## [2.1.0] - 2026-12-24
 

@@ -6,7 +6,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.grid.dataview.GridListDataView;
 import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import com.vaadin.flow.component.textfield.TextField;
 import org.junit.jupiter.api.AfterEach;
@@ -154,9 +153,8 @@ class VocabularyMenuViewBrowserlessTest extends BrowserlessTest {
         Word sword = new Word("sword", Word.Type.NOUN);
         vocabularyData.addWord(sword);
         enterWithAdventure();
-        GridListDataView<DescribableWordAdapter> dataView = mock();
 
-        ConfirmDialog dialog = view.getConfirmDialog(new DescribableWordAdapter(sword), dataView, sword);
+        ConfirmDialog dialog = view.getConfirmDialog(new DescribableWordAdapter(sword), wordGrid(), sword);
         UI.getCurrent().add(dialog);
         dialog.open();
         test(dialog).confirm();
@@ -166,5 +164,46 @@ class VocabularyMenuViewBrowserlessTest extends BrowserlessTest {
         InOrder order = inOrder(adventureService);
         order.verify(adventureService).saveAdventureData(adventureData);
         order.verify(adventureService).deleteWord(sword);
+    }
+
+    @Test
+    @DisplayName("Deleting the selected word disables Edit Word")
+    void deletingTheSelectedWord_disablesEditWord() {
+        Word sword = new Word("sword", Word.Type.NOUN);
+        vocabularyData.addWord(sword);
+        enterWithAdventure();
+        test(wordGrid()).select(0);
+        assertThat(editWordButton().isEnabled()).isTrue();
+
+        ConfirmDialog dialog = view.getConfirmDialog(new DescribableWordAdapter(sword), wordGrid(), sword);
+        UI.getCurrent().add(dialog);
+        dialog.open();
+        test(dialog).confirm();
+
+        assertThat(wordGrid().getListDataView().getItems()).isEmpty();
+        assertThat(wordGrid().getSelectedItems()).isEmpty();
+        assertThat(editWordButton().isEnabled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Rebuilding the grid drops the selection, so Edit Word is disabled with it")
+    void updatingTheGrid_disablesEditWord() {
+        vocabularyData.addWord(new Word("sword", Word.Type.NOUN));
+        enterWithAdventure();
+        test(wordGrid()).select(0);
+
+        view.updateGui();
+
+        assertThat(wordGrid().getSelectedItems()).isEmpty();
+        assertThat(editWordButton().isEnabled()).isFalse();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Grid<DescribableWordAdapter> wordGrid() {
+        return (Grid<DescribableWordAdapter>) find(Grid.class, view).single();
+    }
+
+    private Button editWordButton() {
+        return find(Button.class, view).withText("Edit Word").single();
     }
 }
