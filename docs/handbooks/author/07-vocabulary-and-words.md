@@ -12,6 +12,9 @@ A grid of every word in your adventure, showing the word text, its
 - **Create Word**
 - **Edit Word**
 
+Every change is saved at once: a word when you press **Save** in its dialog,
+a deletion when you confirm it.
+
 ## Adding or editing a word
 
 Both **Create Word** and **Edit Word** open the same dialog:

@@ -132,6 +132,43 @@ class AdventuresMenuViewTest extends BrowserlessTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    void deletingTheSelectedAdventure_disablesRunAdventure() {
+        AdventuresMenuView view = new AdventuresMenuView(accessService);
+        UI.getCurrent().add(view);
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
+        test(grid).select(0);
+        ConfirmDialog dialog = view.buildDeleteConfirmDialog(adventure, grid);
+        UI.getCurrent().add(dialog);
+        dialog.open();
+
+        test(dialog).confirm();
+
+        assertThat(grid.getSelectedItems()).isEmpty();
+        assertThat(find(Button.class, view).withText("Run Adventure").single().isEnabled()).isFalse();
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void deletingAnotherAdventure_keepsTheSelectionAndRunAdventure() {
+        AdventureSummary other = new AdventureSummary("adv-2", "Another", "", true);
+        when(accessService.getEditableAdventuresForUser(any(UserData.class)))
+                .thenReturn(new ArrayList<>(List.of(adventure, other)));
+        AdventuresMenuView view = new AdventuresMenuView(accessService);
+        UI.getCurrent().add(view);
+        Grid<AdventureSummary> grid = (Grid<AdventureSummary>) find(Grid.class, view).single();
+        test(grid).select(0);
+        ConfirmDialog dialog = view.buildDeleteConfirmDialog(other, grid);
+        UI.getCurrent().add(dialog);
+        dialog.open();
+
+        test(dialog).confirm();
+
+        assertThat(grid.getSelectedItems()).containsExactly(adventure);
+        assertThat(find(Button.class, view).withText("Run Adventure").single().isEnabled()).isTrue();
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
     @ExpectedLogErrors(from = AdventuresMenuView.class, value = "Could not delete adventure adv-1")
     void confirmingDeleteDialog_whenTheDeleteIsRefused_keepsTheRowAndSaysSo() {
         doThrow(new AccessDeniedException("no")).when(accessService).deleteAdventure(any(), any());

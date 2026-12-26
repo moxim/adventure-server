@@ -333,6 +333,8 @@ public class AdventuresMenuView extends VerticalLayout {
             }
             ListDataProvider<AdventureSummary> dataProvider =
                     (ListDataProvider<AdventureSummary>) grid.getDataProvider();
+            // Removing the row leaves it selected, and with it "Run Adventure" enabled
+            grid.deselect(adventure);
             dataProvider.getItems().remove(adventure);
             dataProvider.refreshAll();
 

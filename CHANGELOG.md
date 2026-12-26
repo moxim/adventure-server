@@ -8,11 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - The **Clicked** condition takes an area of the picture instead of one cell: `Clicked x0, y0, x1, y1`, from the first column and row to the last, all included. For a single cell enter the same column and the same row twice. Existing conditions keep their cell, also in files exported earlier.
 - Every button that saves reads **Save**, and every button that goes back reads **Back**, without further words such as "Save Response" or "Back to Location".
+- The **Vocabulary** page no longer has a **Save** button. It was not needed: every word you create, edit or delete is saved at once.
 
 ### Fixed
 - The help text in the **Response** editor said that the words are optional and not matched. They are matched against what the player types, and the verb is required.
 - A right-click on the header of a list no longer opens a context menu whose entries do nothing there.
 - **Up** and **Down** of a condition or an action are greyed out at the ends of the list.
+- **Run Adventure** is greyed out again after the selected adventure has been deleted. Until now it stayed enabled for an adventure that no longer existed.
+- **Edit Word** on the Vocabulary page is greyed out whenever no word is selected, also after the selected word has been deleted.
 
 ## [2.1.0] - 2026-12-24
 
