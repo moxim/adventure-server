@@ -32,7 +32,6 @@ public class ItemsMenuView extends VerticalLayout implements BeforeEnterObserver
     private final Div gridContainer;
     private final Button create;
     private final Button edit;
-    final Button backButton;
     private transient AdventureData adventureData;
     private transient ItemContainerData listedContainer;
     private transient String locationId;
@@ -51,7 +50,7 @@ public class ItemsMenuView extends VerticalLayout implements BeforeEnterObserver
 
         create = new Button("Create Item", _ -> createItem());
 
-        backButton = new Button("Back to Location", _ -> navigateUp());
+        Button backButton = new Button("Back", _ -> navigateUp());
         backButton.addClickShortcut(Key.ESCAPE);
 
         VerticalLayout leftSide = new VerticalLayout(edit, create, backButton);

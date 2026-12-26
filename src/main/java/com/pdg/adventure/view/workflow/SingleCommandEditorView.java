@@ -150,7 +150,6 @@ public class SingleCommandEditorView extends VerticalLayout
 
     /** Unlike the command editor, this one checks the action editors all the time, as Save is enabled. */
     private void setUpLifecycle() {
-        lifecycle.buttons().getSave().setText("Save " + itemLabel);
         lifecycle.onBack(() -> adventureData == null
                 ? null
                 : new EditorLifecycle.BackTarget(listViewClass, routeParameters(null)));

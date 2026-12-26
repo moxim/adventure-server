@@ -97,7 +97,7 @@ class SubWorkflowEntryEditorViewTest extends BrowserlessTest {
         enter(wizard.getId(), null);
 
         assertThat(view.getPageTitle()).isEqualTo("New Sub-workflow entry");
-        assertThat(find(Button.class, view).withText("Save Sub-workflow entry").single()).isNotNull();
+        assertThat(find(Button.class, view).withText("Save").single()).isNotNull();
     }
 
     @Test

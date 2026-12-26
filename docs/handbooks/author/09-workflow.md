@@ -20,9 +20,7 @@ remove it (a dialog asks for confirmation first). The entry's page is the exact
 same **Verb / Adjective / Noun** pickers and **Preconditions & Actions** editor
 from [Chapter 8](08-commands-actions-and-conditions.md) — same
 Add/Up/Down/Remove controls, same **Negate** checkbox, same rules — with
-**Reset**, **Back** and a **Save** button named after the kind of entry
-(**Save Workflow I entry**, **Save Workflow II entry** or **Save Response**).
-Saving takes you back to the list.
+**Reset**, **Back** and **Save** buttons. Saving takes you back to the list.
 
 There's no Command Chain concept in any of these screens — a Workflow entry
 doesn't share a verb/adjective/noun with variants the way a location command
