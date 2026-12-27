@@ -118,6 +118,18 @@ public class GenericContainer extends Item implements Container {
         return sb.toString();
     }
 
+    /** An item that can hold things also lists them, or says that there are none; storage is not described itself. */
+    @Override
+    public String getLongDescription() {
+        String description = super.getLongDescription();
+        if (!holdingItem) {
+            return description;
+        }
+        return description + System.lineSeparator()
+               + SystemMessageKey.SM85.defaultText().formatted(getStrippedBasicDescription())
+               + System.lineSeparator() + (isEmpty() ? SystemMessageKey.SM53.defaultText() : listContents());
+    }
+
     private String getDescription(Describable aThing) {
 //        if (holdsDirections) {
 //            return aThing.getShortDescription();

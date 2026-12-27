@@ -28,6 +28,7 @@ import com.pdg.adventure.view.adventure.AdventureEditorView;
 import com.pdg.adventure.view.component.EntityList;
 import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
+import com.pdg.adventure.view.support.DescriptionTexts;
 import com.pdg.adventure.view.support.GridProvider;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
@@ -89,7 +90,7 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
                                                    || contains(adapter.getShortDescription(), term)
                                                    || contains(adapter.getStartsIn(), term));
         list.onOpen("Edit", adapter -> navigateToItemEditor(adapter.getId()));
-        list.usages("item", ItemRow::getId,
+        list.usages("item", DescriptionTexts::nameOf,
                     adapter -> ItemUsageTracker.findItemUsages(adventureData, adapter.getId()));
         list.addAction("Move to…", this::openMoveDialog);
         list.contextMenu().addComponent(new Hr());
@@ -203,5 +204,10 @@ public class AllItemsMenuView extends VerticalLayout implements BeforeEnterObser
     void confirmDeleteItem(ItemRow adapter) {
         ItemTree.Placed placed = adapter.getPlaced();
         itemViewSupporter.confirmDeleteItem(placed.parent(), placed.item(), this::fillGUI);
+    }
+
+    // package-private for tests
+    EntityList<ItemRow> list() {
+        return list;
     }
 }

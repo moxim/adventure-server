@@ -127,6 +127,30 @@ public final class DescriptionTexts {
         return restrictToLength(shortDescription, MAX_TEXT_IN_GRID);
     }
 
+    /**
+     * What messages call an entry: its short description in full, or adjective and noun without one. Only an entry
+     * that has none of these is named by its id.
+     */
+    public static String nameOf(Describable aDescribable) {
+        return nameOf(aDescribable.getShortDescription(), aDescribable.getAdjective(), aDescribable.getNoun(),
+                      aDescribable.getId());
+    }
+
+    /** As {@link #nameOf(Describable)}. */
+    public static String nameOf(ItemData anItem) {
+        DescriptionData description = anItem.getDescriptionData();
+        return nameOf(description.getShortDescription(), description.getSafeAdjective(), description.getSafeNoun(),
+                      anItem.getId());
+    }
+
+    private static String nameOf(String aShortDescription, String anAdjective, String aNoun, String anId) {
+        if (aShortDescription != null && !aShortDescription.isBlank()) {
+            return aShortDescription.strip();
+        }
+        String words = (anAdjective + " " + aNoun).strip();
+        return words.isEmpty() ? anId : words;
+    }
+
     public static String getDescriptionText(DescriptionData aDescriptionData) {
         String shortDescription = aDescriptionData.getShortDescription();
         if (!shortDescription.isEmpty()) {

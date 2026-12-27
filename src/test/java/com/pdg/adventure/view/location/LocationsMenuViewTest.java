@@ -165,6 +165,7 @@ class LocationsMenuViewTest extends BrowserlessTest {
     void aUsedEntry_isNotDeletedAndSaysWhy() {
         LocationData cave = new LocationData();
         cave.setId("loc-1");
+        cave.getDescriptionData().setShortDescription("a damp cave");
         MovePlayerActionData goThere = new MovePlayerActionData();
         goThere.setLocationId("loc-1");
         CommandData command = new CommandData(new CommandDescriptionData(new Word("jump", Word.Type.VERB), null, null));
@@ -179,8 +180,44 @@ class LocationsMenuViewTest extends BrowserlessTest {
         view.list().requestDelete(new LocationDescriptionAdapter(cave, 1));
 
         assertThat(test(find(Notification.class).single()).getText())
-                .isEqualTo("Cannot delete location 'loc-1' because it is still referenced 1 time(s). "
+                .isEqualTo("Cannot delete location 'a damp cave' because it is still referenced 1 time(s). "
                            + "Please remove those references first.");
         assertThat(adventure.getLocationData()).containsKey("loc-1");
+    }
+
+    @Test
+    void theDeleteQuestion_namesTheLocationByItsShortDescription() {
+        LocationData cave = new LocationData();
+        cave.setId("loc-1");
+        cave.getDescriptionData().setShortDescription("a damp cave");
+        enterAdventure("adv-1");
+
+        view.list().requestDelete(new LocationDescriptionAdapter(cave, 0));
+
+        assertThat(test(find(com.vaadin.flow.component.confirmdialog.ConfirmDialog.class).single()).getText())
+                .isEqualTo("Are you sure you want to delete location 'a damp cave'?");
+    }
+
+    @Test
+    void theLocationUsage_namesTheLocationByItsNounWithoutAShortDescription() {
+        LocationData cave = new LocationData();
+        cave.setId("loc-1");
+        cave.getDescriptionData().setNoun(new Word("cave", Word.Type.NOUN));
+        enterAdventure("adv-1");
+
+        view.list().showUsages(new LocationDescriptionAdapter(cave, 0));
+
+        assertThat(test(find(com.vaadin.flow.component.confirmdialog.ConfirmDialog.class).single()).getHeader()).isEqualTo("Location Usage: cave");
+    }
+
+    @Test
+    void aLocationWithoutAnyName_isNamedByItsId() {
+        LocationData nameless = new LocationData();
+        nameless.setId("loc-1");
+        enterAdventure("adv-1");
+
+        view.list().showUsages(new LocationDescriptionAdapter(nameless, 0));
+
+        assertThat(test(find(com.vaadin.flow.component.confirmdialog.ConfirmDialog.class).single()).getHeader()).isEqualTo("Location Usage: loc-1");
     }
 }

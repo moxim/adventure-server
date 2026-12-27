@@ -88,7 +88,7 @@ public enum SystemMessageKey {
     SM51(51, ".", "is the termination for a compound sentence on PUTIN / TAKEOUT (and AUTOP / AutoTake) (.)"),
     SM52(52, "There isn't one of those in the %s.",
          "is printed when the player tries to take an item that isn't in a container. (There isn't one of those in the %s.)"),
-    SM53(53, "nothing.", "is the message for LISTAT action if no objects found. (nothing.)"),
+    SM53(53, "nothing.", "is the message for LISTAT action if no objects found, and for an examined item that holds nothing. (nothing.)"),
     SM54(54, "The %s is full.", "is printed when the player tries to put an item into a container that is full. (The %s is full.)"),
     SM55(55, "I can't take the %1s out of the %2s.",
          "is printed when the player tries to take an item out of a container that is not allowed. (I can't take the %1s out of the %2s.)"),
@@ -135,7 +135,9 @@ public enum SystemMessageKey {
     SM83(83, "Sub-workflows call each other too deeply.",
          "is printed when sub-workflows call each other more than 10 deep. (Sub-workflows call each other too deeply.)"),
     SM84(84, "There is nothing here for that.",
-         "is printed by the Do All action when no item fits. (There is nothing here for that.)")
+         "is printed by the Do All action when no item fits. (There is nothing here for that.)"),
+    SM85(85, "The %s holds:",
+         "is printed with the long description of an item that can hold things, above the list of them or message 53. (The %s holds:)")
     ;
 
     /**

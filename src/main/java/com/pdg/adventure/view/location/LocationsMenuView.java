@@ -168,7 +168,7 @@ public class LocationsMenuView extends VerticalLayout implements BeforeEnterObse
                 entryLocationSelector.setValue(loc);
             }
         });
-        list.usages("location", LocationDescriptionAdapter::getId,
+        list.usages("location", DescriptionTexts::nameOf,
                     location -> LocationUsageTracker.findLocationUsages(adventureData, location.getId()));
 
         GridContextMenu<LocationDescriptionAdapter> contextMenu = list.contextMenu();
@@ -189,7 +189,7 @@ public class LocationsMenuView extends VerticalLayout implements BeforeEnterObse
         list.onDelete(this::delete);
         list.onBlockedDelete((location, usageCount) -> {
             Notification notification = Notification.show(
-                    "Cannot delete location '" + location.getId() +
+                    "Cannot delete location '" + DescriptionTexts.nameOf(location) +
                     "' because it is still referenced " + usageCount +
                     " time(s). Please remove those references first.",
                     5000, Notification.Position.MIDDLE);

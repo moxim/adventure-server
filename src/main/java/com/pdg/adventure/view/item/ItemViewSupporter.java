@@ -49,7 +49,7 @@ public class ItemViewSupporter {
     }
 
     private static ConfirmDialog getConfirmDialog(final ItemData anItem) {
-        return UserDialogs.getConfirmDialog("Delete Item", "item", anItem.getId());
+        return UserDialogs.getConfirmDialog("Delete Item", "item", DescriptionTexts.nameOf(anItem));
     }
 
     /**
@@ -63,8 +63,8 @@ public class ItemViewSupporter {
                 ? holder.getItems().stream().filter(Objects::nonNull).count() : 0;
         if (held > 0) {
             Notification notification = Notification.show(
-                    "Cannot delete item '" + itemId + "' because it still holds " + held + " thing(s).", 5000,
-                    Notification.Position.MIDDLE);
+                    "Cannot delete item '" + DescriptionTexts.nameOf(anItem) + "' because it still holds " +
+                    held + " thing(s).", 5000, Notification.Position.MIDDLE);
             notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
             return;
         }
@@ -75,8 +75,8 @@ public class ItemViewSupporter {
 
         if (usageCount > 0) {
             Notification notification = Notification.show(
-                    "Cannot delete item '" + itemId + "' because it is referenced in " + usageCount +
-                    " command(s). Please remove those references first.", 5000, Notification.Position.MIDDLE);
+                    "Cannot delete item '" + DescriptionTexts.nameOf(anItem) + "' because it is referenced in " +
+                    usageCount + " command(s). Please remove those references first.", 5000, Notification.Position.MIDDLE);
             notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
         } else {
             final var dialog = getConfirmDialog(anItem);
@@ -156,9 +156,10 @@ public class ItemViewSupporter {
         UI.getCurrent().navigate(ItemEditorView.class, RouteIds.item(adventureData.getId(), anItemId));
     }
 
-    private void showItemUsage(ItemData item) {
+    // package-private for tests, as confirmDeleteListedItem
+    void showItemUsage(ItemData item) {
         List<ItemUsageTracker.ItemUsage> usages = ItemUsageTracker.findItemUsages(adventureData, item.getId());
-        UserDialogs.showUsages("Item Usage", "item", item.getId(), usages);
+        UserDialogs.showUsages("Item Usage", "item", DescriptionTexts.nameOf(item), usages);
     }
 
     private void createContextMenu(Grid<ItemData> grid) {

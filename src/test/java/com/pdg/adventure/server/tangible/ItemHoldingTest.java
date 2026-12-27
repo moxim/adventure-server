@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pdg.adventure.server.engine.GameContext;
 import com.pdg.adventure.server.action.CreateAction;
+import com.pdg.adventure.server.action.ExamineAction;
 import com.pdg.adventure.api.ExecutionResult;
 import com.pdg.adventure.server.action.MoveItemAction;
 import com.pdg.adventure.server.location.Location;
@@ -173,5 +174,55 @@ class ItemHoldingTest {
 
         assertThat(room.getContents()).containsExactly(bag);
         assertThat(bag.getParentContainer()).isSameAs(room);
+    }
+
+    @Test
+    void examiningAHolder_listsWhatItHolds() {
+        GenericContainer room = storage("room items");
+        GenericContainer bag = new GenericContainer(new DescriptionProvider("leather", "bag"), 10, true);
+        bag.setLongDescription("An old bag.");
+        Item coin = item("coin");
+        Item key = item("key");
+        bag.add(coin);
+        bag.add(key);
+        room.add(bag);
+        GameContext gameContext = new GameContext();
+        gameContext.setPocket(storage("pocket"));
+        gameContext.setCurrentLocation(new Location(new DescriptionProvider("hall"), room));
+        gameContext.setCurrentNoun("bag");
+
+        ExecutionResult result = new ExamineAction(gameContext).execute();
+
+        assertThat(result.getResultMessage().lines()).containsExactly("An old bag.", "The leather bag holds:",
+                coin.getEnrichedShortDescription() + ", ", key.getEnrichedShortDescription() + ".");
+    }
+
+    @Test
+    void anEmptyHolder_saysThatItHoldsNothing() {
+        GenericContainer bag = holder("bag");
+        bag.setLongDescription("An old bag.");
+
+        assertThat(bag.getLongDescription().lines()).containsExactly("An old bag.", "The bag holds:",
+                                                                       SystemMessageKey.SM53.defaultText());
+    }
+
+    @Test
+    void theShortDescriptionOfAHolder_doesNotListItsContents() {
+        GenericContainer bag = holder("bag");
+        String shortDescription = bag.getShortDescription();
+        String enriched = bag.getEnrichedShortDescription();
+        bag.add(item("coin"));
+
+        assertThat(bag.getShortDescription()).isEqualTo(shortDescription);
+        assertThat(bag.getEnrichedShortDescription()).isEqualTo(enriched);
+    }
+
+    @Test
+    void aLitHolder_givesItsLightLevelBeforeItsContents() {
+        GenericContainer cat = holder("cat");
+        cat.setLight(40);
+        cat.add(item("coin"));
+
+        assertThat(cat.getLongDescription()).containsSubsequence("light level is at 40", "The cat holds:", "coin");
     }
 }
