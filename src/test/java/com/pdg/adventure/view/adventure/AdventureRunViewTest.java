@@ -179,7 +179,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         enterViaAuthorRoute();
 
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.");
     }
 
@@ -193,7 +193,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         test(messageInput).send("go north");
 
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.", "go north", "You head north.");
     }
 
@@ -205,7 +205,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         enterViaAuthorRoute();
 
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.\nWhat now?");
     }
 
@@ -218,7 +218,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         test(find(MessageInput.class, view).single()).send("go north");
 
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.", "go north", "You head north.\nWhat next?");
     }
 
@@ -231,7 +231,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         test(find(MessageInput.class, view).single()).send("quit");
 
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.", "quit", "Bye.");
     }
 
@@ -249,7 +249,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         test(messageInput).send("look");
 
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.", "look",
                                   SystemMessageKey.SM9.defaultText() + "\na rusty key");
     }
@@ -283,7 +283,7 @@ class AdventureRunViewTest extends BrowserlessTest {
 
         verify(sessionFactory).startReplacingActive(eq(adventureData.getId()), any(RunOwner.class));
         MessageList messageList = find(MessageList.class, conflicted).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.");
         assertThat(find(MessageInput.class, conflicted).single().isEnabled()).isTrue();
     }
@@ -357,7 +357,7 @@ class AdventureRunViewTest extends BrowserlessTest {
 
         assertThat(messageInput.isEnabled()).isTrue();
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.");
     }
 
@@ -472,7 +472,7 @@ class AdventureRunViewTest extends BrowserlessTest {
 
         view.beforeEnter(event);
 
-        assertThat(test(find(MessageList.class, view).single()).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(find(MessageList.class, view).single()).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.");
     }
 
@@ -484,7 +484,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         view.beforeEnter(eventFor("player/library/adv-1/run"));
 
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.");
     }
 
@@ -525,7 +525,7 @@ class AdventureRunViewTest extends BrowserlessTest {
         view.beforeEnter(eventFor(AdventureRunView.menuRunPath("adv-1")));
 
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.");
     }
 
@@ -617,26 +617,34 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     // A message with its own font arrives inside the turn's text, wrapped by FontMarkup (see MessageAction):
-    // the view shows each font run as a message of its own and tags it with the font's CSS class.
+    // the turn stays one message, with the font's CSS class on that part of it.
     @Test
-    void aMessageWithItsOwnFont_isShownAsASeparateMessageCarryingThatFontsClass() {
+    void aMessageWithItsOwnFont_isShownInItWithinTheTurnsOneMessage() {
         stubOpeningRoom("A grand throne room.");
         enterViaAuthorRoute();
         String nl = System.lineSeparator();
         String turn = "You read the note:" + nl
-                      + com.pdg.adventure.server.engine.FontMarkup.wrap(
-                              "Meet me at midnight.", com.pdg.adventure.model.AdventureFont.SPECIAL_ELITE)
+                      + FontMarkup.wrap("Meet me at midnight.", com.pdg.adventure.model.AdventureFont.SPECIAL_ELITE)
                       + nl + "You put it down.";
         when(session.submit("read note")).thenReturn(new RunResult(List.of(turn), false));
 
         test(find(MessageInput.class, view).single()).send("read note");
 
-        List<MessageListItem> items = test(find(MessageList.class, view).single()).getMessages();
-        assertThat(items).extracting(MessageListItem::getText).containsExactly(
-                "A grand throne room.", "read note", "You read the note:", "Meet me at midnight.", "You put it down.");
-        assertThat(items.get(3).hasClassName("run-font-special-elite")).isTrue();
-        assertThat(items).filteredOn(item -> !item.getText().equals("Meet me at midnight."))
-                         .noneMatch(item -> item.hasClassName("run-font-special-elite"));
+        assertThat(messages()).extracting(AdventureRunViewTest::shownText).containsExactly(
+                "A grand throne room.", "read note", "You read the note:\nMeet me at midnight.\nYou put it down.");
+        assertThat(textIn("run-font-special-elite")).containsExactly("Meet me at midnight.");
+    }
+
+    @Test
+    void neitherTheGamesNorThePlayersText_canActAsHtml() {
+        stubOpeningRoom("<b>A</b> cave.");
+        enterViaAuthorRoute();
+        when(session.submit("<i>go</i>")).thenReturn(new RunResult(List.of("- *no*"), false));
+
+        test(find(MessageInput.class, view).single()).send("<i>go</i>");
+
+        assertThat(messages()).extracting(AdventureRunViewTest::shownText)
+                              .containsExactly("<b>A</b> cave.", "<i>go</i>", "- *no*");
     }
 
     @Test
@@ -651,10 +659,10 @@ class AdventureRunViewTest extends BrowserlessTest {
         test(find(MessageInput.class, view).single()).send("notes");
 
         List<MessageListItem> items = test(find(MessageList.class, view).single()).getMessages();
-        assertThat(items).extracting(MessageListItem::getText)
+        assertThat(items).extracting(AdventureRunViewTest::shownText)
                          .containsExactly("A grand throne room.", "notes",
                                           "My notebook:\n- Colonel Flint\n- Doctor Moss");
-        assertThat(items.getLast().hasClassName("run-font-caveat")).isTrue();
+        assertThat(textIn("run-font-caveat")).containsExactly("My notebook:\n- Colonel Flint\n- Doctor Moss");
     }
 
     @Test
@@ -665,8 +673,8 @@ class AdventureRunViewTest extends BrowserlessTest {
         enterViaAuthorRoute();
 
         List<MessageListItem> items = test(find(MessageList.class, view).single()).getMessages();
-        assertThat(items).extracting(MessageListItem::getText).containsExactly("A faded poster.");
-        assertThat(items.getFirst().hasClassName("run-font-cinzel")).isTrue();
+        assertThat(items).extracting(AdventureRunViewTest::shownText).containsExactly("A faded poster.");
+        assertThat(textIn("run-font-cinzel")).containsExactly("A faded poster.");
     }
 
     @Test
@@ -678,9 +686,9 @@ class AdventureRunViewTest extends BrowserlessTest {
         test(find(MessageInput.class, view).single()).send("look");
 
         List<MessageListItem> items = test(find(MessageList.class, view).single()).getMessages();
-        assertThat(items.getLast().getText()).isEqualTo("line one\nline two");
+        assertThat(shownText(items.getLast())).isEqualTo("line one\nline two");
         assertThat(items).noneMatch(item -> java.util.Arrays.stream(com.pdg.adventure.model.AdventureFont.values())
-                .anyMatch(font -> font.cssClassName().map(item::hasClassName).orElse(false)));
+                .anyMatch(font -> font.cssClassName().map(item.getText()::contains).orElse(false)));
     }
 
     @Test
@@ -746,7 +754,7 @@ class AdventureRunViewTest extends BrowserlessTest {
 
         verify(session).submitClick(MIDDLE, MIDDLE);
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.", "The door opens.\nWhat now?");
     }
 
@@ -931,7 +939,7 @@ class AdventureRunViewTest extends BrowserlessTest {
 
         verify(session).submitTimeout();
         MessageList messageList = find(MessageList.class, view).single();
-        assertThat(test(messageList).getMessages()).extracting(MessageListItem::getText)
+        assertThat(test(messageList).getMessages()).extracting(AdventureRunViewTest::shownText)
                 .containsExactly("A grand throne room.", "Time passes...\nWhat now?");
         assertArmed();
         assertThat(lastToken()).isGreaterThan(token);
@@ -1312,8 +1320,21 @@ class AdventureRunViewTest extends BrowserlessTest {
         return test(find(MessageList.class, view).single()).getMessages();
     }
 
-    private static boolean isRed(MessageListItem anItem) {
-        return anItem.hasClassName("run-ink-ff0000");
+    /** The text of a message as the browser shows it. */
+    private static String shownText(MessageListItem anItem) {
+        return org.jsoup.Jsoup.parseBodyFragment(anItem.getText()).body().wholeText();
+    }
+
+    /** All pieces of text, in any message, that carry this CSS class. */
+    private List<String> textIn(String aClass) {
+        return messages().stream()
+                         .flatMap(item -> org.jsoup.Jsoup.parseBodyFragment(item.getText()).getElementsByClass(aClass)
+                                                         .stream())
+                         .map(org.jsoup.nodes.Element::wholeText).toList();
+    }
+
+    private List<String> redText() {
+        return textIn("run-ink-ff0000");
     }
 
     private com.vaadin.flow.component.Component playSection() {
@@ -1326,15 +1347,15 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     @Test
-    void anInkInsideATurn_startsANewMessage_withItsClass_andThePromptUsesIt() {
+    void anInkInsideATurn_coloursTheRestOfItsMessage_andThePrompt() {
         stubOpeningRoom("A grand throne room.");
         enterViaAuthorRoute();
 
         List<MessageListItem> items = goAndLeaveInk(RED, "You go.\n" + FontMarkup.inkMarker(RED) + "It burns!");
 
-        assertThat(items).extracting(MessageListItem::getText)
-                         .containsExactly("A grand throne room.", "go", "You go.", "It burns!\nWhat now?");
-        assertThat(items).extracting(AdventureRunViewTest::isRed).containsExactly(false, false, false, true);
+        assertThat(items).extracting(AdventureRunViewTest::shownText)
+                         .containsExactly("A grand throne room.", "go", "You go.\nIt burns!\nWhat now?");
+        assertThat(redText()).containsExactly("It burns!\nWhat now?");
         assertThat(view.getElement().getChildren().filter(child -> "style".equals(child.getTag()))
                        .map(com.vaadin.flow.dom.Element::getText))
                 .singleElement().asString().contains("run-ink-ff0000");
@@ -1348,9 +1369,9 @@ class AdventureRunViewTest extends BrowserlessTest {
 
         List<MessageListItem> items = goAndLeaveInk(null, "Hot." + FontMarkup.inkMarker(null) + "Cool.");
 
-        assertThat(items).extracting(MessageListItem::getText)
-                         .containsExactly("A grand throne room.", "go", "Hot.", "Cool.\nWhat now?");
-        assertThat(items).extracting(AdventureRunViewTest::isRed).containsExactly(false, true, true, false);
+        assertThat(items).extracting(AdventureRunViewTest::shownText)
+                         .containsExactly("A grand throne room.", "go", "Hot.Cool.\nWhat now?");
+        assertThat(redText()).containsExactly("go", "Hot.");
     }
 
     @Test
@@ -1360,9 +1381,9 @@ class AdventureRunViewTest extends BrowserlessTest {
 
         List<MessageListItem> items = goAndLeaveInk(RED, "Your arm hurts.");
 
-        assertThat(items).extracting(MessageListItem::getText)
-                         .containsExactly("A grand throne room.", "go", "Your arm hurts.", "What now?");
-        assertThat(items).extracting(AdventureRunViewTest::isRed).containsExactly(false, false, false, true);
+        assertThat(items).extracting(AdventureRunViewTest::shownText)
+                         .containsExactly("A grand throne room.", "go", "Your arm hurts.\nWhat now?");
+        assertThat(redText()).containsExactly("What now?");
     }
 
     @Test
@@ -1376,8 +1397,8 @@ class AdventureRunViewTest extends BrowserlessTest {
 
         enterViaAuthorRoute();
 
-        assertThat(messages()).extracting(MessageListItem::getText).containsExactly("A grand throne room.", "What now?");
-        assertThat(messages()).extracting(AdventureRunViewTest::isRed).containsExactly(false, true);
+        assertThat(messages()).extracting(AdventureRunViewTest::shownText).containsExactly("A grand throne room.\nWhat now?");
+        assertThat(redText()).containsExactly("What now?");
     }
 
     @Test
@@ -1390,11 +1411,10 @@ class AdventureRunViewTest extends BrowserlessTest {
         view.handleTimeout(lastToken());
         view.handlePictureClick(50, 75, 200, 100, 200, 100);
 
-        assertThat(messages()).filteredOn(item -> !item.getText().startsWith("A grand"))
-                              .extracting(MessageListItem::getText)
+        assertThat(messages()).filteredOn(item -> !shownText(item).startsWith("A grand"))
+                              .extracting(AdventureRunViewTest::shownText)
                               .containsExactly("Time passes...\nWhat now?", "Clicked.");
-        assertThat(messages()).filteredOn(item -> !item.getText().startsWith("A grand"))
-                              .allMatch(AdventureRunViewTest::isRed);
+        assertThat(redText()).containsExactly("Time passes...\nWhat now?", "Clicked.");
     }
 
     @Test
@@ -1442,7 +1462,7 @@ class AdventureRunViewTest extends BrowserlessTest {
 
         List<MessageListItem> items = goAndLeaveInk(null, "You go.");
 
-        assertThat(items).extracting(MessageListItem::getText)
+        assertThat(items).extracting(AdventureRunViewTest::shownText)
                          .containsExactly("A grand throne room.", "go", "You go.\nWhat now?");
         assertThat(paperOnShow()).isNull();
         assertThat(view.getElement().getChildren().filter(child -> "style".equals(child.getTag()))

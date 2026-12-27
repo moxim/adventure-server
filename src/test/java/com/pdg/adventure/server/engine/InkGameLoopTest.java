@@ -82,7 +82,7 @@ class InkGameLoopTest {
     void messageInkMessage_changesTheColourInBetween() {
         respond("wave", new MessageAction("before"), red(), new MessageAction("after"));
 
-        assertThat(type("wave")).containsExactly(text("before", null), text("after", RED));
+        assertThat(type("wave")).containsExactly(text("before" + System.lineSeparator(), null), text("after", RED));
     }
 
     @Test
@@ -94,7 +94,7 @@ class InkGameLoopTest {
         List<Segment> segments = type("look");
 
         assertThat(segments).hasSize(2);
-        assertThat(segments.getFirst().text()).startsWith("You are in the throne room.");
+        assertThat(segments.getFirst().text().stripLeading()).startsWith("You are in the throne room.");
         assertThat(segments.getFirst().ink()).isNull();
         assertThat(segments.getLast()).isEqualTo(text("A chill runs down your spine.", RED));
     }
@@ -105,7 +105,7 @@ class InkGameLoopTest {
         workflow.addWorkflowTwoEntry(new GenericCommandDescription("a"), command("a", red()));
         workflow.addWorkflowTwoEntry(new GenericCommandDescription("b"), command("b", new MessageAction("It rains.")));
 
-        assertThat(type("wave")).containsExactly(text("You wave.", null), text("It rains.", RED));
+        assertThat(type("wave")).containsExactly(text("You wave.\n", null), text("It rains.", RED));
     }
 
     @Test
@@ -118,7 +118,7 @@ class InkGameLoopTest {
             }
         }, new MessageAction("after"));
 
-        assertThat(type("wave")).containsExactly(text("before", null), text("after", RED));
+        assertThat(type("wave")).containsExactly(text("before" + System.lineSeparator(), null), text("after", RED));
     }
 
     @Test
@@ -156,8 +156,7 @@ class InkGameLoopTest {
         workflow.addWorkflowOneEntry(new GenericCommandDescription("a"), command("a", red()));
         type("look");
 
-        // a line break at the very start goes whenever there is a marker, as for fonts
-        assertThat(typeAgain("look")).containsExactly(text(withoutInk.stripLeading(), RED));
+        assertThat(typeAgain("look")).containsExactly(text(withoutInk, RED));
     }
 
     @Test

@@ -48,16 +48,16 @@ class FontMarkupTest {
     }
 
     @Test
-    void aMarkedMessageBetweenPlainLinesBecomesThreeSegmentsWithoutTheLineBreaks() {
+    void aMarkedMessageBetweenPlainLinesBecomesThreeSegments_theLineBreaksAreKept() {
         String text = "You enter the study." + NL + FontMarkup.wrap("Meet me at midnight.", AdventureFont.SPECIAL_ELITE)
                       + NL + "The clock ticks.";
 
         List<Segment> segments = FontMarkup.split(text);
 
         assertThat(segments).containsExactly(
-                new Segment("You enter the study.", AdventureFont.DEFAULT),
+                new Segment("You enter the study." + NL, AdventureFont.DEFAULT),
                 new Segment("Meet me at midnight.", AdventureFont.SPECIAL_ELITE),
-                new Segment("The clock ticks.", AdventureFont.DEFAULT));
+                new Segment(NL + "The clock ticks.", AdventureFont.DEFAULT));
     }
 
     private static String cinzel(String aText) {
@@ -72,9 +72,9 @@ class FontMarkupTest {
     void markedMessagesInARowWithTheSameFontAreOneSegmentWithTheirLineBreaks() {
         assertThat(FontMarkup.split("before" + NL + cinzel("Notes:") + NL + cinzel("- one") + NL + cinzel("- two") + NL
                                     + "after"))
-                .containsExactly(new Segment("before", AdventureFont.DEFAULT),
+                .containsExactly(new Segment("before" + NL, AdventureFont.DEFAULT),
                                  cinzelSegment("Notes:" + NL + "- one" + NL + "- two"),
-                                 new Segment("after", AdventureFont.DEFAULT));
+                                 new Segment(NL + "after", AdventureFont.DEFAULT));
     }
 
     @Test
@@ -87,13 +87,13 @@ class FontMarkupTest {
     @Test
     void markedMessagesInARowWithDifferentFontsStaySeparate() {
         assertThat(FontMarkup.split(cinzel("a") + NL + FontMarkup.wrap("b", AdventureFont.LORA)))
-                .containsExactly(cinzelSegment("a"), new Segment("b", AdventureFont.LORA));
+                .containsExactly(cinzelSegment("a" + NL), new Segment("b", AdventureFont.LORA));
     }
 
     @Test
     void aNewInkSeparatesMarkedMessagesOfTheSameFont_theInkInForceDoesNot() {
         assertThat(FontMarkup.split(cinzel("a") + "\n" + ink(RED) + cinzel("b")))
-                .containsExactly(cinzelSegment("a"), new Segment("b", AdventureFont.CINZEL, RED));
+                .containsExactly(cinzelSegment("a\n"), new Segment("b", AdventureFont.CINZEL, RED));
         assertThat(FontMarkup.split(cinzel("a") + "\n" + ink(null) + cinzel("b")))
                 .containsExactly(cinzelSegment("a\nb"));
         assertThat(FontMarkup.split(cinzel("a") + ink(null) + "\n" + cinzel("b")))
@@ -164,7 +164,7 @@ class FontMarkupTest {
 
     @Test
     void aNewInk_startsASegment() {
-        assertThat(FontMarkup.split("a\n" + ink(RED) + "b")).containsExactly(plain("a", null), plain("b", RED));
+        assertThat(FontMarkup.split("a\n" + ink(RED) + "b")).containsExactly(plain("a\n", null), plain("b", RED));
     }
 
     @Test
@@ -186,12 +186,16 @@ class FontMarkupTest {
     @Test
     void fontAndInk_together() {
         assertThat(FontMarkup.split(ink(RED) + FontMarkup.wrap("a", AdventureFont.CINZEL) + "\nb"))
-                .containsExactly(new Segment("a", AdventureFont.CINZEL, RED), plain("b", RED));
+                .containsExactly(new Segment("a", AdventureFont.CINZEL, RED), plain("\nb", RED));
     }
 
     @Test
-    void aNewInk_dropsTheSeparatorAroundIt() {
-        assertThat(FontMarkup.split("a " + ink(RED) + " b")).containsExactly(plain("a", null), plain("b", RED));
+    void aNewInk_dropsOneOfTheSeparatorsAroundIt() {
+        assertThat(FontMarkup.split("a " + ink(RED) + " b")).containsExactly(plain("a ", null), plain("b", RED));
+        assertThat(FontMarkup.split("a" + NL + ink(RED) + NL + "b")).containsExactly(plain("a" + NL, null), plain("b", RED));
+        assertThat(FontMarkup.split("a" + ink(RED) + "b")).containsExactly(plain("a", null), plain("b", RED));
+        assertThat(FontMarkup.split("a\n" + ink(RED) + "\n" + ink(BLUE) + "\nb"))
+                .containsExactly(plain("a\n", null), plain("b", BLUE));
     }
 
     @Test

@@ -192,85 +192,76 @@
   src: url("fonts/island-moments-latin-400-normal.woff2") format("woff2");
 }
 
-/* One message in its own font (MessageData.font): AdventureRunView puts the font's class on that message.
-   Both properties are set because the message element may take its font from either. */
+/* The text of a message on the play screen (RunText): line breaks and spaces count, as in plain text. */
 
-vaadin-message.run-font-inter {
+vaadin-message .run-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: var(--lumo-line-height-m);
+}
+
+/* Text in its own font (MessageData.font) within such a message. */
+
+vaadin-message .run-font-inter {
   font-family: "Inter", system-ui, sans-serif;
-  --lumo-font-family: "Inter", system-ui, sans-serif;
 }
 
-vaadin-message.run-font-lora {
+vaadin-message .run-font-lora {
   font-family: "Lora", Georgia, serif;
-  --lumo-font-family: "Lora", Georgia, serif;
 }
 
-vaadin-message.run-font-ibm-plex-mono {
+vaadin-message .run-font-ibm-plex-mono {
   font-family: "IBM Plex Mono", ui-monospace, monospace;
-  --lumo-font-family: "IBM Plex Mono", ui-monospace, monospace;
 }
 
-vaadin-message.run-font-medieval-sharp {
+vaadin-message .run-font-medieval-sharp {
   font-family: "MedievalSharp", Georgia, serif;
-  --lumo-font-family: "MedievalSharp", Georgia, serif;
 }
 
-vaadin-message.run-font-cinzel {
+vaadin-message .run-font-cinzel {
   font-family: "Cinzel", Georgia, serif;
-  --lumo-font-family: "Cinzel", Georgia, serif;
 }
 
-vaadin-message.run-font-oxanium {
+vaadin-message .run-font-oxanium {
   font-family: "Oxanium", system-ui, sans-serif;
-  --lumo-font-family: "Oxanium", system-ui, sans-serif;
 }
 
-vaadin-message.run-font-share-tech-mono {
+vaadin-message .run-font-share-tech-mono {
   font-family: "Share Tech Mono", ui-monospace, monospace;
-  --lumo-font-family: "Share Tech Mono", ui-monospace, monospace;
 }
 
-vaadin-message.run-font-special-elite {
+vaadin-message .run-font-special-elite {
   font-family: "Special Elite", "Courier New", monospace;
-  --lumo-font-family: "Special Elite", "Courier New", monospace;
 }
 
-vaadin-message.run-font-im-fell-english {
+vaadin-message .run-font-im-fell-english {
   font-family: "IM Fell English", Georgia, serif;
-  --lumo-font-family: "IM Fell English", Georgia, serif;
 }
 
-vaadin-message.run-font-courier-prime {
+vaadin-message .run-font-courier-prime {
   font-family: "Courier Prime", "Courier New", monospace;
-  --lumo-font-family: "Courier Prime", "Courier New", monospace;
 }
 
-vaadin-message.run-font-asimovian {
+vaadin-message .run-font-asimovian {
   font-family: "Asimovian", system-ui, sans-serif;
-  --lumo-font-family: "Asimovian", system-ui, sans-serif;
 }
 
-vaadin-message.run-font-audiowide {
+vaadin-message .run-font-audiowide {
   font-family: "Audiowide", system-ui, sans-serif;
-  --lumo-font-family: "Audiowide", system-ui, sans-serif;
 }
 
-vaadin-message.run-font-unifraktur-maguntia {
+vaadin-message .run-font-unifraktur-maguntia {
   font-family: "UnifrakturMaguntia", Georgia, serif;
-  --lumo-font-family: "UnifrakturMaguntia", Georgia, serif;
 }
 
-vaadin-message.run-font-caveat {
+vaadin-message .run-font-caveat {
   font-family: "Caveat", cursive;
-  --lumo-font-family: "Caveat", cursive;
 }
 
-vaadin-message.run-font-carattere {
+vaadin-message .run-font-carattere {
   font-family: "Carattere", cursive;
-  --lumo-font-family: "Carattere", cursive;
 }
 
-vaadin-message.run-font-island-moments {
+vaadin-message .run-font-island-moments {
   font-family: "Island Moments", cursive;
-  --lumo-font-family: "Island Moments", cursive;
 }

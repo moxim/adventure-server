@@ -1,17 +1,17 @@
 package com.pdg.adventure.view.adventure;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.messages.MessageListItem;
 import com.vaadin.flow.dom.Element;
 
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.pdg.adventure.model.GameColour;
 
 /**
- * Shows a game's ink and paper on the play screen. A message can carry a CSS class but no style of its own, so every ink
+ * Shows a game's ink and paper on the play screen. A piece of text carries a CSS class and no style of its own, so every ink
  * used gets a class and a rule in a style element the view holds. Only {@link GameColour}s, which are always valid, get
  * into the CSS.
  */
@@ -38,20 +38,19 @@ class RunColours {
         return style;
     }
 
-    /** Writes the message in this ink; null leaves it in the default ink, which follows the paper. */
-    void colour(MessageListItem anItem, GameColour anInk) {
+    /** The CSS class of text in this ink, with its rule in place; none for null, the default ink, which follows the paper. */
+    Optional<String> classOf(GameColour anInk) {
         if (anInk == null) {
-            return;
+            return Optional.empty();
         }
-        anItem.addClassNames(anInk.inkClass());
         if (inks.add(anInk)) {
             style.setText(inks.stream().map(RunColours::rule).collect(Collectors.joining("\n")));
         }
+        return Optional.of(anInk.inkClass());
     }
 
     private static String rule(GameColour anInk) {
-        return "vaadin-message.%s { color: %s; %s: %s; }".formatted(anInk.inkClass(), anInk.hex(), BODY_TEXT_COLOUR,
-                                                                    anInk.hex());
+        return "vaadin-message .%s { color: %s; }".formatted(anInk.inkClass(), anInk.hex());
     }
 
     /**

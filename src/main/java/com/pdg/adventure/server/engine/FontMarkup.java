@@ -17,8 +17,8 @@ import com.pdg.adventure.model.GameColour;
  * <p>
  * Actions don't print: each returns a result message, the messages of a command/chain are joined into one
  * string and printed once per turn. A message that has a font therefore wraps itself as
- * {@code START <font name> SEP <text> END}; {@code AdventureRunView} splits the turn's text back into one
- * message per font, and console output has the markers {@link #strip stripped}.
+ * {@code START <font name> SEP <text> END}; {@code AdventureRunView} splits the turn's text into its runs of one
+ * font and ink, and console output has the markers {@link #strip stripped}.
  * <p>
  * The markers are Unicode private-use characters on purpose: {@code Workflow} calls {@code String.trim()} on
  * joined result text, which would silently remove control characters (everything &lt;= U+0020) at the edges.
@@ -97,12 +97,11 @@ public final class FontMarkup {
     }
 
     /**
-     * Splits a turn's text into its runs of one font and one ink, starting in {@code aStartInk}. Text without any
-     * marker is one untouched {@code DEFAULT} segment. When markers are present, the line breaks around each run and
-     * the white space around a change of ink are dropped (they only separated messages) and blank runs vanish. Marked
-     * messages that follow each other in the same font and ink are one run, with whatever separated them. A
-     * marker for the ink already in force ends nothing and vanishes with one separator. Malformed markup never throws and never leaves a marker in
-     * the text.
+     * Splits a turn's text into its runs of one font and one ink, starting in {@code aStartInk}. The runs one after the
+     * other are the text as the actions laid it out, line breaks included; only the markers are gone, each ink marker
+     * together with one of the separators around it. White space between two runs belongs to the first. Text without any
+     * marker is one untouched {@code DEFAULT} segment, blank text has none. Malformed markup never throws and never
+     * leaves a marker in the text.
      */
     public static List<Segment> split(String aText, GameColour aStartInk) {
         if (aText == null || aText.isBlank()) {
@@ -118,11 +117,7 @@ public final class FontMarkup {
         private final List<Segment> segments = new ArrayList<>();
         /** The text outside any font since the last segment. */
         private final StringBuilder plain = new StringBuilder();
-        /** The marked messages of one font and ink read so far; the next one may still belong to them. */
-        private final StringBuilder fontRun = new StringBuilder();
-        private AdventureFont fontOfRun;
         private GameColour ink;
-        private boolean afterNewInk;
         private int position;
 
         private Splitter(String aText, GameColour aStartInk) {
@@ -139,8 +134,8 @@ public final class FontMarkup {
             while (position < text.length()) {
                 readNext();
             }
-            addFontRun();
-            addSegment(segments, takePlainText(), AdventureFont.DEFAULT, ink);
+            addPlainText();
+            segments.removeIf(segment -> segment.text().isBlank());
             return segments;
         }
 
@@ -164,55 +159,49 @@ public final class FontMarkup {
                 return;
             }
             int end = text.indexOf(END, sep + 1);
-            AdventureFont font = fontNamed(text.substring(position + 1, sep));
-            String textBefore = takePlainText();
-            if (font == fontOfRun && textBefore.isBlank()) {
-                fontRun.append(textBefore);
-            } else {
-                addFontRun();
-                addSegment(segments, textBefore, AdventureFont.DEFAULT, ink);
-                fontOfRun = font;
-            }
-            afterNewInk = false;
-            fontRun.append(findNextBodyOfText(text, end, sep));
+            addPlainText();
+            add(findNextBodyOfText(text, end, sep), fontNamed(text.substring(position + 1, sep)));
             position = getNextPosition(text, end);
         }
 
-        /** Ends the run of marked messages, if there is one. */
-        private void addFontRun() {
-            if (fontOfRun != null) {
-                addSegment(segments, fontRun.toString(), fontOfRun, ink);
-                fontRun.setLength(0);
-                fontOfRun = null;
-            }
+        private void readInkMarker() {
+            addPlainText();
+            ink = inkNamed(inkMarker.group(1));
+            position = endOfInkMarker(text, inkMarker.end(), segments.isEmpty() ? "" : segments.getLast().text());
         }
 
-        private void readInkMarker() {
-            GameColour newInk = inkNamed(inkMarker.group(1));
-            if (Objects.equals(newInk, ink)) {
-                position = endOfUselessMarker(text, inkMarker.end(), fontRun.toString() + plain);
+        private void addPlainText() {
+            add(plain.toString(), AdventureFont.DEFAULT);
+            plain.setLength(0);
+        }
+
+        /** Continues the last segment if the text looks the same or is blank, else starts a new one. */
+        private void add(String aText, AdventureFont aFont) {
+            String added = aText.replaceAll(MARKER_CHARS, "");
+            if (added.isEmpty()) {
                 return;
             }
-            addFontRun();
-            addSegment(segments, takePlainText().stripTrailing(), AdventureFont.DEFAULT, ink);
-            ink = newInk;
-            afterNewInk = true;
-            position = inkMarker.end();
-        }
-
-        /** Takes the text collected so far out of the builder, without its leading white space behind a new ink. */
-        private String takePlainText() {
-            String collected = plain.toString();
-            plain.setLength(0);
-            return afterNewInk ? collected.stripLeading() : collected;
+            Segment next = new Segment(added, aFont, ink);
+            if (!segments.isEmpty()) {
+                Segment last = segments.getLast();
+                boolean looksLikeLast = last.font() == aFont && Objects.equals(last.ink(), ink);
+                if (looksLikeLast || added.isBlank()) {
+                    segments.removeLast();
+                    next = new Segment(last.text() + added, last.font(), last.ink());
+                } else if (last.text().isBlank()) {
+                    segments.removeLast();
+                    next = new Segment(last.text() + added, aFont, ink);
+                }
+            }
+            segments.add(next);
         }
     }
 
     /**
-     * Where the text goes on behind a marker that changes nothing. The engine separated the marker from both its
-     * neighbours; one of the two separators goes with it, or an empty line or a leading space would stay behind.
+     * Where the text goes on behind an ink marker. The engine separated the marker from both its neighbours; one of the
+     * two separators goes with it, or an empty line or a leading space would stay behind.
      */
-    private static int endOfUselessMarker(String aText, int aMarkerEnd, String aTextSoFar) {
+    private static int endOfInkMarker(String aText, int aMarkerEnd, String aTextSoFar) {
         boolean isSeparatedBefore = aTextSoFar.isEmpty()
                                     || Character.isWhitespace(aTextSoFar.charAt(aTextSoFar.length() - 1));
         if (!isSeparatedBefore) {
@@ -250,26 +239,6 @@ public final class FontMarkup {
     private static boolean containsMarker(String aText) {
         return aText.indexOf(START) >= 0 || aText.indexOf(SEP) >= 0 || aText.indexOf(END) >= 0
                || aText.indexOf(INK) >= 0;
-    }
-
-    private static void addSegment(List<Segment> someSegments, String aText, AdventureFont aFont,
-                                   GameColour anInk) {
-        String text = trimLineBreaks(aText.replaceAll(MARKER_CHARS, ""));
-        if (!text.isBlank()) {
-            someSegments.add(new Segment(text, aFont, anInk));
-        }
-    }
-
-    private static String trimLineBreaks(String aText) {
-        int from = 0;
-        int to = aText.length();
-        while (from < to && (aText.charAt(from) == '\n' || aText.charAt(from) == '\r')) {
-            from++;
-        }
-        while (to > from && (aText.charAt(to - 1) == '\n' || aText.charAt(to - 1) == '\r')) {
-            to--;
-        }
-        return aText.substring(from, to);
     }
 
     /** The ink a marker names; null, the default ink, for DEFAULT and anything that is no colour. */

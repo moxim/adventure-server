@@ -24,7 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Up** and **Down** of a condition or an action are greyed out at the ends of the list.
 - **Run Adventure** is greyed out again after the selected adventure has been deleted. Until now it stayed enabled for an adventure that no longer existed.
 - **Edit Word** on the Vocabulary page is greyed out whenever no word is selected, also after the selected word has been deleted.
-- Messages with a font of their own that follow each other in the same font and colour appear together again, one below the other, instead of each as a new narrator line. After a **Msg** the next one continues on the same line, as it does without a font.
+- All the game says in one turn appears as one narrator line again, also when it changes the font or the colour. Until now every message with a font of its own and every **Ink** started a new narrator line. After a **Msg** the next text continues on the same line, also in another font or colour.
 
 ## [2.1.0] - 2026-12-24
 
