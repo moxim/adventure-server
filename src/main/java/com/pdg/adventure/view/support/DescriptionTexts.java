@@ -138,9 +138,17 @@ public final class DescriptionTexts {
 
     /** As {@link #nameOf(Describable)}. */
     public static String nameOf(ItemData anItem) {
-        DescriptionData description = anItem.getDescriptionData();
-        return nameOf(description.getShortDescription(), description.getSafeAdjective(), description.getSafeNoun(),
-                      anItem.getId());
+        return nameOf(anItem.getDescriptionData(), anItem.getId());
+    }
+
+    /** As {@link #nameOf(Describable)}. */
+    public static String nameOf(LocationData aLocation) {
+        return nameOf(aLocation.getDescriptionData(), aLocation.getId());
+    }
+
+    private static String nameOf(DescriptionData aDescription, String anId) {
+        return nameOf(aDescription.getShortDescription(), aDescription.getSafeAdjective(), aDescription.getSafeNoun(),
+                      anId);
     }
 
     private static String nameOf(String aShortDescription, String anAdjective, String aNoun, String anId) {

@@ -98,7 +98,7 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
 
         assertThat(find(TextField.class, view).withValue("item-1").exists()).isTrue();
         assertThat(find(TextField.class, view).withValue("adv-1").exists()).isTrue();
-        assertThat(view.getPageTitle()).isEqualTo("Edit Item: a rusty key");
+        assertThat(view.getPageTitle()).isEqualTo("Edit Item: a rusty key (in Location loc-1)");
     }
 
     @Test
@@ -130,7 +130,7 @@ class ItemEditorViewRoutingTest extends BrowserlessTest {
                 new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
                 new RouteParam(RouteIds.ITEM_ID.getValue(), "item-1")));
 
-        assertThat(view.getPageTitle()).isEqualTo("Edit Item: a key");
+        assertThat(view.getPageTitle()).isEqualTo("Edit Item: a key (in Location loc-1)");
     }
 
     /** A hall with a key and a cat that holds nothing yet; nothing in the pocket, nothing unplaced. */

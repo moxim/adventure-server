@@ -324,8 +324,8 @@ public class ItemEditorView extends VerticalLayout
                                   .flatMap(item -> ItemTree.find(adventure, item.getId()))
                                   .ifPresent(placed -> {
                                       setData(adventure, placed.item(), placed.parent(), true);
-                                      pageTitle = "Edit Item: " + DescriptionTexts.getDescriptionText(
-                                              placed.item().getDescriptionData());
+                                      pageTitle = "Edit Item: " + DescriptionTexts.nameOf(placed.item()) + " ("
+                                                  + ItemPlacement.placeInHeader(adventure, placed.parent()) + ")";
                                   });
         } else {
             containerForNewItemOrForward(adventure, event).ifPresent(container -> {
