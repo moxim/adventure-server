@@ -450,16 +450,18 @@ string, and `GameLoop` prints that string once per turn. So a message's font has
 and blank text are never wrapped, so adventures without message fonts produce byte-identical output.
 
 `AdventureRunView.renderNarratorLines` runs `FontMarkup.split` on the turn's text (both the per-turn lines and
-the opening room): text without markers is one message as before; with markers, each font run becomes its own
-`MessageListItem` tagged with the font's class (`AdventureFont.cssClassName()`, e.g. `run-font-special-elite`),
-which `styles/adventure-fonts.css` maps to the font on `vaadin-message`. The console's default sink uses
+the opening room) into runs of one font and ink. The turn is always **one** `MessageListItem`; `RunText` puts each run
+into a `<span>` with the font's class (`AdventureFont.cssClassName()`, e.g. `run-font-special-elite`), which
+`styles/adventure-fonts.css` maps to the font, and the ink's class (`RunColours`). For that the message list is in
+Markdown mode, but no text acts as Markdown: a message is a single HTML block without line breaks in its source, which
+Markdown passes through, and the text in it, the player's too, is escaped. The console's default sink uses
 `FontMarkup.strip`; a browser session's sink keeps the markers. Unknown font names (a retired font) fall back to
 `DEFAULT`. Only `MessageAction` text gets a font — location/item descriptions and system messages do not.
 
 **Ink markers.** `InkAction` leaves `INK <#RRGGBB or DEFAULT> SEP` (`FontMarkup.inkMarker`, `INK` is `U+E003`) in the
 text. It has no end: it colours everything after it, whatever its kind, until the next marker. `split(text, startInk)`
-gives every segment its ink; a marker for the ink already in force starts no new segment and vanishes with one of its
-separators; the white space around a change is dropped. `inkAfter` tells the ink at the end of a text. A marker is not blank, so code that asks whether
+gives every segment its ink; each marker vanishes with one of the separators around it, all other white space stays.
+`inkAfter` tells the ink at the end of a text. A marker is not blank, so code that asks whether
 something was said must look at `FontMarkup.strip(text)`.
 
 `GameColour` (`model`) is a valid colour, `#RRGGBB` in upper case. It knows the eight names, parses what an author types

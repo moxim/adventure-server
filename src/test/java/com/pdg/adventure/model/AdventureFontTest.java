@@ -113,15 +113,13 @@ class AdventureFontTest {
                 .forEach(font -> {
                     String stack = font.cssFontFamily().orElseThrow();
                     Matcher rule = Pattern.compile(
-                            "vaadin-message\\." + Pattern.quote(font.cssClassName().orElseThrow()) + "\\s*\\{([^}]*)\\}")
+                            "vaadin-message \\." + Pattern.quote(font.cssClassName().orElseThrow()) + "\\s*\\{([^}]*)\\}")
                                           .matcher(css);
                     boolean found = rule.find();
                     softly.assertThat(found).as("rule for %s", font).isTrue();
                     if (found) {
-                        // set both: the message element may take its font from the property or from font-family
                         softly.assertThat(declarationsIn(rule.group(1))).as("rule body of %s", font)
-                              .contains(withoutFormatting("font-family: " + stack),
-                                        withoutFormatting("--lumo-font-family: " + stack));
+                              .contains(withoutFormatting("font-family: " + stack));
                     }
                 }));
     }

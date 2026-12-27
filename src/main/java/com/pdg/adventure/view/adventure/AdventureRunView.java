@@ -106,6 +106,8 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         accessService = anAccessService;
 
         messageList.setSizeFull();
+        // For different fonts and colours within one message, not for Markdown: see RunText.
+        messageList.setMarkdown(true);
         messageInput.setWidthFull();
         messageInput.focus();
         messageInput.addSubmitListener(this::handleSubmit);
@@ -325,9 +327,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             return;
         }
         String input = event.getValue();
-        MessageListItem playersLine = new MessageListItem(input);
-        runColours.colour(playersLine, inkInForce());
-        messageList.addItem(playersLine);
+        showMessage(List.of(new FontMarkup.Segment(input, AdventureFont.DEFAULT, inkInForce())));
         try {
             handleInput(input);
         } catch (RuntimeException e) {
@@ -490,17 +490,16 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
             boolean isInkLost = !Objects.equals(ink, FontMarkup.inkAfter(String.join("\n", lines), aStartInk));
             all.add(isInkLost ? FontMarkup.inkMarker(ink) + prompt : prompt);
         }
-        // A message with its own font wraps its text in markers and an Ink leaves one (FontMarkup); each run of one
-        // font and ink becomes a message of its own, tagged with their CSS classes. Text without markers is one
-        // message, as always.
-        // TODO: Review needed — one message bubble per run: a marked message between plain lines splits the
-        //  turn into several bubbles instead of staying inside one.
-        for (FontMarkup.Segment segment : FontMarkup.split(String.join("\n", all), aStartInk)) {
-            MessageListItem item = new MessageListItem(segment.text());
-            segment.font().cssClassName().ifPresent(item::addClassNames);
-            runColours.colour(item, segment.ink());
-            messageList.addItem(item);
+        // A message with its own font wraps its text in markers and an Ink leaves one (FontMarkup). The turn is one
+        // message all the same, with each run of one font and ink styled inside it.
+        List<FontMarkup.Segment> segments = FontMarkup.split(String.join("\n", all), aStartInk);
+        if (!segments.isEmpty()) {
+            showMessage(segments);
         }
+    }
+
+    private void showMessage(List<FontMarkup.Segment> someSegments) {
+        messageList.addItem(new MessageListItem(RunText.toHtml(someSegments, runColours::classOf)));
     }
 
     private void refreshPaper() {

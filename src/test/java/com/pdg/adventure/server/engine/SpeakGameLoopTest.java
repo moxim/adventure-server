@@ -411,7 +411,7 @@ class SpeakGameLoopTest {
 
         assertThat(dancing(new InkAction(red, gameContext), new MessageAction("I obey."),
                            new InkAction(null, gameContext)))
-                .containsExactly(new FontMarkup.Segment("The black cat says: \"I obey.\"", AdventureFont.DEFAULT, red));
+                .containsExactly(new FontMarkup.Segment("The black cat says: \"I obey.\"" + System.lineSeparator(), AdventureFont.DEFAULT, red));
         assertThat(FontMarkup.inkAfter(told.toString(), red)).isNull();
     }
 }
