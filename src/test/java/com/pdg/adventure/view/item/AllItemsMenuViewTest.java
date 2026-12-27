@@ -304,4 +304,14 @@ class AllItemsMenuViewTest extends BrowserlessTest {
         assertThat(adventure.getUnplacedItems().getItems()).extracting(ItemData::getId).containsExactly("ghost");
         verify(adventureService, never()).saveAdventureData(any());
     }
+
+    @Test
+    void theItemUsage_namesTheItemByItsShortDescription() {
+        bag.getDescriptionData().setShortDescription("a leather bag");
+        AllItemsMenuView view = openView();
+
+        view.list().showUsages(row(view, "bag"));
+
+        assertThat(test(find(com.vaadin.flow.component.confirmdialog.ConfirmDialog.class).single()).getHeader()).isEqualTo("Item Usage: a leather bag");
+    }
 }

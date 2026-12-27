@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Every button that saves reads **Save**, and every button that goes back reads **Back**, without further words such as "Save Response" or "Back to Location".
 - The **Vocabulary** page no longer has a **Save** button. It was not needed: every word you create, edit or delete is saved at once.
 - The light level of a lit item (system message 66, now worded "The lamp's light level is at 40") appears only with its long description, as **Examine** shows it, and when a **Light** action changes it. **Look** and **Inventory** just mark the item "(lit)".
+- When you delete an item or a location or look up its usage, the messages name it by its short description instead of its ID.
 
 ### Fixed
 - The help text in the **Response** editor said that the words are optional and not matched. They are matched against what the player types, and the verb is required.

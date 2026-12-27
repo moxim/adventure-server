@@ -266,9 +266,11 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         ItemViewSupporter supporter = new ItemViewSupporter(adventureService, adventure,
                 hall.getItemContainerData(), container, new Button());
 
+        cat.getDescriptionData().setShortDescription("a sleepy black cat");
+
         supporter.confirmDeleteListedItem(cat);
 
-        assertThat(notificationText()).isEqualTo("Cannot delete item 'cat' because it still holds 1 thing(s).");
+        assertThat(notificationText()).isEqualTo("Cannot delete item 'a sleepy black cat' because it still holds 1 thing(s).");
         assertThat(hall.getItemContainerData().getItems()).contains(cat);
     }
 
@@ -283,6 +285,55 @@ class ItemContentsMenuViewTest extends BrowserlessTest {
         test(find(com.vaadin.flow.component.confirmdialog.ConfirmDialog.class).single()).confirm();
 
         assertThat(cat.getItems()).isEmpty();
+    }
+
+    @Test
+    void theDeleteQuestion_namesTheItemByItsShortDescription() {
+        coin.getDescriptionData().setShortDescription("a very old and rather dirty silver coin");
+
+        supporterFor(cat).confirmDeleteListedItem(coin);
+
+        assertThat(test(find(com.vaadin.flow.component.confirmdialog.ConfirmDialog.class).single()).getText())
+                .isEqualTo("Are you sure you want to delete item 'a very old and rather dirty silver coin'?");
+    }
+
+    @Test
+    void theDeleteQuestion_namesAnItemWithoutShortDescriptionByItsNoun() {
+        coin.setId("01mat3jgzapcnntvt6fferg6xz");
+        coin.getDescriptionData().setShortDescription("");
+        coin.getDescriptionData().setAdjective(null);
+
+        supporterFor(cat).confirmDeleteListedItem(coin);
+
+        assertThat(test(find(com.vaadin.flow.component.confirmdialog.ConfirmDialog.class).single()).getText())
+                .isEqualTo("Are you sure you want to delete item 'coin'?");
+    }
+
+    @Test
+    void deletingAnItemThatACommandUses_isRefusedByItsShortDescription() {
+        lamp.getDescriptionData().setShortDescription("a brass lamp");
+        CommandData command = TestSupporter.createCommand("give", vocabulary);
+        command.addAction(new MoveItemActionData("lamp", "cat"));
+        adventure.getWorkflowData().getCommands().add(command);
+
+        supporterFor(hall.getItemContainerData()).confirmDeleteListedItem(lamp);
+
+        assertThat(notificationText()).startsWith("Cannot delete item 'a brass lamp' because it is referenced in 1 ");
+    }
+
+    @Test
+    void theItemUsage_namesTheItemByItsShortDescription() {
+        lamp.getDescriptionData().setShortDescription("a brass lamp");
+
+        supporterFor(hall.getItemContainerData()).showItemUsage(lamp);
+
+        assertThat(test(find(com.vaadin.flow.component.confirmdialog.ConfirmDialog.class).single()).getHeader()).isEqualTo("Item Usage: a brass lamp");
+    }
+
+    private ItemViewSupporter supporterFor(ItemContainerData aListedContainer) {
+        Div container = new Div();
+        UI.getCurrent().add(container);
+        return new ItemViewSupporter(adventureService, adventure, aListedContainer, container, new Button());
     }
 
     @Test
