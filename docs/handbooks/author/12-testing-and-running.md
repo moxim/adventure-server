@@ -44,8 +44,8 @@ The transcript and the text input use the adventure's **Run Font**, chosen in th
 [Adventure Editor](04-the-adventure-editor.md#the-fields). Adventures that never
 picked one keep the application's normal font. A clean look (*Inter*, *Lora*), a
 fantasy one (*MedievalSharp*, *Cinzel*), a futuristic one (*Oxanium*, *Asimovian*, *Audiowide*, *Share Tech
-Mono*), a blackletter one (*UnifrakturMaguntia*) or a typewritten or old-print one (*Special Elite*, *Courier Prime*, *IM Fell
-English*) is a per-adventure choice. A [message](10-messages.md) can also have a
+Mono*), a blackletter one (*UnifrakturMaguntia*), a typewritten or old-print one (*Special Elite*, *Courier Prime*, *IM Fell
+English*) or a handwritten one (*Caveat*, *Carattere*, *Island Moments*) is a per-adventure choice. A [message](10-messages.md) can also have a
 font of its own, which then wins over the Run Font for that message only, shown as
 a separate entry in the transcript. The buttons, the picture panel and every
 editor screen always keep the standard font.

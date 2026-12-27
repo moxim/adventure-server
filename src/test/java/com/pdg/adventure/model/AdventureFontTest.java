@@ -18,14 +18,15 @@ class AdventureFontTest {
     private static final String STYLESHEET = "/META-INF/resources/styles/adventure-fonts.css";
     private static final Pattern FONT_FACE_FAMILY = Pattern.compile("font-family:\\s*\"([^\"]+)\"");
     private static final Pattern FONT_FACE_URL = Pattern.compile("url\\([\"']?([^\"')]+)[\"']?\\)");
-    private static final List<String> GENERIC_FAMILIES = List.of("sans-serif", "serif", "monospace", "fantasy");
+    private static final List<String> GENERIC_FAMILIES = List.of("sans-serif", "serif", "monospace", "fantasy", "cursive");
 
     @Test
     void constantNamesAreStableBecauseTheyArePersisted() {
         assertThat(Arrays.stream(AdventureFont.values()).map(Enum::name))
                 .containsExactly("DEFAULT", "INTER", "LORA", "IBM_PLEX_MONO", "MEDIEVAL_SHARP", "CINZEL", "OXANIUM", "SHARE_TECH_MONO",
                               "SPECIAL_ELITE", "IM_FELL_ENGLISH", "COURIER_PRIME",
-                              "ASIMOVIAN", "AUDIOWIDE", "UNIFRAKTUR_MAGUNTIA");
+                              "ASIMOVIAN", "AUDIOWIDE", "UNIFRAKTUR_MAGUNTIA",
+                              "CAVEAT", "CARATTERE", "ISLAND_MOMENTS");
     }
 
     @Test
@@ -73,7 +74,8 @@ class AdventureFontTest {
     void everyBundledFontShipsItsLicenceText() {
         assertSoftly(softly -> List.of("inter", "lora", "ibm-plex-mono", "medievalsharp", "cinzel", "oxanium", "share-tech-mono",
                     "special-elite", "im-fell-english", "courier-prime",
-                    "asimovian", "audiowide", "unifrakturmaguntia").forEach(slug ->
+                    "asimovian", "audiowide", "unifrakturmaguntia",
+                    "caveat", "carattere", "island-moments").forEach(slug ->
                 softly.assertThat(AdventureFontTest.class.getResource(
                               "/META-INF/resources/styles/fonts/LICENSE-" + slug + ".txt"))
                       .as("licence of %s", slug).isNotNull()));
@@ -122,5 +124,19 @@ class AdventureFontTest {
                                         withoutFormatting("--lumo-font-family: " + stack));
                     }
                 }));
+    }
+
+    /** Their lowercase letters are far smaller than those of the other fonts at the same font size. */
+    @Test
+    void everyFontFaceOfAHandwritingFontIsEnlarged() throws IOException {
+        String css = readClasspath(STYLESHEET);
+
+        assertSoftly(softly -> List.of("caveat-latin-400", "caveat-latin-700", "carattere-latin-400",
+                                       "island-moments-latin-400").forEach(file -> {
+            Matcher face = Pattern.compile("@font-face\\s*\\{([^}]*" + file + "[^}]*)\\}").matcher(css);
+            softly.assertThat(face.find()).as("@font-face of %s", file).isTrue();
+            softly.assertThat(declarationsIn(face.group(1))).as("@font-face of %s", file)
+                  .anyMatch(declaration -> declaration.matches("size-adjust:1[4-7]0%"));
+        }));
     }
 }

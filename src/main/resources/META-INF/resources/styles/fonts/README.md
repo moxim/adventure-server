@@ -17,9 +17,15 @@ Web fonts an author can choose for running an adventure (`AdventureFont`, declar
 | Asimovian | futuristic | SIL OFL 1.1 (`LICENSE-asimovian.txt`) |
 | Audiowide | retro-futuristic | SIL OFL 1.1 (`LICENSE-audiowide.txt`) |
 | UnifrakturMaguntia | blackletter | SIL OFL 1.1 (`LICENSE-unifrakturmaguntia.txt`) |
+| Caveat | handwriting | SIL OFL 1.1 (`LICENSE-caveat.txt`) |
+| Carattere | handwriting | SIL OFL 1.1 (`LICENSE-carattere.txt`) |
+| Island Moments | handwriting | SIL OFL 1.1 (`LICENSE-island-moments.txt`) |
 
 The `.woff2` files are the unmodified latin-subset builds from the `@fontsource/<name>` npm packages
 (`files/<name>-latin-<weight>-normal.woff2`), which also supply the licence texts. Lora, Share Tech Mono, Audiowide and UnifrakturMaguntia declare Reserved Font Names; the files are used exactly as published, under their own names.
+
+The three handwriting fonts are drawn larger (`size-adjust` in their `@font-face` rules), because their lowercase
+letters are much smaller than those of the other fonts.
 
 To add a font: fetch its
 files and licence the same way, add `@font-face` rules to `adventure-fonts.css` and a constant to `AdventureFont`.

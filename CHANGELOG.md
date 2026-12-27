@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Three handwriting fonts to choose from as **Run Font** and **Message Font**: Caveat, Carattere and Island Moments.
+
 ### Changed
 - The **Clicked** condition takes an area of the picture instead of one cell: `Clicked x0, y0, x1, y1`, from the first column and row to the last, all included. For a single cell enter the same column and the same row twice. Existing conditions keep their cell, also in files exported earlier.
 - Every button that saves reads **Save**, and every button that goes back reads **Back**, without further words such as "Save Response" or "Back to Location".
