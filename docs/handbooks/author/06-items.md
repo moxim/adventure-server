@@ -85,6 +85,11 @@ player cannot reach into it: the commands of the things in it do not run. A
 destination, and **AutoTake2** takes out what the player names (see
 [Chapter 9](09-workflow.md#taking-things-out-of-something)).
 
+When the player examines the item, the game adds what is in it to the long
+description: *"The bag holds:"* and the list, or *"nothing."* if it is empty
+(system messages 85 and 53, which you can reword). This goes for characters too, so
+the player sees what a character carries.
+
 Being able to hold things and **Can be picked up** are separate: a cat can
 carry a coin and still be something you cannot pick up.
 

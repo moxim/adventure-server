@@ -550,7 +550,9 @@ list.
 A thing carries no examine command of its own. An author's `describe ~` Response
 (`ExamineAction`, a noun-driven action like AutoTake) resolves the noun the player typed
 against the pocket and then the current location and emits that item's
-`getLongDescription()`; with no such item it emits `SM26`.
+`getLongDescription()`; with no such item it emits `SM26`. The long description of an item that
+can hold things ends with `SM85` ("The %s holds:") and its `listContents()`, or `SM53` ("nothing.")
+if it is empty; what those things hold in turn is not listed. A `DescribeAction` that names the item prints the same.
 Because Responses are only a fallback, an item or location command for the same verb and
 noun still wins.
 
