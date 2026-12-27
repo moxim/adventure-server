@@ -18,14 +18,14 @@ import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
 import com.pdg.adventure.view.location.LocationEditorView;
 import com.pdg.adventure.view.support.AdventureRouteResolver;
+import com.pdg.adventure.view.support.DescriptionTexts;
 import com.pdg.adventure.view.support.HistoryNavigation;
 import com.pdg.adventure.view.support.RouteIds;
 import com.pdg.adventure.view.support.ViewHints;
 
 @Route(value = "author/adventures/:adventureId/locations/:locationId/items", layout = ItemsMainLayout.class)
-@PageTitle("Items")
 @RolesAllowed("ROLE_AUTHOR")
-public class ItemsMenuView extends VerticalLayout implements BeforeEnterObserver {
+public class ItemsMenuView extends VerticalLayout implements HasDynamicTitle, BeforeEnterObserver {
 
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
@@ -35,6 +35,7 @@ public class ItemsMenuView extends VerticalLayout implements BeforeEnterObserver
     private transient AdventureData adventureData;
     private transient ItemContainerData listedContainer;
     private transient String locationId;
+    private String pageTitle;
     private transient ItemViewSupporter itemViewSupporter;
 
     public ItemsMenuView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
@@ -78,7 +79,20 @@ public class ItemsMenuView extends VerticalLayout implements BeforeEnterObserver
             return;
         }
         resolveListedContainer(resolvedAdventure.get(), event)
-                .ifPresent(container -> setData(resolvedAdventure.get(), container));
+                .ifPresent(container -> {
+                    setData(resolvedAdventure.get(), container);
+                    pageTitle = titleFor(resolvedAdventure.get(), container);
+                });
+    }
+
+    /** What the header says above the list: whose items these are. */
+    String titleFor(AdventureData anAdventureData, ItemContainerData aContainer) {
+        return "Items of Location " + DescriptionTexts.nameOf(anAdventureData.getLocationData().get(locationId));
+    }
+
+    @Override
+    public String getPageTitle() {
+        return pageTitle;
     }
 
     /** The container whose items the view lists. Empty when the route names none, after forwarding elsewhere. */

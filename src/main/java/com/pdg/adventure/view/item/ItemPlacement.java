@@ -86,6 +86,19 @@ final class ItemPlacement {
                                   .orElseGet(() -> AdventureContents.containerLabel(anAdventure, aParent));
     }
 
+    /** Where an item is, as the header of its editor says it: "Not placed", "in Location ...", "in Item ...". */
+    static String placeInHeader(AdventureData anAdventure, ItemContainerData aParent) {
+        if (isSame(aParent, anAdventure.getUnplacedItems())) {
+            return NOT_PLACED;
+        }
+        if (isSame(aParent, anAdventure.getPlayerPocket())) {
+            return "in " + AdventureContents.containerLabel(anAdventure, aParent);
+        }
+        return locationWithContainer(anAdventure, aParent)
+                .map(location -> "in Location " + DescriptionTexts.nameOf(location))
+                .orElseGet(() -> "in Item " + DescriptionTexts.nameOf(aParent));
+    }
+
     /** The pocket, a location's container or an item that holds things; never the list of items that are not placed. */
     static Optional<ItemContainerData> findContainer(AdventureData anAdventure, String anId) {
         return AdventureContents.collectAllContainers(anAdventure).stream()

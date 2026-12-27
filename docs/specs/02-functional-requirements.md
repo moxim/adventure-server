@@ -81,7 +81,10 @@ Unsaved-change handling is implemented in `EditorLifecycle.beforeLeave(...)` and
 
 Every routed view sets a title via `@PageTitle` or implements
 `HasDynamicTitle`. The active title is rendered into the application header by
-`AdventureAppLayout.afterNavigation(...)`.
+`AdventureAppLayout.afterNavigation(...)`. The item editor's title names the item
+and the place it is in: `Edit Item: X (in Location L)`, `(in Item C)`,
+`(in your pocket)` or `(Not placed)`, wherever it was opened from. The lists of
+items name the holder: `Items of Location L` and `Contents of Item C`.
 
 ---
 
