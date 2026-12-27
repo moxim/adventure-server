@@ -154,6 +154,44 @@
   src: url("fonts/unifrakturmaguntia-latin-400-normal.woff2") format("woff2");
 }
 
+/* The handwriting fonts have very small lowercase letters. size-adjust brings these to about the height they have
+   in the system font, wherever the font is used, so that the text stays readable next to other fonts. */
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 140%;
+  src: url("fonts/caveat-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 140%;
+  src: url("fonts/caveat-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Carattere";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 140%;
+  src: url("fonts/carattere-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Island Moments";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 170%;
+  src: url("fonts/island-moments-latin-400-normal.woff2") format("woff2");
+}
+
 /* One message in its own font (MessageData.font): AdventureRunView puts the font's class on that message.
    Both properties are set because the message element may take its font from either. */
 
@@ -220,4 +258,19 @@ vaadin-message.run-font-audiowide {
 vaadin-message.run-font-unifraktur-maguntia {
   font-family: "UnifrakturMaguntia", Georgia, serif;
   --lumo-font-family: "UnifrakturMaguntia", Georgia, serif;
+}
+
+vaadin-message.run-font-caveat {
+  font-family: "Caveat", cursive;
+  --lumo-font-family: "Caveat", cursive;
+}
+
+vaadin-message.run-font-carattere {
+  font-family: "Carattere", cursive;
+  --lumo-font-family: "Carattere", cursive;
+}
+
+vaadin-message.run-font-island-moments {
+  font-family: "Island Moments", cursive;
+  --lumo-font-family: "Island Moments", cursive;
 }

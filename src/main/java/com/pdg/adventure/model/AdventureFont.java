@@ -13,7 +13,7 @@ import java.util.Optional;
  * {@code META-INF/resources/styles/adventure-fonts.css}; each family stack falls back to a system font,
  * which is also what shows for characters outside the latin subset.
  * <p>
- * TODO: Review needed — the font list (one clean sans, one serif, one terminal mono, two fantasy, four futuristic, three typewriter/old-print, one blackletter) and the
+ * TODO: Review needed — the font list (one clean sans, one serif, one terminal mono, two fantasy, four futuristic, three typewriter/old-print, one blackletter, three handwriting) and the
  * latin-only subset were my choices; adding a font means a new constant, @font-face rules and licence text.
  */
 public enum AdventureFont {
@@ -31,7 +31,10 @@ public enum AdventureFont {
     COURIER_PRIME("Courier Prime (typewriter)", "\"Courier Prime\", \"Courier New\", monospace"),
     ASIMOVIAN("Asimovian (futuristic)", "\"Asimovian\", system-ui, sans-serif"),
     AUDIOWIDE("Audiowide (retro-futuristic)", "\"Audiowide\", system-ui, sans-serif"),
-    UNIFRAKTUR_MAGUNTIA("UnifrakturMaguntia (blackletter)", "\"UnifrakturMaguntia\", Georgia, serif");
+    UNIFRAKTUR_MAGUNTIA("UnifrakturMaguntia (blackletter)", "\"UnifrakturMaguntia\", Georgia, serif"),
+    CAVEAT("Caveat (handwriting)", "\"Caveat\", cursive"),
+    CARATTERE("Carattere (elegant handwriting)", "\"Carattere\", cursive"),
+    ISLAND_MOMENTS("Island Moments (flowing handwriting)", "\"Island Moments\", cursive");
 
     private final String label;
     private final String cssFontFamily;
