@@ -640,6 +640,24 @@ class AdventureRunViewTest extends BrowserlessTest {
     }
 
     @Test
+    void messagesInARowWithTheSameFontShareOneNarratorLine() {
+        stubOpeningRoom("A grand throne room.");
+        enterViaAuthorRoute();
+        var font = com.pdg.adventure.model.AdventureFont.CAVEAT;
+        when(session.submit("notes")).thenReturn(new RunResult(
+                List.of(FontMarkup.wrap("My notebook:", font), FontMarkup.wrap("- Colonel Flint", font),
+                        FontMarkup.wrap("- Doctor Moss", font)), false));
+
+        test(find(MessageInput.class, view).single()).send("notes");
+
+        List<MessageListItem> items = test(find(MessageList.class, view).single()).getMessages();
+        assertThat(items).extracting(MessageListItem::getText)
+                         .containsExactly("A grand throne room.", "notes",
+                                          "My notebook:\n- Colonel Flint\n- Doctor Moss");
+        assertThat(items.getLast().hasClassName("run-font-caveat")).isTrue();
+    }
+
+    @Test
     void theOpeningRoomIsSplitByFontToo() {
         stubOpeningRoom(com.pdg.adventure.server.engine.FontMarkup.wrap(
                 "A faded poster.", com.pdg.adventure.model.AdventureFont.CINZEL));

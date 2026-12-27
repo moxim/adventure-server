@@ -451,7 +451,8 @@ and blank text are never wrapped, so adventures without message fonts produce by
 
 `AdventureRunView.renderNarratorLines` runs `FontMarkup.split` on the turn's text (both the per-turn lines and
 the opening room): text without markers is one message as before; with markers, each font run becomes its own
-`MessageListItem` tagged with the font's class (`AdventureFont.cssClassName()`, e.g. `run-font-special-elite`),
+`MessageListItem` (marked messages that follow each other in the same font and ink are one run and keep the line breaks
+between them) tagged with the font's class (`AdventureFont.cssClassName()`, e.g. `run-font-special-elite`),
 which `styles/adventure-fonts.css` maps to the font on `vaadin-message`. The console's default sink uses
 `FontMarkup.strip`; a browser session's sink keeps the markers. Unknown font names (a retired font) fall back to
 `DEFAULT`. Only `MessageAction` text gets a font — location/item descriptions and system messages do not.

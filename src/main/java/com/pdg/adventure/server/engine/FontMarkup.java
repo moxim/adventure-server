@@ -99,7 +99,8 @@ public final class FontMarkup {
     /**
      * Splits a turn's text into its runs of one font and one ink, starting in {@code aStartInk}. Text without any
      * marker is one untouched {@code DEFAULT} segment. When markers are present, the line breaks around each run and
-     * the white space around a change of ink are dropped (they only separated messages) and blank runs vanish. A
+     * the white space around a change of ink are dropped (they only separated messages) and blank runs vanish. Marked
+     * messages that follow each other in the same font and ink are one run, with whatever separated them. A
      * marker for the ink already in force ends nothing and vanishes with one separator. Malformed markup never throws and never leaves a marker in
      * the text.
      */
@@ -117,6 +118,9 @@ public final class FontMarkup {
         private final List<Segment> segments = new ArrayList<>();
         /** The text outside any font since the last segment. */
         private final StringBuilder plain = new StringBuilder();
+        /** The marked messages of one font and ink read so far; the next one may still belong to them. */
+        private final StringBuilder fontRun = new StringBuilder();
+        private AdventureFont fontOfRun;
         private GameColour ink;
         private boolean afterNewInk;
         private int position;
@@ -135,6 +139,7 @@ public final class FontMarkup {
             while (position < text.length()) {
                 readNext();
             }
+            addFontRun();
             addSegment(segments, takePlainText(), AdventureFont.DEFAULT, ink);
             return segments;
         }
@@ -159,18 +164,36 @@ public final class FontMarkup {
                 return;
             }
             int end = text.indexOf(END, sep + 1);
-            addSegment(segments, takePlainText(), AdventureFont.DEFAULT, ink);
+            AdventureFont font = fontNamed(text.substring(position + 1, sep));
+            String textBefore = takePlainText();
+            if (font == fontOfRun && textBefore.isBlank()) {
+                fontRun.append(textBefore);
+            } else {
+                addFontRun();
+                addSegment(segments, textBefore, AdventureFont.DEFAULT, ink);
+                fontOfRun = font;
+            }
             afterNewInk = false;
-            addSegment(segments, findNextBodyOfText(text, end, sep), fontNamed(text.substring(position + 1, sep)), ink);
+            fontRun.append(findNextBodyOfText(text, end, sep));
             position = getNextPosition(text, end);
+        }
+
+        /** Ends the run of marked messages, if there is one. */
+        private void addFontRun() {
+            if (fontOfRun != null) {
+                addSegment(segments, fontRun.toString(), fontOfRun, ink);
+                fontRun.setLength(0);
+                fontOfRun = null;
+            }
         }
 
         private void readInkMarker() {
             GameColour newInk = inkNamed(inkMarker.group(1));
             if (Objects.equals(newInk, ink)) {
-                position = endOfUselessMarker(text, inkMarker.end(), plain);
+                position = endOfUselessMarker(text, inkMarker.end(), fontRun.toString() + plain);
                 return;
             }
+            addFontRun();
             addSegment(segments, takePlainText().stripTrailing(), AdventureFont.DEFAULT, ink);
             ink = newInk;
             afterNewInk = true;
@@ -189,9 +212,9 @@ public final class FontMarkup {
      * Where the text goes on behind a marker that changes nothing. The engine separated the marker from both its
      * neighbours; one of the two separators goes with it, or an empty line or a leading space would stay behind.
      */
-    private static int endOfUselessMarker(String aText, int aMarkerEnd, StringBuilder aPlainSoFar) {
-        boolean isSeparatedBefore = aPlainSoFar.isEmpty()
-                                    || Character.isWhitespace(aPlainSoFar.charAt(aPlainSoFar.length() - 1));
+    private static int endOfUselessMarker(String aText, int aMarkerEnd, String aTextSoFar) {
+        boolean isSeparatedBefore = aTextSoFar.isEmpty()
+                                    || Character.isWhitespace(aTextSoFar.charAt(aTextSoFar.length() - 1));
         if (!isSeparatedBefore) {
             return aMarkerEnd;
         }

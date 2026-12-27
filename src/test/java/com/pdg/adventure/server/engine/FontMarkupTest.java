@@ -60,12 +60,44 @@ class FontMarkupTest {
                 new Segment("The clock ticks.", AdventureFont.DEFAULT));
     }
 
-    @Test
-    void twoMarkedMessagesInARowStaySeparateEvenWithTheSameFont() {
-        String text = FontMarkup.wrap("first", AdventureFont.CINZEL) + NL + FontMarkup.wrap("second", AdventureFont.CINZEL);
+    private static String cinzel(String aText) {
+        return FontMarkup.wrap(aText, AdventureFont.CINZEL);
+    }
 
-        assertThat(FontMarkup.split(text)).containsExactly(new Segment("first", AdventureFont.CINZEL),
-                                                           new Segment("second", AdventureFont.CINZEL));
+    private static Segment cinzelSegment(String aText) {
+        return new Segment(aText, AdventureFont.CINZEL);
+    }
+
+    @Test
+    void markedMessagesInARowWithTheSameFontAreOneSegmentWithTheirLineBreaks() {
+        assertThat(FontMarkup.split("before" + NL + cinzel("Notes:") + NL + cinzel("- one") + NL + cinzel("- two") + NL
+                                    + "after"))
+                .containsExactly(new Segment("before", AdventureFont.DEFAULT),
+                                 cinzelSegment("Notes:" + NL + "- one" + NL + "- two"),
+                                 new Segment("after", AdventureFont.DEFAULT));
+    }
+
+    @Test
+    void whatSeparatesMarkedMessagesOfTheSameFontIsKept() {
+        assertThat(FontMarkup.split(cinzel("a ") + cinzel("b"))).containsExactly(cinzelSegment("a b"));
+        assertThat(FontMarkup.split(cinzel("a\n") + cinzel("b"))).containsExactly(cinzelSegment("a\nb"));
+        assertThat(FontMarkup.split(cinzel("a") + "\n\n" + cinzel("b"))).containsExactly(cinzelSegment("a\n\nb"));
+    }
+
+    @Test
+    void markedMessagesInARowWithDifferentFontsStaySeparate() {
+        assertThat(FontMarkup.split(cinzel("a") + NL + FontMarkup.wrap("b", AdventureFont.LORA)))
+                .containsExactly(cinzelSegment("a"), new Segment("b", AdventureFont.LORA));
+    }
+
+    @Test
+    void aNewInkSeparatesMarkedMessagesOfTheSameFont_theInkInForceDoesNot() {
+        assertThat(FontMarkup.split(cinzel("a") + "\n" + ink(RED) + cinzel("b")))
+                .containsExactly(cinzelSegment("a"), new Segment("b", AdventureFont.CINZEL, RED));
+        assertThat(FontMarkup.split(cinzel("a") + "\n" + ink(null) + cinzel("b")))
+                .containsExactly(cinzelSegment("a\nb"));
+        assertThat(FontMarkup.split(cinzel("a") + ink(null) + "\n" + cinzel("b")))
+                .containsExactly(cinzelSegment("a\nb"));
     }
 
     @Test
