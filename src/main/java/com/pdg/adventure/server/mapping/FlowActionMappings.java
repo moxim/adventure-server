@@ -42,7 +42,7 @@ public class FlowActionMappings implements ActionMappingCatalogue {
     }
 
     @Override
-    public List<ActionMapping<?>> mappings() {
+    public List<ActionMapping> mappings() {
         return List.of(
                 map(MovePlayerActionData.class, (d, run) -> new MovePlayerAction(run.world().location(d.getLocationId()),
                                                                                   run.game(), run.variables())),

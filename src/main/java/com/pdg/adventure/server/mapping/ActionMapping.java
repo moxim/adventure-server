@@ -6,25 +6,20 @@ import com.pdg.adventure.api.Action;
 import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.server.engine.RunContext;
 
-/** How one type of stored action becomes a runtime action of a run. Declared in an {@link ActionMappingCatalogue}. */
-public interface ActionMapping<D extends ActionData> {
+/**
+ * How one type of stored action becomes a runtime action of a run. Declared in an {@link ActionMappingCatalogue}
+ * with {@link #map}, which ties the function to the type.
+ */
+public record ActionMapping(Class<? extends ActionData> dataType,
+                             BiFunction<ActionData, RunContext, Action> mapper) {
 
-    Class<D> dataType();
+    public static <D extends ActionData> ActionMapping map(Class<D> aType,
+                                                          BiFunction<D, RunContext, ? extends Action> aMapping) {
+        return new ActionMapping(aType, (data, run) -> aMapping.apply(aType.cast(data), run));
+    }
 
-    Action toAction(D aData, RunContext aRun);
-
-    static <D extends ActionData> ActionMapping<D> map(Class<D> aType,
-                                                       BiFunction<D, RunContext, ? extends Action> aMapping) {
-        return new ActionMapping<>() {
-            @Override
-            public Class<D> dataType() {
-                return aType;
-            }
-
-            @Override
-            public Action toAction(D aData, RunContext aRun) {
-                return aMapping.apply(aData, aRun);
-            }
-        };
+    /** The runtime action for {@code aData}, which must be of this mapping's type. */
+    public Action toAction(ActionData aData, RunContext aRun) {
+        return mapper.apply(aData, aRun);
     }
 }

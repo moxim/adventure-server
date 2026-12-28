@@ -6,25 +6,20 @@ import com.pdg.adventure.api.PreCondition;
 import com.pdg.adventure.model.condition.PreConditionData;
 import com.pdg.adventure.server.engine.RunContext;
 
-/** How one type of stored condition becomes a runtime condition of a run. Declared in a {@link ConditionMappingCatalogue}. */
-public interface ConditionMapping<D extends PreConditionData> {
+/**
+ * How one type of stored condition becomes a runtime condition of a run. Declared in a {@link ConditionMappingCatalogue}
+ * with {@link #map}, which ties the function to the type.
+ */
+public record ConditionMapping(Class<? extends PreConditionData> dataType,
+                                BiFunction<PreConditionData, RunContext, PreCondition> mapper) {
 
-    Class<D> dataType();
+    public static <D extends PreConditionData> ConditionMapping map(Class<D> aType,
+                                                                   BiFunction<D, RunContext, ? extends PreCondition> aMapping) {
+        return new ConditionMapping(aType, (data, run) -> aMapping.apply(aType.cast(data), run));
+    }
 
-    PreCondition toCondition(D aData, RunContext aRun);
-
-    static <D extends PreConditionData> ConditionMapping<D> map(Class<D> aType,
-                                                                BiFunction<D, RunContext, ? extends PreCondition> aMapping) {
-        return new ConditionMapping<>() {
-            @Override
-            public Class<D> dataType() {
-                return aType;
-            }
-
-            @Override
-            public PreCondition toCondition(D aData, RunContext aRun) {
-                return aMapping.apply(aData, aRun);
-            }
-        };
+    /** The runtime condition for {@code aData}, which must be of this mapping's type. */
+    public PreCondition toCondition(PreConditionData aData, RunContext aRun) {
+        return mapper.apply(aData, aRun);
     }
 }

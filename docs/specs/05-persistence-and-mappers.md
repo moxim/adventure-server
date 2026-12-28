@@ -423,9 +423,10 @@ there is no registration step and no central mapper registry.
 Actions and conditions are mapped by two registries in `server/mapping/`
 rather than by one mapper class per type:
 
-- `ActionMapping<D>` / `ConditionMapping<D>` pair a `*Data` class with a
-  function `(D data, RunContext run) -> Action | PreCondition`, made with
-  the static `map(Class, BiFunction)`.
+- `ActionMapping` / `ConditionMapping` pair a `*Data` class with a
+  function `(data, RunContext run) -> Action | PreCondition`. Always made
+  with the static `map(Class<D>, BiFunction)`, which gives the function its
+  data as `D`.
 - **Catalogues** (`ActionMappingCatalogue` / `ConditionMappingCatalogue`
   beans) list the mappings: `ItemActionMappings`, `VariableActionMappings`,
   `MediaActionMappings`, `FlowActionMappings` (move, look, quit, break,

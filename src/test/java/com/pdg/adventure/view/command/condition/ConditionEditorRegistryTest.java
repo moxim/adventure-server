@@ -35,14 +35,9 @@ class ConditionEditorRegistryTest {
         AdventureData adventure = TestSupporter.createSampleAdventure("Registry");
 
         assertThat(ConditionEditorRegistry.all()).hasSize(16).allSatisfy(entry -> {
-            ConditionEditorComponent<?> editor = create(entry, adventure);
+            ConditionEditorComponent<?> editor = entry.editor().apply(entry.newData().get(), adventure);
             assertThat(editor).as(entry.label()).isNotNull();
         });
-    }
-
-    private static <D extends PreConditionData> ConditionEditorComponent<?> create(ConditionEditorEntry<D> anEntry,
-                                                                                   AdventureData anAdventure) {
-        return anEntry.editor().apply(anEntry.newData().get(), anAdventure);
     }
 
     @Test
