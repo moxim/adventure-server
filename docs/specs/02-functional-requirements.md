@@ -341,6 +341,8 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     required to be unique) and the body. Messages are referenced from
     `MessageAction` by their generated id, so changing a summary never
     breaks a reference.
+  - An editor address whose id names no message (a stale link to a deleted one)
+    opens an empty "New Message" form, without a notification.
 
 ### B8a. Manage variables
 
@@ -502,7 +504,7 @@ below.
     **Used** count. Double-click, or right-click → **Edit**, **Find Usage**, **Delete**.
   - The editor (`…/sounds/:soundId/edit`, alias `…/sounds/new`) takes a required **Name**, unique within the
     adventure (compared trimmed and ignoring case), and one uploaded file: an mp3 of **at most 6 MiB** whose name ends
-    in `.mp3` (any case). The file's first bytes are checked too (an ID3 tag or an MPEG Layer III frame header); a file
+    in `.mp3` (any case). The MIME type is not checked, as it differs by browser. The file's first bytes are checked too (an ID3 tag or an MPEG Layer III frame header); a file
     that is named otherwise, is not an mp3 or is too large is rejected with an error notification. **Save** needs a name
     and a file (stored or staged); **Reset** discards a staged upload; a play button plays the staged or stored file.
     The name can be changed and the file replaced; **Delete** is offered for a stored sound.

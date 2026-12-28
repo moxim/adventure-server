@@ -64,8 +64,6 @@ public final class HistoryNavigation {
      * Runs against the {@code vaadin-side-nav}; its {@code onNavigate} hook cancels the link's own (pushing)
      * navigation, and modifier clicks (new tab/window) keep their default behaviour.
      */
-    // TODO: Review needed — drawer switches now replace instead of push, so after switching section through the
-    //  drawer the browser Back button no longer returns to the view that was left. Confirm this is the wanted behaviour.
     public static final String DRAWER_REPLACE_SCRIPT = """
             this.onNavigate = ({ path }) => {
               window.dispatchEvent(new CustomEvent('vaadin-navigate', {

@@ -264,6 +264,7 @@ Put the noun `all` into your vocabulary first; `everything` makes a good synonym
 - Your special cases still count. If `take ticket` has a Response of its own, `take all` uses it for the ticket.
 - The thing named second is left out: `take all except lamp`, or the bag itself in `put all in bag`.
 - If something is too heavy, the game says so and goes on. Only *"I can't carry any more things."* ends it.
+- A refusal is told only once, even if several things are refused with the same words.
 - If there is nothing to do, the game says *"There is nothing here for that."*
 - It all counts as one turn.
 

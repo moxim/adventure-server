@@ -107,8 +107,6 @@ public class SpeakAction extends AbstractNounItemAction {
     }
 
     private ExecutionResult carryOut(GenericCommandDescription anOrder) {
-        // TODO: Review needed — words nobody knows leave an empty sentence, answered with SM6 ("not able to
-        //  understand"); a known verb without an order is answered with SM8. The design names only SM8.
         if (anOrder.getVerb().isEmpty()) {
             return failure(SystemMessageKey.SM6.defaultText());
         }

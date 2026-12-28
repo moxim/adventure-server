@@ -61,7 +61,6 @@ final class AdventureDocumentGraph {
             Document target = mongoTemplate.getCollection(reference.getCollectionName())
                                            .find(new Document(ID, reference.getId())).first();
             if (target == null) {
-                // TODO: Review needed — a dangling DBRef is copied as-is (pointing at its old id); alternative: fail the copy
                 LOG.warn("Dangling reference {} while collecting an adventure", reference);
                 continue;
             }

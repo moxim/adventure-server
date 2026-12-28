@@ -12,9 +12,6 @@ import java.util.Optional;
  * The web fonts are bundled (latin subset, SIL Open Font License; Special Elite is Apache 2.0) and declared in
  * {@code META-INF/resources/styles/adventure-fonts.css}; each family stack falls back to a system font,
  * which is also what shows for characters outside the latin subset.
- * <p>
- * TODO: Review needed — the font list (one clean sans, one serif, one terminal mono, two fantasy, four futuristic, three typewriter/old-print, one blackletter, three handwriting) and the
- * latin-only subset were my choices; adding a font means a new constant, @font-face rules and licence text.
  */
 public enum AdventureFont {
     /** The application's own font: no override, adventures look exactly as they did before fonts existed. */

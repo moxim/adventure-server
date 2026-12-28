@@ -54,8 +54,6 @@ public class ItemEditorView extends VerticalLayout
     private static final String IN_QUERY_PARAM = "in";
     // Set when the editor was opened from the list of all items, so leaving it returns there. Without it, the editor
     // belongs to the list the item is in.
-    // TODO: Review needed — an editor URL without this parameter (a bookmark, a typed address, a link that does not
-    //  set it) leads back to the list the item is in. Confirm that is the wanted default.
     private static final String FROM_QUERY_PARAM = "from";
     private static final String FROM_ALL_ITEMS = "all-items";
 

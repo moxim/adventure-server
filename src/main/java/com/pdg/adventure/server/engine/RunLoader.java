@@ -76,7 +76,6 @@ public class RunLoader {
 
             // Every run starts at turn 0, leaves the question that asks for input to chance until the adventure
             // steers it, and does not move on by itself until a Time action says so.
-            // TODO: Review needed — like TURNS, an authored variable of one of these names is overwritten here.
             COUNTERS.forEach(name -> run.variables().set(name, 0));
             game.setRunIdentity(aRunIdentity);
 

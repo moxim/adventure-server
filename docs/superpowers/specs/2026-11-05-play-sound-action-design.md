@@ -83,12 +83,12 @@ no retry, no queueing, no message. The opening room's PLAY is therefore normally
 - Run view: `AdventureRunView.refreshPictureDisplay()` and `streamOf(PictureData)` after every `render(...)`.
 - Upload checks in `PictureEditorView`: `Upload` limits plus a server-side content sniff on the received bytes.
 
-## Decisions left to the builder (my calls, flagged for review)
+## Decisions left to the builder (1 to 3 accepted by the product owner, 2026-12-28)
 1. **Size limit: 6 MiB** (6 * 1024 * 1024), following the picture editor which treats "2MB" as 2 MiB.
-2. **mp3 check:** client-side accepted type `audio/mpeg` / `.mp3`, plus a server-side check of the received bytes
+2. **mp3 check:** the file name must end in `.mp3` (any case; no MIME type, as it differs by browser), plus a server-side check of the received bytes
    (an `ID3` tag or an MPEG audio frame sync at the start), like the picture content sniff. Stored content type is
    `audio/mpeg`.
-3. **Number range:** whole numbers 0 to 99; the editor rejects anything else. (The product owner gave no upper bound.)
+3. **Number range:** whole numbers 0 to 99; the editor rejects anything else. 99 is the agreed maximum.
 4. **Editing a sound:** the name can be changed (still unique) and a new file can replace the content, as in the
    picture editor. Because PLAY stores the id, renaming never breaks an action.
 5. **Loading:** sounds are stored like pictures, as separate documents (one collection, e.g. `sounds`), referenced from

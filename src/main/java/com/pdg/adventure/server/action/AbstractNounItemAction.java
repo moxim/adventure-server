@@ -157,9 +157,6 @@ abstract class AbstractNounItemAction extends AbstractAction {
         if (!hasNoun()) {
             return new TypedItem(null, failure(SystemMessageKey.SM28.defaultText()));
         }
-        // TODO: Review needed — an item that lies here, not carried, counts too (give it, though it is on the floor);
-        //  an author who wants only carried items adds a Carried precondition. A clash among items that all lie here
-        //  is not asked about: the first one is taken.
         Resolution resolution = resolve(pocket(), here(), item -> true);
         return switch (resolution.kind()) {
             case FOUND, ELSEWHERE -> new TypedItem(resolution.item(), null);

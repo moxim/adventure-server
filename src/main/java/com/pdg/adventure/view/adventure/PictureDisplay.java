@@ -164,7 +164,6 @@ class PictureDisplay extends Div {
             image.getStyle().set(POSITION, "absolute")
                  .set("left", overlay.getColumn() * cell + "%").set("top", overlay.getRow() * cell + "%")
                  .set("width", overlay.getWidth() * cell + "%").set("height", overlay.getHeight() * cell + "%")
-                 // TODO: Review needed — the overlay is stretched to its area, whatever its own proportions.
                  .set("object-fit", "fill");
             overlayLayer.add(image);
         }

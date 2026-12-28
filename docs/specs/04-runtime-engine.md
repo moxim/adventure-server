@@ -155,7 +155,7 @@ another tab" guards as `submit`) runs **Workflow II** only, like a click:
 
 **Settings.** `TimeAction` writes two variables, `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`
 (1 or 0), for a duration from 0 to `InputTimeout.MAX_SECONDS` (999); a missing or other value
-changes nothing. `AdventureRunSessionFactory.startRun` sets both to 0 for every run, which
+changes nothing. `RunLoader.load` sets both to 0 for every run, which
 overwrites authored variables of those names. Being variables, they are part of a saved game; a
 save without them leaves the current values. `AdventureRunSession.inputTimeout()` returns
 `Optional<InputTimeout>`: empty when the game is over or the seconds are 0 or less, the seconds
@@ -457,7 +457,8 @@ Four things write it:
 20 × 20 grid (`PictureGrid.SIZE`) that start at (column, row) and span width × height; it does nothing if no
 picture is on show, a value is missing, the width or height is below 1, or the area reaches off the grid.
 A later overlay on exactly the same area replaces the earlier one and goes on top; any other, overlapping or not,
-is added on top. `getOverlays()` returns them oldest first. `setCurrentPictureId` clears them when the id changes (setting the same id, as a look does, keeps them),
+is added on top. `getOverlays()` returns them oldest first. `setCurrentPictureId` clears them when the id changes (setting the same id, as a look does, keeps them;
+they are not remembered for a picture that is shown again later),
 and `GameStateSnapshotter.restore` calls `clearOverlays()`: overlays are not part of a saved game.
 `AdventureRunView` draws them in a layer over the picture, each stretched to its area; the layer lets clicks
 through to the picture.
@@ -564,8 +565,10 @@ objects expose `isTypedItem()` and a `typedItem(...)` factory). Take, Drop, Wear
 such box: AutoTake, AutoDrop, AutoWear and AutoRemove are their typed forms, and Examine is Describe's.
 
 The three actions resolve the noun and adjective of the current sub-command like AutoDrop
-(`AbstractNounItemAction.findTypedItem`): the actor's pocket first, then where the actor is. One
-kind of item is acted on; several kinds are `SM61`; no noun, or an item that is known but not here,
+(`AbstractNounItemAction.findTypedItem`): the actor's pocket first, then where the actor is. An item that
+merely lies there counts, too; an author who wants only carried items adds a Carried condition. Several kinds
+of item in the pocket are `SM61`; among several that all lie where the actor is, the first is taken without a
+question. No noun, or an item that is known but not here,
 is `SM28`; a noun that is no item is `SM8`. The conditions use `NamedItems.in(container)`: Carried
 looks in the actor's pocket (`SM28` on failure), Here in the actor's place (`SM26`), Worn at the
 worn items of the pocket (`SM50`). The typed adjective narrows the choice whenever an item has it.
@@ -672,7 +675,7 @@ Actions that show text (`Turns`, `Diagnose Variable(s)`, `Inventory`) return it 
 PAW's flag 42 (which fixes the question asked for input) is one ordinary variable,
 `VariableProvider.PROMPT_VARIABLE_NAME` (`PROMPT`), listed by `VariableChoices` next to `VISITED` and `TURNS`.
 
-- **Start.** `AdventureRunSessionFactory.startRun` sets it to 0, for every run, including a run that takes over
+- **Start.** `RunLoader.load` sets it to 0, for every run, including a run that takes over
   from another; the factory also hands the shared provider to `AdventureRunSession`.
 - **Reading.** `AdventureRunSession.prompt()` reads it each time a question is needed (after the opening room and after
   every turn, so a Workflow II entry that set it already steers that turn's question). `promptKeyFor(value)`: below 2
@@ -680,8 +683,8 @@ PAW's flag 42 (which fixes the question asked for input) is one ordinary variabl
   above 5 wraps around with `2 + (value - 2) % 4` (6 is SM2, 7 SM3, 8 SM4, 9 SM5, 10 SM2, ...). The text is read through
   `defaultText()`, so the adventure's overrides apply. A session built without a provider (tests) always picks at random.
 - **Saved games.** Like every variable it is part of the snapshot.
-- **Open point.** PAW only honours a flag value that is a valid message number; wrapping above 5 and treating 1 and
-  negatives as "not set" is this project's choice (`TODO: Review needed` in `promptKeyFor`).
+- **Differs from PAW.** PAW only honours a flag value that is a valid message number; wrapping above 5 and treating 1
+  and negatives as "not set" is this project's choice.
 
 ### The TURNS variable
 
@@ -689,7 +692,7 @@ PAW counts every valid phrase the parser extracts in flags 31 and 32; here that 
 `VariableProvider.TURNS_VARIABLE_NAME` (`TURNS`), which authors can read in the variable conditions and write with
 Set / Increment / Decrement Variable like any other (`VariableChoices` lists it next to `VISITED`).
 
-- **Start.** `AdventureRunSessionFactory.startRun` sets `TURNS` to 0 after the adventure is loaded, for every
+- **Start.** `RunLoader.load` sets `TURNS` to 0 after the adventure is loaded, for every
   run, including one that takes over from another run in the same browser session.
 - **Counting.** `GameLoop.runOneCommandSucceeded` calls `VariableProvider.increment` once per sub-command, right
   after the empty-verb check and before dispatch, as PAW does before it scans the response table. So input that was

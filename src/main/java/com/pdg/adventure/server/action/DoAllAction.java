@@ -80,7 +80,6 @@ public class DoAllAction extends AbstractAction {
                 String text = result.getResultMessage();
                 boolean refused = !result.isSuccess()
                                   || gameContext.isRefusedInSubWorkflow();
-                // TODO: Review needed — that the same refusal is told only once is our choice, not PAW's.
                 boolean isNews = !refused || refusals.add(text);
                 if (isNews) {
                     texts.add(text);

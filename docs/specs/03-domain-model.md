@@ -432,7 +432,7 @@ message's `id` — not a collection or document of its own.
 | `id` | `String` | Inherited from `BasicData` (a ULID, assigned on creation). The map key and the **only** reference to a message: `MessageActionData.messageId` holds it. Never edited. |
 | `summary` | `String` | A short, free-text label of what the message says, shown to authors in lists and pickers. Not a reference and not required to be unique. |
 | `text` | `String` | The message body. |
-| `font` | `AdventureFont`, default `DEFAULT` | The font this message is shown in when the adventure runs, stored as the constant's **name** (same stability rule as `AdventureData.font`). `DEFAULT` means "no override": the adventure's own `font` applies. Absent or null loads as `DEFAULT`; `getFont()` never returns null. Edited with the "Message Font" select in `MessageEditorView`. |
+| `font` | `AdventureFont`, default `DEFAULT` | The font this message is shown in when the adventure runs, stored as the constant's **name** (same stability rule as `AdventureData.font`). `DEFAULT` means "no override": the adventure's own `font` applies, so a message cannot ask for the application's own font in an adventure that has a Run Font. Absent or null loads as `DEFAULT`; `getFont()` never returns null. Edited with the "Message Font" select in `MessageEditorView`. |
 
 ### MessagesHolder
 

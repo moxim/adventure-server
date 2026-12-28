@@ -11,7 +11,6 @@ import com.pdg.adventure.server.parser.CommandExecutionResult;
 /**
  * PAW's MES: shows a message's text like {@link MessageAction} (MESSAGE), but without a line break after it, so the
  * text of the next action in the same command continues on the same line. The authors see it as "Msg".
- * <p>
  */
 @Getter
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)

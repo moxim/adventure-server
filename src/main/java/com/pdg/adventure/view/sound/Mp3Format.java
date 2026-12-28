@@ -5,7 +5,6 @@ public final class Mp3Format {
 
     /**
      * The most bytes of one sound file: 6 MiB (the picture editor counts "2MB" the same way).
-     * TODO: Review needed — the product owner said "6MB"; read as 6 MiB following the picture editor.
      */
     public static final int MAX_BYTES = 6 * 1024 * 1024;
 

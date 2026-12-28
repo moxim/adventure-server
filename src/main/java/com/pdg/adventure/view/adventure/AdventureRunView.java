@@ -376,8 +376,6 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         try {
             play(session::submitTimeout);
         } catch (RuntimeException e) {
-            // TODO: Review needed — after a timeout that failed the countdown stays off until the next input, so that a
-            //  broken Workflow II entry does not report its error every few seconds.
             disarmInputTimer();
             reportGameplayError(e);
         }
