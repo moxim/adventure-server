@@ -26,15 +26,10 @@ class ActionEditorRegistryTest {
         AdventureData adventure = TestSupporter.createSampleAdventure("Registry");
 
         assertThat(ActionEditorRegistry.all()).hasSize(50).allSatisfy(entry -> {
-            ActionEditorComponent<?> editor = create(entry, adventure);
+            ActionEditorComponent<?> editor = entry.editor().apply(entry.newData().get(), adventure);
             assertThat(editor).as(entry.label()).isNotNull();
             assertThat(editor.getActionData()).isInstanceOf(entry.dataType());
         });
-    }
-
-    private static <D extends ActionData> ActionEditorComponent<?> create(ActionEditorEntry<D> anEntry,
-                                                                          AdventureData anAdventure) {
-        return anEntry.editor().apply(anEntry.newData().get(), anAdventure);
     }
 
     @Test

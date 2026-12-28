@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.action.ActionData;
 import com.pdg.adventure.view.command.NameResolver;
 
@@ -19,21 +18,21 @@ import com.pdg.adventure.view.command.NameResolver;
  */
 public final class ActionEditorRegistry {
 
-    private static final List<ActionEditorEntry<?>> ALL =
+    private static final List<ActionEditorEntry> ALL =
             Stream.of(ItemActionEditors.entries(), VariableActionEditors.entries(), MediaActionEditors.entries(),
                       FlowActionEditors.entries())
                   .flatMap(List::stream)
                   .sorted(Comparator.comparingInt(ActionEditorEntry::pickerOrder))
                   .toList();
 
-    private static final Map<Class<? extends ActionData>, ActionEditorEntry<?>> BY_TYPE = index(ALL);
+    private static final Map<Class<? extends ActionData>, ActionEditorEntry> BY_TYPE = index(ALL);
 
     private ActionEditorRegistry() {
     }
 
-    private static Map<Class<? extends ActionData>, ActionEditorEntry<?>> index(List<ActionEditorEntry<?>> someEntries) {
-        Map<Class<? extends ActionData>, ActionEditorEntry<?>> byType = new HashMap<>();
-        for (ActionEditorEntry<?> entry : someEntries) {
+    private static Map<Class<? extends ActionData>, ActionEditorEntry> index(List<ActionEditorEntry> someEntries) {
+        Map<Class<? extends ActionData>, ActionEditorEntry> byType = new HashMap<>();
+        for (ActionEditorEntry entry : someEntries) {
             if (byType.put(entry.dataType(), entry) != null) {
                 throw new IllegalStateException("Two editor entries for " + entry.dataType().getSimpleName());
             }
@@ -41,12 +40,12 @@ public final class ActionEditorRegistry {
         return Map.copyOf(byType);
     }
 
-    public static Optional<ActionEditorEntry<?>> find(Class<? extends ActionData> aType) {
+    public static Optional<ActionEditorEntry> find(Class<? extends ActionData> aType) {
         return Optional.ofNullable(BY_TYPE.get(aType));
     }
 
     /** All entries, in picker order. */
-    public static List<ActionEditorEntry<?>> all() {
+    public static List<ActionEditorEntry> all() {
         return ALL;
     }
 
@@ -55,7 +54,7 @@ public final class ActionEditorRegistry {
      *
      * @param isForTypedCommand whether the list answers something the player typed; false for Workflow I and II
      */
-    public static List<ActionEditorEntry<?>> available(boolean isForTypedCommand) {
+    public static List<ActionEditorEntry> available(boolean isForTypedCommand) {
         return isForTypedCommand ? ALL : ALL.stream().filter(entry -> !entry.typedCommandOnly()).toList();
     }
 
@@ -64,7 +63,7 @@ public final class ActionEditorRegistry {
         if (anAction == null) {
             return "?";
         }
-        return find(anAction.getClass()).map(entry -> formatWith(entry, anAction, someNames))
+        return find(anAction.getClass()).map(entry -> entry.format().apply(anAction, someNames))
                                         .orElseGet(() -> anAction.getActionName().replace("ActionData", "")
                                                                  .toUpperCase(Locale.ROOT));
     }
@@ -72,16 +71,5 @@ public final class ActionEditorRegistry {
     /** The type as the "used where?" panels name it, e.g. {@code Move Item Action}. */
     public static String usageLabel(ActionData anAction) {
         return find(anAction.getClass()).map(ActionEditorEntry::usageLabel).orElseGet(anAction::getActionName);
-    }
-
-    static <D extends ActionData> ActionEditorComponent<D> createEditor(ActionEditorEntry<D> anEntry,
-                                                                        ActionData anAction,
-                                                                        AdventureData anAdventure) {
-        return anEntry.editor().apply(anEntry.dataType().cast(anAction), anAdventure);
-    }
-
-    private static <D extends ActionData> String formatWith(ActionEditorEntry<D> anEntry, ActionData anAction,
-                                                            NameResolver someNames) {
-        return anEntry.format().apply(anEntry.dataType().cast(anAction), someNames);
     }
 }

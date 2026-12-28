@@ -5,6 +5,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.dom.Element;
+import com.vaadin.flow.function.SerializableSupplier;
 import com.vaadin.flow.server.VaadinRequest;
 import com.vaadin.flow.server.VaadinResponse;
 import com.vaadin.flow.server.streams.DownloadHandler;
@@ -35,9 +36,9 @@ public class SoundPlayButton extends Button {
             """;
 
     private final Element audio = new Element("audio");
-    private final Supplier<byte[]> bytes;
+    private final SerializableSupplier<byte[]> bytes;
 
-    public SoundPlayButton(Supplier<byte[]> someBytes) {
+    public SoundPlayButton(SerializableSupplier<byte[]> someBytes) {
         super(new Icon(VaadinIcon.PLAY));
         bytes = someBytes;
         addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);

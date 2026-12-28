@@ -40,7 +40,7 @@ import com.pdg.adventure.server.storage.message.SystemMessageKey;
 public class MediaActionMappings implements ActionMappingCatalogue {
 
     @Override
-    public List<ActionMapping<?>> mappings() {
+    public List<ActionMapping> mappings() {
         return List.of(
                 map(MessageActionData.class, (d, run) -> new MessageAction(text(run, d.getMessageId()),
                                                                            run.messages().getFont(d.getMessageId()))),

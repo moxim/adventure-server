@@ -11,7 +11,7 @@ import com.pdg.adventure.model.condition.PreConditionData;
 
 
 public class ConditionSelector extends HorizontalLayout {
-    private final ComboBox<ConditionEditorEntry<?>> typeSelector;
+    private final ComboBox<ConditionEditorEntry> typeSelector;
 
     @Setter
     private transient ConditionSelectedListener conditionSelectedListener;
@@ -38,7 +38,7 @@ public class ConditionSelector extends HorizontalLayout {
         typeSelector.addValueChangeListener(e -> addButton.setEnabled(e.getValue() != null));
 
         addButton.addClickListener(_ -> {
-            ConditionEditorEntry<?> selected = typeSelector.getValue();
+            ConditionEditorEntry selected = typeSelector.getValue();
             if (selected != null && conditionSelectedListener != null) {
                 conditionSelectedListener.onConditionSelected(selected.newData().get());
                 typeSelector.clear();

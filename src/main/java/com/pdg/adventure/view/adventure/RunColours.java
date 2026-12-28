@@ -3,6 +3,7 @@ package com.pdg.adventure.view.adventure;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.dom.Element;
 
+import java.io.Serializable;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -15,7 +16,7 @@ import com.pdg.adventure.model.GameColour;
  * used gets a class and a rule in a style element the view holds. Only {@link GameColour}s, which are always valid, get
  * into the CSS.
  */
-class RunColours {
+class RunColours implements Serializable {
     private static final String BODY_TEXT_COLOUR = "--lumo-body-text-color";
     private static final String BACKGROUND_COLOUR = "background-color";
 

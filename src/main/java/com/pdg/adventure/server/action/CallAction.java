@@ -12,7 +12,7 @@ public class CallAction extends AbstractAction {
 
     @Getter
     private final String subWorkflowId;
-    private final GameContext gameContext;
+    private final transient GameContext gameContext;
 
     public CallAction(String aSubWorkflowId, GameContext aGameContext) {
         subWorkflowId = aSubWorkflowId;

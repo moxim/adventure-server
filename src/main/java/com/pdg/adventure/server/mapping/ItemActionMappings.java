@@ -59,7 +59,7 @@ import com.pdg.adventure.server.tangible.Item;
 public class ItemActionMappings implements ActionMappingCatalogue {
 
     @Override
-    public List<ActionMapping<?>> mappings() {
+    public List<ActionMapping> mappings() {
         return List.of(
                 map(TakeActionData.class, (d, run) -> new TakeAction(
                         run.world().requireItem(d.getThingId(), d),

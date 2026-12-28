@@ -32,7 +32,7 @@ import com.pdg.adventure.server.action.TurnsAction;
 public class VariableActionMappings implements ActionMappingCatalogue {
 
     @Override
-    public List<ActionMapping<?>> mappings() {
+    public List<ActionMapping> mappings() {
         return List.of(
                 map(SetVariableActionData.class, (d, run) -> new SetVariableAction(d.getVariableName(), d.getValue(),
                                                                                    run.variables())),

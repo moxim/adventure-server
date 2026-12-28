@@ -15,7 +15,7 @@ import com.pdg.adventure.model.action.ActionData;
  * Displays a dropdown list of available action types and a "Use" button to create the editor.
  */
 public class ActionSelector extends HorizontalLayout {
-    private final ComboBox<ActionEditorEntry<?>> typeSelector;
+    private final ComboBox<ActionEditorEntry> typeSelector;
     @Setter
     private transient ActionEditorSelectedListener editorSelectedListener;
 
@@ -43,7 +43,7 @@ public class ActionSelector extends HorizontalLayout {
 
         // Handle the Use button click
         addButton.addClickListener(_ -> {
-            ActionEditorEntry<?> selected = typeSelector.getValue();
+            ActionEditorEntry selected = typeSelector.getValue();
             if (selected != null && editorSelectedListener != null) {
                     editorSelectedListener.onEditorSelected(selected.newData().get());
                     typeSelector.clear();

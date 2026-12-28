@@ -44,7 +44,7 @@ import com.pdg.adventure.server.condition.WornCondition;
 public class ConditionMappings implements ConditionMappingCatalogue {
 
     @Override
-    public List<ConditionMapping<?>> mappings() {
+    public List<ConditionMapping> mappings() {
         return List.of(
                 map(CarriedConditionData.class, (d, run) -> d.isTypedItem()
                         ? CarriedCondition.typedItem(run.game())

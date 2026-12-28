@@ -46,6 +46,8 @@ import com.pdg.adventure.view.workflow.SubWorkflowUsageTracker.SubWorkflowUsage;
 @RolesAllowed("ROLE_AUTHOR")
 public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTitle, BeforeEnterObserver {
 
+    private static final String SUB_WORKFLOW = "sub-workflow";
+
     private final transient AdventureService adventureService;
     private final transient AdventureAccessService accessService;
     private final Grid<SubWorkflowData> grid = new Grid<>();
@@ -210,21 +212,21 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
     }
 
     private void showUsage(SubWorkflowData aSubWorkflow) {
-        UserDialogs.showUsages("Sub-workflow Usage", "sub-workflow", aSubWorkflow.getName(), callers(aSubWorkflow));
+        UserDialogs.showUsages("Sub-workflow Usage", SUB_WORKFLOW, aSubWorkflow.getName(), callers(aSubWorkflow));
     }
 
     /** Asks before deleting a table; a table that is called from elsewhere is refused, listing the callers. */
     void confirmDelete(SubWorkflowData aSubWorkflow) {
         List<SubWorkflowUsage> callers = callers(aSubWorkflow);
         if (!callers.isEmpty()) {
-            UserDialogs.showUsages("Cannot delete sub-workflow", "sub-workflow", aSubWorkflow.getName(), callers);
+            UserDialogs.showUsages("Cannot delete sub-workflow", SUB_WORKFLOW, aSubWorkflow.getName(), callers);
             return;
         }
         buildDeleteConfirmDialog(aSubWorkflow).open();
     }
 
     ConfirmDialog buildDeleteConfirmDialog(SubWorkflowData aSubWorkflow) {
-        ConfirmDialog dialog = UserDialogs.getConfirmDialog("Delete Sub-workflow", "sub-workflow",
+        ConfirmDialog dialog = UserDialogs.getConfirmDialog("Delete Sub-workflow", SUB_WORKFLOW,
                                                               aSubWorkflow.getName());
         dialog.addConfirmListener(_ -> {
             subWorkflows().removeIf(other -> other.getId().equals(aSubWorkflow.getId()));

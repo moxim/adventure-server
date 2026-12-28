@@ -11,6 +11,8 @@ import com.pdg.adventure.model.action.InkActionData;
 
 /** Editor component for InkActionData: the colour of everything the game writes from then on. */
 public class InkActionEditor extends AbstractColourActionEditor<InkActionData> {
+    private static final String COLOR = "color";
+
     private final Span onLight = sample();
     private final Span onDark = sample();
 
@@ -44,14 +46,14 @@ public class InkActionEditor extends AbstractColourActionEditor<InkActionData> {
         onDark.getStyle().set("background-color", "#1A1A1A");
         Span hint = new Span("Players can switch between light and dark mode. Set Paper as well, so that your colour "
                              + "is always easy to read.");
-        hint.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        hint.getStyle().set(COLOR, "var(--lumo-secondary-text-color)");
         return List.of(onLight, onDark, hint);
     }
 
     @Override
     void updatePreview(GameColour aColour) {
         String colour = aColour == null ? null : aColour.hex();
-        onLight.getStyle().set("color", colour);
-        onDark.getStyle().set("color", colour);
+        onLight.getStyle().set(COLOR, colour);
+        onDark.getStyle().set(COLOR, colour);
     }
 }

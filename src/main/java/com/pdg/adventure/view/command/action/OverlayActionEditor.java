@@ -20,6 +20,8 @@ public class OverlayActionEditor extends ActionEditorComponent<OverlayActionData
 
     private static final int MIN_VALUE = 0;
     private static final int MAX_CELL = PictureGrid.SIZE - 1;
+    private static final String COLUMN = "column";
+    private static final String ROW = "row";
     private static final String WIDTH = "width";
     private static final String HEIGHT = "height";
 
@@ -60,17 +62,17 @@ public class OverlayActionEditor extends ActionEditorComponent<OverlayActionData
         heightField = numberField("Height (cells)", PictureGrid.SIZE,
                                   "How many cells" + grid + " the area spans downwards.",
                                   overlayActionData.getHeight());
-        limitSize(widthField, xField.getValue(), "column");
-        limitSize(heightField, yField.getValue(), "row");
+        limitSize(widthField, xField.getValue(), COLUMN);
+        limitSize(heightField, yField.getValue(), ROW);
 
         xField.addValueChangeListener(e -> {
             overlayActionData.setX(e.getValue());
-            limitSize(widthField, e.getValue(), "column");
+            limitSize(widthField, e.getValue(), COLUMN);
             recheck(widthField, WIDTH);
         });
         yField.addValueChangeListener(e -> {
             overlayActionData.setY(e.getValue());
-            limitSize(heightField, e.getValue(), "row");
+            limitSize(heightField, e.getValue(), ROW);
             recheck(heightField, HEIGHT);
         });
         onChange(widthField, WIDTH, overlayActionData::setWidth);
@@ -135,8 +137,8 @@ public class OverlayActionEditor extends ActionEditorComponent<OverlayActionData
 
     @Override
     public boolean validate() {
-        boolean xValid = validateNumber(xField, "column");
-        boolean yValid = validateNumber(yField, "row");
+        boolean xValid = validateNumber(xField, COLUMN);
+        boolean yValid = validateNumber(yField, ROW);
         boolean widthValid = validateNumber(widthField, WIDTH);
         boolean heightValid = validateNumber(heightField, HEIGHT);
         boolean pictureValid = pictureComboBox.getValue() != null;

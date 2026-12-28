@@ -20,11 +20,11 @@ import com.pdg.adventure.server.engine.RunContext;
 @Component
 public class ConditionMappingRegistry {
 
-    private final Map<Class<?>, ConditionMapping<?>> byType = new HashMap<>();
+    private final Map<Class<?>, ConditionMapping> byType = new HashMap<>();
 
     public ConditionMappingRegistry(List<ConditionMappingCatalogue> aCatalogues) {
         for (ConditionMappingCatalogue catalogue : aCatalogues) {
-            for (ConditionMapping<?> mapping : catalogue.mappings()) {
+            for (ConditionMapping mapping : catalogue.mappings()) {
                 if (isMapped(mapping.dataType())) {
                     throw new IllegalStateException("Condition type mapped twice: " + mapping.dataType().getName());
                 }
@@ -39,13 +39,12 @@ public class ConditionMappingRegistry {
     }
 
     /** The runtime condition for {@code aData} in {@code aRun}; it carries the data's id. */
-    @SuppressWarnings("unchecked")
     public PreCondition toCondition(PreConditionData aData, RunContext aRun) {
         PreCondition condition;
         if (aData instanceof NotConditionData not) {
             condition = new NotCondition(toCondition(not.getPreCondition(), aRun));
         } else {
-            ConditionMapping<PreConditionData> mapping = (ConditionMapping<PreConditionData>) byType.get(aData.getClass());
+            ConditionMapping mapping = byType.get(aData.getClass());
             if (mapping == null) {
                 throw new IllegalStateException("No mapping for condition type: " + aData.getClass().getName());
             }

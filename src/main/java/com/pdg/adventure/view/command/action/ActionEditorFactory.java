@@ -20,13 +20,12 @@ public class ActionEditorFactory {
      */
     @SuppressWarnings("unchecked")
     public static ActionEditorComponent<ActionData> createEditor(ActionData actionData, AdventureData adventureData) {
-        ActionEditorEntry<?> entry = ActionEditorRegistry.find(actionData.getClass()).orElseThrow(
+        ActionEditorEntry entry = ActionEditorRegistry.find(actionData.getClass()).orElseThrow(
                 () -> new UnsupportedOperationException(
                         "No editor available for action type: " + actionData.getClass().getSimpleName()));
 
         ActionEditorComponent<ActionData> editor =
-                (ActionEditorComponent<ActionData>) (ActionEditorComponent<?>) ActionEditorRegistry.createEditor(
-                        entry, actionData, adventureData);
+                (ActionEditorComponent<ActionData>) entry.editor().apply(actionData, adventureData);
 
         // Initialize the UI after construction (all fields are now set)
         editor.initialize();
