@@ -46,9 +46,6 @@ public class LightAction extends AbstractNounItemAction {
             TypedItem typed = findTypedItem();
             return typed.item() == null ? typed.failure() : new LightAction(typed.item(), lumen).execute();
         }
-        // TODO: Review needed — "alter the lumen attribute" is ambiguous between setting it
-        // absolutely and incrementing it by the given amount. Implemented as an absolute set,
-        // matching the "LIGHT torch 50" example (reads as "set lumen to 50", not "by 50").
         item.setLight(lumen);
         ExecutionResult result = new CommandExecutionResult(ExecutionResult.State.SUCCESS);
         result.setResultMessage(SystemMessageKey.SM66.defaultText()

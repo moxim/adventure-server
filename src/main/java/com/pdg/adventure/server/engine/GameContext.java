@@ -32,7 +32,6 @@ public class GameContext {
 
     /**
      * The most times one PLAY action plays a sound in a row.
-     * TODO: Review needed — the product owner gave no upper bound; 99 is the builder's call (see the PLAY design spec).
      */
     static final int MAX_SOUND_REPEATS = 99;
 
@@ -413,8 +412,6 @@ public class GameContext {
     /**
      * Shows another picture. The overlays belong to the picture on show, so they go when the picture changes; setting
      * the picture already on show (a Look, say) keeps them.
-     * TODO: Review needed — an overlay is not remembered for a picture that is left and shown again (an opened door
-     *  is closed again after leaving the location and coming back).
      */
     public void setCurrentPictureId(String aPictureId) {
         if (!Objects.equals(currentPictureId, aPictureId)) {
@@ -427,8 +424,6 @@ public class GameContext {
      * Lays a picture over an area of the picture on show: it starts at the column and row (each 0 to 19) and spans the
      * width and height in cells. An overlay already on exactly that area is replaced. Does nothing when no picture is
      * on show, the picture or a number is missing, the area has no width or height, or it reaches off the grid.
-     * TODO: Review needed — a width or height of 0 is accepted from authors, but shows nothing and leaves the overlays
-     *  as they are.
      * TODO: Review needed — only an overlay on exactly the same area is replaced; one that merely overlaps or covers an
      *  earlier overlay is drawn on top of it.
      */

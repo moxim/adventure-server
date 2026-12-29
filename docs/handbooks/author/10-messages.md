@@ -26,10 +26,10 @@ how many places still use it, so clean those up first.
 | **Preview** | A live preview of the text as you type it, in the font a player will see: the message's own font, or the adventure's Run Font for *Same as adventure*. |
 | **Usage** | Lists every place this message is referenced, under a *"Used in N location(s):"* heading — or, if nothing references it yet, *"This message is not currently used anywhere in the adventure."* A quick way to spot dead messages before you clean them up. (On a brand-new, unsaved message, this just says usage info will be available after saving.) |
 
-A message with its own font shows up in the play screen as a separate entry, so a turn that mixes plain
-lines and fonted messages appears as several entries in a row. **Duplicate** keeps the font. Only messages
-you write here get a font of their own; location and item descriptions and the built-in system messages
-use the adventure's Run Font.
+In the play screen everything the game says in one turn is a single entry, in which each message keeps its own
+font. **Duplicate** keeps the font. Only messages you write here get a font of their own; location and item
+descriptions and the built-in system messages use the adventure's Run Font. A message can't go back to the
+application's normal font when the adventure has a Run Font: *Same as adventure* always means the Run Font.
 
 ## Editing the built-in system messages
 

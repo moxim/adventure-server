@@ -128,7 +128,8 @@ Auto actions, **Examine** and **Inventory** use what the character carries and
 the place the character is in, and so do the **Carried** and **Here**
 preconditions. Everything else — **Player At**, **Move Player**, **Look**,
 **Ability** — still means the player. An order nobody has written is answered
-with *"I can't do that."* Typing `get coin` never runs a character's order.
+with *"I can't do that."*, and one in words the game doesn't know with *"I was not able to
+understand any of that. Please try again."* Typing `get coin` never runs a character's order.
 
 ## Variables
 

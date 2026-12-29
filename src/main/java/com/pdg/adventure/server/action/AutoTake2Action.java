@@ -49,8 +49,6 @@ public class AutoTake2Action extends AbstractNounItemAction {
         if (!hasNoun()) {
             return noneInPlace();
         }
-        // TODO: Review needed — PAW does not say what happens to an item that is worn; here it is not taken from the
-        //  player who wears it.
         Resolution resolution = resolve(place, item -> item.isContainable() && !item.isWorn(),
                                         List.of(pocket(), here()));
         if (resolution.where() == pocket()) { // also when the place is the actor's own pocket

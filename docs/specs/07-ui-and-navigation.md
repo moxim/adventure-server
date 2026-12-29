@@ -771,7 +771,7 @@ grid/dialog read-model record.
 | `SetVariableActionEditor` | Variable name + value text fields. |
 | `BreakActionEditor` | No extra input (stops command chain execution immediately). |
 | `ExitActionEditor` | No extra input — informational panel only (leaves the table being run). Shown in the selector as "Exit". |
-| `CallActionEditor` | Required **Sub-workflow** combo box over the adventure's Sub-workflows (sorted by name); stores the table's id. Summary: the name, or `(none)`. Shown in the selector as "Call". |
+| `CallActionEditor` | Required **Sub-workflow** combo box over the adventure's Sub-workflows (sorted by name); stores the table's id. An id that names no existing Sub-workflow is rejected on Save like a missing one, although the game would run it and do nothing. Summary: the name, or `(none)`. Shown in the selector as "Call". |
 | `AutoTakeActionEditor` / `AutoDropActionEditor` / `AutoWearActionEditor` / `AutoRemoveActionEditor` | 
 No extra input — informational panel only (AutoTake / AutoDrop / AutoWear / AutoRemove resolve the item from the typed noun at 
 runtime; see [`04-runtime-engine.md` § Auto item actions](04-runtime-engine.md#auto-item-actions-autotake-autodrop-autowear-autoremove)).

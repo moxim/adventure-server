@@ -49,8 +49,6 @@ public class CallActionEditor extends ActionEditorComponent<CallActionData> {
 
     @Override
     public boolean validate() {
-        // TODO: Review needed — an id naming a table that no longer exists is rejected like a missing one, although
-        //  the game would run it and do nothing
         boolean isValid = chosenSubWorkflow().isPresent();
         subWorkflowComboBox.setInvalid(!isValid);
         if (!isValid) {

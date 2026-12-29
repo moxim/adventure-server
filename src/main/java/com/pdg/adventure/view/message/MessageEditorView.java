@@ -241,8 +241,6 @@ public class MessageEditorView extends VerticalLayout
 
         // Load existing message or create new one
         MessageData existing = messageId == null ? null : adventureData.getMessages().get(messageId);
-        // TODO: Review needed — a route id that matches no message (e.g. a stale link to a deleted
-        //  message) silently opens an empty "new message" form; should it notify and forward instead?
         if (existing != null) {
             mvm = new MessageViewModel(existing);
             pageTitle = "Edit Message: " + mvm.getSummary();

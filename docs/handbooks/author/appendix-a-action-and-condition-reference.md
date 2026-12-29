@@ -77,6 +77,11 @@ inside one command only, not across commands, Workflow entries or turns.
 naming an unknown one shows an error while you test the adventure. The result of an addition
 or subtraction is a plain number and is not limited to a range.
 
+**The item the player typed (~)** in **Move Item**, **Destroy** and **Light** is looked for among what the player
+carries first, then among what lies in the room. So `give coin` also works with a coin on the floor; add a
+**Carried** precondition if it should not. If several different ones are carried, the game asks which one; if they
+all lie in the room, it takes the first.
+
 Variable names are chosen from a dropdown, not typed. **Set Variable** and
 **Random** are the actions that create a variable: pick an existing name or type
 a new one. As soon as you enter the name in one of them, it shows up in the dropdowns of
@@ -84,7 +89,8 @@ a new one. As soon as you enter the name in one of them, it shows up in the drop
 (**Equals**, **Greater Than**, **Less Than**, **Same**), which accept only
 names that are already set somewhere. The engine's own `VISITED`, `TURNS`, `PROMPT`,
 `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`
-variables are always listed. The variable is stored with the adventure when you save the
+variables are always listed. Don't use the last four names for variables of your own: every game starts with them at 0,
+whatever start value you gave them. The variable is stored with the adventure when you save the
 command, and it stays defined even if you later delete the Set or Random action. A
 condition naming a variable that was never defined is flagged as invalid when
 you open it.

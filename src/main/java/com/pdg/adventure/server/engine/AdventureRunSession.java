@@ -144,7 +144,6 @@ public class AdventureRunSession {
      * The question the PROMPT variable asks for. 2 to 5 pick system message 2 to 5; a greater value wraps around
      * ({@code 2 + (value - 2) % 4}: 6 is SM2 again, 7 SM3, ... 10 SM2, ...), so any number an author arrives at works.
      * Anything below 2 leaves the choice to chance (empty result).
-     * <p>
      */
     static Optional<SystemMessageKey> promptKeyFor(int aSteeringValue) {
         if (aSteeringValue < 2) {

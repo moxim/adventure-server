@@ -39,12 +39,12 @@ AutoTake, the order `inventory` with Inventory, and one Response `say ~` with th
 | 3  | Quote marks are `"` and the curly forms `“ ” „` (Safari inserts them) and `« »`. `'` is not one (`don't`). A quote that is never closed runs to the end of the line. |
 | 4  | The reply prefix is "The" + adjective + noun, from a new system message the author can reword. A proper name reads "The bob"; there is no per-item override. |
 | 5  | Everything an order says, including Message actions and failures, goes inside the quotation marks. Authors write order texts in the character's voice. |
-| 6  | An order that is not in the table is answered with SM8 ("I can't do that."), spoken by the character. No per-character refusal text. |
+| 6  | An order that is not in the table is answered with SM8 ("I can't do that."), spoken by the character; one in words nobody knows is answered with SM6 (accepted 2026-12-28). No per-character refusal text. |
 | 7  | The first sentence in a quote that fails ends the quote, and the rest of the player's line, as a failed command does today. |
 | 8  | A whole `say` line is one turn: `TURNS` goes up once and Processes run once, however many sentences are quoted. |
 | 9  | Held things count: their weight adds to their holder's weight, and their light lights the location. |
 | 10 | The editor refuses to delete an item, or to untick "Can hold things", while it holds something. Destroy (in the game) takes the contents along. |
-| 11 | Held things are neither "here" nor "carried" for the player. The player gets them through an order or an explicit action. |
+| 11 | Held things are neither "here" nor "carried" for the player. The player gets them through an order or an explicit action. Their commands do not run either (accepted 2026-12-28). |
 
 ## Goals, non-goals, anti-goals
 

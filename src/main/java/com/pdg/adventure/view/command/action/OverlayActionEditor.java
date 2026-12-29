@@ -42,8 +42,6 @@ public class OverlayActionEditor extends ActionEditorComponent<OverlayActionData
     @Override
     protected void buildUI() {
         H4 title = new H4("Overlay Action");
-        // TODO: Review needed — the overlay is stretched to its area and goes when the picture on show changes.
-        // TODO: Review needed — a width or height of 0 is accepted, although such an overlay shows nothing.
         Span description = new Span("Lay a picture over an area of the picture on show, e.g. an open door over the "
                                     + "closed one. The picture is stretched to the area and stays until the picture "
                                     + "changes. Does nothing if no picture is showing, or if the width or height is 0.");
