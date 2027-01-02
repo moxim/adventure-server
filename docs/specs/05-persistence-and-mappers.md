@@ -557,5 +557,3 @@ AdventureService.deleteAdventure(id)
 - **Cross-store atomicity.** `AdventureAccessService.createAdventure` writes
   Mongo before MySQL; on MySQL failure the document leaks. Either compensate
   on rollback or document the trade-off.
-- **Stray `MongoTestConfiguration`** in
-  `test/.../server/testhelper/` mocks `MongoTemplate`, but no test uses it any more. It can be deleted.

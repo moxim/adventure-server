@@ -6,11 +6,10 @@ import jakarta.annotation.security.RolesAllowed;
 
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 
 /** The commands of a location, or of an item. */
-@Route(value = "author/adventures/:adventureId/locations/:locationId/commands", layout = AdventuresMainLayout.class)
-@RouteAlias(value = "author/adventures/:adventureId/items/:itemId/commands", layout = AdventuresMainLayout.class)
+@Route(value = "author/adventures/:adventureId/locations/:locationId/commands", layout = CommandMainLayout.class)
+@RouteAlias(value = "author/adventures/:adventureId/items/:itemId/commands", layout = CommandMainLayout.class)
 @RolesAllowed("ROLE_AUTHOR")
 public class CommandsMenuView extends AbstractCommandsMenuView {
 

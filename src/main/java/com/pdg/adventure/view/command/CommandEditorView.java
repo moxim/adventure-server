@@ -6,13 +6,12 @@ import jakarta.annotation.security.RolesAllowed;
 
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.location.LocationsMainLayout;
 
 /** The editor of a location's or an item's command. */
-@Route(value = "author/adventures/:adventureId/locations/:locationId/commands/:commandId/edit", layout = LocationsMainLayout.class)
-@RouteAlias(value = "author/adventures/:adventureId/locations/:locationId/commands/new", layout = LocationsMainLayout.class)
-@RouteAlias(value = "author/adventures/:adventureId/items/:itemId/commands/:commandId/edit", layout = LocationsMainLayout.class)
-@RouteAlias(value = "author/adventures/:adventureId/items/:itemId/commands/new", layout = LocationsMainLayout.class)
+@Route(value = "author/adventures/:adventureId/locations/:locationId/commands/:commandId/edit", layout = CommandMainLayout.class)
+@RouteAlias(value = "author/adventures/:adventureId/locations/:locationId/commands/new", layout = CommandMainLayout.class)
+@RouteAlias(value = "author/adventures/:adventureId/items/:itemId/commands/:commandId/edit", layout = CommandMainLayout.class)
+@RouteAlias(value = "author/adventures/:adventureId/items/:itemId/commands/new", layout = CommandMainLayout.class)
 @RolesAllowed("ROLE_AUTHOR")
 public class CommandEditorView extends AbstractCommandEditorView {
 

@@ -7,7 +7,7 @@ import com.pdg.adventure.view.component.AdventureAppLayout;
 public class CommandMainLayout extends AdventureAppLayout {
 
     public CommandMainLayout() {
-        String appName = "Location Commands";
+        String appName = "Commands"; // of a location or an item, and the orders of an item
         Image appImage = new Image("icons/to-do-list.gif", appName);
         appImage.setMaxWidth("100px");
         createDrawer(appName, appImage);
