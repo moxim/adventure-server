@@ -7,6 +7,7 @@ import java.util.Map;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.reference.Reference;
+import com.pdg.adventure.view.support.DescriptionTexts;
 import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.TrackedUsage;
 
@@ -103,8 +104,7 @@ public class PictureUsageTracker {
             for (Map.Entry<String, LocationData> entry : locations.entrySet()) {
                 LocationData location = entry.getValue();
                 if (location != null && pictureId.equals(location.getPictureId())) {
-                    String locationDesc = location.getDescriptionData() != null
-                            ? location.getDescriptionData().getShortDescription() : null;
+                    String locationDesc = DescriptionTexts.nameOf(location);
                     usages.add(new PictureUsage(DEFAULT_PICTURE_TEXT, entry.getKey(), locationDesc, null));
                 }
             }

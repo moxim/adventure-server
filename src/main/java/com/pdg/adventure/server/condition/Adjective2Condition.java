@@ -14,8 +14,7 @@ import com.pdg.adventure.server.parser.CommandExecutionResult;
  * Response or Workflow II rows sharing the same verb+adjective+noun can each be gated on a different
  * second adjective and both be tried by their shared {@link com.pdg.adventure.api.CommandChain}.
  * <p>
- * // TODO: Review needed - see the same note on Noun2Condition: "check for their presence" was
- * // read as "check for a specific, author-chosen adjective2", not a bare existence check.
+ * It asks for one adjective and its synonyms, see {@link Noun2Condition}.
  */
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class Adjective2Condition extends AbstractCondition {

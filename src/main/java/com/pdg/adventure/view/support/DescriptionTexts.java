@@ -2,6 +2,8 @@ package com.pdg.adventure.view.support;
 
 import com.pdg.adventure.api.Describable;
 import com.pdg.adventure.api.Ided;
+import com.pdg.adventure.model.CommandData;
+import com.pdg.adventure.model.DirectionData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.Word;
@@ -128,7 +130,7 @@ public final class DescriptionTexts {
     }
 
     /**
-     * What messages call an entry: its short description in full, or adjective and noun without one. Only an entry
+     * What messages and usage lists call an entry: its short description in full, or adjective and noun without one. Only an entry
      * that has none of these is named by its id.
      */
     public static String nameOf(Describable aDescribable) {
@@ -146,7 +148,18 @@ public final class DescriptionTexts {
         return nameOf(aLocation.getDescriptionData(), aLocation.getId());
     }
 
+    /** As {@link #nameOf(Describable)}, but without a description an exit is named by the words that lead through it. */
+    public static String nameOf(DirectionData anExit) {
+        CommandData command = anExit.getCommandData();
+        String words = command == null || command.getCommandDescription() == null
+                       ? "" : getDescriptionText(command.getCommandDescription());
+        return nameOf(anExit.getDescriptionData(), words.isEmpty() ? "unknown" : words);
+    }
+
     private static String nameOf(DescriptionData aDescription, String anId) {
+        if (aDescription == null) {
+            return anId;
+        }
         return nameOf(aDescription.getShortDescription(), aDescription.getSafeAdjective(), aDescription.getSafeNoun(),
                       anId);
     }

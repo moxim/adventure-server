@@ -198,8 +198,8 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     enabled once a file has been uploaded and again disabled when it is
     removed. **Import** calls `AdventureAccessService.importAdventure`, which
     always creates a **new** adventure under new ids (importing never
-    overwrites, and importing a file twice gives two adventures), keeps the
-    title as it is, and makes the importing user its AUTHOR. On success the
+    overwrites, and importing a file twice gives two adventures), adds
+    "(imported)" to the title, and makes the importing user its AUTHOR. On success the
     dialog closes, the adventure is added to the grid and a success
     notification names it; if the file's `builderVersion` differs from the
     running build the notification adds a "please check the adventure"
@@ -537,7 +537,7 @@ below.
     another Time action changes it. The action is silent.
   - When the player does nothing for that long, the game tells system message 35 ("Time passes..."), runs the
     Workflow II (no Responses, location or item commands, or Workflow I of its own) and asks its usual question.
-    This repeats until the timeout is switched off or the game ends. A timeout is not a turn.
+    This repeats until the timeout is switched off or the game ends. A timeout is a turn.
   - The **Timeout** condition, offered only in Workflow II and sub-workflow entries, is true only during such a run.
   - Checkbox off: every key press in the input starts the countdown again, so it can run out in the middle of a line;
     the typed text stays. Checkbox on: the countdown runs only while the input is empty, and starts anew when it is

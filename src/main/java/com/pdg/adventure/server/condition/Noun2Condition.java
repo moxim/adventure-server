@@ -14,11 +14,8 @@ import com.pdg.adventure.server.parser.CommandExecutionResult;
  * the same verb+adjective+noun can each be gated on a different second noun and both be tried by
  * their shared {@link com.pdg.adventure.api.CommandChain}.
  * <p>
- * // TODO: Review needed - "check for their presence" was read as "check for a specific,
- * // author-chosen noun2" (matching the just-built PrepositionCondition/AdverbCondition
- * // precedent, picked via a vocabulary dropdown) rather than a bare existence check ("was a
- * // second noun given at all, regardless of which"). If the latter is what's wanted, this
- * // becomes a simple !gameContext.getCurrentNoun2().isEmpty() check instead.
+ * It asks for one noun, not whether any second noun was typed. Synonyms match: both the noun given here and the typed
+ * one are the texts of their root words.
  */
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class Noun2Condition extends AbstractCondition {

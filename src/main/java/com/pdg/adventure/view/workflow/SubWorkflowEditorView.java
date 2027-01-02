@@ -57,8 +57,7 @@ public class SubWorkflowEditorView extends CommandListEditorView {
                                      .map(AdventureRouteResolver::decodeRouteParam);
         Optional<SubWorkflowData> result = id.flatMap(anAdventureData.getWorkflowData()::findSubWorkflow);
         if (result.isEmpty()) {
-            // TODO: Review needed — the text is not specified; unlike the other "not found" messages it says nothing about
-            //  denied access, which is checked for the adventure
+            // nothing about denied access, unlike the other "not found" messages: that was checked for the adventure
             FlashNotifier.flash("Sub-workflow not found: " + id.orElse(""));
             anEvent.forwardTo(SubWorkflowsMenuView.class, new RouteParameters(
                     new RouteParam(RouteIds.ADVENTURE_ID.getValue(), anAdventureData.getId())));

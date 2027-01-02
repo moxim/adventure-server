@@ -44,8 +44,8 @@ public class SpeakAction extends AbstractNounItemAction {
         if (actorCannotHandleItems()) {
             return failure(SystemMessageKey.SM8.defaultText());
         }
-        // TODO: Review needed — only the character's own carry limits are checked, so a character the player carries
-        //  can take things that put the player over their own limit.
+        // Only the character's own carry limits are checked, so a character the player carries can take things that put
+        // the player over their own limit.
         // someone in the same place first, then someone carried along
         Resolution here = resolve(here(), pocket(), Item::hasOrders);
         Resolution addressee = isAnswering(here) ? here : resolve(pocket(), here(), Item::hasOrders);

@@ -116,8 +116,9 @@ class StoredSynonymsTest {
         assertThat(type("take apple")).contains("First.", "Second.");
     }
 
-    @Test
-    void conditionsOnOtherWords_areFoundByTheirRoot() {
+    @ParameterizedTest
+    @ValueSource(strings = {"slowly take apple on old table", "gently take apple upon ancient desk"})
+    void conditionsOnOtherWords_areFoundByTheirRoot(String aLine) {
         Word on = words.createWord("on", Word.Type.PREPOSITION);
         Word slowly = words.createWord("slowly", Word.Type.ADVERB);
         Word old = words.createWord("old", Word.Type.ADJECTIVE);
@@ -138,7 +139,7 @@ class StoredSynonymsTest {
         becomesSynonymOf(old, "ancient");
         becomesSynonymOf(table, "desk");
 
-        assertThat(type("slowly take apple on old table")).contains("Yum.");
+        assertThat(type(aLine)).contains("Yum.");
         told.clear();
         assertThat(type("take apple on old table")).doesNotContain("Yum.");
     }

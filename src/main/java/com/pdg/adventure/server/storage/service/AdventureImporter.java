@@ -40,6 +40,7 @@ public class AdventureImporter {
     public static final long DEFAULT_MAX_BYTES = 50L * 1024 * 1024;
 
     private static final long MEGABYTE = 1024L * 1024;
+    private static final String TITLE_SUFFIX = " (imported)";
     private static final String NOT_AN_ADVENTURE_FILE = "This is not an adventure file.";
 
     /** @param builderVersionDiffers the file was written by another version of the builder than this one */
@@ -61,6 +62,8 @@ public class AdventureImporter {
     }
 
     /**
+     * The new adventure has the title in the file with "(imported)" added, like a duplicate has "(copy)".
+     *
      * @return the id of the new adventure
      * @throws AdventureImportException if the file is not a complete adventure file this builder can read
      */
@@ -96,6 +99,9 @@ public class AdventureImporter {
 
         Map<String, List<Document>> copies = AdventureDocumentGraph.copyWithNewIds(documents);
         Document adventure = copies.get(AdventureDocumentGraph.ADVENTURES).getFirst();
+        if (adventure.get("title") instanceof String title) {
+            adventure.put("title", title + TITLE_SUFFIX);
+        }
         Instant now = Instant.now();
         adventure.put("createdAt", now);
         adventure.put("updatedAt", now);

@@ -127,7 +127,7 @@ class ItemUsageTrackerTest {
 
         // Then
         assertThat(usages).hasSize(1);
-        assertThat(usages.getFirst().getSourceLocationDescription()).isNullOrEmpty();
+        assertThat(usages.getFirst().getSourceLocationDescription()).isEqualTo("loc1");
         assertThat(usages.getFirst().getSourceLocationId()).isEqualTo("loc1");
     }
 

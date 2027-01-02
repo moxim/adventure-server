@@ -60,7 +60,7 @@ public class AdventureExporter {
         Map<String, List<Document>> reachable = graph.collectReachableDocuments(source);
         List<String> dangling = AdventureDocumentGraph.findDanglingReferences(reachable);
         if (!dangling.isEmpty()) {
-            // TODO: Review needed — refusing keeps an un-importable file from being written; alternative: export anyway and let the import reject it
+            // the import would reject the file, and the author should learn that now, not when they need it
             throw new IllegalStateException("Adventure " + anAdventureId
                                             + " refers to documents that no longer exist: " + dangling);
         }

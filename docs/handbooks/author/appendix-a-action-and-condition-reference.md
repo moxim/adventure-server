@@ -111,7 +111,7 @@ roll stays the same only until the next Random on that variable.
 counter of the original Professional Adventure Writer. It starts at 0 whenever
 a game starts, and goes up by one for every command the game understands,
 whether or not that command then succeeds. Every click on the picture is a
-turn too. Typed input the game could not make
+turn too, and so is every timeout (see [Chapter 9](09-workflow.md)). Typed input the game could not make
 sense of ("I was not able to understand any of that") is not a turn, and
 `take key and open door` is two turns. The command that is being run already
 counts, so a **Turns** action in a `turns` Response reports *"You have taken
@@ -210,6 +210,10 @@ combination. A mismatch fails silently (no message of its own), so pair
 these with the ordinary Command Chain pattern: a variant with the matching
 Preposition/Adverb/Noun 2/Adjective 2 condition higher in the chain, ending
 in a **Break**, and a catch-all variant beneath it.
+
+Each of them asks for one particular word, and its synonyms count as that word:
+if `apparatus` is a synonym of `machine`, **Noun 2** `machine` is true for `use
+spanner on machine` and for `use spanner on apparatus`.
 
 ## See also
 

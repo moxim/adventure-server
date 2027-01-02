@@ -327,6 +327,9 @@ adventure and surfaces them via `UserDialogs.showUsages(...)`.
 | `MessageUsageTracker` (`view/message/`) | Message and Msg actions referencing a message by its id, anywhere a command can hold actions (see below). Msg actions count since December 2026; before, a message used only by a Msg could be deleted. |
 | `SubWorkflowUsageTracker` (`view/workflow/`) | The Call actions that name a Sub-workflow, anywhere a command can hold actions (see below). Calls from the table's own entries do not count: they are deleted with it. |
 
+All of them name a location as `DescriptionTexts.nameOf` does: by its short description, else by adjective and noun,
+and only without any of these by its id. An exit without a description is named by its words (`go north`).
+
 `MessageUsageTracker`, `PictureUsageTracker`, `ItemUsageTracker`,
 `LocationUsageTracker`, `WordUsageTracker`, `VariableUsageTracker` and `SubWorkflowUsageTracker` share one traversal, `view/support/ActionScanner`, which
 finds every action (`scan`), precondition (`scanConditions`, also those inside

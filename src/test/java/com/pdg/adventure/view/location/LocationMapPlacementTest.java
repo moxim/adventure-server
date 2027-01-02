@@ -138,7 +138,6 @@ class LocationMapPlacementTest {
 
     @Test
     void replaceOfSelfLoopOnXMakesItAYToYLoopWhenTickedAndAnXToYDirectionWhenNot() {
-        // TODO: Review needed — loop produced by replace
         DirectionData loopTicked = DirectionBuilder.create(x, "x", go, null, north);
         DirectionData loopUnticked = DirectionBuilder.create(x, "x", enter, null, door);
 

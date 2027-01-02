@@ -438,8 +438,7 @@ public class GameContext {
      * Lays a picture over an area of the picture on show: it starts at the column and row (each 0 to 19) and spans the
      * width and height in cells. An overlay already on exactly that area is replaced. Does nothing when no picture is
      * on show, the picture or a number is missing, the area has no width or height, or it reaches off the grid.
-     * TODO: Review needed — only an overlay on exactly the same area is replaced; one that merely overlaps or covers an
-     *  earlier overlay is drawn on top of it.
+     * One that merely overlaps or covers an earlier overlay is drawn on top of it, so authors can layer pictures.
      */
     public void showOverlay(Integer aColumn, Integer aRow, Integer aWidth, Integer aHeight, String aPictureId) {
         if (currentPictureId == null || aPictureId == null || !isOnTheGrid(aColumn, aWidth)

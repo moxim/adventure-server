@@ -161,7 +161,7 @@ class AdventureImporterTest {
         assertSoftly(softly -> {
             softly.assertThat(result.builderVersionDiffers()).isFalse();
             softly.assertThat(counts()).isEqualTo(countsBefore);
-            softly.assertThat(imported.getTitle()).isEqualTo("Original");
+            softly.assertThat(imported.getTitle()).isEqualTo("Original (imported)");
             softly.assertThat(imported.getFont()).isEqualTo(AdventureFont.MEDIEVAL_SHARP);
             softly.assertThat(imported.getVariableData().getVariableValue("score")).isEqualTo(3);
             softly.assertThat(imported.getMessages()).hasSize(1);
@@ -220,7 +220,7 @@ class AdventureImporterTest {
 
         AdventureData imported = mongoTemplate.findById(result.adventureId(), AdventureData.class);
         assertThat(imported).isNotNull();
-        assertThat(imported.getTitle()).isEqualTo("Empty");
+        assertThat(imported.getTitle()).isEqualTo("Empty (imported)");
         assertThat(imported.getLocationData()).isEmpty();
         assertThat(imported.getId()).isNotEqualTo(empty.getId());
     }
@@ -324,6 +324,15 @@ class AdventureImporterTest {
                 .isInstanceOf(AdventureImportException.class).hasMessageContaining("savedgames");
         assertThat(counts()).isEqualTo(countsBefore);
         assertThat(mongoTemplate.getCollection("savedgames").countDocuments()).isZero();
+    }
+
+    @Test
+    void anAdventureWithoutATitleGetsNoSuffix() {
+        byte[] file = editedExport(envelope -> adventureIn(envelope).remove("title"));
+
+        String id = importer.importAdventure(file).adventureId();
+
+        assertThat(mongoTemplate.findById(id, AdventureData.class).getTitle()).isEmpty();
     }
 
     @Test

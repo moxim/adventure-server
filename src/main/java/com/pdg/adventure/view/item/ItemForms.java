@@ -44,9 +44,10 @@ final class ItemForms {
         items.add(anItem);
     }
 
-    /** What is in an item, or put there by a command, would be left without a place if it stopped holding things. */
-    // TODO: Review needed — the item's own commands that name its contents block unticking too, although they do not
-    //  block deleting the item.
+    /**
+     * What is in an item, or put there by a command, would be left without a place if it stopped holding things. The
+     * item's own commands count, too: unlike when the item is deleted, they stay.
+     */
     static Optional<String> reasonToKeepHolding(AdventureData anAdventure, ItemData anItem) {
         if (!(anItem instanceof ItemContainerData holder)) {
             return Optional.empty();

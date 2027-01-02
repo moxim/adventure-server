@@ -44,7 +44,8 @@ public final class ActionScanner {
      *                            {@code Item 'brass key'} or {@code Workflow I entry}; {@code null} for a
      *                            location's own command
      * @param locationId          the location the command belongs to or lies in; {@code null} when it has none
-     * @param locationDescription that location's short description; may be {@code null}
+     * @param locationDescription what that location is called, see {@link DescriptionTexts#nameOf(LocationData)};
+     *                            {@code null} without a location
      * @param holderItemId        the id of the item that owns the command; {@code null} when no item owns it
      * @param subWorkflowId       the id of the sub-workflow whose entry the command is; {@code null} otherwise
      */
@@ -242,8 +243,7 @@ public final class ActionScanner {
         if (location == null) {
             return;
         }
-        String locationDesc = location.getDescriptionData() != null ?
-                              location.getDescriptionData().getShortDescription() : null;
+        String locationDesc = DescriptionTexts.nameOf(location);
         Origin origin = new Origin(null, locationId, locationDesc);
 
         scanCommandProvider(location.getCommandProviderData(), origin, visitor);
@@ -265,12 +265,8 @@ public final class ActionScanner {
         if (direction == null || direction.getCommandData() == null) {
             return;
         }
-        String name = describe(direction.getDescriptionData());
-        if (name.isEmpty()) {
-            name = specOf(direction.getCommandData());
-        }
         visitor.visit(direction.getCommandData(), specOf(direction.getCommandData()),
-                      new Origin("Direction '" + name + "'", locationId, locationDesc));
+                      new Origin("Direction '" + DescriptionTexts.nameOf(direction) + "'", locationId, locationDesc));
     }
 
     /**

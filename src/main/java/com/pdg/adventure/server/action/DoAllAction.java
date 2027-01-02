@@ -23,7 +23,8 @@ import com.pdg.adventure.server.tangible.Item;
 
 /**
  * Runs the typed command again for every item that fits (PAW's DOALL): {@code take all} becomes {@code take lamp},
- * {@code take coin} and so on, each dispatched as if it had been typed. It always succeeds.
+ * {@code take coin} and so on, each dispatched as if it had been typed. It always succeeds, so later actions and the
+ * rest of the line run even if nothing could be done.
  */
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class DoAllAction extends AbstractAction {
@@ -45,7 +46,6 @@ public class DoAllAction extends AbstractAction {
         dispatcher = new CommandDispatcher(aGameContext);
     }
 
-    // TODO: Review needed — PAW does not say what Do All answers; here it always succeeds, so later actions run.
     @Override
     public ExecutionResult execute() {
         TypedWords typed = TypedWords.of(gameContext);
@@ -92,8 +92,8 @@ public class DoAllAction extends AbstractAction {
         return texts.joined();
     }
 
-    // TODO: Review needed — a success text of the author's that ends with SM27 stops the loop, too.
-    // A called sub-workflow succeeds even if its AutoTake did not, and may have said something before.
+    // A text of the author's that ends with SM27 stops the loop, too. A called sub-workflow succeeds even if its
+    // AutoTake did not, and may have said something before.
     private static boolean isHandsFull(String aText) {
         String handsFull = SystemMessageKey.SM27.defaultText();
         return aText != null && !handsFull.isBlank() && aText.endsWith(handsFull);

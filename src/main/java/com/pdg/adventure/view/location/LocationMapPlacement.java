@@ -123,7 +123,7 @@ public final class LocationMapPlacement {
         anX.setMapColumn(null);
         anX.setMapRow(null);
 
-        // TODO: Review needed — a direction of X that leads to X is re-pointed to Y; if it is moved, it loops on Y
+        // also a direction of X that leads to X: if it is moved, it stays a loop, now on Y
         for (LocationData owner : anAdventure.getLocationData().values()) {
             for (DirectionData direction : List.copyOf(owner.getDirectionsData())) {
                 if (anX.getId().equals(direction.getDestinationId())) {

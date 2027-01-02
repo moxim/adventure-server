@@ -26,8 +26,8 @@ public final class SubWorkflowUsageTracker {
      *
      * @param source               what holds the command when that is not a location's own command list, e.g.
      *                             {@code Workflow II entry}; {@code null} for a location's own command
-     * @param locationDescription  the short description of the location the command belongs to, or its id when it has
-     *                             none; {@code null} when the command belongs to no location
+     * @param locationDescription  what the location the command belongs to is called; {@code null} when it
+     *                             belongs to none
      * @param commandSpecification the trigger of the command; for a command without words, what it does
      */
     public record SubWorkflowUsage(String source, String locationDescription, String commandSpecification)
@@ -79,9 +79,7 @@ public final class SubWorkflowUsageTracker {
     private static SubWorkflowUsage usageOf(ActionScanner.ScannedCommand aScanned,
                                             PreconditionActionFormatter aFormatter) {
         ActionScanner.Origin origin = aScanned.origin();
-        // TODO: Review needed — a location without a short description is named by its id, as elsewhere
-        String location = origin.locationDescription() != null ? origin.locationDescription() : origin.locationId();
-        return new SubWorkflowUsage(origin.source(), location, triggerOf(aScanned, aFormatter));
+        return new SubWorkflowUsage(origin.source(), origin.locationDescription(), triggerOf(aScanned, aFormatter));
     }
 
     /** The trigger of the command; a command without words is named by what it does. */

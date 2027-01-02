@@ -10,9 +10,8 @@ package com.pdg.adventure.server.engine;
 public record InputTimeout(int seconds, boolean onlyWhileNothingTyped) {
 
     /**
-     * The longest timeout, in seconds.
-     * TODO: Review needed — the range 0 to 999 is the builder's call; PAW's options 2 and 4 (timeouts on ANYKEY and
-     *  "More.") are not offered, as the game has neither.
+     * The longest timeout, in seconds. PAW's options 2 and 4 (timeouts on ANYKEY and "More.") are not offered, as the
+     * game has neither.
      */
     public static final int MAX_SECONDS = 999;
 }

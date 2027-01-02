@@ -163,7 +163,7 @@ final class AdventureDocumentGraph {
     /** Deep copy of the node with every string value and map key that is an old id replaced by its new id. */
     private static Object rewrite(Object aNode, Map<String, String> anIdMap) {
         return switch (aNode) {
-            // TODO: Review needed — ids that are not strings (e.g. ObjectId) become string ids in the copy; none are created today
+            // ids that are not strings (e.g. ObjectId) become string ids in the copy; none are created today
             case String text -> anIdMap.getOrDefault(text, text);
             case DBRef reference -> new DBRef(reference.getCollectionName(),
                                               anIdMap.getOrDefault(reference.getId().toString(), reference.getId().toString()));

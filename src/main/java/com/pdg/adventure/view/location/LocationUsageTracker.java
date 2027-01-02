@@ -7,6 +7,7 @@ import java.util.Set;
 
 import com.pdg.adventure.model.*;
 import com.pdg.adventure.model.reference.Reference;
+import com.pdg.adventure.view.support.DescriptionTexts;
 import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.TrackedUsage;
@@ -179,19 +180,14 @@ public class LocationUsageTracker {
         if (directions == null) {
             return;
         }
-        String sourceLocationDesc = sourceLocation.getDescriptionData() != null ?
-                                    sourceLocation.getDescriptionData().getShortDescription() : null;
+        String sourceLocationDesc = DescriptionTexts.nameOf(sourceLocation);
         for (DirectionData direction : directions) {
             if (targetLocationId.equals(direction.getDestinationId())) {
-                String directionName = direction.getDescriptionData() != null
-                                       && direction.getDescriptionData().getShortDescription() != null
-                                       && !direction.getDescriptionData().getShortDescription().isEmpty()
-                                       ? direction.getDescriptionData().getShortDescription() : "Unknown direction";
                 usages.add(new LocationUsage(
                         "Direction",
                         sourceLocationId,
                         sourceLocationDesc,
-                        "Direction '" + directionName + "'",
+                        "Direction '" + DescriptionTexts.nameOf(direction) + "'",
                         null
                 ));
             }

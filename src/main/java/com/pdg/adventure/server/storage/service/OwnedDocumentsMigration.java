@@ -60,8 +60,9 @@ public class OwnedDocumentsMigration implements ApplicationRunner {
         return converted;
     }
 
-    // TODO: Review needed — an adventure that could not be converted still opens through its old references, and is
-    //  converted by its next save; that save drops a dangling entry and stores an item referenced twice as two
+    // An adventure that could not be converted opens through its old references and is converted by its next save; that
+    // save drops a dangling entry and stores an item referenced twice as two. It does not open if its map of locations
+    // has two or more entries and one of them is missing: Spring Data throws on such a map.
     private boolean convert(Document anAdventure) {
         try {
             Document embedded = OwnedDocuments.embed(
