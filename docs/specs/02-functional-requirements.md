@@ -198,8 +198,8 @@ ADMIN inherits all AUTHOR and PLAYER user stories below, by virtue of the
     enabled once a file has been uploaded and again disabled when it is
     removed. **Import** calls `AdventureAccessService.importAdventure`, which
     always creates a **new** adventure under new ids (importing never
-    overwrites, and importing a file twice gives two adventures), keeps the
-    title as it is, and makes the importing user its AUTHOR. On success the
+    overwrites, and importing a file twice gives two adventures), adds
+    "(imported)" to the title, and makes the importing user its AUTHOR. On success the
     dialog closes, the adventure is added to the grid and a success
     notification names it; if the file's `builderVersion` differs from the
     running build the notification adds a "please check the adventure"

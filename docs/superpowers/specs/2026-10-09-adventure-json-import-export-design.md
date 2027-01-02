@@ -71,11 +71,11 @@ Nothing is inserted unless the whole file passes. Failures raise a dedicated
 ## Access (`AdventureAccessService`)
 
 - `exportAdventure(String adventureId, UserData user)` — requires `canWrite` (ADMIN or owning AUTHOR), same
-  rule as duplicate. `// TODO: Review needed — players cannot export; alternative: allow anyone who can read`.
+  rule as duplicate. Players cannot export (decided 2027-01-02).
 - `importAdventure(byte[] json, UserData user)` — any AUTHOR or higher. `@Transactional`; imports into Mongo
   first, then saves the `AdventureAuthor` row; if the MySQL write fails the Mongo documents are removed
   (same compensation as `duplicateAdventure`). Returns the new `AdventureData` plus the version-mismatch flag.
-- `// TODO: Review needed — imported title is kept as-is; alternative: suffix when the author already has that title`.
+- The imported title always gets "(imported)" added (decided 2027-01-02; first built without).
 
 ## UI (`AdventuresMenuView`)
 

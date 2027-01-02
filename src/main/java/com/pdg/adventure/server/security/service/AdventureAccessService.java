@@ -125,12 +125,8 @@ public class AdventureAccessService {
 
     /**
      * Copies the adventure (all locations, items, pictures, vocabulary, ...) under new ids and makes
-     * the given user the copy's AUTHOR. Requires write access to the source: ADMIN or AUTHOR ownership.
-     * <p>
-     * TODO: Review needed — requires write access (not just read), so an assigned PLAYER cannot copy an
-     * adventure's content; alternative: allow anyone who can read it.
-     * TODO: Review needed — assigned players are not copied; the copy starts with its author only.
-     * TODO: Review needed — when an ADMIN duplicates, the admin (not the original author) owns the copy.
+     * the given user, also an ADMIN, the copy's AUTHOR; assigned players are not copied. Requires write access to
+     * the source (ADMIN or AUTHOR ownership), as a copy shows an assigned PLAYER all of the adventure's content.
      *
      * @return the new adventure, titled "<original title> (copy)"
      */
@@ -164,10 +160,8 @@ public class AdventureAccessService {
     }
 
     /**
-     * The adventure as a JSON file (see {@link AdventureExporter}). Requires write access: ADMIN or AUTHOR ownership.
-     * <p>
-     * TODO: Review needed — requires write access (not just read), so an assigned PLAYER cannot export an
-     * adventure's content; alternative: allow anyone who can read it.
+     * The adventure as a JSON file (see {@link AdventureExporter}). Requires write access (ADMIN or AUTHOR ownership),
+     * as the file shows an assigned PLAYER all of the adventure's content.
      */
     public byte[] exportAdventure(String adventureId, UserData user) {
         if (!canWrite(adventureId, user)) {
@@ -179,9 +173,6 @@ public class AdventureAccessService {
     /**
      * Reads an adventure file into this database as a new adventure (see {@link AdventureImporter}) and makes the
      * given user its AUTHOR. Requires the AUTHOR or ADMIN role.
-     * <p>
-     * TODO: Review needed — the title is kept as is; alternative: add a suffix when the user already has an
-     * adventure with that title.
      *
      * @throws com.pdg.adventure.server.exception.AdventureImportException if the file cannot be imported
      */

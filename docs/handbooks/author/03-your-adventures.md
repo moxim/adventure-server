@@ -87,16 +87,17 @@ dialog opens.
 2. When the upload has finished, the **Import** button becomes available.
    Click it. (**Cancel** closes the dialog without importing anything.)
 3. The dialog closes, the adventure appears in the list, and a message says
-   *"Adventure 'The Lost Key' imported."* (with the adventure's title)
+   *"Adventure 'The Lost Key (imported)' imported."* (with the adventure's title)
 
 Things worth knowing:
 
 - **An import always creates a new adventure.** It never overwrites or
-  merges into an existing one, even if the title is the same. Importing the
-  same file twice gives you two adventures with the same title, so rename one
-  in the [Adventure Editor](04-the-adventure-editor.md) if you need to tell
-  them apart. (Unlike **Duplicate**, the import does not add *(copy)* to the
-  title.)
+  merges into an existing one, even if the title is the same.
+- **Its title gets *(imported)* added,** so *The Lost Key* arrives as *The Lost
+  Key (imported)*. You can change that in the
+  [Adventure Editor](04-the-adventure-editor.md). Importing the same file twice
+  gives you two adventures with the same title, so rename one to tell them
+  apart.
 - **You become its author.** Players who were assigned to the original are
   not carried over.
 - **The file is checked completely before anything is saved.** If anything is
