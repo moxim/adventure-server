@@ -46,7 +46,8 @@ These are your doors into the rest of the adventure:
 
 > **Note:** These buttons don't save anything. With unsaved changes in the
 > fields above, the app asks first whether you want to leave and lose them;
-> press **Save** before you jump to a sub-editor.
+> press **Save** before you jump to a sub-editor. For a brand-new adventure
+> they are greyed out until you have saved it once.
 
 ## Back, Test, and Save
 

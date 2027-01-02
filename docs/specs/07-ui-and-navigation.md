@@ -223,7 +223,7 @@ In the command chain editors the precondition/action editor works on copies (`Ed
 a change (`markChanged()`) and is dropped only once the save has succeeded, so a failed save keeps it.
 The adventure editor shows only Back and Save of `buttons()`, in its own row with Test, and puts Escape on Back; it
 never adds the four-button row, whose Cancel would leave a second time. Its twelve menu buttons simply navigate, so
-leaving through them asks too.
+leaving through them asks too; they are disabled until a new adventure was saved once, as they open the stored one.
 
 | The view does | With |
 |---|---|

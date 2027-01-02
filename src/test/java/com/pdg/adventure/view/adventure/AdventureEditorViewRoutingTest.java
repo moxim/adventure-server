@@ -19,6 +19,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -304,5 +305,56 @@ class AdventureEditorViewRoutingTest extends BrowserlessTest {
         adventure.setLocationData(locations);
         adventure.setCurrentLocationId("loc-1");
         return adventure;
+    }
+
+    private static final List<String> MENUS = List.of(
+            "Vocabulary", "Messages", "System Messages", "Locations", "Items", "Pictures", "Sounds", "Variables",
+            "Workflow I", "Workflow II", "Responses", "Sub-workflows");
+
+    private void assertMenusEnabled(boolean isEnabled) {
+        assertThat(MENUS).allSatisfy(
+                menu -> assertThat(find(Button.class, view).withText(menu).single().isEnabled()).isEqualTo(isEnabled));
+    }
+
+    private void enterNewAdventure() {
+        BeforeEnterEvent event = mock(BeforeEnterEvent.class);
+        when(event.getRouteParameters()).thenReturn(new RouteParameters());
+        view.beforeEnter(event);
+    }
+
+    @Test
+    void theMenusOfANewAdventure_waitForItsFirstSave() {
+        enterNewAdventure();
+        assertMenusEnabled(false);
+
+        test(find(TextField.class, view).withLabel("Title").single()).setValue("The Demo");
+        assertMenusEnabled(false);
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        assertMenusEnabled(true);
+    }
+
+    @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save the adventure")
+    void theMenusOfANewAdventure_stayOffWhenItsFirstSaveFails() {
+        doThrow(new IllegalStateException("no connection")).when(accessService).createAdventure(any(), any());
+        enterNewAdventure();
+
+        test(find(TextField.class, view).withLabel("Title").single()).setValue("The Demo");
+        test(find(Button.class, view).withText("Save").single()).click();
+
+        assertMenusEnabled(false);
+    }
+
+    @Test
+    void theMenusOfASavedAdventure_stayOnWithUnsavedChanges() {
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class)))
+                .thenReturn(Optional.of(adventureWithOneLocation("adv-1", "The Demo")));
+        view.beforeEnter(eventWithAdventureId("adv-1"));
+        assertMenusEnabled(true);
+
+        test(find(TextField.class, view).withLabel("Title").single()).setValue("Another title");
+
+        assertMenusEnabled(true);
     }
 }
