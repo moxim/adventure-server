@@ -43,15 +43,9 @@ of their section.
   `final` fields: a future `final` field would be null in the copy, a collection field would be shared with the
   stored command. No action or condition has either today. Add a test that walks every registered action and
   condition data class and fails on such a field (except `NotConditionData.preCondition`).
-- **After a failed save, Reset does not bring back a later action argument.** The failed save has put the rows' own
-  objects into the stored command, so later edits write into it. Reloading the precondition/action editor after a
-  failed save would fix it (`AbstractCommandEditorView.store`).
 - **Two dialog listeners capture a plain `Runnable`.** `EditorLifecycle.PreSaveCheck.check(Runnable)` (used by the
   direction editor's loop question) and `WordEditorDialogue`'s `applyEdit`. Only matters if sessions are ever
   serialized; `SerializableRunnable` would fix it.
-- **Reset is offered after moving or deleting a command in a chain, but does not undo it.** The new order stays in the
-  in-memory adventure for the rest of the visit, and a later Save stores it; leaving the editor reloads it. Turn Reset
-  off after a structural change, or reload the chain on Reset.
 - **Escape does nothing in the "Update Synonym References" dialog**, which now has a Cancel button (handbook 07 says
   so). The word dialog's Cancel owns Escape; giving the nested dialog its own needs a check that one key press does
   not trigger both.

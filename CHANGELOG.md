@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The header above a list of items says whose items they are: "Items of Location the great hall" after **Manage Items** and "Contents of Item an old chest" after **Contents** (before: only "Items" and "Contents").
 
 ### Fixed
+- In the command editor, **Reset** now also undoes moving and deleting commands of a command chain. Before, it was offered but left the new order in place, and a later **Save** stored it.
+- In the editor of an item's command, **Reset** no longer empties the noun and adjective, which are always the item's. Before, saving afterwards stored a command without them. The same happened after deleting the last command of a chain.
+- When saving a command, a Response or a workflow entry has failed, **Reset** now brings back an action's or condition's arguments that you changed after that. Before, such a change could not be undone.
 - The help text in the **Response** editor said that the words are optional and not matched. They are matched against what the player types, and the verb is required.
 - A right-click on the header of a list no longer opens a context menu whose entries do nothing there.
 - **Up** and **Down** of a condition or an action are greyed out at the ends of the list.

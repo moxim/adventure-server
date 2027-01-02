@@ -135,6 +135,13 @@ public final class EditorLifecycle<T> implements Serializable {
         refresh();
     }
 
+    /** Shows another bean instead; unlike after {@link #load}, a save that failed before is still to be repeated. */
+    public void replaceBean(T aBean) {
+        bean = aBean;
+        binder.readBean(aBean);
+        refresh();
+    }
+
     public T bean() {
         return bean;
     }

@@ -62,7 +62,9 @@ the chain you want to extend, then **Save** — it's appended to that chain
 rather than replacing it. **To reorder or remove variants**, right-click a
 row in the Command Chain grid (inside the editor): **Move Up** / **Move
 Down** change the order the engine tries them in (greyed out at the ends),
-and **Delete** removes that one variant. Order matters — the engine runs the
+and **Delete** removes that one variant. Nothing of this is stored before you
+press **Save**; until then **Reset** brings back the old order and the deleted
+variants. Order matters — the engine runs the
 variants from top to bottom, so put your more specific, precondition-gated
 variants above the catch-all one, and end each of them with a **Break** so the
 catch-all does not run as well.

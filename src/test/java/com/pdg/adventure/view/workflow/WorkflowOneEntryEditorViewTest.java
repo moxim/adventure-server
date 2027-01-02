@@ -18,6 +18,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,7 +30,11 @@ import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.WorkflowData;
 import com.pdg.adventure.model.Word;
+import com.pdg.adventure.model.action.SetVariableActionData;
 import com.pdg.adventure.model.basic.CommandDescriptionData;
+import com.pdg.adventure.support.ExpectedLogErrors;
+import com.pdg.adventure.view.command.VariableNameSelector;
+import com.pdg.adventure.view.component.EditorLifecycle;
 import com.pdg.adventure.view.command.condition.ConditionSelector;
 import com.pdg.adventure.view.command.condition.ConditionSelectorProbe;
 import com.pdg.adventure.security.model.UserData;
@@ -161,5 +166,25 @@ class WorkflowOneEntryEditorViewTest extends BrowserlessTest {
 
         assertThat(ActionSelectorProbe.labels(find(ActionSelector.class, view).single()))
                 .doesNotContain(ActionSelectorProbe.DO_ALL_LABEL);
+    }
+
+    @Test
+    @ExpectedLogErrors(from = EditorLifecycle.class, value = "Could not save")
+    void afterAFailedSave_aLaterActionEditWaitsForTheNextSave() {
+        AdventureData adventure = adventureWithOneWorkflowOneEntry();
+        CommandData entry = adventure.getWorkflowData().getWorkflowOne().getFirst();
+        entry.addAction(new SetVariableActionData("score", 1));
+        when(accessService.findEditableAdventureById(eq("adv-1"), any(UserData.class))).thenReturn(Optional.of(adventure));
+        doThrow(new IllegalStateException("no connection")).when(adventureService).saveAdventureData(any());
+        view.beforeEnter(eventWithParams(
+                new RouteParam(RouteIds.ADVENTURE_ID.getValue(), "adv-1"),
+                new RouteParam(RouteIds.COMMAND_ID.getValue(), entry.getId())));
+        VariableNameSelector variable = find(VariableNameSelector.class, view).single();
+        variable.setValue("health");
+        assertThat(view.persistCommand()).isFalse();
+
+        variable.setValue("wealth");
+
+        assertThat(((SetVariableActionData) entry.getActions().getFirst()).getVariableName()).isEqualTo("health");
     }
 }

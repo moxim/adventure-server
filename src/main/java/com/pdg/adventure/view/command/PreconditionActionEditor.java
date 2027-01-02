@@ -4,6 +4,10 @@ import com.vaadin.flow.component.html.NativeLabel;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.CommandData;
 import com.pdg.adventure.view.command.action.ActionListEditor;
@@ -39,9 +43,17 @@ public class PreconditionActionEditor extends VerticalLayout {
         actionListEditor.setActions(commandData.getActions());
     }
 
+    /**
+     * Gives the command copies of the rows, as the author may go on editing them: after a failed save, a later edit
+     * must wait for the next save too.
+     */
     public void saveToCommand(CommandData commandData) {
-        commandData.setPreConditions(conditionListEditor.getConditions());
-        commandData.setActions(actionListEditor.getActions());
+        commandData.setPreConditions(copiesOf(conditionListEditor.getConditions()));
+        commandData.setActions(copiesOf(actionListEditor.getActions()));
+    }
+
+    private static <T> List<T> copiesOf(List<T> someRows) {
+        return someRows.stream().map(EditingCopy::of).collect(Collectors.toCollection(ArrayList::new));
     }
 
     /** Validates the conditions and the actions, marking the invalid fields of all of them. */
