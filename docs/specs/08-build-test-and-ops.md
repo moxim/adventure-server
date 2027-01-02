@@ -183,7 +183,7 @@ src/test/java/com/pdg/adventure/
 │   ├── support/
 │   ├── tangible/
 │   ├── vocabulary/
-│   ├── testhelper/                   ← TestSupporter, MongoTestConfiguration
+│   ├── testhelper/                   ← TestSupporter
  full-context smoke
 └── view/                              ← browserless Vaadin tests
     ├── admin/, adventure/, command/, component/, direction/, error/,

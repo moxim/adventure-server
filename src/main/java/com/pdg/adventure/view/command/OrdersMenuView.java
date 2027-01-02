@@ -7,11 +7,10 @@ import com.pdg.adventure.model.CommandProviderData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.adventure.AdventuresMainLayout;
 
 /** The orders of an item: what it does when told to. */
 @Route(value = "author/adventures/:adventureId/items/:itemId/orders",
-       layout = AdventuresMainLayout.class)
+       layout = CommandMainLayout.class)
 @RolesAllowed("ROLE_AUTHOR")
 public class OrdersMenuView extends AbstractCommandsMenuView {
 

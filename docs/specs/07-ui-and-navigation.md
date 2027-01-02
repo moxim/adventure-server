@@ -32,7 +32,7 @@ AppShell: AdventureBuilderServer (@PWA Adventure Builder)
         ├── LocationsMainLayout  — used by location / map editors
         ├── ItemsMainLayout      — used by item editors
         ├── DirectionsMainLayout — used by direction editors
-        ├── CommandMainLayout    — alternative for commands menu (see route table)
+        ├── CommandMainLayout    — used by the lists and editors of commands and orders
         ├── MessagesMainLayout   — used by message editors
         ├── VocabularyMainLayout — used by vocabulary editors
         └── WorkflowMainLayout   — used by WorkflowOneEditorView, WorkflowTwoEditorView and ResponsesEditorView
@@ -92,19 +92,19 @@ primary route.
 | `author/adventures/:adventureId/locations/:locationId/items` | `ItemsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/items/:itemId/edit` | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/items/new` (`?in=<container id>`: where the item goes; without it, it is not placed) | `ItemEditorView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/items/:itemId/orders` | `OrdersMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/items/:itemId/orders/:commandId/edit` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/items/:itemId/orders/new` | `OrderEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/items/:itemId/orders` | `OrdersMenuView` | `CommandMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/items/:itemId/orders/:commandId/edit` | `OrderEditorView` | `CommandMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/orders/new` | `OrderEditorView` | `CommandMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/items/:itemId/contents` (`:itemId` = the holder) | `ItemContentsMenuView` | `ItemsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/directions` | `DirectionsMenuView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/locations/:locationId/direction/:directionId/edit` | `DirectionEditorView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/locations/:locationId/direction/new` | `DirectionEditorView` | `DirectionsMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/commands` | `CommandsMenuView` | `AdventuresMainLayout` (note: not `CommandMainLayout` — see Known gaps) | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/items/:itemId/commands` | `CommandsMenuView` | `AdventuresMainLayout` | `ROLE_AUTHOR` |
-| `author/adventures/:adventureId/locations/:locationId/commands/:commandId/edit` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/locations/:locationId/commands/new` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/items/:itemId/commands/:commandId/edit` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
-| ↳ alias `author/adventures/:adventureId/items/:itemId/commands/new` | `CommandEditorView` | `LocationsMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/locations/:locationId/commands` | `CommandsMenuView` | `CommandMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/commands` | `CommandsMenuView` | `CommandMainLayout` | `ROLE_AUTHOR` |
+| `author/adventures/:adventureId/locations/:locationId/commands/:commandId/edit` | `CommandEditorView` | `CommandMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/locations/:locationId/commands/new` | `CommandEditorView` | `CommandMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/commands/:commandId/edit` | `CommandEditorView` | `CommandMainLayout` | `ROLE_AUTHOR` |
+| ↳ alias `author/adventures/:adventureId/items/:itemId/commands/new` | `CommandEditorView` | `CommandMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/messages` | `MessagesMenuView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
 | `author/adventures/:adventureId/messages/:messageId/edit` | `MessageEditorView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
 | ↳ alias `author/adventures/:adventureId/messages/new` | `MessageEditorView` | `MessagesMainLayout` | `ROLE_AUTHOR` |
@@ -161,7 +161,7 @@ themed image:
 | `LocationsMainLayout` | `icons/maps.gif` | (none) — "The World" is a button on `LocationsMenuView`, not a drawer entry |
 | `ItemsMainLayout` | `icons/treasure.gif` | (none) |
 | `DirectionsMainLayout` | `icons/path.gif` | (none) |
-| `CommandMainLayout` | `icons/to-do-list.gif` | (none) — note: `CommandsMenuView` currently uses `AdventuresMainLayout` instead |
+| `CommandMainLayout` | `icons/to-do-list.gif` | (none) — titled "Commands", for locations and items |
 | `MessagesMainLayout` | `icons/scroll-with-quill.gif` | (none) |
 | `PicturesMainLayout` | (none — drawer titled "Pictures" only) | (none) |
 | `VocabularyMainLayout` | `icons/grammar.gif` | (none) |
@@ -875,9 +875,6 @@ swapping the brand image per layout and using `LumoUtility` classes.
 
 ## Known gaps
 
-- **`CommandsMenuView` uses `AdventuresMainLayout` instead of `CommandMainLayout`.**
-  The command and order editors use `LocationsMainLayout`, so nothing uses `CommandMainLayout`. Delete it, or use it
-  for all of them.
 - **`VocabularyMenuView` has a commented-out `@RouteAlias`**
   (`adventures/vocabulary`). Decide whether to keep the alias for
   bookmark-friendly URLs and re-enable it, or remove the dead annotation.

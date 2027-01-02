@@ -358,8 +358,7 @@ table with severity and pointer:
 | **Medium** | No audit log | Same. |
 | **Medium** | No HTTPS / HSTS enforcement | Same. |
 | **Low** | `CommandDescriptionData.setCommandSpecification` bypasses Vocabulary | [`03-domain-model.md` § Known gaps](03-domain-model.md#known-gaps). |
-| **Low** | `CommandMainLayout` is unused; the command views use two other layouts | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
-| **Low** | `VocabularyMenuView` carries a commented `@RouteAlias` | Same. |
+| **Low** | `VocabularyMenuView` carries a commented `@RouteAlias` | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
 | **Low** | Active-link drawer highlighting is JS-injected | Same. |
 | **Low** | Milestone / pre-release stack pins | [`08-build-test-and-ops.md` § Known gaps](08-build-test-and-ops.md#known-gaps). |
 | **Low** | No Flyway; schema by `ddl-auto=update` | [`05-persistence-and-mappers.md` § Known gaps](05-persistence-and-mappers.md#known-gaps). |

@@ -8,13 +8,12 @@ import com.pdg.adventure.model.CommandProviderData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.server.security.service.AdventureAccessService;
 import com.pdg.adventure.server.storage.service.AdventureService;
-import com.pdg.adventure.view.location.LocationsMainLayout;
 
 /** The editor of one of an item's orders. Unlike an item's command, it may name any noun. */
 @Route(value = "author/adventures/:adventureId/items/:itemId/orders/:commandId/edit",
-       layout = LocationsMainLayout.class)
+       layout = CommandMainLayout.class)
 @RouteAlias(value = "author/adventures/:adventureId/items/:itemId/orders/new",
-            layout = LocationsMainLayout.class)
+            layout = CommandMainLayout.class)
 @RolesAllowed("ROLE_AUTHOR")
 public class OrderEditorView extends AbstractCommandEditorView {
 
