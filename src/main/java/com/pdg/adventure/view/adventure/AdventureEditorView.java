@@ -15,7 +15,9 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.RolesAllowed;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 
 import com.pdg.adventure.model.AdventureData;
@@ -68,6 +70,7 @@ public class AdventureEditorView extends VerticalLayout
     AdventureData adventureData;
     private String pageTitle;
     private boolean isNewAdventure;
+    private final List<Button> menuButtons = new ArrayList<>();
 
     private static final String NUMBER_TEXT_WIDTH = "120px";
 
@@ -125,7 +128,10 @@ public class AdventureEditorView extends VerticalLayout
     private void setUpLifecycle() {
         lifecycle.onBack(() -> new EditorLifecycle.BackTarget(AdventuresMenuView.class, RouteParameters.empty()));
         lifecycle.onSave(this::store);
-        lifecycle.onRefresh(this::checkIfTestAvailable);
+        lifecycle.onRefresh(() -> {
+            checkIfMenusAvailable();
+            checkIfTestAvailable();
+        });
     }
 
     private void store(AdventureData anAdventure) {
@@ -172,8 +178,18 @@ public class AdventureEditorView extends VerticalLayout
 
     /** Opens one of the adventure's menus; with unsaved changes, leaving asks first (see {@link #beforeLeave}). */
     private Button menuButton(String aText, Class<? extends Component> aView) {
-        return new Button(aText, _ -> UI.getCurrent().navigate(
+        Button button = new Button(aText, _ -> UI.getCurrent().navigate(
                 aView, new RouteParameters(new RouteParam(RouteIds.ADVENTURE_ID.getValue(), adventureData.getId()))));
+        menuButtons.add(button);
+        return button;
+    }
+
+    /** The menus open the stored adventure, so a new one needs its first save before there is anything to open. */
+    private void checkIfMenusAvailable() {
+        menuButtons.forEach(button -> {
+            button.setEnabled(!isNewAdventure);
+            button.setTooltipText(isNewAdventure ? "Save the new adventure first." : null);
+        });
     }
 
     private TextField getTitleField() {

@@ -39,15 +39,9 @@ of their section.
 
 ## From the review of `refactor/views` (2026-12-19)
 
-- **`EditingCopy` is guarded only by a comment.** `view/command/EditingCopy.java` copies fields shallowly and skips
-  `final` fields: a future `final` field would be null in the copy, a collection field would be shared with the
-  stored command. No action or condition has either today. Add a test that walks every registered action and
-  condition data class and fails on such a field (except `NotConditionData.preCondition`).
 - **Two dialog listeners capture a plain `Runnable`.** `EditorLifecycle.PreSaveCheck.check(Runnable)` (used by the
   direction editor's loop question) and `WordEditorDialogue`'s `applyEdit`. Only matters if sessions are ever
   serialized; `SerializableRunnable` would fix it.
 - **Escape does nothing in the "Update Synonym References" dialog**, which now has a Cancel button (handbook 07 says
   so). The word dialog's Cancel owns Escape; giving the nested dialog its own needs a check that one key press does
   not trigger both.
-- **On a never-saved adventure, the adventure editor's menu buttons open sub-editors for an adventure that does not
-  exist yet** ("not found"). Older than this branch. Disable the menu buttons until the adventure is saved once.
