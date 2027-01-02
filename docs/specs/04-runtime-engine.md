@@ -1057,9 +1057,7 @@ through missed heartbeats. `application.properties` sets
 | `AdventureNotRunnableException` | `AdventureRunSessionFactory`, `RunLoader` | The adventure is unknown or has no location; the view shows the message. |
 | `RunAlreadyActiveException` | `AdventureRunSessionFactory.start` | This browser session already has an active run; thrown before any state is touched. `AdventureRunView` answers with the takeover dialog (`view/adventure/RunTakeover`; opened once the view is attached). |
 | `UnresolvedReferenceException` | `Parser.populate` | The pronoun `it` was used with no antecedent noun this session. Caught by `GameLoop.processCommand`, which tells the message and continues. |
-| `AmbiguousCommandException` | (declared, used in domain helpers) | Multiple matches reduce to ambiguity; today the dispatcher emits a clarification message (SM60 / SM61) rather than throwing. |
 | `ConfigurationException` | `AbstractVariableCondition.getVariable` and other setup paths | The adventure's data is internally inconsistent (missing variable, missing reference). |
-| `ContainerFullException` / `NotContainableException` | (declared, never thrown) | `GenericContainer` answers with a failure result instead (`SM54`, `SM65`). |
 | `ItemNotFoundException` | container ops | Self-descriptive. |
 
 `QuitException` and `UnresolvedReferenceException` are intentionally used as control flow. There is no global `@ControllerAdvice`,
@@ -1083,28 +1081,25 @@ one thrown during a turn is handled like any other `RuntimeException` (see the
 ## Known gaps
 
 - **Spring AI / Ollama enhancement.** `DescribeAction.fillThroughAI` is wired
-  but never called (`DescribeAction.java:32`, the call is commented). The
-  base URL is hardcoded (`http://www.pdg-software.com:11434`). A rebuild MUST
-  inject the base URL via configuration, and SHOULD make the AI augmentation
+  but never called (the call is commented out) and has its own hardcoded base URL. The
+  `OllamaChatModel` bean in `OllamaConfig` is unused and ignores `spring.ai.ollama.base-url` from
+  `application.properties`. A rebuild MUST inject the configured model, and SHOULD make the AI augmentation
   pluggable / opt-in per Adventure or per Location.
 - **NLP parser.** The parser now splits a line into a `CommandSequence` on
   `and` / `then` / `.`, infers a missing verb from the previous sub-command of the line,
-  and resolves `it` to the last-mentioned noun. It is still a token-bag with
-  verb/adjective/noun slots: multi-noun objects, prepositions ("put X in Y"),
-  and articles are unsupported. A pluggable interface should be defined so a
+  and resolves `it` to the last-mentioned noun. It is still a flat word scanner with fixed slots: a
+  second noun, its adjective, a preposition and an adverb are recognised, but only conditions and actions
+  that ask for them see them ("put X in Y" needs a **Preposition** and a **Noun 2** condition). Words
+  that are not in the vocabulary, such as articles, are skipped without a word. A pluggable interface should be defined so a
   future implementation can replace `Parser.handle` without ripple changes.
 - **Saved games** are restored in place (see [Saving and loading games](#saving-and-loading-games)):
   an item the author added after a save keeps its current position on `load`,
   `save 11` behaves like a bare `save` (the parser drops unknown words), saves
-  cannot be deleted by the player and are not removed when their adventure or user is
-  deleted, an author vocabulary that already uses `1`–`10` as a verb or synonym keeps
-  that meaning (the slot numbers are only registered when the word is free), the
+  cannot be deleted by the player and are not removed when their user is deleted (they are when their
+  adventure is), an author vocabulary that already uses `1`–`10` as a verb or synonym keeps
+  that meaning (the slot numbers are only registered when the word is free), and the
   `savedgames` collection has no index on `(userId, adventureId)` so every save and
-  load scans it, and the `VocabularyData.saveWord` / `loadWord` slots are still
-  unused by the engine.
-- **`AmbiguousCommandException`** is declared but not used by `CommandExecutor`,
-  which emits a literal clarification string instead. Either retire the
-  exception or route the message through it.
+  load scans it.
 - **Engine state is per Vaadin session, not per tab.** Several concurrent
   games in one browser session are not supported (a second start is refused
   or must take over). Scoped beans can only be used on a thread with a bound

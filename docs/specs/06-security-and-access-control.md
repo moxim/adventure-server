@@ -208,10 +208,10 @@ AUTHOR passes PLAYER checks; a PLAYER fails AUTHOR/ADMIN checks.
 
 - On startup, if `userRepository.findByUsername("admin").isEmpty()`, create:
   - `username = "admin"`
-  - `password = BCrypt("admin123")` — **TODO**: change in production.
+  - `password = BCrypt(<random UUID>)`
   - `roles = { ADMIN, AUTHOR, PLAYER }`
   - `enabled = true`
-- Print `>>> Default Admin user created: admin / admin123` (stdout).
+- Log `>>> Default Admin user created: admin / <password>` at INFO: the only time it can be read.
 
 If an `admin` user is found, it logs `>>> Admin user already exists. Skipping
 creation.` and is otherwise idempotent.
@@ -249,17 +249,17 @@ remember-me cookies.
 
 ## Known gaps
 
-- **Hardcoded admin password.** `DataInitializer.java:30` ships `admin123`
-  with a `TODO: CHANGE THIS IN PRODUCTION!`. Production deployments MUST
-  inject a secret instead.
-- **Hardcoded remember-me key.** `application.properties` ships
-  `adventure-builder-dev-key`. Override in production.
+- **The first admin password is logged.** `DataInitializer` creates a random one and writes it to the
+  log in plain text. Production deployments SHOULD inject a secret instead.
+- **Default remember-me key.** `application.properties` ships a fixed development value for
+  `security.remember-me.key`. Production deployments MUST override it.
 - **`UserService.delete` does not block on references.** Deleting a user
   that authors or plays an adventure throws a foreign-key constraint at the
   DB level rather than producing a friendly error. Add explicit checks (or
   cascade) and surface the result via Notification/Dialog.
 - **No password-change view.** A user cannot change their own password from
-  the UI today. ADMIN can edit other users; users cannot self-service.
+  the UI today, and an ADMIN cannot set a new one for an existing user either: the user dialog asks for
+  a password only when it creates a user.
 - **No account locking / failed-login throttling.** Spring Security's
   `lockable` flags exist on `UserData` but always return `true`. Failed
   logins are logged but not counted.

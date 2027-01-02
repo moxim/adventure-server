@@ -8,8 +8,7 @@ import com.pdg.adventure.model.action.InventoryActionData;
 /**
  * Editor component for InventoryActionData.
  * The inventory action has no configurable parameters — it displays the player's
- * inventory automatically. The underlying fields (messageConsumerId, containerProviderId)
- * are broken placeholders and are intentionally not exposed in the UI.
+ * inventory automatically.
  */
 public class InventoryActionEditor extends ActionEditorComponent<InventoryActionData> {
 

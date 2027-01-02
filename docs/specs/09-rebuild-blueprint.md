@@ -82,7 +82,7 @@ checklist; do not skip ahead.
    URL guards, public allow-list.
 5. Implement `config/DataInitializer.java` to seed the bootstrap admin
    when the table is empty. **Production rebuild:** read the password
-   from a secret instead of hard-coding `admin123`.
+   from a secret instead of logging a random one.
 
 ### Step 4 — Database wiring
 
@@ -162,11 +162,8 @@ Implement runtime BOs in `server/`:
    `CommandMapper`, `CommandChainMapper`, `CommandProviderMapper`,
    `CommandDescriptionMapper`, `DescriptionMapper`.
 5. Make them Spring beans (`@Component`/`@Service`).
-6. **Finish the bits the current code marks as TODO:** `CommandMapper`
-   (full DO ↔ BO including pre-conditions, action, follow-ups),
-   destination resolution in `LocationMapper`, item-content mapping in
-   `ItemContainerMapper`. See
-   [`05-persistence-and-mappers.md` § Known gaps](05-persistence-and-mappers.md#known-gaps).
+6. Map in phases, as `LocationMapper` does: all locations and items first, then commands and directions, which refer
+   to them by id.
 
 ### Step 8 — Action / condition library
 
@@ -310,9 +307,6 @@ and
    pickers.
 5. Add the JSON test fixtures: `OneLocation.json`, `QuickAdventure.json`,
    `Vocab.json`.
-6. **Do not** introduce `BaseDTO.java` or `BaseRecord.java` PoC test
-   classes — they were dead code in the previous repo and should not be
-   carried over.
 
 ### Step 13 — CI
 
@@ -336,7 +330,7 @@ on a schedule and fails on HIGH/CRITICAL CVEs.
 ### Step 14 — Manual smoke
 
 1. `mvn spring-boot:run`.
-2. Browse to `http://localhost:8080`. Log in as `admin / admin123`.
+2. Browse to `http://localhost:8080`. Log in as `admin` with the password the first start has logged.
 3. Verify post-login redirect lands on `/admin/dashboard`.
 4. Create an author, sign in as the author, create a tiny adventure,
    add a location, vocabulary, items, a direction, and a command.
@@ -350,14 +344,12 @@ table with severity and pointer:
 
 | Severity | Gap | Detail |
 |----------|-----|--------|
-| **Critical** | Hardcoded admin password | [`06-security-and-access-control.md`](06-security-and-access-control.md#known-gaps) — replace with secret-sourced bootstrap. |
-| **Critical** | Hardcoded remember-me key | Same — override via env / secret. |
-| **High** | `LocationMapper` destination resolution & `ItemContainerMapper` contents | [`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#known-gaps) |
+| **Critical** | Fixed development value for the remember-me key | [`06-security-and-access-control.md`](06-security-and-access-control.md#known-gaps) — override via env / secret before production. |
+| **Medium** | The first admin password (random) is logged in plain text | Same — replace with secret-sourced bootstrap. |
 | **Low** | Engine state is per Vaadin session, not per tab; no session persistence | [`04-runtime-engine.md` § Known gaps](04-runtime-engine.md#known-gaps) |
-| **Medium** | NLP parser: no prepositions / multi-noun / articles (compound `and`/`then`/`.` and pronoun `it` are now handled) | [`04-runtime-engine.md` § Known gaps](04-runtime-engine.md#known-gaps). |
-| **Medium** | Spring AI / Ollama integration commented out, base URL hardcoded | Same. |
-| **Low** | Saved games are restored in place (items the author added after a save keep their position); saves cannot be deleted; `saveWord` / `loadWord` slots unused | [`02-functional-requirements.md` § Known gaps](02-functional-requirements.md#known-gaps), [`04-runtime-engine.md` § Saving and loading games](04-runtime-engine.md#saving-and-loading-games). |
-| **Medium** | `AmbiguousCommandException` declared but unused | [`04-runtime-engine.md` § Known gaps](04-runtime-engine.md#known-gaps). |
+| **Medium** | Parser is a flat word scanner: a second noun and a preposition only reach conditions and actions that ask for them; unknown words are skipped | [`04-runtime-engine.md` § Known gaps](04-runtime-engine.md#known-gaps). |
+| **Medium** | Spring AI / Ollama integration commented out; the configured base URL is ignored | Same. |
+| **Low** | Saved games are restored in place (items the author added after a save keep their position); saves cannot be deleted | [`02-functional-requirements.md` § Known gaps](02-functional-requirements.md#known-gaps), [`04-runtime-engine.md` § Saving and loading games](04-runtime-engine.md#saving-and-loading-games). |
 | **Low** | After a Cancel of the unsaved-changes prompt Flow ignores later history navigations | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
 | **Medium** | `UserService.delete` does not block on referencing rows | [`06-security-and-access-control.md` § Known gaps](06-security-and-access-control.md#known-gaps). |
 | **Medium** | Cross-store atomicity gap on adventure create | [`05-persistence-and-mappers.md` § Cross-store consistency](05-persistence-and-mappers.md#cross-store-consistency). |
@@ -365,16 +357,12 @@ table with severity and pointer:
 | **Medium** | No account locking / failed-login throttling | Same. |
 | **Medium** | No audit log | Same. |
 | **Medium** | No HTTPS / HSTS enforcement | Same. |
-| **Low** | `CommandDescriptionData.setCommandSpecification` bypasses Vocabulary | Same. |
-| **Low** | `CommandsMenuView` uses `AdventuresMainLayout` instead of `CommandMainLayout` | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
+| **Low** | `CommandDescriptionData.setCommandSpecification` bypasses Vocabulary | [`03-domain-model.md` § Known gaps](03-domain-model.md#known-gaps). |
+| **Low** | `CommandMainLayout` is unused; the command views use two other layouts | [`07-ui-and-navigation.md` § Known gaps](07-ui-and-navigation.md#known-gaps). |
 | **Low** | `VocabularyMenuView` carries a commented `@RouteAlias` | Same. |
 | **Low** | Active-link drawer highlighting is JS-injected | Same. |
-| **Low** | Mockito 2.23.4 javaagent quirk | [`08-build-test-and-ops.md` § Known gaps](08-build-test-and-ops.md#known-gaps). |
-| **Low** | Milestone / pre-release stack pins | Same. |
+| **Low** | Milestone / pre-release stack pins | [`08-build-test-and-ops.md` § Known gaps](08-build-test-and-ops.md#known-gaps). |
 | **Low** | No Flyway; schema by `ddl-auto=update` | [`05-persistence-and-mappers.md` § Known gaps](05-persistence-and-mappers.md#known-gaps). |
-| **Low** | `BaseDTO.java` / `BaseRecord.java` PoC test classes | [`08-build-test-and-ops.md` § Known gaps](08-build-test-and-ops.md#known-gaps). |
-| **Low** | `mvn_test.txt` untracked in repo | Same. |
-| **Low** | `AGENTS-architecture.md` mentions two BeanPostProcessors at orders 1000 / 1001 — only one exists | [`05-persistence-and-mappers.md` § Mapper subsystem](05-persistence-and-mappers.md#mapper-subsystem). Update or retire that note. |
 
 ## Future module split
 

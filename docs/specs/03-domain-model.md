@@ -660,9 +660,8 @@ Cross-store
 ## Known gaps
 
 - **`CommandDescriptionData.setCommandSpecification` bypasses the vocabulary**
-  (`CommandDescriptionData.java:57`). The TODO in source flags this; a rebuild
+  (`model/basic/CommandDescriptionData.java`). The TODO in source flags this; a rebuild
   SHOULD route every word creation through `Vocabulary` so synonym and
   duplicate rules apply uniformly.
 - **`Variable` state is saved with a saved game** (`GameSnapshotData.variables`); it
-  is otherwise in memory only. The `saveWord` / `loadWord` slots on `VocabularyData`
-  are not used by the engine: the author binds `save ~` / `load ~` Responses instead.
+  is otherwise in memory only.

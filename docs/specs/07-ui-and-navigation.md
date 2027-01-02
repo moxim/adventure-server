@@ -876,8 +876,8 @@ swapping the brand image per layout and using `LumoUtility` classes.
 ## Known gaps
 
 - **`CommandsMenuView` uses `AdventuresMainLayout` instead of `CommandMainLayout`.**
-  Verified in source (`view/command/CommandsMenuView.java`); a rebuild
-  should standardise the layout choice.
+  The command and order editors use `LocationsMainLayout`, so nothing uses `CommandMainLayout`. Delete it, or use it
+  for all of them.
 - **`VocabularyMenuView` has a commented-out `@RouteAlias`**
   (`adventures/vocabulary`). Decide whether to keep the alias for
   bookmark-friendly URLs and re-enable it, or remove the dead annotation.
@@ -895,7 +895,3 @@ swapping the brand image per layout and using `LumoUtility` classes.
 - **Active-link drawer highlighting is JS-driven.** `AdventureAppLayout`
   injects a small JavaScript snippet to mark the active drawer entry.
   Replace with native Vaadin `aria-current` once available.
-- **Vaadin `MainLayout`-style top-level layout.** `AGENTS-conventions.md`
-  mentions `MainLayout`/`SidebarLayout` as a possible class name; the
-  current code names them `*MainLayout` per area. Prefer the `*MainLayout`
-  pattern in a rebuild and retire the older naming.
