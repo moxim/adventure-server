@@ -26,11 +26,6 @@ of their section.
 
 ## From the review of `refactor/adventure-persistence` (2026-12-17)
 
-- **Spec 05 says an unconverted adventure with a missing document "still opens".** `docs/specs/05-persistence-and-mappers.md`
-  (startup-conversion table, row "An adventure refers to a missing document …") and the TODO in
-  `OwnedDocumentsMigration.convert` say so, but an unconverted adventure whose location map has a missing location
-  among several does not open: Spring Data throws on a `@DBRef` map of 2+ entries with one missing target. Correct
-  the text, or make the reading tolerate it.
 - **An old adventure that refers to one item twice stores it twice after its next save.** Its export is then refused
   by the importer (duplicate id). Only adventures converted from before the embedding can have it; deduplicate on
   save or let the importer accept it.

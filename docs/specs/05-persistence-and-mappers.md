@@ -93,7 +93,7 @@ start. Cases it does not convert:
 
 | Case | What happens |
 |------|--------------|
-| An adventure refers to a missing document, refers to one twice, nests more than 30 containers, or has such a reference in an unexpected place | Logged as an error; the adventure and its old documents stay as they are and the other adventures are converted. It is still listed, opens and can be duplicated, but not exported. Its next save converts it (and drops a dangling entry). If it is deleted, its old documents stay behind. |
+| An adventure refers to a missing document, refers to one twice, nests more than 30 containers, or has such a reference in an unexpected place | Logged as an error; the adventure and its old documents stay as they are and the other adventures are converted. It is still listed and can be duplicated, but not exported. It opens, too, unless its map of locations has two or more entries and one of them is missing: Spring Data throws on such a `@DBRef` map. Its next save converts it (and drops a dangling entry). If it is deleted, its old documents stay behind. |
 | A document that no adventure holds or refers to | Left where it is and logged at every start. |
 
 A converted database cannot be read by an older builder.

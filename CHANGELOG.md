@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Edit Word** on the Vocabulary page is greyed out whenever no word is selected, also after the selected word has been deleted.
 - All the game says in one turn appears as one narrator line again, also when it changes the font or the colour. Until now every message with a font of its own and every **Ink** started a new narrator line. After a **Msg** the next text continues on the same line, also in another font or colour.
 - In the editor of a new adventure, the buttons to the other menus (Vocabulary, Locations, …) are greyed out until you have saved it once. Before, they led to "Adventure not found".
+- **Find Usage** and the **Used by** column name a location without a short description by its adjective and noun. Before, its name was blank: "In ''".
 
 ## [2.1.0] - 2026-12-24
 

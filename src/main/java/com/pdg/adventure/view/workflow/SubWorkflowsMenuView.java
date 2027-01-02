@@ -86,7 +86,6 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
         grid.addColumn(SubWorkflowData::getName).setHeader("Name").setFlexGrow(1);
         grid.addColumn(subWorkflow -> subWorkflow.getCommands().size()).setHeader("Entries").setAutoWidth(true)
             .setFlexGrow(0);
-        // TODO: Review needed — the format of "Used by" is not specified: callers joined with "; ", a dash for none
         grid.addColumn(this::usedBy).setHeader("Used by").setTooltipGenerator(this::usedBy).setFlexGrow(3);
 
         GridContextMenu<SubWorkflowData> contextMenu = grid.addContextMenu();
@@ -241,7 +240,6 @@ public class SubWorkflowsMenuView extends VerticalLayout implements HasDynamicTi
     }
 
     private void refreshGrid() {
-        // TODO: Review needed — the order of the list is not specified: by name, ignoring case
         grid.setItems(subWorkflows().stream()
                                     .sorted(Comparator.comparing(SubWorkflowData::getName,
                                                                  Comparator.nullsFirst(String.CASE_INSENSITIVE_ORDER)))

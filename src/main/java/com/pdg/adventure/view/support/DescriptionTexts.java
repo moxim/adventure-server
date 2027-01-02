@@ -128,7 +128,7 @@ public final class DescriptionTexts {
     }
 
     /**
-     * What messages call an entry: its short description in full, or adjective and noun without one. Only an entry
+     * What messages and usage lists call an entry: its short description in full, or adjective and noun without one. Only an entry
      * that has none of these is named by its id.
      */
     public static String nameOf(Describable aDescribable) {
@@ -147,6 +147,9 @@ public final class DescriptionTexts {
     }
 
     private static String nameOf(DescriptionData aDescription, String anId) {
+        if (aDescription == null) {
+            return anId;
+        }
         return nameOf(aDescription.getShortDescription(), aDescription.getSafeAdjective(), aDescription.getSafeNoun(),
                       anId);
     }

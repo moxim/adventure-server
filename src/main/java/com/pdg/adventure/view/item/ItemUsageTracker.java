@@ -7,6 +7,7 @@ import java.util.Map;
 import com.pdg.adventure.model.AdventureData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.reference.Reference;
+import com.pdg.adventure.view.support.DescriptionTexts;
 import com.pdg.adventure.view.support.ActionScanner;
 import com.pdg.adventure.view.support.ItemTree;
 import com.pdg.adventure.view.support.TrackedUsage;
@@ -131,8 +132,7 @@ public class ItemUsageTracker {
                                                        final List<ItemUsage> usages) {
         LocationData location = locationEntry.getValue();
         String sourceLocationId = locationEntry.getKey();
-        String sourceLocationDesc = location.getDescriptionData() != null ?
-                                    location.getDescriptionData().getShortDescription() : null;
+        String sourceLocationDesc = DescriptionTexts.nameOf(location);
 
         // Check if item is in this location, lying there or held by something that does
         if (ItemTree.find(location.getItemContainerData(), itemId).isPresent()) {

@@ -128,7 +128,7 @@ class MessageUsageTrackerTest {
 
         // Then
         assertThat(usages).hasSize(1);
-        assertThat(usages.getFirst().locationDescription()).isNullOrEmpty();
+        assertThat(usages.getFirst().locationDescription()).isEqualTo("loc1");
         assertThat(usages.getFirst().locationId()).isEqualTo("loc1");
         assertThat(usages.getFirst().commandSpecification()).isEqualTo("look around||");
     }
