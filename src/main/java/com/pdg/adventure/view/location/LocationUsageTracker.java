@@ -183,15 +183,11 @@ public class LocationUsageTracker {
         String sourceLocationDesc = DescriptionTexts.nameOf(sourceLocation);
         for (DirectionData direction : directions) {
             if (targetLocationId.equals(direction.getDestinationId())) {
-                String directionName = direction.getDescriptionData() != null
-                                       && direction.getDescriptionData().getShortDescription() != null
-                                       && !direction.getDescriptionData().getShortDescription().isEmpty()
-                                       ? direction.getDescriptionData().getShortDescription() : "Unknown direction";
                 usages.add(new LocationUsage(
                         "Direction",
                         sourceLocationId,
                         sourceLocationDesc,
-                        "Direction '" + directionName + "'",
+                        "Direction '" + DescriptionTexts.nameOf(direction) + "'",
                         null
                 ));
             }

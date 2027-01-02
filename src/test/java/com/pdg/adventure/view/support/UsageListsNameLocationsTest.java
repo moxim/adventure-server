@@ -21,11 +21,15 @@ import com.pdg.adventure.view.sound.SoundUsageTracker;
 import com.pdg.adventure.view.variable.VariableUsageTracker;
 import com.pdg.adventure.view.workflow.SubWorkflowUsageTracker;
 
-/** A usage list names a location by its short description, or by adjective and noun, and only without any by its id. */
+/**
+ * A usage list names a location by its short description, or by adjective and noun, and only without any by its id. An
+ * exit without a description is named by the words that lead through it.
+ */
 class UsageListsNameLocationsTest {
 
     private final VocabularyData vocabulary = new VocabularyData();
     private final SubWorkflowData table = new SubWorkflowData();
+    private final DirectionData exit = new DirectionData();
     private LocationData hall;
     private AdventureData adventure;
 
@@ -39,9 +43,7 @@ class UsageListsNameLocationsTest {
                                                   TestSupporter.createLocation("garden-id"));
         adventure.getWorkflowData().getSubWorkflows().add(table);
 
-        DirectionData exit = new DirectionData();
         exit.setDestinationId("garden-id");
-        exit.setCommandData(new CommandData());
         hall.getDirectionsData().add(exit);
 
         MessageActionData message = new MessageActionData();
@@ -83,6 +85,44 @@ class UsageListsNameLocationsTest {
     @Test
     void withoutAnyDescription_byItsId() {
         assertThat(usagesInTheHall()).hasSize(10).allSatisfy(text -> assertThat(text).contains("'hall-id'"));
+    }
+
+    @Test
+    void anExitWithoutADescription_byItsWords() {
+        exit.getCommandData().setCommandDescription(new CommandDescriptionData("go||north"));
+        addAMessageTo(exit);
+
+        assertThat(exitNames()).hasSize(2).allSatisfy(text -> assertThat(text).contains("Direction 'go north'"));
+    }
+
+    @Test
+    void anExitWithAShortDescription_byThat() {
+        exit.getCommandData().setCommandDescription(new CommandDescriptionData("go||north"));
+        exit.getDescriptionData().setShortDescription("the iron gate");
+        addAMessageTo(exit);
+
+        assertThat(exitNames()).hasSize(2).allSatisfy(text -> assertThat(text).contains("Direction 'the iron gate'"));
+    }
+
+    @Test
+    void anExitWithoutAnyWords_isUnknown() {
+        addAMessageTo(exit);
+
+        assertThat(exitNames()).hasSize(2).allSatisfy(text -> assertThat(text).contains("Direction 'unknown'"));
+    }
+
+    private static void addAMessageTo(DirectionData anExit) {
+        MessageActionData message = new MessageActionData();
+        message.setMessageId("creak");
+        anExit.getCommandData().addAction(message);
+    }
+
+    /** As the exit to the garden, and as the place of the command that tells the message. */
+    private List<String> exitNames() {
+        return Stream.of(LocationUsageTracker.findLocationUsages(adventure, "garden-id"),
+                         MessageUsageTracker.findMessageUsages(adventure, "creak"))
+                     .flatMap(List::stream).map(TrackedUsage::getDisplayText)
+                     .filter(text -> text.contains("Direction '")).toList();
     }
 
     private List<String> usagesInTheHall() {

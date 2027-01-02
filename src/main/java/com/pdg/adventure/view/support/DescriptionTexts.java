@@ -2,6 +2,8 @@ package com.pdg.adventure.view.support;
 
 import com.pdg.adventure.api.Describable;
 import com.pdg.adventure.api.Ided;
+import com.pdg.adventure.model.CommandData;
+import com.pdg.adventure.model.DirectionData;
 import com.pdg.adventure.model.ItemData;
 import com.pdg.adventure.model.LocationData;
 import com.pdg.adventure.model.Word;
@@ -144,6 +146,14 @@ public final class DescriptionTexts {
     /** As {@link #nameOf(Describable)}. */
     public static String nameOf(LocationData aLocation) {
         return nameOf(aLocation.getDescriptionData(), aLocation.getId());
+    }
+
+    /** As {@link #nameOf(Describable)}, but without a description an exit is named by the words that lead through it. */
+    public static String nameOf(DirectionData anExit) {
+        CommandData command = anExit.getCommandData();
+        String words = command == null || command.getCommandDescription() == null
+                       ? "" : getDescriptionText(command.getCommandDescription());
+        return nameOf(anExit.getDescriptionData(), words.isEmpty() ? "unknown" : words);
     }
 
     private static String nameOf(DescriptionData aDescription, String anId) {

@@ -265,12 +265,8 @@ public final class ActionScanner {
         if (direction == null || direction.getCommandData() == null) {
             return;
         }
-        String name = describe(direction.getDescriptionData());
-        if (name.isEmpty()) {
-            name = specOf(direction.getCommandData());
-        }
         visitor.visit(direction.getCommandData(), specOf(direction.getCommandData()),
-                      new Origin("Direction '" + name + "'", locationId, locationDesc));
+                      new Origin("Direction '" + DescriptionTexts.nameOf(direction) + "'", locationId, locationDesc));
     }
 
     /**
