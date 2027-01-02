@@ -55,6 +55,8 @@ public class GameContext {
     private String currentNoun = VocabularyData.EMPTY_STRING;
     private String currentAdjective = VocabularyData.EMPTY_STRING;
     private List<GenericCommandDescription> quotedSentences = List.of();
+    // The verb that listed the saved games, while the next line may answer with just a slot number
+    private String slotVerb = VocabularyData.EMPTY_STRING;
     private String currentPictureId;
     private PictureMode pictureMode = PictureMode.DEFAULT;
     private ClickMode clickMode = ClickMode.OFF;
@@ -272,6 +274,18 @@ public class GameContext {
 
     public String getCurrentVerb() {
         return currentVerb;
+    }
+
+    /** The player was asked for a saved game: the next line may be just its slot number, without the verb. */
+    public void expectSlotNumber() {
+        slotVerb = currentVerb;
+    }
+
+    /** The verb for a line that is just a slot number, empty if none is expected. Valid for one line, so it is gone now. */
+    public String takeSlotVerb() {
+        String result = slotVerb;
+        slotVerb = VocabularyData.EMPTY_STRING;
+        return result;
     }
 
     /**

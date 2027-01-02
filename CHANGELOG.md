@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Three handwriting fonts to choose from as **Run Font** and **Message Font**: Caveat, Carattere and Island Moments.
 
 ### Changed
+- A line with just a noun, such as `torch`, no longer repeats the verb of the line before: the game answers that it did not understand. Before, `torch` after `look` described the torch, and a line with an unknown verb (`xyzzy torch`) did the same. Within one line the verb still carries over (`take lamp and sword`), and after `load` has listed the saved games you can still type just the number. After `save`, just a number no longer overwrites that slot.
 - The **Clicked** condition takes an area of the picture instead of one cell: `Clicked x0, y0, x1, y1`, from the first column and row to the last, all included. For a single cell enter the same column and the same row twice. Existing conditions keep their cell, also in files exported earlier.
 - Every button that saves reads **Save**, and every button that goes back reads **Back**, without further words such as "Save Response" or "Back to Location".
 - The **Vocabulary** page no longer has a **Save** button. It was not needed: every word you create, edit or delete is saved at once.

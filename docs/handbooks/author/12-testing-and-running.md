@@ -112,7 +112,8 @@ take lamp and light it. go north
 
 Each piece runs in order. If one of them fails or isn't understood, the rest
 of the line is abandoned. A piece with no verb of its own borrows the verb
-from the piece before it (`take lamp and sword`), and **`it`** refers to the
+from the piece before it (`take lamp and sword`), but never from an earlier line:
+just `lamp` is answered with *"I was not able to understand any of that…"*. And **`it`** refers to the
 last thing you mentioned (`examine key. take it`). These need a Conjunction word
 (`and`, `then`) and a Pronoun word (`it`) in your vocabulary.
 

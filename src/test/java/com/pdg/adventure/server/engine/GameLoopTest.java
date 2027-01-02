@@ -211,6 +211,16 @@ class GameLoopTest {
     }
 
     @Test
+    void bareNoun_doesNotRepeatTheVerbOfTheLineBefore() {
+        gameLoop.processCommand("describe");
+        told.setLength(0);
+
+        gameLoop.processCommand("suit");
+
+        assertThat(told.toString()).contains(SystemMessageKey.SM6.defaultText());
+    }
+
+    @Test
     void and_runsBothSubCommandsInOrder() {
         GameLoop.CommandOutcome outcome = gameLoop.processCommand("describe and help");
 
