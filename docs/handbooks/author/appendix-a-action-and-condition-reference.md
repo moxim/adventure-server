@@ -211,6 +211,10 @@ these with the ordinary Command Chain pattern: a variant with the matching
 Preposition/Adverb/Noun 2/Adjective 2 condition higher in the chain, ending
 in a **Break**, and a catch-all variant beneath it.
 
+Each of them asks for one particular word, and its synonyms count as that word:
+if `apparatus` is a synonym of `machine`, **Noun 2** `machine` is true for `use
+spanner on machine` and for `use spanner on apparatus`.
+
 ## See also
 
 - [Chapter 8: Commands, Actions & Conditions](08-commands-actions-and-conditions.md)
