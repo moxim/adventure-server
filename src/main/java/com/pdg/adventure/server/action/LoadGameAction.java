@@ -21,7 +21,8 @@ import com.pdg.adventure.server.storage.service.SavedGameService;
 
 /**
  * Without a slot number lists the current player's saved games for this adventure; with one (LOAD 3) restores that
- * game in place and describes the restored location. Meant for a Response on the wildcard noun.
+ * game in place and describes the restored location. After the list, and after a number without a saved game, the
+ * player may type just the number. Meant for a Response on the wildcard noun.
  */
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class LoadGameAction extends AbstractAction {
@@ -63,6 +64,7 @@ public class LoadGameAction extends AbstractAction {
                                               SystemMessageKey.SM73.defaultText());
         }
         List<String> lines = new ArrayList<>();
+        gameContext.expectSlotNumber();
         lines.add(SystemMessageKey.SM72.defaultText());
         for (SavedGameData game : saved) {
             lines.add("%s. %s".formatted(game.getSlot(),
@@ -74,6 +76,7 @@ public class LoadGameAction extends AbstractAction {
     private ExecutionResult restore(GameContext.RunIdentity aWho, int aSlot) {
         Optional<SavedGameData> found = savedGameService.find(aWho.playerId(), aWho.adventureId(), aSlot);
         if (found.isEmpty()) {
+            gameContext.expectSlotNumber();
             return failure(SystemMessageKey.SM75.defaultText().formatted(aSlot));
         }
         SavedGameData saved = found.get();

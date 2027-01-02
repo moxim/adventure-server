@@ -8,6 +8,7 @@ import com.pdg.adventure.server.parser.CommandSequence;
 import com.pdg.adventure.server.parser.GenericCommandDescription;
 import com.pdg.adventure.server.parser.Parser;
 import com.pdg.adventure.server.storage.message.SystemMessageKey;
+import com.pdg.adventure.server.storage.service.SavedGameService;
 import com.pdg.adventure.server.support.VariableProvider;
 
 public class GameLoop {
@@ -45,8 +46,11 @@ public class GameLoop {
      */
     public CommandOutcome processCommand(String anInput) {
         try {
+            String slotVerb = gameContext.takeSlotVerb();
             CommandSequence sequence = parser.handle(anInput);
-            for (GenericCommandDescription command : sequence.commands()) {
+            for (GenericCommandDescription typed : sequence.commands()) {
+                GenericCommandDescription command = isJustASlotNumber(typed)
+                        ? new GenericCommandDescription(slotVerb, typed.getNoun()) : typed;
                 // Set fresh per sub-command, unconditionally, before dispatch AND before the
                 // runWorkflowTwo() call below (which runs even when this sub-command fails) - the
                 // same location-staleness trap documented on CommandDispatcher: a stale
@@ -124,6 +128,11 @@ public class GameLoop {
         } finally {
             gameContext.endTimeout();
         }
+    }
+
+    /** Whether the phrase can answer the list of saved games; without such a list its verb stays empty. */
+    private static boolean isJustASlotNumber(GenericCommandDescription aCommand) {
+        return aCommand.getVerb().isEmpty() && SavedGameService.parseSlot(aCommand.getNoun()).isPresent();
     }
 
     /** Tells what the turn had said before it quit, then the farewell. */

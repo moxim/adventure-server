@@ -222,6 +222,59 @@ class SaveLoadGameLoopTest {
     }
 
     @Test
+    void load_anEmptySlotByJustTheNumber_canBeFollowedByAnotherNumber() {
+        gameLoop.processCommand("save 3");
+        hallItems.remove(lamp);
+        pocket.add(lamp);
+
+        gameLoop.processCommand("load");
+        gameLoop.processCommand("5");
+        gameLoop.processCommand("3");
+
+        assertThat(told.toString()).contains(SystemMessageKey.SM75.defaultText().formatted(5));
+        assertThat(hallItems.getContents()).containsExactly(lamp);
+    }
+
+    @Test
+    void justANumber_isNotUnderstood_unlessTheSavedGamesWereJustListed() {
+        gameLoop.processCommand("save 3");
+        hallItems.remove(lamp);
+        pocket.add(lamp);
+        gameLoop.processCommand("load");
+        gameLoop.processCommand("lamp");
+        told.setLength(0);
+
+        gameLoop.processCommand("3");
+
+        assertThat(told.toString()).contains(SystemMessageKey.SM6.defaultText());
+        assertThat(pocket.getContents()).containsExactly(lamp);
+    }
+
+    @Test
+    void justANumberAfterSave_overwritesNothing() {
+        gameLoop.processCommand("save 3");
+        hallItems.remove(lamp);
+        pocket.add(lamp);
+
+        gameLoop.processCommand("save");
+        gameLoop.processCommand("3");
+
+        assertThat(told.toString()).contains(SystemMessageKey.SM6.defaultText());
+        assertThat(store.get(id(3)).getSnapshot().getContainers().get(hallItems.getId())).containsExactly(lamp.getId());
+    }
+
+    @Test
+    void aNounAfterTheListOfSavedGames_isNotUnderstood() {
+        gameLoop.processCommand("save");
+        gameLoop.processCommand("load");
+        told.setLength(0);
+
+        gameLoop.processCommand("lamp");
+
+        assertThat(told.toString()).contains(SystemMessageKey.SM6.defaultText());
+    }
+
+    @Test
     void load_anEmptySlot_isReported() {
         gameLoop.processCommand("load 5");
 

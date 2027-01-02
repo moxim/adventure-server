@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Three handwriting fonts to choose from as **Run Font** and **Message Font**: Caveat, Carattere and Island Moments.
 
 ### Changed
+- A line with just a noun, such as `torch`, no longer repeats the verb of the line before: the game answers that it did not understand. Before, `torch` after `look` described the torch, and a line with an unknown verb (`xyzzy torch`) did the same. Within one line the verb still carries over (`take lamp and sword`), and after `load` has listed the saved games you can still type just the number. After `save`, just a number no longer overwrites that slot.
 - The **Clicked** condition takes an area of the picture instead of one cell: `Clicked x0, y0, x1, y1`, from the first column and row to the last, all included. For a single cell enter the same column and the same row twice. Existing conditions keep their cell, also in files exported earlier.
 - Every button that saves reads **Save**, and every button that goes back reads **Back**, without further words such as "Save Response" or "Back to Location".
 - The **Vocabulary** page no longer has a **Save** button. It was not needed: every word you create, edit or delete is saved at once.
@@ -19,6 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The header above a list of items says whose items they are: "Items of Location the great hall" after **Manage Items** and "Contents of Item an old chest" after **Contents** (before: only "Items" and "Contents").
 
 ### Fixed
+- In the command editor, **Reset** now also undoes moving and deleting commands of a command chain. Before, it was offered but left the new order in place, and a later **Save** stored it.
+- In the editor of an item's command, **Reset** no longer empties the noun and adjective, which are always the item's. Before, saving afterwards stored a command without them. The same happened after deleting the last command of a chain.
+- When saving a command, a Response or a workflow entry has failed, **Reset** now brings back an action's or condition's arguments that you changed after that. Before, such a change could not be undone.
 - The help text in the **Response** editor said that the words are optional and not matched. They are matched against what the player types, and the verb is required.
 - A right-click on the header of a list no longer opens a context menu whose entries do nothing there.
 - **Up** and **Down** of a condition or an action are greyed out at the ends of the list.

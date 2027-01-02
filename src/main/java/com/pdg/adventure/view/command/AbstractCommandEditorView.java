@@ -70,8 +70,15 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     // Reset and a new load drop them.
     private transient CommandData shownCommand;
     private final transient Map<CommandData, CommandData> keptRows = new IdentityHashMap<>();
+    // Moving and deleting change the stored chain at once; Reset goes back to this
+    private transient ChainState resetState;
     // Not used here: handed back to the commands list, see CommandsMenuView
     private transient QueryParameters queryParameters = QueryParameters.empty();
+
+    /** The chain and its trigger when the view was entered or last written; the chain is null for a new command. */
+    private record ChainState(String chainId, CommandChainData chain, List<CommandData> commands,
+                              CommandViewModel trigger) {
+    }
 
     protected AbstractCommandEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         adventureService = anAdventureService;
@@ -185,10 +192,29 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         });
         lifecycle.onSave(this::store);
         lifecycle.onSaved(lifecycle::back);
-        lifecycle.onReset(() -> {
-            forgetKeptRows();
-            showRowsOf(commandData != null ? commandData : new CommandData());
-        });
+        lifecycle.onReset(this::restoreChain);
+    }
+
+    private void rememberChain() {
+        CommandChainData chain = commandId == null ? null : commandProviderData.getAvailableCommands().get(commandId);
+        resetState = new ChainState(commandId, chain, chain == null ? List.of() : List.copyOf(chain.getCommands()), cvm);
+    }
+
+    /** Undoes moved and deleted commands and edited rows. The selected command stays selected if it is still there. */
+    private void restoreChain() {
+        forgetKeptRows();
+        commandId = resetState.chainId();
+        cvm = resetState.trigger();
+        lifecycle.replaceBean(cvm);
+        fixTriggerToItem();
+        CommandChainData chain = resetState.chain();
+        if (chain != null) {
+            chain.setCommands(new ArrayList<>(resetState.commands()));
+            // deleting the last command has removed the chain from the table
+            commandProviderData.getAvailableCommands().put(commandId, chain);
+            selectedCommandIndex = chain.getCommands().indexOf(commandData);
+        }
+        populateCommandChain();
     }
 
     private EditorLifecycle.BackTarget backTarget() {
@@ -229,6 +255,8 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
                         CommandVariables.keepStoredAndDefined(adventureData.getVariableData(), storedVariables, each));
             }
         }
+        // Reset goes back to what is written here even if storing fails: the trigger and the rows cannot go further back
+        rememberChain();
         // everything the command refers to is part of the adventure: its words and variables too
         adventureService.saveAdventureData(adventureData);
     }
@@ -255,6 +283,11 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     @Override
     public String getPageTitle() {
         return pageTitle;
+    }
+
+    /** Package-private for testing. */
+    VocabularyPicker getVerbSelector() {
+        return verbSelector;
     }
 
     /** Package-private for testing. */
@@ -325,10 +358,9 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         cvm = new CommandViewModel(commandDescriptionData);
         lifecycle.load(cvm);
         forgetKeptRows();
+        rememberChain();
 
-        if (itemData != null && fixesTriggerToItem()) {
-            fixTriggerToItem(itemData.getDescriptionData());
-        }
+        fixTriggerToItem();
 
         // Populate the command chain grid and load the selected command into the editor
         populateCommandChain();
@@ -355,7 +387,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
                 ? null : commandProviderData.getAvailableCommands().get(commandId);
         if (commandChain == null || commandChain.getCommands().isEmpty()) {
             pageTitle = "New " + entryName();
-            return new CommandDescriptionData();
+            return newTrigger();
         }
         CommandDescriptionData description = commandChain.getCommands().getFirst().getCommandDescription();
         pageTitle = "Edit " + entryName() + ": " + DescriptionTexts.getDescriptionText(description);
@@ -373,13 +405,33 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         verbSelector.populate(vocabularyData.getRootWords(VERB));
     }
 
-    /** A command of the item itself always has the item's own noun and adjective. */
-    private void fixTriggerToItem(DescriptionData anItemDescription) {
-        Word itemNoun = anItemDescription.getNoun();
+    private boolean isAboutTheItem() {
+        return itemData != null && fixesTriggerToItem();
+    }
+
+    /** The trigger of a new command: empty, but for the words of the item it is about. */
+    private CommandDescriptionData newTrigger() {
+        if (!isAboutTheItem()) {
+            return new CommandDescriptionData();
+        }
+        DescriptionData item = itemData.getDescriptionData();
+        return new CommandDescriptionData(null, item.getAdjective(), item.getNoun());
+    }
+
+    /**
+     * A command of the item itself always has the item's own noun and adjective. To be called whenever the form was
+     * filled, as a stored command may still have the words the item had before.
+     */
+    private void fixTriggerToItem() {
+        if (!isAboutTheItem()) {
+            return;
+        }
+        DescriptionData itemDescription = itemData.getDescriptionData();
+        Word itemNoun = itemDescription.getNoun();
         if (itemNoun != null) {
             fixWord(nounSelector, itemNoun);
         }
-        Word itemAdjective = anItemDescription.getAdjective();
+        Word itemAdjective = itemDescription.getAdjective();
         if (itemAdjective != null) {
             fixWord(adjectiveSelector, itemAdjective);
         } else {
@@ -488,8 +540,9 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             commandId = null;
             currentCommandChain = null;
             selectedCommandIndex = -1;
-            cvm = new CommandViewModel(new CommandDescriptionData());
-            lifecycle.load(cvm);
+            cvm = new CommandViewModel(newTrigger());
+            lifecycle.replaceBean(cvm);
+            fixTriggerToItem();
             forgetKeptRows();
             showRowsOf(new CommandData());
         } else {

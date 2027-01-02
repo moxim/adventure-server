@@ -221,7 +221,7 @@ class ParserTest {
     }
 
     @Test
-    void handle_verbInference_persistsAcrossSeparateHandleCalls() {
+    void handle_verbInference_endsWithTheLine() {
         // given
         Parser parser = new Parser(vocabularyWithTakeDropSwordAndShield());
         parser.handle("take sword");
@@ -231,7 +231,7 @@ class ParserTest {
 
         // then
         assertThat(sequence.commands()).hasSize(1);
-        assertThat(sequence.commands().getFirst().getVerb()).isEqualTo("take");
+        assertThat(sequence.commands().getFirst().getVerb()).isEmpty();
         assertThat(sequence.commands().getFirst().getNoun()).isEqualTo("shield");
     }
 
