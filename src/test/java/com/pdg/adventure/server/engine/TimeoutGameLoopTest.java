@@ -16,6 +16,7 @@ import com.pdg.adventure.api.PreCondition;
 import com.pdg.adventure.model.VocabularyData;
 import com.pdg.adventure.model.Word;
 import com.pdg.adventure.server.action.MessageAction;
+import com.pdg.adventure.server.action.TurnsAction;
 import com.pdg.adventure.server.action.QuitAction;
 import com.pdg.adventure.server.condition.NotCondition;
 import com.pdg.adventure.server.condition.PrepositionCondition;
@@ -91,12 +92,14 @@ class TimeoutGameLoopTest {
     }
 
     @Test
-    void timeout_countsNoTurn() {
-        workflowTwoEntry("The candle flickers.", timeout());
+    void timeout_countsAsATurn_beforeWorkflowTwoRuns() {
+        workflowTwoEntry(new TurnsAction(variables), timeout());
 
         gameLoop.processTimeout();
+        gameLoop.processCommand("wait");
 
-        assertThat(turns()).isZero();
+        assertThat(told).element(1).asString().startsWith("You have taken 1 turn");
+        assertThat(turns()).isEqualTo(2);
     }
 
     @Test

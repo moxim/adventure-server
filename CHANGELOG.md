@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The header above a list of items says whose items they are: "Items of Location the great hall" after **Manage Items** and "Contents of Item an old chest" after **Contents** (before: only "Items" and "Contents").
 - The lists and editors of commands and orders all show **Commands** in the drawer on the left. Before, it changed from "Adventure Builder" to "Locations" when you opened a command, even one of an item.
 - An imported adventure has "(imported)" added to its title, as a duplicate has "(copy)", so you can tell it from the original.
+- A timeout now counts as a turn, as a click does: the `TURNS` variable goes up by one each time the player lets the time run out. Until now it stayed.
 
 ### Fixed
 - In the command editor, **Reset** now also undoes moving and deleting commands of a command chain. Before, it was offered but left the new order in place, and a later **Save** stored it.

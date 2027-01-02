@@ -150,8 +150,8 @@ another tab" guards as `submit`) runs **Workflow II** only, like a click:
 3. `endTimeout()` runs in a `finally`. `QuitException` is handled as in `processCommand`.
    `AdventureRunSession` adds the usual prompt.
 
-`TURNS` is **not** increased (PAW's flowchart counts only the phrases it found;
-`TODO: Review needed` in `processTimeout`).
+Each timeout increases `TURNS` by one before Workflow II runs, as a click does. PAW does not: its flowchart counts
+only the phrases it found.
 
 **Settings.** `TimeAction` writes two variables, `TIMEOUT_SECONDS` and `TIMEOUT_START_ONLY`
 (1 or 0), for a duration from 0 to `InputTimeout.MAX_SECONDS` (999); a missing or other value
@@ -701,7 +701,7 @@ Set / Increment / Decrement Variable like any other (`VariableChoices` lists it 
   after the empty-verb check and before dispatch, as PAW does before it scans the response table. So input that was
   not understood (SM6) is not a turn; each phrase of a conjunction-joined line is one; a phrase that then fails is
   still one, and the phrases after the failing one are never attempted and so not counted. The command being run
-  already counts, so `TURNS` is 1 while the first command executes.
+  already counts, so `TURNS` is 1 while the first command executes. Every click and every timeout is a turn, too.
 - **Loops without a provider.** The two-argument `GameLoop` constructor counts into a provider of its own that nobody
   reads; the factory passes the run's own `RunContext.variables()`.
 - **Saved games.** The snapshot stores every variable, so a loaded game continues from the saved count.

@@ -112,14 +112,13 @@ public class GameLoop {
     /**
      * Runs the turn the game takes by itself when the player did nothing in time: SM35 ("Time passes...") is told and
      * only Workflow II runs, with the timeout recorded in the game context for a TIMEOUT condition to read;
-     * nothing is dispatched. The timeout is over when the run ends, whatever happens.
-     * <p>
-     * TODO: Review needed — a timeout does not count as a turn (TURNS stays), following PAW's flowchart, which counts
-     *  only phrases it found.
+     * nothing is dispatched. Like a click, and unlike in PAW, it counts as a turn (TURNS goes up before Workflow II
+     * runs). The timeout is over when the run ends, whatever happens.
      */
     public CommandOutcome processTimeout() {
         gameContext.beginTimeout();
         try {
+            variableProvider.increment(VariableProvider.TURNS_VARIABLE_NAME);
             gameContext.tell(SystemMessageKey.SM35.defaultText());
             gameContext.tell(gameContext.runWorkflowTwo().getResultMessage());
             return CommandOutcome.CONTINUE;

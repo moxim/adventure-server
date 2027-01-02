@@ -303,8 +303,6 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
     /**
      * Sets Lumo's font-family property on the game text and the input only (not on the Back button or
      * the page), so the rest of the app keeps its font. DEFAULT removes the override.
-     * <p>
-     * TODO: Review needed — scope is the message list and input; the picture and the Back button keep the app font.
      */
     private void applyFont(AdventureFont aFont) {
         for (Component gameText : List.of(messageList, messageInput)) {
@@ -346,7 +344,7 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
      * natural size is the picture's own. Clicks outside the drawn picture (the margin of a letterboxed one) are ignored,
      * and so are all clicks while the input is disabled: the game is over, or another game of this browser session runs.
      * While the game's ClickMode is OFF a click is ignored too, and a running countdown carries on.
-     * TODO: Review needed — a click is not echoed into the message list the way typed input is.
+     * Unlike typed input, a click is not echoed into the message list.
      */
     void handlePictureClick(double anOffsetX, double anOffsetY, double aBoxWidth, double aBoxHeight,
                             double aNaturalWidth, double aNaturalHeight) {
@@ -417,9 +415,8 @@ public class AdventureRunView extends VerticalLayout implements HasDynamicTitle,
         refreshPictureDisplay();
         refreshPaper();
         if (result.gameOver()) {
-            // TODO: Review needed — the spec says everything stops when the game ends, but is silent on a PLAY in the
-            //  command that ends it. What was playing is stopped first, so a closing sound (a fanfare) is heard; it
-            //  ends when the player leaves the play screen.
+            // What was playing is stopped first, so a closing sound (a fanfare) that the command ending the game
+            // plays is heard; it ends when the player leaves the play screen.
             soundPlayer.stopAll();
         }
         playPendingSounds();

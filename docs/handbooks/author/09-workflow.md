@@ -156,10 +156,11 @@ For example, a troll that grows impatient:
 - Submitting a line or clicking the picture starts a new countdown.
 - The countdown pauses while the browser tab is hidden and starts afresh when the player
   comes back.
-- A timeout is **not a turn**: the `TURNS` variable stays.
+- A timeout is a turn: the `TURNS` variable goes up by one, before Workflow II runs. So a game
+  that ends after 50 turns also ends for a player who only waits.
 - **Every** Workflow II entry runs on a timeout, not only those with a `Timeout` condition. Add a
   negated `Timeout` to an entry that should run only after the player did something, for example
-  one that counts moves in a variable of your own.
+  one that counts the player's own moves, without the timeouts, in a variable of yours.
 - A precondition with a failure message shows it on every timeout too.
 - The words of the last typed command are forgotten during a timeout.
 - A timeout does not run Workflow I by itself. A Move Player or Look action inside a

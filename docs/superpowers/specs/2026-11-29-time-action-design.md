@@ -19,7 +19,7 @@ condition so a Process can tell such a run from a normal turn.
 
 - When the time is up the game tells system message 35 ("Time passes..."), runs the Processes (not Responses, not
   location or item commands), and asks its usual question again.
-- A timeout is **not** a turn: `TURNS` stays.
+- A timeout is a turn: `TURNS` goes up by one before Workflow II runs (decided 2027-01-02; first built without, as in PAW).
 - Timeout is true only during the Processes run caused by a timeout.
 - Duration 0 switches the timeout off; every game starts with it off. It stays on until another Time action changes it.
 - Checkbox off: every key press in the input box starts the countdown again, so it can end in the middle of a line.
