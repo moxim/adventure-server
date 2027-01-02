@@ -222,10 +222,10 @@ public class LocationMapView extends VerticalLayout implements BeforeEnterObserv
             }
             Div cell = PictureGrid.cellComponent(overlay, new PictureGrid.Cell(location.getMapColumn(),
                                                                                location.getMapRow()));
-            // TODO: Review needed — two locations stored on one cell: the first one wins and the other is not shown
+            // Two locations on one cell can only come from an edited file: the first one wins, the other is not shown.
             if (!cell.hasClassName(OCCUPIED_CLASS)) {
                 cell.addClassName(OCCUPIED_CLASS);
-                // TODO: Review needed — native title attribute as hover text; a Vaadin Tooltip may fit the look better
+                // the native title attribute rather than a Vaadin Tooltip for each of the 400 cells
                 cell.getElement().setAttribute(TITLE, hoverText(location));
             }
             // The star is drawn by the style sheet (world-map.css) on the start location's cell.
