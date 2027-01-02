@@ -219,7 +219,8 @@ Authors move between views a lot, so views must not add a browser-history entry 
 
 An editor view is a plain layout. It *owns* an `EditorLifecycle<T>` (in `view/component/`) for everything around its
 form, instead of inheriting it. The message, location, sound, picture, direction, item, command (the command chain editors `CommandEditorView` and `OrderEditorView`, and `SingleCommandEditorView` with its Workflow I, Response and sub-workflow entry editors) and adventure editors use it. `CommandListEditorView` (with `WorkflowOneEditorView`, `WorkflowTwoEditorView`, `ResponsesEditorView`, `SubWorkflowEditorView`) and `SystemMessagesView` are lists without a form and do not use it.
-In the command chain editors the precondition/action editor works on copies (`EditingCopy`); the edited rows of a command stay with it while the author selects, moves or deletes other commands of the chain, are all written on Save (with the variables they name), and are dropped by Reset. A staged sound or picture upload counts as
+In the command chain editors the precondition/action editor works on copies (`EditingCopy`); the edited rows of a command stay with it while the author selects, moves or deletes other commands of the chain, are all written on Save (with the variables they name), and are dropped by Reset. Save hands the stored command copies of the rows, so an edit after a failed save waits for the next save.
+Moving and deleting change the chain in memory at once; Reset restores the chain's commands and their order (also a chain that is gone with its last command) as they were when the view was entered, or as the last failed save wrote them. A staged sound or picture upload counts as
 a change (`markChanged()`) and is dropped only once the save has succeeded, so a failed save keeps it.
 The adventure editor shows only Back and Save of `buttons()`, in its own row with Test, and puts Escape on Back; it
 never adds the four-button row, whose Cancel would leave a second time. Its twelve menu buttons simply navigate, so
@@ -245,8 +246,9 @@ What every such editor then does:
    Cancel, so all three ask before unsaved changes are lost.
 3. **Saving** validates, runs the pre-save check, writes the bean, runs the save step and is clean afterwards.
 4. **A failed save** is logged and shown as "Could not save the …: <message>". The form still counts as unsaved:
-   Save can be pressed again and leaving asks. Reset is off then, because the bean already holds the new values. A save
-   step must therefore be repeatable.
+   Save can be pressed again and leaving asks. Reset is off then, because the bean already holds the new values; after
+   a further change it goes back to those. A save step must therefore be repeatable. A view that swaps its bean while
+   editing uses `replaceBean(bean)`, which, unlike `load`, keeps the form unsaved after a failed save.
 
 `ResetBackSaveView` (`view/component/`) is a `Composite<HorizontalLayout>`
 containing the four buttons in fixed order: **Cancel, Reset, Back, Save**.

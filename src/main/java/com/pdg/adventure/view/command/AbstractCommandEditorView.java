@@ -70,8 +70,15 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     // Reset and a new load drop them.
     private transient CommandData shownCommand;
     private final transient Map<CommandData, CommandData> keptRows = new IdentityHashMap<>();
+    // Moving and deleting change the stored chain at once; Reset goes back to this
+    private transient ChainState resetState;
     // Not used here: handed back to the commands list, see CommandsMenuView
     private transient QueryParameters queryParameters = QueryParameters.empty();
+
+    /** The chain and its trigger when the view was entered or last written; the chain is null for a new command. */
+    private record ChainState(String chainId, CommandChainData chain, List<CommandData> commands,
+                              CommandViewModel trigger) {
+    }
 
     protected AbstractCommandEditorView(AdventureService anAdventureService, AdventureAccessService anAccessService) {
         adventureService = anAdventureService;
@@ -185,10 +192,28 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         });
         lifecycle.onSave(this::store);
         lifecycle.onSaved(lifecycle::back);
-        lifecycle.onReset(() -> {
-            forgetKeptRows();
-            showRowsOf(commandData != null ? commandData : new CommandData());
-        });
+        lifecycle.onReset(this::restoreChain);
+    }
+
+    private void rememberChain() {
+        CommandChainData chain = commandId == null ? null : commandProviderData.getAvailableCommands().get(commandId);
+        resetState = new ChainState(commandId, chain, chain == null ? List.of() : List.copyOf(chain.getCommands()), cvm);
+    }
+
+    /** Undoes moved and deleted commands and edited rows. The selected command stays selected if it is still there. */
+    private void restoreChain() {
+        forgetKeptRows();
+        commandId = resetState.chainId();
+        cvm = resetState.trigger();
+        lifecycle.replaceBean(cvm);
+        CommandChainData chain = resetState.chain();
+        if (chain != null) {
+            chain.setCommands(new ArrayList<>(resetState.commands()));
+            // deleting the last command has removed the chain from the table
+            commandProviderData.getAvailableCommands().put(commandId, chain);
+            selectedCommandIndex = chain.getCommands().indexOf(commandData);
+        }
+        populateCommandChain();
     }
 
     private EditorLifecycle.BackTarget backTarget() {
@@ -229,6 +254,8 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
                         CommandVariables.keepStoredAndDefined(adventureData.getVariableData(), storedVariables, each));
             }
         }
+        // Reset goes back to what is written here even if storing fails: the trigger and the rows cannot go further back
+        rememberChain();
         // everything the command refers to is part of the adventure: its words and variables too
         adventureService.saveAdventureData(adventureData);
     }
@@ -255,6 +282,11 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
     @Override
     public String getPageTitle() {
         return pageTitle;
+    }
+
+    /** Package-private for testing. */
+    VocabularyPicker getVerbSelector() {
+        return verbSelector;
     }
 
     /** Package-private for testing. */
@@ -325,6 +357,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
         cvm = new CommandViewModel(commandDescriptionData);
         lifecycle.load(cvm);
         forgetKeptRows();
+        rememberChain();
 
         if (itemData != null && fixesTriggerToItem()) {
             fixTriggerToItem(itemData.getDescriptionData());
@@ -489,7 +522,7 @@ public abstract class AbstractCommandEditorView extends VerticalLayout
             currentCommandChain = null;
             selectedCommandIndex = -1;
             cvm = new CommandViewModel(new CommandDescriptionData());
-            lifecycle.load(cvm);
+            lifecycle.replaceBean(cvm);
             forgetKeptRows();
             showRowsOf(new CommandData());
         } else {
