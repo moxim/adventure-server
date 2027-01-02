@@ -51,10 +51,3 @@ of their section.
   not trigger both.
 - **On a never-saved adventure, the adventure editor's menu buttons open sub-editors for an adventure that does not
   exist yet** ("not found"). Older than this branch. Disable the menu buttons until the adventure is saved once.
-
-## Found while fixing Reset in the command editors (2027-01-02)
-
-- **Reset blanks the fixed noun and adjective of a new item command.** For a command of the item itself
-  `AbstractCommandEditorView.fixTriggerToItem` sets both after the (empty) trigger was loaded, so Reset loads the empty
-  values into the read-only fields, and a later Save stores a command without the item's noun. Deleting the last
-  command of an item's chain blanks them the same way. Put the item's words into the new trigger before it is loaded.
