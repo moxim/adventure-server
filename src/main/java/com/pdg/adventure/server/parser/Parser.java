@@ -36,7 +36,9 @@ public class Parser {
         vocabulary = aVocabulary;
     }
 
+    /** "it" may refer to an earlier line; a left-out verb is only ever that of an earlier phrase of this line. */
     public CommandSequence handle(String anInput) {
+        lastVerb = VocabularyData.EMPTY_STRING;
         List<GenericCommandDescription> commands = new ArrayList<>();
         SimpleSentence currentSentence = new SimpleSentence();
         boolean currentHasContent = false;
@@ -130,7 +132,7 @@ public class Parser {
         return description;
     }
 
-    // Closes one sub-command: infers a missing verb from the last one seen, builds the
+    // Closes one sub-command: infers a missing verb from the last one seen in this line, builds the
     // GenericCommandDescription, then updates the back-reference state from what was actually
     // parsed - regardless of whether GameLoop later succeeds in executing it, since Parser has
     // no visibility into execution outcomes.

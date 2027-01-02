@@ -613,7 +613,7 @@ author origins) differ by origin.
     `.`; `GameLoop` runs them in order — running Workflow II
     before each — and stops at the first that fails or can't be understood.
     A missing verb is inferred
-    from the previous sub-command, and `it` resolves to the last-mentioned
+    from the previous sub-command of the same line, and `it` resolves to the last-mentioned
     noun (an unresolved `it` tells a message and ends the turn). Resulting
     messages are appended to the transcript.
   - The core verbs `look` (+ `l`/`desc`/`examine`/`x`), `inventory` (+

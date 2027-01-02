@@ -31,7 +31,7 @@ Parser.handle(line) → CommandSequence
    ├─ CONJUNCTION word (and / then) or "." closes the current sub-command
    ├─ per sub-command, populate a SimpleSentence(verb, adjective, noun);
    │    PRONOUN "it" → last noun+adjective (else UnresolvedReferenceException)
-   └─ closeSentence: infer a missing verb from the previous sub-command
+   └─ closeSentence: infer a missing verb from the previous sub-command of the line
    ▼
 List<GenericCommandDescription>       ← one per conjunction/period-separated segment
    │
@@ -221,8 +221,11 @@ verb/adjective/noun).
    sets `noun`/`adjective` from the parser's remembered last noun+adjective,
    or throws `UnresolvedReferenceException` if there is none yet.
 6. `closeSentence` builds each `GenericCommandDescription(verb, adj, noun)`:
-   if the sub-command has a noun but no verb and a previous sub-command had
-   a verb, that **verb is inferred** from the previous one. It then updates
+   if the sub-command has a noun but no verb and a previous sub-command of the
+   **same line** had a verb, that **verb is inferred** from the previous one. A line
+   never inherits the verb of an earlier line (PAW does), so a noun alone is answered with SM6; the
+   one exception is a slot number after the list of saved games, see
+   [Saving and loading games](#saving-and-loading-games). It then updates
    the remembered `lastVerb` / `lastNoun` / `lastAdjective` from what was
    parsed (regardless of whether execution later succeeds).
 7. A turn with nothing recognisable still yields exactly one (empty)
@@ -948,8 +951,10 @@ to **LoadGame**; the wildcard noun also matches "no noun".
 
 - `save` takes the lowest free slot of the player's 10 for this adventure (refused when all are taken),
   `save N` overwrites slot N silently, `load` lists the saves as `N. <title> - yyyy-MM-dd HH:mm:ss`, and
-  `load N` restores slot N in place and describes the location. After `load` the player may type just the
-  number: the parser infers the verb.
+  `load N` restores slot N in place and describes the location. After the list, and after a number
+  without a saved game, the next line may be just the number: **LoadGame** calls `GameContext.expectSlotNumber()`, and
+  `GameLoop.processCommand` takes the remembered verb (`takeSlotVerb()`) for that one line. After `save` a number alone
+  is not understood, so it cannot overwrite a slot.
 - A `GameStateSnapshotter` captures a `GameSnapshotData` (current location and picture id; every known item id;
   the ordered contents of each registered container; worn flags; lumen; per-location visit counts; variables).
   Placement is read from the containers, not from `getParentContainer()`, because `DestroyAction` leaves that
@@ -1083,7 +1088,7 @@ one thrown during a turn is handled like any other `RuntimeException` (see the
   inject the base URL via configuration, and SHOULD make the AI augmentation
   pluggable / opt-in per Adventure or per Location.
 - **NLP parser.** The parser now splits a line into a `CommandSequence` on
-  `and` / `then` / `.`, infers a missing verb from the previous sub-command,
+  `and` / `then` / `.`, infers a missing verb from the previous sub-command of the line,
   and resolves `it` to the last-mentioned noun. It is still a token-bag with
   verb/adjective/noun slots: multi-noun objects, prepositions ("put X in Y"),
   and articles are unsupported. A pluggable interface should be defined so a
