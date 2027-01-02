@@ -36,9 +36,9 @@ Role inheritance is enforced both at the URL level (Spring Security
 `RoleHierarchy` bean) and at the view level (`@RolesAllowed`); see
 [`06-security-and-access-control.md`](06-security-and-access-control.md).
 
-A bootstrap admin (`admin` / `admin123`) is seeded by `DataInitializer` if the
-users table is empty. This is a development convenience; a production rebuild
-MUST replace it with an environment-supplied secret before first deployment.
+A bootstrap admin (`admin`, with a random password that is written to the log once) is seeded
+by `DataInitializer` if there is no user `admin`. This is a development convenience; a production
+rebuild SHOULD take the password from a secret instead of logging it.
 
 ## Top-level capabilities
 
@@ -208,6 +208,5 @@ This is the canonical list. Other chapters reference it.
 
 ## Known gaps
 
-- The bootstrap admin password (`admin123`) is hardcoded in
-  `config/DataInitializer.java:30`. A production rebuild MUST source it from
-  configuration. See [`06-security-and-access-control.md`](06-security-and-access-control.md#known-gaps).
+- The random password of the bootstrap admin is written to the log in plain text
+  (`config/DataInitializer.java`). A production rebuild SHOULD source it from a secret. See [`06-security-and-access-control.md`](06-security-and-access-control.md#known-gaps).

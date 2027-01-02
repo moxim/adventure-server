@@ -437,12 +437,7 @@ Bundled under `src/main/resources/META-INF/resources/`:
 - **No Flyway.** `spring.jpa.hibernate.ddl-auto=update` is the schema
   source. Adding Flyway is on the roadmap (see
   [`05-persistence-and-mappers.md`](05-persistence-and-mappers.md#known-gaps)).
-- **`mvn_test.txt`** appears as an untracked file in repo runs; ignore in
-  `.gitignore` if it is local-only output.
 - **CI runs only on push to `main`.** No PR-trigger; consider adding
   `pull_request` to surface failures earlier.
 - **OWASP not in CI.** `dependency-check:check` is on demand; add it as a
   scheduled CI run or as part of the pre-merge pipeline.
-- **Two PoC test classes to delete** when encountered:
-  `server/BaseDTO.java` and `server/BaseRecord.java` in `src/test/java/.../server/`
-  (per `AGENTS-testing.md`). They should not be carried into a rebuild.
